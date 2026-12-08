@@ -10,6 +10,9 @@
 //! 6. Escape-sequence normalized match (`\n`, `\t`, `\"`, `\'`)
 //! 7. Unicode punctuation normalized match (smart quotes, em/en-dashes, NBSP)
 //! 8. Block-anchor fuzzy match (>=3 lines: trimmed first/last anchors + Dice similarity >= 0.65)
+//!
+//! When all 8 stages miss, the gated ZCode edit matcher (`ac-ported-zcode::gated::edit_matchers`)
+//! gets a last try: it also recovers searches pasted with `read_file` line-number prefixes.
 
 use thiserror::Error;
 
@@ -41,6 +44,8 @@ pub enum MatchStage {
     EscapeNormalized,
     UnicodeNormalized,
     BlockAnchor,
+    /// Recovered by the gated ZCode edit matcher after the 8 native stages missed.
+    PortedMatcher,
 }
 
 impl MatchStage {
@@ -54,6 +59,7 @@ impl MatchStage {
             Self::EscapeNormalized => "escape_normalized",
             Self::UnicodeNormalized => "unicode_normalized",
             Self::BlockAnchor => "block_anchor",
+            Self::PortedMatcher => "ported_matcher",
         }
     }
 }
@@ -431,7 +437,13 @@ pub fn apply_search_replace(
         replace_lf.lines().collect()
     };
 
-    let loc = seek_sequence_8stage(&hay, &needle)?;
+    let loc = match seek_sequence_8stage(&hay, &needle) {
+        Ok(loc) => loc,
+        Err(PatchError::NotFound) => {
+            return apply_via_ported_matcher(&orig_lf, &search_lf, &replace_lf, had_crlf)
+        }
+        Err(e) => return Err(e),
+    };
 
     // Preserve target file's base indentation when matched via IndentFlexible or TrimBoth
     let owned_repl: Vec<String> = if matches!(
@@ -473,6 +485,49 @@ pub fn apply_search_replace(
         lines_added: owned_repl.len() as u32,
         lines_removed: loc.matched_len as u32,
         stage: loc.stage,
+    })
+}
+
+/// Last-chance match through the gated ZCode edit matcher. It returns the exact text it matched,
+/// so the replacement is a plain substring swap; only a unique match is accepted.
+fn apply_via_ported_matcher(
+    orig_lf: &str,
+    search_lf: &str,
+    replace_lf: &str,
+    had_crlf: bool,
+) -> Result<PatchOutcome, PatchError> {
+    use ac_ported_zcode::gated::edit_matchers::{find_edit_match, normalize_replacement_for_match};
+
+    let res = find_edit_match(serde_json::json!({
+        "content": orig_lf,
+        "search": search_lf,
+        "replaceAll": false,
+    }))
+    .map_err(|_| PatchError::NotFound)?;
+    let count = res["candidateCount"].as_u64().unwrap_or(0) as usize;
+    let actual = match res["status"].as_str() {
+        Some("matched") if count == 1 => res["actualString"].as_str().unwrap_or_default(),
+        Some("matched" | "ambiguous") => return Err(PatchError::Ambiguous { count }),
+        _ => return Err(PatchError::NotFound),
+    };
+    if actual.is_empty() || orig_lf.matches(actual).count() != 1 {
+        return Err(PatchError::NotFound);
+    }
+    let strategy = res["strategy"].as_str().unwrap_or_default().to_string();
+    let replacement = normalize_replacement_for_match(strategy, replace_lf.to_string())
+        .unwrap_or_else(|_| replace_lf.to_string());
+
+    let updated_lf = orig_lf.replacen(actual, &replacement, 1);
+    let updated = if had_crlf {
+        updated_lf.replace('\n', "\r\n")
+    } else {
+        updated_lf
+    };
+    Ok(PatchOutcome {
+        updated_content: updated,
+        lines_added: replacement.lines().count() as u32,
+        lines_removed: actual.lines().count() as u32,
+        stage: MatchStage::PortedMatcher,
     })
 }
 

@@ -300,6 +300,22 @@ pub fn gated_comparable_path(path: &str) -> Result<String, String> {
     Ok(v.as_str().unwrap_or(path).to_string())
 }
 
+/// Parses an OpenCode/Codex `*** Begin Patch` unified patch via the `rust-anything`-gated
+/// `ac-ported-opencode::patch` engine.
+pub fn gated_parse_apply_patch(
+    patch_text: &str,
+) -> Result<Vec<ac_ported_opencode::patch::Hunk>, String> {
+    ac_ported_opencode::patch::parse(patch_text).map_err(|e| e.to_string())
+}
+
+/// Resolves a source path's canonical code language & short read hint via the
+/// `rust-anything`-gated `ac-ported-deepseek::code_language` engine.
+pub fn gated_language_for_path(path: &str) -> Result<(Option<String>, Option<String>), String> {
+    let lang = ac_ported_deepseek::code_language::language_for_path(path.to_string())?;
+    let hint = ac_ported_deepseek::code_language::read_lang_hint_for_path(path.to_string())?;
+    Ok((lang, hint))
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod ported_integration_tests {
@@ -326,10 +342,20 @@ mod ported_integration_tests {
     }
 
     #[test]
-    fn opencode_artifact_and_path_work_through_ac_tools() {
+    fn opencode_artifact_path_patch_and_deepseek_language_work_through_ac_tools() {
         let (mime, kind) = gated_classify_artifact("diagram.svg").unwrap();
         assert_eq!(mime.as_deref(), Some("image/svg+xml"));
         assert_eq!(kind, "svg");
         assert_eq!(gated_comparable_path("src/app/").unwrap(), "src/app");
+
+        let hunks = gated_parse_apply_patch(
+            "*** Begin Patch\n*** Add File: hello.rs\n+fn main() {}\n*** End Patch",
+        )
+        .unwrap();
+        assert_eq!(hunks.len(), 1);
+
+        let (lang, hint) = gated_language_for_path("src/main.kt").unwrap();
+        assert_eq!(lang.as_deref(), Some("kotlin"));
+        assert_eq!(hint.as_deref(), Some("kotlin"));
     }
 }

@@ -139,3 +139,22 @@ fn repo_map_ranks_referenced_symbols_and_respects_budget() {
         );
     }
 }
+
+#[test]
+fn ported_matcher_recovers_search_pasted_with_read_file_line_numbers() {
+    let original = "fn main() {\n    let x = 1;\n}\n";
+    let out = apply_search_replace(original, "2:     let x = 1;", "    let x = 2;")
+        .expect("ported matcher fallback");
+    assert_eq!(out.updated_content, "fn main() {\n    let x = 2;\n}\n");
+    assert_eq!(out.stage, MatchStage::PortedMatcher);
+}
+
+#[test]
+fn ported_matcher_keeps_crlf_and_still_reports_not_found() {
+    let original = "a\r\nlet y = 3;\r\nb\r\n";
+    let out = apply_search_replace(original, "2\tlet y = 3;", "let y = 4;").expect("crlf fallback");
+    assert_eq!(out.updated_content, "a\r\nlet y = 4;\r\nb\r\n");
+
+    let missing = apply_search_replace(original, "nothing like this", "x");
+    assert!(matches!(missing, Err(ac_tools::PatchError::NotFound)));
+}

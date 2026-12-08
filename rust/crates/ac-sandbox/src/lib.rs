@@ -283,6 +283,20 @@ impl ApprovalPolicy {
     }
 }
 
+/// Formats a DeepSeek Harness sandbox denial & escalation hint notice via the
+/// `rust-anything`-gated `ac-ported-deepseek::escalation` engine.
+pub fn gated_sandbox_denial_notice(mode: &str, subject: &str) -> Result<String, String> {
+    let denial = ac_ported_deepseek::escalation::sandbox_denial_marker(mode.to_string())?;
+    let hint = ac_ported_deepseek::escalation::escalation_hint_marker(subject.to_string())?;
+    Ok(format!("{denial}\n{hint}"))
+}
+
+/// Evaluates a DeepSeek Harness sandbox escalation decision via the
+/// `rust-anything`-gated `ac-ported-deepseek::sandbox_policy` engine.
+pub fn gated_evaluate_escalation(input: serde_json::Value) -> Result<serde_json::Value, String> {
+    ac_ported_deepseek::sandbox_policy::evaluate_escalation_decision(input)
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod gated_policy_tests {
@@ -305,7 +319,7 @@ mod gated_policy_tests {
     }
 
     #[test]
-    fn deepseek_path_boundary_detects_nested_temp_root() {
+    fn deepseek_path_boundary_and_escalation_policy_work() {
         let dir = tempfile::tempdir().unwrap();
         let nested = dir.path().join("tmp");
         std::fs::create_dir_all(&nested).unwrap();
@@ -316,5 +330,8 @@ mod gated_policy_tests {
             )
             .unwrap()
         );
+        let notice = gated_sandbox_denial_notice("workspace-write", "command").unwrap();
+        assert!(notice.contains("workspace-write"));
+        assert!(notice.contains("sandbox_permissions"));
     }
 }

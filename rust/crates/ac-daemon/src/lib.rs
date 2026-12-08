@@ -14,7 +14,7 @@ use ac_backend::{AndroidRuntimePaths, LocalPackBackend};
 use ac_mcp::McpClientManager;
 use ac_protocol::v1::{
     server_envelope, DevServerPort, DevServerPortsUpdated, PreviewScreenshotReply, ServerEnvelope,
-    SystemHealthEvent,
+    SessionEvent, SystemHealthEvent,
 };
 use ac_providers::{ProviderError, ProviderRouter, SecretStore};
 use ac_pty::{PtyManager, DEFAULT_RING_BUFFER_BYTES};
@@ -50,6 +50,7 @@ pub struct CoreDaemon {
     pub screenshot_waiters: Arc<Mutex<HashMap<String, oneshot::Sender<PreviewScreenshotReply>>>>,
     pub last_screenshots: Arc<Mutex<HashMap<String, PreviewScreenshotReply>>>,
     pub broadcast_tx: broadcast::Sender<ServerEnvelope>,
+    pub session_events_tx: broadcast::Sender<SessionEvent>,
 }
 
 impl CoreDaemon {
@@ -66,6 +67,7 @@ impl CoreDaemon {
         let tls_bundle = TlsCertBundle::default();
         let pty_manager = Arc::new(PtyManager::new(DEFAULT_RING_BUFFER_BYTES));
         let (broadcast_tx, _) = broadcast::channel::<ServerEnvelope>(128);
+        let (session_events_tx, _) = broadcast::channel::<SessionEvent>(512);
         {
             let btx = broadcast_tx.clone();
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
@@ -128,6 +130,7 @@ impl CoreDaemon {
             screenshot_waiters: Arc::new(Mutex::new(HashMap::new())),
             last_screenshots: Arc::new(Mutex::new(HashMap::new())),
             broadcast_tx,
+            session_events_tx,
         }))
     }
 

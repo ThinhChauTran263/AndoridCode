@@ -35,6 +35,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 class CoreForegroundService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Secret put/delete must apply in the order the app sent them; a rotation is delete-then-put.
+    private val secretDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val runtimeStarted = AtomicBoolean(false)
 
     private lateinit var secretStore: KeystoreSecretStore
@@ -59,7 +62,7 @@ class CoreForegroundService : Service() {
             ACTION_PUSH_SECRET -> {
                 val ref = intent.getStringExtra(EXTRA_CREDENTIAL_REF)
                 if (!ref.isNullOrBlank()) {
-                    serviceScope.launch {
+                    serviceScope.launch(secretDispatcher) {
                         secretStore.pushSecretToNative(ref)
                     }
                 }
@@ -68,7 +71,7 @@ class CoreForegroundService : Service() {
             ACTION_DELETE_SECRET -> {
                 val ref = intent.getStringExtra(EXTRA_CREDENTIAL_REF)
                 if (!ref.isNullOrBlank()) {
-                    serviceScope.launch {
+                    serviceScope.launch(secretDispatcher) {
                         CoreNativeBridge.safeDeleteSecret(ref)
                     }
                 }

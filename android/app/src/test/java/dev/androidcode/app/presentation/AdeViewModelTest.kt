@@ -229,6 +229,9 @@ class AdeViewModelTest {
         advanceUntilIdle()
 
         val added = vm.uiState.value.providerProfiles.first { it.presetId == "anthropic" }
+        assertEquals(listOf("claude-sonnet-5-5", "claude-haiku-5-5"), added.models.filter { it.enabled }.map { it.id })
+        assertEquals("claude-sonnet-5-5", added.selectedModelId)
+
         vm.testProviderConnection(added)
         advanceUntilIdle()
 
@@ -236,6 +239,22 @@ class AdeViewModelTest {
         assertNotNull(outcome)
         assertTrue(outcome!!.ok)
         assertEquals(42L, outcome.latencyMs)
+        assertEquals("claude-sonnet-5-5", outcome.resolvedModel)
+
+        // Disabling the currently selected model promotes the remaining enabled model before testing
+        val disabledSonnet = added.copy(
+            baseUrl = "http://127.0.0.1:5581/v1",
+            models = added.models.map { m ->
+                if (m.id == "claude-sonnet-5-5") m.copy(enabled = false) else m
+            },
+        )
+        vm.saveAndTestProviderConnection(disabledSonnet, "dummy-token".toCharArray())
+        advanceUntilIdle()
+
+        val updated = vm.uiState.value.providerProfiles.first { it.id == added.id }
+        assertEquals("http://127.0.0.1:5581/v1", updated.baseUrl)
+        assertEquals("claude-haiku-5-5", updated.selectedModelId)
+        assertEquals("claude-haiku-5-5", vm.uiState.value.providerTestOutcomes[added.id]?.resolvedModel)
     }
 
     private class FakeCoreGateway : CoreGateway {

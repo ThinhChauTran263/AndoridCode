@@ -27,8 +27,8 @@ use ac_protocol::v1::{
     PreviewScreenshotReply, PreviewScreenshotRequest, PromptSubmitRequest, ProviderCatalogResponse,
     ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
     ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
-    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo,
-    PtyResizeRequest, PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
+    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
+    PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
     SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
     SkillInfo, SkillListRequest, SkillListResponse, SlashCommandInfo, SlashCommandListRequest,
     SlashCommandListResponse, TurnCancelRequest, WorkspaceCreateRequest, WorkspaceInfo,
@@ -265,7 +265,11 @@ fn slugify(name: &str) -> String {
 
 struct DaemonScreenshotBridge {
     broadcast_tx: tokio::sync::broadcast::Sender<ServerEnvelope>,
-    waiters: Arc<std::sync::Mutex<std::collections::HashMap<String, tokio::sync::oneshot::Sender<PreviewScreenshotReply>>>>,
+    waiters: Arc<
+        std::sync::Mutex<
+            std::collections::HashMap<String, tokio::sync::oneshot::Sender<PreviewScreenshotReply>>,
+        >,
+    >,
 }
 
 #[async_trait::async_trait]
@@ -314,10 +318,7 @@ impl PreviewScreenshotRequester for DaemonScreenshotBridge {
 
 impl CoreDaemon {
     fn forbidden_roots(&self) -> Vec<PathBuf> {
-        vec![
-            self.paths.files_dir.join("db"),
-            self.paths.run_dir(),
-        ]
+        vec![self.paths.files_dir.join("db"), self.paths.run_dir()]
     }
 
     fn resolve_workspace_root(&self, workspace_id: &str) -> Result<PathBuf, String> {
@@ -431,6 +432,23 @@ impl CoreDaemon {
             Some(screenshot_bridge),
         )?;
 
+        // Pipe this SessionActor's live events into the daemon-wide persistent channel so
+        // subscribed clients never lose their stream when actors are evicted/respawned on
+        // provider configuration changes.
+        let mut actor_rx = handle.subscribe();
+        let daemon_events_tx = self.session_events_tx.clone();
+        tokio::spawn(async move {
+            loop {
+                match actor_rx.recv().await {
+                    Ok(ev) => {
+                        let _ = daemon_events_tx.send(ev);
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+
         self.sessions
             .write()
             .await
@@ -474,7 +492,12 @@ impl CoreDaemon {
     pub async fn dispatch_envelope(&self, env: ClientEnvelope) -> ServerEnvelope {
         let req_id = env.request_id;
         let Some(payload) = env.payload else {
-            return error_envelope(req_id, "EMPTY_PAYLOAD", "ClientEnvelope payload missing", false);
+            return error_envelope(
+                req_id,
+                "EMPTY_PAYLOAD",
+                "ClientEnvelope payload missing",
+                false,
+            );
         };
 
         match payload {
@@ -482,7 +505,9 @@ impl CoreDaemon {
             client_envelope::Payload::Subscribe(req) => {
                 // Connection-level streaming handled in server.rs; direct dispatch confirms session exists
                 match self.storage.get_session(&req.session_id) {
-                    Ok(Some(_)) => ack_envelope(req_id, true, format!("subscribed:{}", req.session_id)),
+                    Ok(Some(_)) => {
+                        ack_envelope(req_id, true, format!("subscribed:{}", req.session_id))
+                    }
                     Ok(None) => error_envelope(req_id, "NOT_FOUND", "session not found", false),
                     Err(e) => error_envelope(req_id, "STORAGE_ERROR", e.to_string(), false),
                 }
@@ -572,11 +597,7 @@ impl CoreDaemon {
         }
     }
 
-    fn handle_workspace_create(
-        &self,
-        req_id: u64,
-        req: WorkspaceCreateRequest,
-    ) -> ServerEnvelope {
+    fn handle_workspace_create(&self, req_id: u64, req: WorkspaceCreateRequest) -> ServerEnvelope {
         let name = req.name.trim();
         if name.is_empty() || name.len() > 120 {
             return error_envelope(
@@ -594,7 +615,12 @@ impl CoreDaemon {
         };
 
         if let Err(e) = std::fs::create_dir_all(&root_path) {
-            return error_envelope(req_id, "IO_ERROR", format!("create workspace dir: {e}"), false);
+            return error_envelope(
+                req_id,
+                "IO_ERROR",
+                format!("create workspace dir: {e}"),
+                false,
+            );
         }
 
         let now = Utc::now().timestamp_millis();
@@ -716,11 +742,9 @@ impl CoreDaemon {
         match self.storage.list_sessions(&req.workspace_id) {
             Ok(list) => ServerEnvelope {
                 request_id: req_id,
-                payload: Some(server_envelope::Payload::SessionList(
-                    SessionListResponse {
-                        sessions: list.into_iter().map(session_record_to_proto).collect(),
-                    },
-                )),
+                payload: Some(server_envelope::Payload::SessionList(SessionListResponse {
+                    sessions: list.into_iter().map(session_record_to_proto).collect(),
+                })),
             },
             Err(e) => error_envelope(req_id, "STORAGE_ERROR", e.to_string(), false),
         }
@@ -743,7 +767,13 @@ impl CoreDaemon {
         };
 
         match handle
-            .submit_prompt(req.text, model_override, agent_mode, req.attachments, InboxMode::Queue)
+            .submit_prompt(
+                req.text,
+                model_override,
+                agent_mode,
+                req.attachments,
+                InboxMode::Queue,
+            )
             .await
         {
             Ok(()) => ack_envelope(req_id, true, "prompt accepted"),
@@ -823,10 +853,7 @@ impl CoreDaemon {
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
 
-        match self
-            .checkpoint_store
-            .rollback(&req.checkpoint_id, &ws_root)
-        {
+        match self.checkpoint_store.rollback(&req.checkpoint_id, &ws_root) {
             Ok(files_restored) => {
                 let _ = self
                     .storage
@@ -869,10 +896,20 @@ impl CoreDaemon {
             } else {
                 let sh = unix_shell();
                 let is_bash = sh.ends_with("/bash");
-                (sh, if is_bash { vec!["-l".to_string()] } else { Vec::new() })
+                (
+                    sh,
+                    if is_bash {
+                        vec!["-l".to_string()]
+                    } else {
+                        Vec::new()
+                    },
+                )
             }
         } else if cfg!(windows) {
-            ("cmd".to_string(), vec!["/C".to_string(), req.command.clone()])
+            (
+                "cmd".to_string(),
+                vec!["/C".to_string(), req.command.clone()],
+            )
         } else {
             (unix_shell(), vec!["-c".to_string(), req.command.clone()])
         };
@@ -1003,7 +1040,9 @@ impl CoreDaemon {
     fn emit_pack_progress(&self, progress: PackInstallProgress) -> ServerEnvelope {
         let env = ServerEnvelope {
             request_id: 0,
-            payload: Some(server_envelope::Payload::PackInstallProgress(progress.clone())),
+            payload: Some(server_envelope::Payload::PackInstallProgress(
+                progress.clone(),
+            )),
         };
         let _ = self.broadcast_tx.send(env);
         ServerEnvelope {
@@ -1055,8 +1094,8 @@ impl CoreDaemon {
                         stage: "failed".into(),
                         bytes_done: 0,
                         bytes_total: 0,
-                        error_message: "NETWORK_OFFLINE: cannot download runtime pack while offline"
-                            .into(),
+                        error_message:
+                            "NETWORK_OFFLINE: cannot download runtime pack while offline".into(),
                     },
                 )),
             };
@@ -1191,7 +1230,10 @@ impl CoreDaemon {
         // 2. Obtain archive into cache staging path (never delete caller's source file if local)
         let staging_root = self.paths.cache_dir.join("packs");
         let _ = std::fs::create_dir_all(&staging_root);
-        let staged_archive = staging_root.join(format!("{}-{}.tar.zst", manifest.pack_name, manifest.version));
+        let staged_archive = staging_root.join(format!(
+            "{}-{}.tar.zst",
+            manifest.pack_name, manifest.version
+        ));
 
         if let Some(local_arch) = manifest.download_url.strip_prefix("file://") {
             if let Err(e) = std::fs::copy(local_arch, &staged_archive) {
@@ -1404,14 +1446,22 @@ impl CoreDaemon {
         };
         let provider_kind = infer_provider_kind(&preset_id, &api_format).to_string();
 
-        let default_model: String = if p.selected_model_id.trim().is_empty() {
-            p.models
-                .first()
-                .map(|m| m.id.clone())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "default-model".to_string())
+        let trimmed_selected = p.selected_model_id.trim();
+        let selected_is_enabled = !trimmed_selected.is_empty()
+            && (p.models.is_empty()
+                || p.models
+                    .iter()
+                    .any(|m| m.id == trimmed_selected && m.enabled)
+                || !p.models.iter().any(|m| m.enabled));
+        let default_model: String = if selected_is_enabled {
+            trimmed_selected.chars().take(128).collect()
         } else {
-            p.selected_model_id.trim().chars().take(128).collect()
+            p.models
+                .iter()
+                .find(|m| m.enabled && !m.id.is_empty())
+                .or_else(|| p.models.iter().find(|m| !m.id.is_empty()))
+                .map(|m| m.id.clone())
+                .unwrap_or_else(|| "default-model".to_string())
         };
 
         let models_ser: Vec<StoredModelJson> = p
@@ -1455,8 +1505,13 @@ impl CoreDaemon {
         match self.storage.upsert_provider_profile(&rec) {
             Ok(()) => {
                 // Evict cached SessionActors so updated provider URL/model/reasoning-effort takes effect immediately.
-                let evicted: Vec<SessionHandle> =
-                    self.sessions.write().await.drain().map(|(_, h)| h).collect();
+                let evicted: Vec<SessionHandle> = self
+                    .sessions
+                    .write()
+                    .await
+                    .drain()
+                    .map(|(_, h)| h)
+                    .collect();
                 for h in evicted {
                     h.shutdown().await;
                 }
@@ -1549,16 +1604,35 @@ impl CoreDaemon {
             return error_envelope(req_id, "NOT_FOUND", "provider profile not found", false);
         };
 
-        let model = if req.model_id.trim().is_empty() {
-            prof.default_model.clone()
+        let stored_models: Vec<StoredModelJson> =
+            serde_json::from_str(&prof.models_json).unwrap_or_default();
+        let requested = req.model_id.trim();
+        let model = if !requested.is_empty() {
+            requested.to_string()
         } else {
-            req.model_id
+            let default_model = prof.default_model.trim();
+            let default_is_enabled = !default_model.is_empty()
+                && (stored_models.is_empty()
+                    || stored_models
+                        .iter()
+                        .any(|m| m.id == default_model && m.enabled)
+                    || !stored_models.iter().any(|m| m.enabled));
+            if default_is_enabled {
+                default_model.to_string()
+            } else {
+                stored_models
+                    .iter()
+                    .find(|m| m.enabled && !m.id.is_empty())
+                    .map(|m| m.id.clone())
+                    .unwrap_or_else(|| prof.default_model.clone())
+            }
         };
         let extra_headers: BTreeMap<String, String> =
             serde_json::from_str(&prof.extra_headers_json).unwrap_or_default();
         let auth = AuthStrategy::ApiKey {
             credential_ref: prof.credential_ref,
         };
+        let started = std::time::Instant::now();
 
         match self
             .router
@@ -1588,9 +1662,9 @@ impl CoreDaemon {
                 payload: Some(server_envelope::Payload::ProviderProfileTest(
                     ProviderProfileTestResponse {
                         ok: false,
-                        latency_ms: 0,
+                        latency_ms: started.elapsed().as_millis() as u64,
                         resolved_model: model,
-                        error_message: e.to_string(),
+                        error_message: ac_sandbox::redact_secrets(&e.to_string()),
                     },
                 )),
             },
@@ -1881,7 +1955,11 @@ impl CoreDaemon {
 
     fn handle_memory_query(&self, req_id: u64, req: MemoryQueryRequest) -> ServerEnvelope {
         self.memory_store.hydrate_workspace(&req.workspace_id);
-        let limit = if req.limit == 0 { 20 } else { req.limit as usize };
+        let limit = if req.limit == 0 {
+            20
+        } else {
+            req.limit as usize
+        };
         let entries: Vec<MemoryEntry> = self
             .memory_store
             .query(&req.workspace_id, &req.query, limit)
@@ -1897,9 +1975,9 @@ impl CoreDaemon {
             .collect();
         ServerEnvelope {
             request_id: req_id,
-            payload: Some(server_envelope::Payload::MemoryQuery(
-                MemoryQueryResponse { entries },
-            )),
+            payload: Some(server_envelope::Payload::MemoryQuery(MemoryQueryResponse {
+                entries,
+            })),
         }
     }
 

@@ -17,7 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
@@ -150,7 +150,7 @@ class MainActivity : AppCompatActivity() {
         adeViewModel = ViewModelProvider(this, factory)[AdeViewModel::class.java]
 
         setContent {
-            val uiState by adeViewModel.uiState.collectAsState()
+            val uiState by adeViewModel.uiState.collectAsStateWithLifecycle()
             val isDark = when (uiState.themeMode) {
                 AppThemeMode.DARK -> true
                 AppThemeMode.LIGHT -> false

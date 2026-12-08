@@ -284,41 +284,43 @@ async fn agent_injects_rules_repo_map_mentions_and_vision_screenshot() {
     }
     assert!(got_final, "expected final assistant delta");
 
-    let reqs = captured.lock().expect("lock");
-    assert_eq!(reqs.len(), 2);
+    {
+        let reqs = captured.lock().expect("lock");
+        assert_eq!(reqs.len(), 2);
 
-    // Request 0 must carry <project_rules>, <repository_map>, @src/app.ts and @errors mentions
-    assert!(reqs[0].system_prompt.contains("<project_rules>"));
-    assert!(reqs[0].system_prompt.contains("Always run tests"));
-    assert!(reqs[0].system_prompt.contains("<repository_map>"));
-    assert!(reqs[0].system_prompt.contains("src/app.ts:"));
+        // Request 0 must carry <project_rules>, <repository_map>, @src/app.ts and @errors mentions
+        assert!(reqs[0].system_prompt.contains("<project_rules>"));
+        assert!(reqs[0].system_prompt.contains("Always run tests"));
+        assert!(reqs[0].system_prompt.contains("<repository_map>"));
+        assert!(reqs[0].system_prompt.contains("src/app.ts:"));
 
-    let first_user_texts: String = reqs[0].messages[0]
-        .blocks
-        .iter()
-        .filter_map(|b| match b {
-            CanonicalContentBlock::Text(t) => Some(t.as_str()),
-            _ => None,
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
-    assert!(first_user_texts.contains("<mentioned_file path=\"src/app.ts\""));
-    assert!(first_user_texts.contains("ReferenceError: foo is not defined"));
+        let first_user_texts: String = reqs[0].messages[0]
+            .blocks
+            .iter()
+            .filter_map(|b| match b {
+                CanonicalContentBlock::Text(t) => Some(t.as_str()),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(first_user_texts.contains("<mentioned_file path=\"src/app.ts\""));
+        assert!(first_user_texts.contains("ReferenceError: foo is not defined"));
 
-    // Request 1 must contain the JPEG ImageBase64 block returned by `preview_screenshot`!
-    let has_vision_image = reqs[1].messages.iter().any(|m| {
-        m.blocks.iter().any(|b| {
-            matches!(
-                b,
-                CanonicalContentBlock::ImageBase64 { media_type, data_b64 }
-                    if media_type == "image/jpeg" && !data_b64.is_empty()
-            )
-        })
-    });
-    assert!(
-        has_vision_image,
-        "preview_screenshot must deliver ImageBase64 block to LLM"
-    );
+        // Request 1 must contain the JPEG ImageBase64 block returned by `preview_screenshot`!
+        let has_vision_image = reqs[1].messages.iter().any(|m| {
+            m.blocks.iter().any(|b| {
+                matches!(
+                    b,
+                    CanonicalContentBlock::ImageBase64 { media_type, data_b64 }
+                        if media_type == "image/jpeg" && !data_b64.is_empty()
+                )
+            })
+        });
+        assert!(
+            has_vision_image,
+            "preview_screenshot must deliver ImageBase64 block to LLM"
+        );
+    }
 
     // Verify atomic multi_edit applied cleanly to disk
     let updated_ts = std::fs::read_to_string(ws_root.join("src/app.ts")).expect("read updated");

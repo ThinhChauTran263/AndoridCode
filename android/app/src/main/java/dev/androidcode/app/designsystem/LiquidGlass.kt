@@ -34,7 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -92,40 +92,23 @@ fun LiquidGlassBackdrop(
         modifier = modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .drawBehind {
+            .drawWithCache {
                 val w = size.width
                 val h = size.height
                 val maxDim = maxOf(w, h).coerceAtLeast(1f)
-                // Primary emerald atmospheric wash (upper-left)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.ambientPrimary, Color.Transparent),
-                        center = Offset(w * 0.16f, h * 0.10f),
-                        radius = maxDim * 0.62f,
-                    ),
-                    radius = maxDim * 0.62f,
-                    center = Offset(w * 0.16f, h * 0.10f),
-                )
-                // Secondary arctic-sky atmospheric wash (upper-right)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.ambientSecondary, Color.Transparent),
-                        center = Offset(w * 0.88f, h * 0.22f),
-                        radius = maxDim * 0.56f,
-                    ),
-                    radius = maxDim * 0.56f,
-                    center = Offset(w * 0.88f, h * 0.22f),
-                )
-                // Subtle lower depth wash (bottom-center behind floating dock/composer)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.ambientTertiary, Color.Transparent),
-                        center = Offset(w * 0.50f, h * 0.92f),
-                        radius = maxDim * 0.50f,
-                    ),
-                    radius = maxDim * 0.50f,
-                    center = Offset(w * 0.50f, h * 0.92f),
-                )
+                // (center, radius, color): primary emerald upper-left, arctic-sky upper-right, lower depth wash
+                val washes = listOf(
+                    Triple(Offset(w * 0.16f, h * 0.10f), maxDim * 0.62f, colors.ambientPrimary),
+                    Triple(Offset(w * 0.88f, h * 0.22f), maxDim * 0.56f, colors.ambientSecondary),
+                    Triple(Offset(w * 0.50f, h * 0.92f), maxDim * 0.50f, colors.ambientTertiary),
+                ).map { (center, radius, color) ->
+                    Triple(center, radius, Brush.radialGradient(listOf(color, Color.Transparent), center, radius))
+                }
+                onDrawBehind {
+                    washes.forEach { (center, radius, brush) ->
+                        drawCircle(brush = brush, radius = radius, center = center)
+                    }
+                }
             },
         content = content,
     )

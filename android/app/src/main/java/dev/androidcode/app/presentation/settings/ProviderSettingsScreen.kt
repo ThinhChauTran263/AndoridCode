@@ -129,7 +129,7 @@ fun ProviderSettingsScreen(
     onAddCustomProvider: (String) -> Unit,
     onSaveProfile: (ProviderProfileItem, CharArray?) -> Unit,
     onDeleteProfile: (ProviderProfileItem) -> Unit,
-    onTestConnection: (ProviderProfileItem) -> Unit,
+    onTestConnection: (ProviderProfileItem, CharArray?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AdeTheme.colors
@@ -487,7 +487,7 @@ private fun ProviderDetailPane(
     testOutcome: ProviderTestOutcome?,
     onSave: (ProviderProfileItem, CharArray?) -> Unit,
     onDelete: (ProviderProfileItem) -> Unit,
-    onTest: (ProviderProfileItem) -> Unit,
+    onTest: (ProviderProfileItem, CharArray?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AdeTheme.colors
@@ -519,20 +519,32 @@ private fun ProviderDetailPane(
         reasoningEffort = profile.extraHeaders[REASONING_EFFORT_HEADER].orEmpty()
     }
 
-    fun buildEditedProfile(): ProviderProfileItem {
+    fun resolveActiveModelId(currentSelected: String, candidateModels: List<ModelSpec>): String {
+        val enabledList = candidateModels.filter { it.enabled }
+        return currentSelected.takeIf { sel ->
+            sel.isNotBlank() && (enabledList.isEmpty() || enabledList.any { it.id == sel })
+        } ?: enabledList.firstOrNull()?.id
+            ?: candidateModels.firstOrNull()?.id.orEmpty()
+    }
+
+    fun buildEditedProfile(
+        overrideModels: List<ModelSpec> = models,
+        overrideSelected: String = selectedModelId,
+    ): ProviderProfileItem {
         val nextHeaders = profile.extraHeaders.toMutableMap()
         if (reasoningEffort.isBlank()) {
             nextHeaders.remove(REASONING_EFFORT_HEADER)
         } else {
             nextHeaders[REASONING_EFFORT_HEADER] = reasoningEffort
         }
+        val resolvedModel = resolveActiveModelId(overrideSelected, overrideModels)
         return profile.copy(
             displayName = name.trim().ifBlank { profile.displayName },
             enabled = enabled,
             baseUrl = baseUrl.trim(),
             apiFormat = apiFormat,
-            models = models,
-            selectedModelId = selectedModelId.ifBlank { models.firstOrNull { it.enabled }?.id.orEmpty() },
+            models = overrideModels,
+            selectedModelId = resolvedModel,
             extraHeaders = nextHeaders,
         )
     }
@@ -919,10 +931,9 @@ private fun ProviderDetailPane(
                     val edited = buildEditedProfile()
                     val keyChars = apiKeyDraft.trim().takeIf { it.isNotEmpty() }?.toCharArray()
                     if (keyChars != null) {
-                        onSave(edited, keyChars)
                         apiKeyDraft = ""
                     }
-                    onTest(edited)
+                    onTest(edited, keyChars)
                 },
                 enabled = !isTesting,
                 style = GlassButtonStyle.Glass,
@@ -1178,8 +1189,14 @@ private fun ProviderDetailPane(
                                     shape = AdeRadii.InnerCore,
                                 )
                                 .clickable {
+                                    val nextModels = if (model.enabled) {
+                                        models
+                                    } else {
+                                        models.map { m -> if (m.id == model.id) m.copy(enabled = true) else m }
+                                    }
+                                    models = nextModels
                                     selectedModelId = model.id
-                                    onSave(buildEditedProfile().copy(selectedModelId = model.id), null)
+                                    onSave(buildEditedProfile(overrideModels = nextModels, overrideSelected = model.id), null)
                                 }
                                 .padding(horizontal = 10.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1247,8 +1264,10 @@ private fun ProviderDetailPane(
                                     val nextModels = models.map { m ->
                                         if (m.id == model.id) m.copy(enabled = checked) else m
                                     }
+                                    val nextSelected = resolveActiveModelId(selectedModelId, nextModels)
                                     models = nextModels
-                                    onSave(buildEditedProfile().copy(models = nextModels), null)
+                                    selectedModelId = nextSelected
+                                    onSave(buildEditedProfile(overrideModels = nextModels, overrideSelected = nextSelected), null)
                                 },
                                 colors = glassSwitchColors(),
                             )

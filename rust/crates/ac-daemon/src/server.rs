@@ -220,8 +220,13 @@ impl CoreDaemon {
             let req_id = env.request_id;
             match env.payload {
                 Some(client_envelope::Payload::Subscribe(sub_req)) => {
-                    let handle_res = self.ensure_session_handle(&sub_req.session_id).await;
-                    let Ok(session_handle) = handle_res else {
+                    let exists = self
+                        .storage
+                        .get_session(&sub_req.session_id)
+                        .ok()
+                        .flatten()
+                        .is_some();
+                    if !exists {
                         let _ = out_tx
                             .send(OutgoingFrame::Envelope(error_envelope(
                                 req_id,
@@ -231,10 +236,12 @@ impl CoreDaemon {
                             )))
                             .await;
                         continue;
-                    };
+                    }
 
-                    // Subscribe live BEFORE replaying SQLite so zero events are missed in the gap
-                    let mut live_rx = session_handle.subscribe();
+                    // Subscribe to daemon-wide persistent SessionEvent bus BEFORE replaying SQLite
+                    // so zero events are missed AND subscriptions survive SessionActor evictions
+                    // when provider settings are updated!
+                    let mut live_rx = self.session_events_tx.subscribe();
                     let replayed = self
                         .storage
                         .replay_events(&sub_req.session_id, sub_req.after_seq_id)
@@ -262,6 +269,7 @@ impl CoreDaemon {
                         }
                     }
 
+                    let target_session_id = sub_req.session_id;
                     let tx_clone = out_tx.clone();
                     let sub_cancel = cancel.child_token();
                     sub_handles.push(tokio::spawn(async move {
@@ -271,6 +279,9 @@ impl CoreDaemon {
                                 item = live_rx.recv() => {
                                     match item {
                                         Ok(ev) => {
+                                            if ev.session_id != target_session_id {
+                                                continue;
+                                            }
                                             if ev.seq_id > 0 && ev.seq_id <= last_seq {
                                                 continue;
                                             }

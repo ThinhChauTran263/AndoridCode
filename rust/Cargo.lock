@@ -260,6 +260,7 @@ name = "ac-tools"
 version = "0.1.0"
 dependencies = [
  "ac-backend",
+ "ac-ported-deepseek",
  "ac-ported-opencode",
  "ac-ported-zcode",
  "globset",

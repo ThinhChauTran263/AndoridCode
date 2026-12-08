@@ -28,6 +28,7 @@ import dev.androidcode.app.domain.model.SlashCommandItem
 import dev.androidcode.app.domain.model.SystemHealthSnapshot
 import dev.androidcode.app.domain.model.TerminalTabData
 import dev.androidcode.app.domain.model.WorkspaceItem
+import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.proto.ApprovalRespondRequest
 import dev.androidcode.app.proto.BackendKind
 import dev.androidcode.app.proto.CheckpointDiffRequest
@@ -408,11 +409,12 @@ class CoreGatewayImpl(
     ): Result<ProviderProfileItem> {
         val ref = profile.credentialRef.ifBlank { "provider_${profile.id}" }
         var hasSecret = profile.hasSecretStored || secretStore.hasSecret(ref)
+        var secretPushed = false
         if (newApiKey != null && newApiKey.isNotEmpty()) {
             val saved = secretStore.putSecret(ref, newApiKey)
             if (saved) {
                 hasSecret = true
-                CoreForegroundService.notifySecretUpdated(context, ref)
+                secretPushed = true
             }
         }
         val updated = profile.copy(credentialRef = ref, hasSecretStored = hasSecret)
@@ -424,7 +426,33 @@ class CoreGatewayImpl(
                 provider_profile_upsert = ProviderProfileUpsertRequest(profile = updated.toProto()),
             )
         }
+        if (secretPushed) {
+            pushSecretAndAwaitAck(ref)
+        }
         return Result.success(updated)
+    }
+
+    /**
+     * Pushes the Keystore secret for [ref] into `:core` and waits until the daemon confirms it holds it,
+     * so a connection test right after saving never races the push. On key rotation the stale daemon copy is
+     * cleared first; otherwise the presence check would match the old key.
+     */
+    private suspend fun pushSecretAndAwaitAck(ref: String) {
+        if (daemonHasSecret(ref) == true) {
+            CoreForegroundService.notifySecretDeleted(context, ref)
+            awaitCondition(SECRET_ACK_TIMEOUT_MS, SECRET_ACK_POLL_MS) { daemonHasSecret(ref)?.not() }
+        }
+        CoreForegroundService.notifySecretUpdated(context, ref)
+        awaitCondition(SECRET_ACK_TIMEOUT_MS, SECRET_ACK_POLL_MS) { daemonHasSecret(ref) }
+    }
+
+    /** Daemon-side secret presence for [ref], or `null` when `:core` is unreachable. */
+    private suspend fun daemonHasSecret(ref: String): Boolean? {
+        val env = ipcClient.request { reqId ->
+            ClientEnvelope(request_id = reqId, provider_profile_list = ProviderProfileListRequest())
+        }.getOrNull() ?: return null
+        return env.provider_profile_list?.profiles.orEmpty()
+            .any { it.credential_ref == ref && it.has_secret_stored }
     }
 
     override suspend fun deleteProviderProfile(profileId: String, credentialRef: String): Result<Unit> {
@@ -568,7 +596,15 @@ class CoreGatewayImpl(
         }
         if (remote.isSuccess) return Result.success(Unit)
 
-        // Emit local structured offline response when `:core` socket is unavailable
+        val errMsg = remote.exceptionOrNull()?.message.orEmpty()
+        val isCoreConnected = ipcClient.connected.value
+        val displayError = if (isCoreConnected && errMsg.isNotBlank() && !errMsg.contains("not connected", ignoreCase = true)) {
+            "Agent error: ${SecretMasker.mask(errMsg)}"
+        } else {
+            "`:core` runtime is currently disconnected. Configure an API provider key in Settings and ensure `libandroidcode.so` is loaded for live agent streaming."
+        }
+
+        // Emit structured error/offline response so the UI never hangs in STREAMING state
         val turnId = "turn-${UUID.randomUUID().toString().take(8)}"
         val now = System.currentTimeMillis()
         _events.emit(
@@ -597,7 +633,7 @@ class CoreGatewayImpl(
                 sessionId = sessionId,
                 turnId = turnId,
                 seqId = localSeq.getAndIncrement(),
-                textChunk = "`:core` runtime is currently disconnected. Configure an API provider key in Settings and ensure `libandroidcode.so` is loaded for live agent streaming.",
+                textChunk = displayError,
                 reasoningChunk = "",
                 isFinal = true,
                 timestampMs = System.currentTimeMillis(),
@@ -1001,3 +1037,7 @@ class CoreGatewayImpl(
         SlashCommandItem("/clear", "Start a clean session", "builtin"),
     )
 }
+
+// Generous upper bound for Keystore decrypt + JNI push on slow devices; the wait ends as soon as `:core` confirms.
+private const val SECRET_ACK_TIMEOUT_MS = 3_000L
+private const val SECRET_ACK_POLL_MS = 50L

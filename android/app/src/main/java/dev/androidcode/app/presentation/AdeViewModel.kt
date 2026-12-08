@@ -17,6 +17,7 @@ import dev.androidcode.app.domain.model.PendingImageAttachment
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
+import dev.androidcode.app.domain.model.ProviderTestOutcome
 import dev.androidcode.app.domain.model.SessionStatus
 import dev.androidcode.app.domain.model.SideChatMessage
 import dev.androidcode.app.domain.model.ToolExecutionCard
@@ -92,14 +93,23 @@ class AdeViewModel(
         val packs = gateway.listRuntimePacks().getOrDefault(emptyList())
 
         _uiState.update { state ->
+            val validWsId = state.activeWorkspaceId.takeIf { cur ->
+                cur.isNotBlank() && workspaces.any { it.id == cur }
+            } ?: activeWsId
+            val validSessId = state.activeSessionId.takeIf { cur ->
+                cur.isNotBlank() && sessions.any { it.id == cur }
+            } ?: activeSessId
+            val validProviderId = state.selectedProviderId?.takeIf { cur ->
+                profiles.any { it.id == cur }
+            } ?: profiles.firstOrNull()?.id
             state.copy(
                 providerPresets = catalog,
                 providerProfiles = profiles,
-                selectedProviderId = state.selectedProviderId ?: profiles.firstOrNull()?.id,
+                selectedProviderId = validProviderId,
                 workspaces = workspaces,
-                activeWorkspaceId = state.activeWorkspaceId.ifBlank { activeWsId },
+                activeWorkspaceId = validWsId,
                 sessions = sessions,
-                activeSessionId = state.activeSessionId.ifBlank { activeSessId },
+                activeSessionId = validSessId,
                 runtimePacks = packs,
             )
         }
@@ -652,7 +662,9 @@ class AdeViewModel(
         }
 
         val state = _uiState.value
-        val sessionId = state.activeSessionId
+        val sessionId = state.activeSessionId.takeIf { cur ->
+            cur.isNotBlank() && state.sessions.any { it.id == cur }
+        }.orEmpty()
         if (sessionId.isBlank()) {
             val wsId = state.activeWorkspaceId
             val profile = state.activeProviderProfile
@@ -858,8 +870,23 @@ class AdeViewModel(
         _uiState.update { it.copy(selectedProviderId = profileId) }
     }
 
+    private fun normalizeSelectedModel(profile: ProviderProfileItem): ProviderProfileItem {
+        val enabledModels = profile.models.filter { it.enabled }
+        val validSelection = profile.selectedModelId.takeIf { sel ->
+            sel.isNotBlank() && (enabledModels.isEmpty() || enabledModels.any { it.id == sel })
+        } ?: enabledModels.firstOrNull()?.id
+            ?: profile.models.firstOrNull()?.id.orEmpty()
+        return if (validSelection == profile.selectedModelId) {
+            profile
+        } else {
+            profile.copy(selectedModelId = validSelection)
+        }
+    }
+
     fun addProviderFromPreset(preset: ProviderPresetItem) {
         val profileId = "profile-${preset.presetId}-${UUID.randomUUID().toString().take(6)}"
+        val defaultModelId = preset.defaultModels.firstOrNull { it.enabled }?.id
+            ?: preset.defaultModels.firstOrNull()?.id.orEmpty()
         val profile = ProviderProfileItem(
             id = profileId,
             presetId = preset.presetId,
@@ -867,7 +894,7 @@ class AdeViewModel(
             baseUrl = preset.defaultBaseUrl,
             apiFormat = preset.apiFormat,
             credentialRef = "provider_$profileId",
-            selectedModelId = preset.defaultModels.firstOrNull()?.id.orEmpty(),
+            selectedModelId = defaultModelId,
             enabled = true,
             isDefault = _uiState.value.providerProfiles.isEmpty(),
             models = preset.defaultModels,
@@ -897,24 +924,28 @@ class AdeViewModel(
     }
 
     fun saveProviderProfile(profile: ProviderProfileItem, newApiKey: CharArray?) {
+        val normalized = normalizeSelectedModel(profile)
         viewModelScope.launch {
-            gateway.upsertProviderProfile(profile, newApiKey).onSuccess { saved ->
-                _uiState.update { state ->
-                    val existingIdx = state.providerProfiles.indexOfFirst { it.id == saved.id }
-                    val updatedList = if (existingIdx >= 0) {
-                        state.providerProfiles.toMutableList().apply { this[existingIdx] = saved }
-                    } else {
-                        state.providerProfiles + saved
-                    }
-                    state.copy(
-                        providerProfiles = updatedList,
-                        selectedProviderId = saved.id,
-                    )
-                }
-                if (_uiState.value.activeSessionId.isBlank() && _uiState.value.activeWorkspaceId.isNotBlank()) {
-                    createNewSession("Session 1")
-                }
+            gateway.upsertProviderProfile(normalized, newApiKey).onSuccess(::applySavedProviderProfile)
+        }
+    }
+
+    /** Stores a saved profile, selects it, and opens a first session if the workspace has none yet. */
+    private fun applySavedProviderProfile(saved: ProviderProfileItem) {
+        _uiState.update { state ->
+            val existingIdx = state.providerProfiles.indexOfFirst { it.id == saved.id }
+            val updatedList = if (existingIdx >= 0) {
+                state.providerProfiles.toMutableList().apply { this[existingIdx] = saved }
+            } else {
+                state.providerProfiles + saved
             }
+            state.copy(
+                providerProfiles = updatedList,
+                selectedProviderId = saved.id,
+            )
+        }
+        if (_uiState.value.activeSessionId.isBlank() && _uiState.value.activeWorkspaceId.isNotBlank()) {
+            createNewSession("Session 1")
         }
     }
 
@@ -933,15 +964,47 @@ class AdeViewModel(
     }
 
     fun testProviderConnection(profile: ProviderProfileItem) {
-        val modelId = profile.selectedModelId.ifBlank {
-            profile.models.firstOrNull { it.enabled }?.id.orEmpty()
-        }
+        saveAndTestProviderConnection(profile, newApiKey = null)
+    }
+
+    fun saveAndTestProviderConnection(profile: ProviderProfileItem, newApiKey: CharArray?) {
+        val normalized = normalizeSelectedModel(profile)
         viewModelScope.launch {
-            _uiState.update { it.copy(testingProviderId = profile.id) }
-            val result = gateway.testProviderProfile(profile.id, modelId)
+            _uiState.update { it.copy(testingProviderId = normalized.id) }
+            val savedResult = gateway.upsertProviderProfile(normalized, newApiKey)
+            val savedProfile = savedResult.getOrElse { err ->
+                _uiState.update { state ->
+                    val outcomes = state.providerTestOutcomes.toMutableMap()
+                    outcomes[normalized.id] = ProviderTestOutcome(
+                        ok = false,
+                        latencyMs = 0L,
+                        resolvedModel = normalized.selectedModelId,
+                        errorMessage = SecretMasker.mask(err.message ?: "Failed to save provider profile before testing"),
+                    )
+                    state.copy(
+                        testingProviderId = null,
+                        providerTestOutcomes = outcomes,
+                    )
+                }
+                return@launch
+            }
+
+            applySavedProviderProfile(savedProfile)
+
+            val modelId = normalizeSelectedModel(savedProfile).selectedModelId
+            val result = gateway.testProviderProfile(savedProfile.id, modelId)
             _uiState.update { state ->
                 val outcomes = state.providerTestOutcomes.toMutableMap()
-                result.onSuccess { outcome -> outcomes[profile.id] = outcome }
+                result
+                    .onSuccess { outcome -> outcomes[savedProfile.id] = outcome }
+                    .onFailure { err ->
+                        outcomes[savedProfile.id] = ProviderTestOutcome(
+                            ok = false,
+                            latencyMs = 0L,
+                            resolvedModel = modelId,
+                            errorMessage = SecretMasker.mask(err.message ?: "Connection test failed"),
+                        )
+                    }
                 state.copy(
                     testingProviderId = null,
                     providerTestOutcomes = outcomes,

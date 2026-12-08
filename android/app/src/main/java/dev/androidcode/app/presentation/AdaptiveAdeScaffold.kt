@@ -333,7 +333,7 @@ fun AdaptiveAdeScaffold(
                                 onAddCustomProvider = viewModel::addCustomProvider,
                                 onSaveProfile = viewModel::saveProviderProfile,
                                 onDeleteProfile = viewModel::deleteProviderProfile,
-                                onTestConnection = viewModel::testProviderConnection,
+                                onTestConnection = viewModel::saveAndTestProviderConnection,
                                 modifier = Modifier.statusBarsPadding(),
                             )
                             OverlayPanel.PACKS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {

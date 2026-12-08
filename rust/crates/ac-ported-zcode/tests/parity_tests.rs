@@ -28,6 +28,14 @@ fn embeds_all_37_byok_zcode_provider_templates_without_proprietary_accounts() {
     assert!(model_ids.contains(&"claude-haiku-5-5"));
     assert!(model_ids.contains(&"claude-opus-5-5"));
 
+    let enabled_ids: Vec<&str> = anthropic
+        .models
+        .iter()
+        .filter(|m| m.enabled)
+        .map(|m| m.model_id.as_str())
+        .collect();
+    assert_eq!(enabled_ids, vec!["claude-sonnet-5-5", "claude-haiku-5-5"]);
+
     let sonnet = anthropic
         .models
         .iter()

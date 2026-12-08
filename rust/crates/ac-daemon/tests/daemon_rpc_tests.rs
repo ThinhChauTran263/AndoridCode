@@ -577,11 +577,7 @@ async fn end_to_end_protobuf_rpc_suite_over_tcp_socket() {
         .await;
     assert!(matches!(psr.payload, Some(server_envelope::Payload::Ack(a)) if a.ok));
 
-    let pty_cmd = if cfg!(windows) {
-        "echo pty_ready"
-    } else {
-        "echo pty_ready"
-    };
+    let pty_cmd = "echo pty_ready";
     let pty_cr = client
         .call(client_envelope::Payload::PtyCreate(PtyCreateRequest {
             workspace_id: ws_id.clone(),
@@ -663,6 +659,126 @@ async fn end_to_end_protobuf_rpc_suite_over_tcp_socket() {
     assert_eq!(code, "THERMAL_THROTTLE");
     assert_eq!(budget.max_parallel_jobs, 1);
     assert_eq!(budget.node_max_old_space_mb, 384);
+
+    daemon.shutdown_sessions().await;
+    shutdown.cancel();
+}
+
+#[tokio::test]
+async fn subscribe_survives_provider_profile_upsert_actor_eviction() {
+    let (_tmp, daemon, addr, shutdown) = start_test_daemon().await;
+    let mut client = RpcClient::connect(addr).await;
+
+    let _ = client
+        .call(client_envelope::Payload::Hello(HelloRequest {
+            protocol_version: PROTOCOL_VERSION,
+            client_build: "sub-evict-test".into(),
+        }))
+        .await;
+
+    daemon.put_secret("cred_sub_1", "demo-token-initial".into());
+    let profile_v1 = ProviderProfile {
+        id: "prof-sub".into(),
+        preset_id: "anthropic".into(),
+        display_name: "Anthropic".into(),
+        base_url: "https://api.anthropic.com".into(),
+        api_format: ApiFormat::AnthropicMessages as i32,
+        auth_mode: AuthMode::ApiKey as i32,
+        credential_ref: "cred_sub_1".into(),
+        selected_model_id: "claude-sonnet-5-5".into(),
+        enabled: true,
+        is_default: true,
+        models: Vec::new(),
+        extra_headers: std::collections::HashMap::new(),
+        has_secret_stored: false,
+    };
+    let _ = client
+        .call(client_envelope::Payload::ProviderProfileUpsert(
+            ProviderProfileUpsertRequest {
+                profile: Some(profile_v1.clone()),
+            },
+        ))
+        .await;
+
+    let ws_resp = client
+        .call(client_envelope::Payload::WorkspaceCreate(
+            WorkspaceCreateRequest {
+                name: "Sub Test".into(),
+                root_path: String::new(),
+                backend_kind: BackendKind::LocalPack as i32,
+            },
+        ))
+        .await;
+    let Some(server_envelope::Payload::WorkspaceInfo(ws_info)) = ws_resp.payload else {
+        panic!("expected WorkspaceInfo");
+    };
+
+    let sess_resp = client
+        .call(client_envelope::Payload::SessionCreate(
+            SessionCreateRequest {
+                workspace_id: ws_info.id.clone(),
+                provider_profile_id: "prof-sub".into(),
+                model_id: "claude-sonnet-5-5".into(),
+                title: "Persist Sub Session".into(),
+            },
+        ))
+        .await;
+    let Some(server_envelope::Payload::SessionInfo(sess_info)) = sess_resp.payload else {
+        panic!("expected SessionInfo");
+    };
+    let sess_id = sess_info.id.clone();
+
+    // Subscribe BEFORE editing provider settings (which evicts & respawns the SessionActor).
+    let sub = client
+        .call(client_envelope::Payload::Subscribe(SubscribeRequest {
+            session_id: sess_id.clone(),
+            after_seq_id: 0,
+        }))
+        .await;
+    assert!(matches!(sub.payload, Some(server_envelope::Payload::Ack(a)) if a.ok));
+
+    // Upsert updated provider URL -> triggers SessionActor eviction in CoreDaemon.
+    let mut profile_v2 = profile_v1;
+    profile_v2.base_url = "http://127.0.0.1:5581/v1".into();
+    let upsert2 = client
+        .call(client_envelope::Payload::ProviderProfileUpsert(
+            ProviderProfileUpsertRequest {
+                profile: Some(profile_v2),
+            },
+        ))
+        .await;
+    assert!(matches!(upsert2.payload, Some(server_envelope::Payload::Ack(a)) if a.ok));
+
+    // Submit prompt AFTER actor eviction; existing Subscribe stream must still receive events!
+    let submit = client
+        .call(client_envelope::Payload::PromptSubmit(PromptSubmitRequest {
+            session_id: sess_id.clone(),
+            text: "/help".into(),
+            model_override: String::new(),
+            agent_mode: "build".into(),
+            attachments: Vec::new(),
+        }))
+        .await;
+    assert!(matches!(submit.payload, Some(server_envelope::Payload::Ack(a)) if a.ok));
+
+    let mut saw_delta_after_eviction = false;
+    for _ in 0..8 {
+        let ev = client.read_unsolicited().await;
+        if let Some(server_envelope::Payload::SessionEvent(se)) = ev.payload {
+            if se.session_id == sess_id {
+                if let Some(session_event::Detail::AssistantDelta(ad)) = se.detail {
+                    if ad.text_chunk.contains("/compact") {
+                        saw_delta_after_eviction = true;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        saw_delta_after_eviction,
+        "existing Subscribe stream must continue delivering events after ProviderProfileUpsert evicts SessionActor"
+    );
 
     daemon.shutdown_sessions().await;
     shutdown.cancel();

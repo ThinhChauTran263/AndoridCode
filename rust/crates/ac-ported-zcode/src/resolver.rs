@@ -445,13 +445,20 @@ pub fn resolve_all_templates() -> Vec<ResolvedProviderTemplate> {
                 .builtin_model_ids
                 .iter()
                 .map(|mid| {
-                    resolve_model_config(
+                    let mut resolved = resolve_model_config(
                         Some(&t.template_id),
                         t.config.api.api_type,
                         &t.config.api.base_url,
                         mid,
                         None,
-                    )
+                    );
+                    if t.template_id == "anthropic" {
+                        resolved.enabled = matches!(
+                            resolved.model_id.as_str(),
+                            "claude-sonnet-5-5" | "claude-haiku-5-5"
+                        );
+                    }
+                    resolved
                 })
                 .collect();
 

@@ -19,6 +19,7 @@ object ZCodeCatalogDefaults {
         vision: Boolean = false,
         tools: Boolean = true,
         reasoning: Boolean = true,
+        enabled: Boolean = true,
     ): ModelSpec = ModelSpec(
         id = id,
         displayName = id,
@@ -27,6 +28,7 @@ object ZCodeCatalogDefaults {
         supportsVision = vision,
         supportsTools = tools,
         supportsReasoning = reasoning,
+        enabled = enabled,
     )
 
     val presets: List<ProviderPresetItem> = listOf(
@@ -105,11 +107,14 @@ object ZCodeCatalogDefaults {
             docsUrl = "https://console.anthropic.com/settings/keys",
             iconKey = "anthropic",
             defaultModels = listOf(
-                m("claude-fable-5-1", ctx = 1_000_000L, maxOut = 64_000L, vision = true),
-                m("claude-opus-5-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true),
-                m("claude-sonnet-5-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true),
-                m("claude-haiku-5-5", ctx = 200_000L, maxOut = 32_000L, vision = true),
-                m("claude-haiku-4-5-20251001", ctx = 200_000L, maxOut = 32_000L, vision = true),
+                m("claude-fable-5-1", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = false),
+                m("claude-opus-5-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = false),
+                m("claude-sonnet-5-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = true),
+                m("claude-haiku-5-5", ctx = 1_000_000L, maxOut = 32_000L, vision = true, enabled = true),
+                m("claude-fable-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = false),
+                m("claude-opus-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = false),
+                m("claude-sonnet-5", ctx = 1_000_000L, maxOut = 64_000L, vision = true, enabled = false),
+                m("claude-haiku-4-5-20251001", ctx = 200_000L, maxOut = 32_000L, vision = true, enabled = false),
             ),
         ),
         ProviderPresetItem(

@@ -121,6 +121,20 @@ pub fn clip_utf16_tail(text: &str, max_utf16_units: usize) -> &str {
     ac_ported_opencode::text_boundary::tail(text, max_utf16_units)
 }
 
+/// Inspects streaming partial JSON tool-call arguments via the `rust-anything`-gated
+/// `ac-ported-deepseek::partial_json` UTF-16 incremental scanner.
+pub fn inspect_streaming_tool_args(
+    chunks: &[&str],
+    watch_keys: Vec<String>,
+) -> Result<Value, String> {
+    ac_ported_deepseek::partial_json::inspect_partial_json_stream(
+        chunks.iter().map(|s| (*s).to_string()).collect(),
+        watch_keys,
+        128.0,
+        4096.0,
+    )
+}
+
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
@@ -139,11 +153,19 @@ mod tests {
         .unwrap();
         assert_eq!(fm["values"]["name"], json!("reviewer"));
 
-        // 3. DeepSeek + OpenCode title normalization & fallback
+        // 3. DeepSeek + OpenCode title normalization, fallback & streaming partial-JSON inspection
         let title = normalize_session_title_with_fallback("\x1b[32m  Fix   parser  \x1b[0m", 64, 0);
         assert_eq!(title, "Fix parser");
         let fallback = normalize_session_title_with_fallback("   ", 64, 0);
         assert_eq!(fallback, "New session - 1970-01-01T00:00:00.000Z");
+        let pj = inspect_streaming_tool_args(
+            &[r#"{"path":"src/main.rs","content":"fn main() {"#],
+            vec!["path".into(), "content".into()],
+        )
+        .unwrap();
+        assert_eq!(pj["isSealed"], json!(false));
+        assert_eq!(pj["steps"][0]["state"]["closed"], json!(false));
+        assert_eq!(pj["steps"][0]["state"]["invalid"], json!(false));
 
         // 4. OpenCode UTF-16 tail clipper
         assert_eq!(clip_utf16_tail("hello😀world", 5), "world");
