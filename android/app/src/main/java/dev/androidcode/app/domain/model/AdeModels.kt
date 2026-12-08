@@ -157,6 +157,7 @@ data class SessionSummary(
     val outputTokens: Long = 0L,
     val cachedTokens: Long = 0L,
     val savedTokens: Long = 0L,
+    val contextUsed: Long = 0L,
     val contextLimit: Long = 200_000L,
     val autoApproveShell: Boolean = false,
     val updatedAtMs: Long = 0L,
@@ -353,4 +354,16 @@ data class SideChatMessage(
     val isUser: Boolean,
     val text: String,
     val timestampMs: Long,
+)
+
+data class OpenFileTab(
+    val relativePath: String,
+    val content: String,
+    val dirty: Boolean = false,
+)
+
+data class PendingImageAttachment(
+    val id: String,
+    val label: String,
+    val jpegBytes: ByteArray,
 )

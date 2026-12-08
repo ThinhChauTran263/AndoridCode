@@ -1,3 +1,4 @@
+pub mod backends;
 pub mod local_pack;
 pub mod pack_installer;
 
@@ -10,6 +11,9 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tokio_util::sync::CancellationToken;
 
+pub use backends::{
+    build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, KiriContainerConfig, RemoteSshBackend,
+};
 pub use local_pack::LocalPackBackend;
 pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
 

@@ -12,14 +12,18 @@ use std::sync::{Arc, Mutex};
 use ac_agent::{ApprovalBroker, MemoryStore, SessionHandle};
 use ac_backend::{AndroidRuntimePaths, LocalPackBackend};
 use ac_mcp::McpClientManager;
-use ac_protocol::v1::{PreviewScreenshotReply, SystemHealthEvent};
+use ac_protocol::v1::{
+    server_envelope, DevServerPort, DevServerPortsUpdated, PreviewScreenshotReply, ServerEnvelope,
+    SystemHealthEvent,
+};
 use ac_providers::{ProviderError, ProviderRouter, SecretStore};
 use ac_pty::{PtyManager, DEFAULT_RING_BUFFER_BYTES};
 use ac_sandbox::SecurityEventLog;
-use ac_storage::Storage;
+use ac_storage::{SessionRecord, Storage, WorkspaceRecord};
 use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+use chrono::Utc;
 use sha2::{Digest, Sha256};
-use tokio::sync::{oneshot, RwLock};
+use tokio::sync::{broadcast, oneshot, RwLock};
 
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
@@ -45,6 +49,7 @@ pub struct CoreDaemon {
     pub sessions: Arc<RwLock<HashMap<String, SessionHandle>>>,
     pub screenshot_waiters: Arc<Mutex<HashMap<String, oneshot::Sender<PreviewScreenshotReply>>>>,
     pub last_screenshots: Arc<Mutex<HashMap<String, PreviewScreenshotReply>>>,
+    pub broadcast_tx: broadcast::Sender<ServerEnvelope>,
 }
 
 impl CoreDaemon {
@@ -60,6 +65,30 @@ impl CoreDaemon {
             .map_err(|e| anyhow::anyhow!("init provider router: {e}"))?;
         let tls_bundle = TlsCertBundle::default();
         let pty_manager = Arc::new(PtyManager::new(DEFAULT_RING_BUFFER_BYTES));
+        let (broadcast_tx, _) = broadcast::channel::<ServerEnvelope>(128);
+        {
+            let btx = broadcast_tx.clone();
+            pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
+                let proto_ports: Vec<DevServerPort> = ports
+                    .iter()
+                    .map(|p| DevServerPort {
+                        port: u32::from(p.port),
+                        url: p.url.clone(),
+                        label: p.label.clone(),
+                        verified_listening: p.verified_listening,
+                    })
+                    .collect();
+                let _ = btx.send(ServerEnvelope {
+                    request_id: 0,
+                    payload: Some(server_envelope::Payload::DevServerPorts(
+                        DevServerPortsUpdated {
+                            workspace_id: workspace_id.to_string(),
+                            ports: proto_ports,
+                        },
+                    )),
+                });
+            }));
+        }
         let checkpoint_store = Arc::new(CheckpointStore::new(paths.files_dir.join("checkpoints")));
         let preview_store = PreviewFeedbackStore::default();
         let memory_store = MemoryStore::new(Some(storage.clone()));
@@ -98,7 +127,90 @@ impl CoreDaemon {
             sessions: Arc::new(RwLock::new(HashMap::new())),
             screenshot_waiters: Arc::new(Mutex::new(HashMap::new())),
             last_screenshots: Arc::new(Mutex::new(HashMap::new())),
+            broadcast_tx,
         }))
+    }
+
+    /// Provisions a clean starter workspace with runnable TypeScript/Python samples and a default
+    /// session if SQLite currently has zero workspaces (idempotent; safe on every Android cold boot).
+    pub fn ensure_starter_workspace(&self) -> anyhow::Result<Option<String>> {
+        let existing = self.storage.list_workspaces()?;
+        if !existing.is_empty() {
+            return Ok(None);
+        }
+
+        let ws_id = Storage::new_id();
+        let ws_root = self.paths.projects_dir().join("sample-workspace");
+        std::fs::create_dir_all(ws_root.join("src"))?;
+        std::fs::create_dir_all(ws_root.join(".androidcode").join("rules"))?;
+
+        let readme_path = ws_root.join("README.md");
+        if !readme_path.exists() {
+            std::fs::write(
+                &readme_path,
+                "# AndroidCode Starter Workspace\n\nEdit `src/index.ts` or `src/main.py`, open the Terminal tab, or ask the Agent to build and test features.\n",
+            )?;
+        }
+        let ts_path = ws_root.join("src").join("index.ts");
+        if !ts_path.exists() {
+            std::fs::write(
+                &ts_path,
+                "export interface GreetingConfig {\n  name: string;\n  retries: number;\n}\n\nexport function formatGreeting(cfg: GreetingConfig): string {\n  // Ready for live edits and Agent patches\n  return `Hello, ${cfg.name}! Ready for ${cfg.retries} fast iterations.`;\n}\n\nconsole.log(formatGreeting({ name: 'AndroidCode', retries: 3 }));\n",
+            )?;
+        }
+        let py_path = ws_root.join("src").join("main.py");
+        if !py_path.exists() {
+            std::fs::write(
+                &py_path,
+                "from dataclasses import dataclass\n\n@dataclass\nclass TaskMetrics:\n    passed: int\n    total: int\n\ndef summarize(metrics: TaskMetrics) -> str:\n    pct = (metrics.passed / metrics.total * 100.0) if metrics.total else 0.0\n    return f\"{metrics.passed}/{metrics.total} checks passing ({pct:.1f}%)\"\n\nif __name__ == \"__main__\":\n    print(summarize(TaskMetrics(passed=12, total=12)))\n",
+            )?;
+        }
+        let rule_path = ws_root.join(".androidcode").join("rules").join("coding.md");
+        if !rule_path.exists() {
+            std::fs::write(
+                &rule_path,
+                "# Workspace Engineering Rules\n\n- Keep functions concise, pure, and covered by unit tests.\n- Never hardcode secrets or credentials in source files.\n",
+            )?;
+        }
+
+        let now = Utc::now().timestamp_millis();
+        self.storage.create_workspace(&WorkspaceRecord {
+            id: ws_id.clone(),
+            name: "sample-workspace".to_string(),
+            root_path: ws_root.to_string_lossy().to_string(),
+            backend_kind: "local_pack".to_string(),
+            created_at_ms: now,
+            last_opened_at_ms: now,
+        })?;
+
+        // Auto-create initial session only if a provider profile is already configured (respects FK constraint).
+        if let Ok(profiles) = self.storage.list_provider_profiles() {
+            if let Some(prof) = profiles
+                .iter()
+                .find(|p| p.is_default && p.enabled)
+                .or_else(|| profiles.iter().find(|p| p.enabled))
+            {
+                let sess_id = Storage::new_id();
+                let _ = self.storage.create_session(&SessionRecord {
+                    id: sess_id,
+                    workspace_id: ws_id.clone(),
+                    provider_profile_id: prof.id.clone(),
+                    model_id: prof.default_model.clone(),
+                    title: "Session 1".to_string(),
+                    state: "idle".to_string(),
+                    last_seq_id: 0,
+                    input_tokens_total: 0,
+                    output_tokens_total: 0,
+                    cached_tokens_total: 0,
+                    saved_tokens_total: 0,
+                    context_window_limit: 200_000,
+                    session_auto_approve_shell: false,
+                    updated_at_ms: now,
+                });
+            }
+        }
+
+        Ok(Some(ws_id))
     }
 
     pub fn put_secret(&self, credential_ref: &str, secret: String) {

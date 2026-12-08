@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,13 +27,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.automirrored.rounded.WrapText
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -42,6 +51,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +74,7 @@ import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
 import dev.androidcode.app.designsystem.CapabilityBadge
 import dev.androidcode.app.designsystem.HairlineCard
+import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.designsystem.TactileIconButton
 import dev.androidcode.app.domain.model.FileNodeItem
 import dev.androidcode.app.domain.model.GitStatusData
@@ -71,6 +82,7 @@ import dev.androidcode.app.presentation.AdeUiState
 import io.github.rosemoe.sora.event.ContentChangeEvent
 import io.github.rosemoe.sora.event.SelectionChangeEvent
 import io.github.rosemoe.sora.widget.CodeEditor
+import io.github.rosemoe.sora.widget.EditorSearcher
 import io.github.rosemoe.sora.widget.SelectionMovement
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
 
@@ -106,13 +118,23 @@ fun CodeEditorScreen(
     onCommitGit: (String) -> Unit,
     onImportSafFolder: () -> Unit,
     onExportSafFolder: () -> Unit,
+    onCloseTab: (String) -> Unit = {},
+    onCreateNewFile: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var showFileTree by rememberSaveable { mutableStateOf(true) }
+    var showFileTree by rememberSaveable { mutableStateOf(false) }
+    var fileTreeInitialized by rememberSaveable { mutableStateOf(false) }
+    var showFindBar by rememberSaveable { mutableStateOf(false) }
+    var showNewFileDialog by rememberSaveable { mutableStateOf(false) }
+    var wordWrap by rememberSaveable { mutableStateOf(false) }
+    var findQuery by rememberSaveable { mutableStateOf("") }
+    var replaceQuery by rememberSaveable { mutableStateOf("") }
     var cursorLine by remember { mutableIntStateOf(1) }
     var cursorCol by remember { mutableIntStateOf(1) }
     var editorRef by remember { mutableStateOf<CodeEditor?>(null) }
+    var appliedLangPath by remember { mutableStateOf<String?>(null) }
 
+    val isDark = AdeTheme.colors.isDark
     val canvasArgb = AdeTheme.colors.canvas.toArgb()
     val surfaceArgb = AdeTheme.colors.surface.toArgb()
     val elevatedArgb = AdeTheme.colors.elevated.toArgb()
@@ -120,6 +142,20 @@ fun CodeEditorScreen(
     val textArgb = MaterialTheme.colorScheme.onSurface.toArgb()
     val mutedArgb = AdeTheme.colors.textMuted.toArgb()
     val accentArgb = AdeTheme.colors.accentBlue.toArgb()
+
+    // Memoize Sora color scheme so Compose recompositions never trigger redundant full-editor redraws.
+    val soraScheme = remember(isDark, canvasArgb, surfaceArgb, elevatedArgb, borderArgb, textArgb, mutedArgb, accentArgb) {
+        buildAdeSoraColorScheme(
+            isDark = isDark,
+            canvasArgb = canvasArgb,
+            surfaceArgb = surfaceArgb,
+            elevatedArgb = elevatedArgb,
+            borderArgb = borderArgb,
+            textArgb = textArgb,
+            mutedArgb = mutedArgb,
+            accentArgb = accentArgb,
+        )
+    }
 
     Column(
         modifier = modifier
@@ -176,12 +212,6 @@ fun CodeEditorScreen(
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TactileIconButton(
-                    icon = Icons.Rounded.UploadFile,
-                    contentDescription = stringResource(R.string.drawer_import_saf),
-                    tint = AdeTheme.colors.textMuted,
-                    onClick = onImportSafFolder,
-                )
                 OutlinedButton(
                     onClick = { onOpenGitSheet(true) },
                     shape = AdeRadii.InnerControl,
@@ -203,22 +233,221 @@ fun CodeEditorScreen(
         }
         HorizontalDivider(color = AdeTheme.colors.hairlineBorder)
 
-        // Main Split: Collapsible File Tree + Sora Editor
-        Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AnimatedVisibility(visible = showFileTree) {
-                FileTreePanel(
-                    files = state.fileTree,
-                    activePath = state.activeFilePath,
-                    onSelectFile = { path -> onOpenFile(path) },
-                    onRefresh = onRefreshTree,
-                    onImportSaf = onImportSafFolder,
-                    onExportSaf = onExportSafFolder,
+        // Multi-File Open Tabs Strip + Compact Editor Actions (Undo, Redo, Find, Wrap)
+        if (state.openFiles.isNotEmpty() || state.activeFilePath != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AdeTheme.colors.surface)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
                     modifier = Modifier
-                        .width(210.dp)
-                        .fillMaxHeight()
-                        .background(AdeTheme.colors.surface),
-                )
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (tab in state.openFiles) {
+                        val selected = tab.relativePath == state.activeFilePath
+                        val displayName = tab.relativePath.substringAfterLast('/')
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
+                                .clip(AdeRadii.InnerControl)
+                                .background(if (selected) AdeTheme.colors.elevated else AdeTheme.colors.surface)
+                                .border(
+                                    1.dp,
+                                    if (selected) AdeTheme.colors.accentBlue else AdeTheme.colors.hairlineBorder,
+                                    AdeRadii.InnerControl,
+                                )
+                                .clickable { onOpenFile(tab.relativePath) }
+                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (tab.dirty) {
+                                StatusDot(color = AdeTheme.colors.amber, size = 6.dp)
+                            }
+                            Text(
+                                text = displayName,
+                                style = AdeCodeTextStyles.TabularMetric,
+                                color = if (selected) MaterialTheme.colorScheme.onSurface else AdeTheme.colors.textMuted,
+                                maxLines = 1,
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .clip(AdeRadii.Chip)
+                                    .clickable { onCloseTab(tab.relativePath) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.editor_close_tab),
+                                    tint = AdeTheme.colors.textMuted,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TactileIconButton(
+                        icon = Icons.AutoMirrored.Rounded.Undo,
+                        contentDescription = stringResource(R.string.editor_undo),
+                        tint = AdeTheme.colors.textMuted,
+                        onClick = { editorRef?.undo() },
+                    )
+                    TactileIconButton(
+                        icon = Icons.AutoMirrored.Rounded.Redo,
+                        contentDescription = stringResource(R.string.editor_redo),
+                        tint = AdeTheme.colors.textMuted,
+                        onClick = { editorRef?.redo() },
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.Search,
+                        contentDescription = stringResource(R.string.editor_find),
+                        tint = if (showFindBar) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
+                        onClick = {
+                            showFindBar = !showFindBar
+                            if (!showFindBar) editorRef?.searcher?.stopSearch()
+                        },
+                    )
+                    TactileIconButton(
+                        icon = Icons.AutoMirrored.Rounded.WrapText,
+                        contentDescription = stringResource(R.string.editor_word_wrap),
+                        tint = if (wordWrap) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
+                        onClick = {
+                            wordWrap = !wordWrap
+                            editorRef?.isWordwrap = wordWrap
+                        },
+                    )
+                }
             }
+            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+        }
+
+        // Collapsible Find & Replace Bar
+        AnimatedVisibility(visible = showFindBar && state.activeFilePath != null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(AdeTheme.colors.surface)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = findQuery,
+                        onValueChange = { q ->
+                            findQuery = q
+                            val searcher = editorRef?.searcher
+                            if (q.isNotEmpty()) {
+                                searcher?.search(q, EditorSearcher.SearchOptions(true, false))
+                            } else {
+                                searcher?.stopSearch()
+                            }
+                        },
+                        placeholder = { Text(stringResource(R.string.editor_find_placeholder)) },
+                        singleLine = true,
+                        shape = AdeRadii.InnerControl,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = stringResource(R.string.editor_find_prev),
+                        onClick = { editorRef?.searcher?.gotoPrevious() },
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.editor_find_next),
+                        onClick = { editorRef?.searcher?.gotoNext() },
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.nav_close),
+                        onClick = {
+                            showFindBar = false
+                            editorRef?.searcher?.stopSearch()
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = replaceQuery,
+                        onValueChange = { replaceQuery = it },
+                        placeholder = { Text(stringResource(R.string.editor_replace_placeholder)) },
+                        singleLine = true,
+                        shape = AdeRadii.InnerControl,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            if (findQuery.isNotEmpty()) {
+                                editorRef?.searcher?.replaceCurrentMatch(replaceQuery)
+                            }
+                        },
+                        enabled = findQuery.isNotEmpty(),
+                        shape = AdeRadii.InnerControl,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(stringResource(R.string.editor_replace_one))
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (findQuery.isNotEmpty()) {
+                                editorRef?.searcher?.replaceAll(replaceQuery)
+                            }
+                        },
+                        enabled = findQuery.isNotEmpty(),
+                        shape = AdeRadii.InnerControl,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(stringResource(R.string.editor_replace_all))
+                    }
+                }
+            }
+            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+        }
+
+        // Main Split: Collapsible File Tree + Sora Editor (auto-expanded on tablets >=600dp, collapsed on phones when file open)
+        BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            val isWideEditor = maxWidth >= 600.dp
+            if (!fileTreeInitialized) {
+                fileTreeInitialized = true
+                showFileTree = isWideEditor || state.activeFilePath == null
+            }
+            val treeWidth = if (isWideEditor) 220.dp else 184.dp
+            Row(modifier = Modifier.fillMaxSize()) {
+                AnimatedVisibility(visible = showFileTree) {
+                    FileTreePanel(
+                        files = state.fileTree,
+                        activePath = state.activeFilePath,
+                        onSelectFile = { path ->
+                            onOpenFile(path)
+                            if (!isWideEditor) showFileTree = false
+                        },
+                        onNewFile = { showNewFileDialog = true },
+                        onRefresh = onRefreshTree,
+                        onImportSaf = onImportSafFolder,
+                        onExportSaf = onExportSafFolder,
+                        modifier = Modifier
+                            .width(treeWidth)
+                            .fillMaxHeight()
+                            .background(AdeTheme.colors.surface),
+                    )
+                }
 
             if (showFileTree) {
                 Box(
@@ -272,16 +501,11 @@ fun CodeEditorScreen(
                             typefaceLineNumber = Typeface.MONOSPACE
                             setTextSize(13.5f)
                             isLineNumberEnabled = true
-                            isWordwrap = false
-                            colorScheme = buildAdeSoraColorScheme(
-                                canvasArgb,
-                                surfaceArgb,
-                                elevatedArgb,
-                                borderArgb,
-                                textArgb,
-                                mutedArgb,
-                                accentArgb,
-                            )
+                            isWordwrap = wordWrap
+                            colorScheme = soraScheme
+                            val initialPath = state.activeFilePath.orEmpty()
+                            setEditorLanguage(AdeSyntaxLanguage(initialPath))
+                            appliedLangPath = initialPath
                             setText(state.editorContent)
                             subscribeEvent(ContentChangeEvent::class.java) { _, _ ->
                                 onContentChanged(text.toString())
@@ -295,20 +519,23 @@ fun CodeEditorScreen(
                     },
                     update = { editor ->
                         editorRef = editor
-                        editor.colorScheme = buildAdeSoraColorScheme(
-                            canvasArgb,
-                            surfaceArgb,
-                            elevatedArgb,
-                            borderArgb,
-                            textArgb,
-                            mutedArgb,
-                            accentArgb,
-                        )
+                        if (editor.colorScheme !== soraScheme) {
+                            editor.colorScheme = soraScheme
+                        }
+                        if (editor.isWordwrap != wordWrap) {
+                            editor.isWordwrap = wordWrap
+                        }
+                        val targetPath = state.activeFilePath.orEmpty()
+                        if (appliedLangPath != targetPath) {
+                            editor.setEditorLanguage(AdeSyntaxLanguage(targetPath))
+                            appliedLangPath = targetPath
+                        }
                         if (editor.text.toString() != state.editorContent) {
                             editor.setText(state.editorContent)
                         }
                     },
                 )
+            }
             }
         }
 
@@ -365,9 +592,50 @@ fun CodeEditorScreen(
             onDismiss = { onOpenGitSheet(false) },
         )
     }
+
+    if (showNewFileDialog) {
+        var newPath by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showNewFileDialog = false },
+            shape = AdeRadii.Dialog,
+            containerColor = AdeTheme.colors.surface,
+            title = { Text(stringResource(R.string.editor_new_file)) },
+            text = {
+                OutlinedTextField(
+                    value = newPath,
+                    onValueChange = { newPath = it },
+                    placeholder = { Text(stringResource(R.string.editor_new_file_placeholder)) },
+                    singleLine = true,
+                    shape = AdeRadii.Card,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val cleaned = newPath.trim()
+                        if (cleaned.isNotEmpty()) {
+                            onCreateNewFile(cleaned)
+                        }
+                        showNewFileDialog = false
+                    },
+                    enabled = newPath.isNotBlank(),
+                    shape = AdeRadii.InnerControl,
+                ) {
+                    Text(stringResource(R.string.action_create))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewFileDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
 
 private fun buildAdeSoraColorScheme(
+    isDark: Boolean,
     canvasArgb: Int,
     surfaceArgb: Int,
     elevatedArgb: Int,
@@ -375,16 +643,29 @@ private fun buildAdeSoraColorScheme(
     textArgb: Int,
     mutedArgb: Int,
     accentArgb: Int,
-): EditorColorScheme = EditorColorScheme().apply {
-    setColor(EditorColorScheme.WHOLE_BACKGROUND, canvasArgb)
-    setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, surfaceArgb)
-    setColor(EditorColorScheme.LINE_DIVIDER, borderArgb)
-    setColor(EditorColorScheme.LINE_NUMBER, mutedArgb)
-    setColor(EditorColorScheme.LINE_NUMBER_CURRENT, accentArgb)
-    setColor(EditorColorScheme.CURRENT_LINE, elevatedArgb)
-    setColor(EditorColorScheme.TEXT_NORMAL, textArgb)
-    setColor(EditorColorScheme.SELECTION_INSERT, accentArgb)
-    setColor(EditorColorScheme.SELECTION_HANDLE, accentArgb)
+): EditorColorScheme {
+    val palette = if (isDark) CodeSyntaxHighlighter.DarkSyntaxPalette else CodeSyntaxHighlighter.LightSyntaxPalette
+    return EditorColorScheme().apply {
+        setColor(EditorColorScheme.WHOLE_BACKGROUND, canvasArgb)
+        setColor(EditorColorScheme.LINE_NUMBER_BACKGROUND, surfaceArgb)
+        setColor(EditorColorScheme.LINE_DIVIDER, borderArgb)
+        setColor(EditorColorScheme.LINE_NUMBER, mutedArgb)
+        setColor(EditorColorScheme.LINE_NUMBER_CURRENT, accentArgb)
+        setColor(EditorColorScheme.CURRENT_LINE, elevatedArgb)
+        setColor(EditorColorScheme.TEXT_NORMAL, textArgb)
+        setColor(EditorColorScheme.SELECTION_INSERT, accentArgb)
+        setColor(EditorColorScheme.SELECTION_HANDLE, accentArgb)
+        setColor(EditorColorScheme.KEYWORD, palette.keyword.toArgb())
+        setColor(EditorColorScheme.IDENTIFIER_VAR, palette.typeName.toArgb())
+        setColor(EditorColorScheme.FUNCTION_NAME, palette.functionName.toArgb())
+        setColor(EditorColorScheme.LITERAL, palette.stringLiteral.toArgb())
+        setColor(EditorColorScheme.HTML_TAG, palette.numberLiteral.toArgb())
+        setColor(EditorColorScheme.COMMENT, palette.comment.toArgb())
+        setColor(EditorColorScheme.ANNOTATION, palette.annotation.toArgb())
+        setColor(EditorColorScheme.OPERATOR, palette.operator.toArgb())
+        setColor(EditorColorScheme.ATTRIBUTE_NAME, palette.property.toArgb())
+        setColor(EditorColorScheme.MATCHED_TEXT_BACKGROUND, if (isDark) 0x55E3B341 else 0x55F59E0B)
+    }
 }
 
 @Composable
@@ -392,6 +673,7 @@ private fun FileTreePanel(
     files: List<FileNodeItem>,
     activePath: String?,
     onSelectFile: (String) -> Unit,
+    onNewFile: () -> Unit,
     onRefresh: () -> Unit,
     onImportSaf: () -> Unit,
     onExportSaf: () -> Unit,
@@ -410,12 +692,20 @@ private fun FileTreePanel(
                 style = MaterialTheme.typography.labelLarge,
                 color = AdeTheme.colors.textMuted,
             )
-            TactileIconButton(
-                icon = Icons.Rounded.Refresh,
-                contentDescription = stringResource(R.string.editor_refresh_tree),
-                tint = AdeTheme.colors.textMuted,
-                onClick = onRefresh,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TactileIconButton(
+                    icon = Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.editor_new_file),
+                    tint = AdeTheme.colors.accentBlue,
+                    onClick = onNewFile,
+                )
+                TactileIconButton(
+                    icon = Icons.Rounded.Refresh,
+                    contentDescription = stringResource(R.string.editor_refresh_tree),
+                    tint = AdeTheme.colors.textMuted,
+                    onClick = onRefresh,
+                )
+            }
         }
         HorizontalDivider(color = AdeTheme.colors.subtleBorder)
 

@@ -2,9 +2,11 @@ package dev.androidcode.app.presentation.settings
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +44,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +103,10 @@ fun ProviderSettingsScreen(
 ) {
     var showAddPresetModal by rememberSaveable { mutableStateOf(false) }
     var mobileShowingDetail by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = mobileShowingDetail) {
+        mobileShowingDetail = false
+    }
 
     val selectedProfile = remember(state.providerProfiles, state.selectedProviderId) {
         state.providerProfiles.firstOrNull { it.id == state.selectedProviderId }
@@ -167,6 +174,7 @@ fun ProviderSettingsScreen(
                             profiles = state.providerProfiles,
                             selectedId = selectedProfile?.id,
                             onSelect = { id -> onSelectProvider(id) },
+                            onAddProvider = { showAddPresetModal = true },
                             modifier = Modifier
                                 .width(260.dp)
                                 .fillMaxHeight()
@@ -190,7 +198,10 @@ fun ProviderSettingsScreen(
                                 modifier = Modifier.weight(1f).fillMaxHeight(),
                             )
                         } else {
-                            EmptyProviderPlaceholder(modifier = Modifier.weight(1f).fillMaxHeight())
+                            EmptyProviderPlaceholder(
+                                onAddProvider = { showAddPresetModal = true },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
                         }
                     }
                 } else {
@@ -216,6 +227,7 @@ fun ProviderSettingsScreen(
                                 onSelectProvider(id)
                                 mobileShowingDetail = true
                             },
+                            onAddProvider = { showAddPresetModal = true },
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -247,8 +259,16 @@ private fun ProviderListPane(
     profiles: List<ProviderProfileItem>,
     selectedId: String?,
     onSelect: (String) -> Unit,
+    onAddProvider: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (profiles.isEmpty()) {
+        EmptyProviderPlaceholder(
+            onAddProvider = onAddProvider,
+            modifier = modifier,
+        )
+        return
+    }
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(12.dp),
@@ -276,7 +296,7 @@ private fun ProviderListPane(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatusDot(color = dotColor, size = 10.dp)
+                ProviderMonogramBadge(name = profile.displayName, presetId = profile.presetId)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = profile.displayName,
@@ -293,6 +313,7 @@ private fun ProviderListPane(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                StatusDot(color = dotColor, size = 10.dp)
             }
         }
     }
@@ -319,6 +340,10 @@ private fun ProviderDetailPane(
     var showApiKey by remember(profile.id) { mutableStateOf(false) }
     var models by remember(profile.id) { mutableStateOf(profile.models) }
     var selectedModelId by remember(profile.id) { mutableStateOf(profile.selectedModelId) }
+    var modelSearch by remember(profile.id) { mutableStateOf("") }
+    var reasoningEffort by remember(profile.id) {
+        mutableStateOf(profile.extraHeaders[REASONING_EFFORT_HEADER].orEmpty())
+    }
     var formatDropdownExpanded by remember { mutableStateOf(false) }
     var showAddModelDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -331,16 +356,26 @@ private fun ProviderDetailPane(
         apiFormat = profile.apiFormat
         models = profile.models
         selectedModelId = profile.selectedModelId
+        reasoningEffort = profile.extraHeaders[REASONING_EFFORT_HEADER].orEmpty()
     }
 
-    fun buildEditedProfile(): ProviderProfileItem = profile.copy(
-        displayName = name.trim().ifBlank { profile.displayName },
-        enabled = enabled,
-        baseUrl = baseUrl.trim(),
-        apiFormat = apiFormat,
-        models = models,
-        selectedModelId = selectedModelId.ifBlank { models.firstOrNull { it.enabled }?.id.orEmpty() },
-    )
+    fun buildEditedProfile(): ProviderProfileItem {
+        val nextHeaders = profile.extraHeaders.toMutableMap()
+        if (reasoningEffort.isBlank()) {
+            nextHeaders.remove(REASONING_EFFORT_HEADER)
+        } else {
+            nextHeaders[REASONING_EFFORT_HEADER] = reasoningEffort
+        }
+        return profile.copy(
+            displayName = name.trim().ifBlank { profile.displayName },
+            enabled = enabled,
+            baseUrl = baseUrl.trim(),
+            apiFormat = apiFormat,
+            models = models,
+            selectedModelId = selectedModelId.ifBlank { models.firstOrNull { it.enabled }?.id.orEmpty() },
+            extraHeaders = nextHeaders,
+        )
+    }
 
     Column(
         modifier = modifier
@@ -496,6 +531,40 @@ private fun ProviderDetailPane(
             )
         }
 
+        // Reasoning Effort Selector
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = stringResource(R.string.settings_reasoning_effort),
+                style = MaterialTheme.typography.labelLarge,
+                color = AdeTheme.colors.textMuted,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val effortOptions = listOf(
+                    "" to R.string.settings_reasoning_default,
+                    "disabled" to R.string.settings_reasoning_disabled,
+                    "low" to R.string.settings_reasoning_low,
+                    "medium" to R.string.settings_reasoning_medium,
+                    "high" to R.string.settings_reasoning_high,
+                    "max" to R.string.settings_reasoning_max,
+                )
+                for ((value, labelRes) in effortOptions) {
+                    FilterChip(
+                        selected = reasoningEffort == value,
+                        onClick = {
+                            reasoningEffort = value
+                            onSave(buildEditedProfile(), null)
+                        },
+                        label = { Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
+            }
+        }
+
         // Action Buttons: Save, Test Connection, Delete
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -586,20 +655,65 @@ private fun ProviderDetailPane(
         SectionHeader(
             title = stringResource(R.string.settings_provider_models),
             trailing = {
-                TextButton(onClick = { showAddModelDialog = true }) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.settings_provider_add_model))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (models.size > 1) {
+                        TextButton(
+                            onClick = {
+                                val next = models.map { it.copy(enabled = true) }
+                                models = next
+                                onSave(buildEditedProfile().copy(models = next), null)
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_models_enable_all), style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(
+                            onClick = {
+                                val next = models.map { it.copy(enabled = false) }
+                                models = next
+                                onSave(buildEditedProfile().copy(models = next), null)
+                            },
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_models_disable_all), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    TextButton(onClick = { showAddModelDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(stringResource(R.string.settings_provider_add_model))
+                    }
                 }
             },
         )
 
+        if (models.size >= 5) {
+            OutlinedTextField(
+                value = modelSearch,
+                onValueChange = { modelSearch = it },
+                placeholder = { Text(stringResource(R.string.settings_models_search)) },
+                singleLine = true,
+                shape = AdeRadii.Card,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        val visibleModels = remember(models, modelSearch) {
+            val q = modelSearch.trim().lowercase()
+            if (q.isEmpty()) models else models.filter {
+                it.id.lowercase().contains(q) || it.displayName.lowercase().contains(q)
+            }
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (model in models) {
+            for (model in visibleModels) {
                 val isCurrent = model.id == selectedModelId
                 Row(
                     modifier = Modifier
@@ -830,26 +944,33 @@ private fun AddProviderCatalogDialog(
                                     .fillMaxWidth()
                                     .clickable { onSelectPreset(preset) },
                             ) {
-                                Column(
+                                Row(
                                     modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text(
-                                        text = preset.displayName,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Text(
-                                        text = preset.defaultBaseUrl,
-                                        style = AdeCodeTextStyles.TabularMetric,
-                                        color = AdeTheme.colors.textMuted,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    CapabilityBadge(
-                                        label = apiFormatLabel(preset.apiFormat),
-                                        containerColor = AdeTheme.colors.surface,
-                                    )
+                                    ProviderMonogramBadge(name = preset.displayName, presetId = preset.presetId)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = preset.displayName,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = preset.defaultBaseUrl,
+                                            style = AdeCodeTextStyles.TabularMetric,
+                                            color = AdeTheme.colors.textMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        CapabilityBadge(
+                                            label = apiFormatLabel(preset.apiFormat),
+                                            containerColor = AdeTheme.colors.surface,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -934,16 +1055,42 @@ private fun AddModelDialog(
 }
 
 @Composable
-private fun EmptyProviderPlaceholder(modifier: Modifier = Modifier) {
+private fun EmptyProviderPlaceholder(
+    onAddProvider: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier.padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stringResource(R.string.settings_provider_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = AdeTheme.colors.textMuted,
-        )
+        HairlineCard(
+            containerColor = AdeTheme.colors.surface,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_provider_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AdeTheme.colors.textMuted,
+                )
+                Button(
+                    onClick = onAddProvider,
+                    shape = AdeRadii.InnerControl,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(stringResource(R.string.settings_add_provider))
+                }
+            }
+        }
     }
 }
 
@@ -955,6 +1102,45 @@ private fun apiFormatLabel(format: ApiFormatOption): String = when (format) {
     ApiFormatOption.GOOGLE_GENERATIVE_AI -> stringResource(R.string.api_format_google_genai)
     ApiFormatOption.GOOGLE_INTERACTIONS -> stringResource(R.string.api_format_google_interactions)
 }
+
+@Composable
+private fun ProviderMonogramBadge(
+    name: String,
+    presetId: String,
+) {
+    val label = remember(name, presetId) {
+        val lower = presetId.lowercase()
+        when {
+            lower.contains("anthropic") -> "A\\"
+            lower.contains("openai") -> "OA"
+            lower.contains("gemini") || lower.contains("google") -> "G"
+            lower.contains("zcode") || lower.contains("zai") || lower.contains("bigmodel") -> "Z"
+            lower.contains("deepseek") -> "DS"
+            lower.contains("kimi") -> "K"
+            lower.contains("minimax") -> "MM"
+            lower.contains("openrouter") -> "OR"
+            lower.contains("xai") -> "xA"
+            else -> name.trim().take(2).uppercase().ifBlank { "AI" }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(AdeRadii.InnerControl)
+            .background(AdeTheme.colors.accentBlueContainer)
+            .border(1.dp, AdeTheme.colors.accentBlue.copy(alpha = 0.35f), AdeRadii.InnerControl),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = AdeCodeTextStyles.TabularCounter,
+            color = AdeTheme.colors.accentBlue,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val REASONING_EFFORT_HEADER: String = "x-androidcode-reasoning-effort"
 
 @Composable
 private fun providerGroupLabel(group: ProviderGroup): String = when (group) {

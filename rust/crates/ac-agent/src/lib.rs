@@ -7,6 +7,7 @@ pub mod compaction;
 pub mod goal;
 pub mod memory;
 pub mod optimizer;
+pub mod project_rules;
 pub mod recovery;
 pub mod skills;
 pub mod subagents;
@@ -30,7 +31,7 @@ use ac_providers::{
 };
 use ac_sandbox::{ApprovalPolicy, SecurityEventLog};
 use ac_storage::Storage;
-use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+use ac_tools::{build_repo_map, git_diff, git_status, CheckpointStore, PreviewFeedbackStore};
 use base64::Engine;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,7 @@ pub use optimizer::{
     max_output_words, optimize_prompt_local, verify_protected_tokens_preserved, OptimizedPrompt,
     MAX_OPTIMIZED_WORDS,
 };
+pub use project_rules::{load_project_rules, render_project_rules_block, LoadedRuleFile};
 pub use recovery::{
     InterruptedToolStatus, RecoveryReport, ToolCallRecovery, MARKER_TOOL_NOT_STARTED,
     MARKER_TOOL_OUTCOME_UNKNOWN,
@@ -74,7 +76,8 @@ pub use subagents::{
     DEFAULT_EXPLORE_MAX_STEPS, EXPLORE_ALLOWED_TOOLS,
 };
 pub use tools_dispatch::{
-    ApprovalBroker, EventEmitter, RepeatToolTracker, TodoItem, ToolDispatcher, ToolExecutionOutput,
+    ApprovalBroker, EventEmitter, PreviewScreenshotRequester, PreviewScreenshotResult,
+    RepeatToolTracker, TodoItem, ToolDispatcher, ToolExecutionOutput,
     REPEAT_TOOL_REMINDER_THRESHOLDS,
 };
 
@@ -401,11 +404,10 @@ pub struct SessionActor {
 }
 
 impl SessionActor {
-    /// Spawns a `SessionActor` background task on SQ/EQ channels, running `ToolCallRecovery`
-    /// automatically before processing new submissions.
-    pub fn spawn(
+    pub fn spawn_with_screenshot(
         cfg: SessionConfig,
         deps: SessionActorDeps,
+        screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
     ) -> Result<(SessionHandle, RecoveryReport), String> {
         let recovery = ToolCallRecovery::recover_storage_session(&deps.storage, &cfg.session_id)?;
 
@@ -437,7 +439,8 @@ impl SessionActor {
             deps.mcp_manager,
             deps.sel,
             emitter.clone(),
-        )?;
+        )?
+        .with_screenshot_requester(screenshot_requester);
 
         let handle = SessionHandle {
             session_id: cfg.session_id.clone(),
@@ -468,6 +471,15 @@ impl SessionActor {
         });
 
         Ok((handle, recovery))
+    }
+
+    /// Spawns a `SessionActor` background task on SQ/EQ channels, running `ToolCallRecovery`
+    /// automatically before processing new submissions.
+    pub fn spawn(
+        cfg: SessionConfig,
+        deps: SessionActorDeps,
+    ) -> Result<(SessionHandle, RecoveryReport), String> {
+        Self::spawn_with_screenshot(cfg, deps, None)
     }
 
     async fn run(mut self) {
@@ -568,6 +580,16 @@ impl SessionActor {
                 "Current mode: EXPLORE (strictly read-only). Only inspect files and report findings."
                     .to_string(),
             );
+        }
+
+        let rules_block = render_project_rules_block(&self.cfg.workspace_root);
+        if !rules_block.is_empty() {
+            parts.push(rules_block);
+        }
+
+        let repo_map = build_repo_map(&self.cfg.workspace_root, 700, 32);
+        if !repo_map.rendered.is_empty() {
+            parts.push(repo_map.rendered);
         }
 
         let skills = scan_skills(&self.cfg.workspace_root);
@@ -1174,6 +1196,10 @@ impl SessionActor {
         let mut user_blocks = Vec::new();
         if !prompt_text.is_empty() {
             user_blocks.push(CanonicalContentBlock::Text(prompt_text.to_string()));
+            let mention_ctx = self.resolve_context_mentions(prompt_text).await;
+            if !mention_ctx.is_empty() {
+                user_blocks.push(CanonicalContentBlock::Text(mention_ctx));
+            }
         }
         for att in attachments {
             if att.kind == "image_jpeg" || att.kind == "image_png" {
@@ -1437,6 +1463,7 @@ impl SessionActor {
                     content: out.content,
                     is_error: out.is_error,
                 });
+                tool_result_blocks.extend(out.extra_blocks);
             }
 
             if saved_by_spill_total > 0 {
@@ -1462,5 +1489,110 @@ impl SessionActor {
         self.set_active_cancel(None);
 
         Ok(turn_tokens_total)
+    }
+
+    /// Expands `@git`, `@errors`, `@repo`, and `@relative/file/path` context mentions safely
+    /// within the workspace jail (redacting secrets and bounding injected context size).
+    async fn resolve_context_mentions(&self, prompt_text: &str) -> String {
+        let mut sections = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+
+        for raw_token in prompt_text.split_whitespace() {
+            let Some(after_at) = raw_token.strip_prefix('@') else {
+                continue;
+            };
+            let cleaned = after_at.trim_end_matches(|c: char| {
+                matches!(c, ',' | ';' | ':' | ')' | ']' | '}' | '!' | '?')
+            });
+            if cleaned.is_empty() || !seen.insert(cleaned.to_string()) || sections.len() >= 6 {
+                continue;
+            }
+            match cleaned {
+                "git" => {
+                    let mut git_buf = String::new();
+                    if let Ok(st) =
+                        git_status(self.dispatcher.backend.as_ref(), &self.cfg.workspace_root).await
+                    {
+                        if st.is_git_repo {
+                            git_buf.push_str(&format!("branch: {}\n", st.branch));
+                            for c in st.changes.iter().take(40) {
+                                git_buf.push_str(&format!(
+                                    "{}{} {}\n",
+                                    c.index_status, c.worktree_status, c.relative_path
+                                ));
+                            }
+                        }
+                    }
+                    if let Ok(diff) = git_diff(
+                        self.dispatcher.backend.as_ref(),
+                        &self.cfg.workspace_root,
+                        None,
+                        false,
+                    )
+                    .await
+                    {
+                        if !diff.trim().is_empty() {
+                            let clipped: String = diff.chars().take(6000).collect();
+                            git_buf.push_str("\nDiff:\n");
+                            git_buf.push_str(&clipped);
+                        }
+                    }
+                    if !git_buf.is_empty() {
+                        sections.push(format!(
+                            "<mentioned_context kind=\"git\">\n{}\n</mentioned_context>",
+                            ac_sandbox::redact_secrets(&git_buf)
+                        ));
+                    }
+                }
+                "errors" => {
+                    let logs = self
+                        .dispatcher
+                        .preview_store
+                        .recent(&self.cfg.workspace_id, 25);
+                    if !logs.is_empty() {
+                        let body = logs
+                            .into_iter()
+                            .map(|l| {
+                                format!(
+                                    "[{}] {}:{} — {}",
+                                    l.level, l.source_url, l.line_number, l.message
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        sections.push(format!(
+                            "<mentioned_context kind=\"preview_errors\">\n{}\n</mentioned_context>",
+                            ac_sandbox::redact_secrets(&body)
+                        ));
+                    }
+                }
+                "repo" => {
+                    let map = build_repo_map(&self.cfg.workspace_root, 1500, 60);
+                    if !map.rendered.is_empty() {
+                        sections.push(map.rendered);
+                    }
+                }
+                rel_path => {
+                    if let Ok(canonical) = self
+                        .dispatcher
+                        .jail
+                        .resolve_in_workspace(std::path::Path::new(rel_path))
+                    {
+                        if canonical.is_file() {
+                            if let Ok(slice) = self.dispatcher.backend.read_file(&canonical, None).await {
+                                let clipped: String = slice.content.chars().take(8000).collect();
+                                sections.push(format!(
+                                    "<mentioned_file path=\"{rel_path}\" lines=\"{}\">\n{}\n</mentioned_file>",
+                                    slice.total_lines,
+                                    ac_sandbox::redact_secrets(&clipped)
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        sections.join("\n\n")
     }
 }

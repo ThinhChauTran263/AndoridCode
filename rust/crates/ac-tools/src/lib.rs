@@ -2,6 +2,7 @@ pub mod checkpoint;
 pub mod git;
 pub mod patch;
 pub mod preview;
+pub mod repo_map;
 pub mod search;
 pub mod spill;
 
@@ -10,8 +11,12 @@ use serde_json::{json, Value};
 
 pub use checkpoint::{CheckpointDiffReport, CheckpointManifest, CheckpointStore, FileDiffStat};
 pub use git::{git_commit, git_diff, git_status, GitFileStatus, GitStatusSummary};
-pub use patch::{apply_search_replace, seek_sequence_4pass, PatchError, PatchOutcome};
+pub use patch::{
+    apply_multi_edit, apply_search_replace, seek_sequence_4pass, seek_sequence_8stage,
+    MatchLocation, MatchStage, MultiEditOutcome, PatchError, PatchOutcome, SearchReplaceEdit,
+};
 pub use preview::{PreviewConsoleEntry, PreviewFeedbackStore};
+pub use repo_map::{build_repo_map, FileSymbolSummary, RepoMapReport, SymbolEntry};
 pub use search::{glob_files, grep_workspace, list_workspace_tree, FileTreeEntry, GrepMatch};
 pub use spill::{prune_historical_tool_result, retain_or_spill, SpillOutcome, DEFAULT_MAX_INLINE_CHARS};
 
@@ -55,7 +60,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "apply_patch".into(),
-            description: "Apply a targeted search-and-replace edit to an existing workspace file using 4-pass fuzzy line matching.".into(),
+            description: "Apply a targeted search-and-replace edit to an existing workspace file using 8-stage fuzzy line matching (exact, indent-flexible, whitespace, escape, unicode, block-anchor).".into(),
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -66,6 +71,54 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["path", "search", "replace"]
             }),
             concurrency_safe: false,
+        },
+        ToolDefinition {
+            name: "multi_edit".into(),
+            description: "Atomically apply multiple ordered search-and-replace edits to a single workspace file (all-or-nothing; leaves file untouched if any edit fails).".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Workspace-relative file path" },
+                    "edits": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "search": { "type": "string" },
+                                "replace": { "type": "string" }
+                            },
+                            "required": ["search", "replace"]
+                        }
+                    }
+                },
+                "required": ["path", "edits"]
+            }),
+            concurrency_safe: false,
+        },
+        ToolDefinition {
+            name: "list_dir".into(),
+            description: "List directory entries inside the active workspace (respecting .gitignore).".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Workspace-relative directory path (default: root)" },
+                    "max_depth": { "type": "integer", "minimum": 1, "maximum": 6 }
+                }
+            }),
+            concurrency_safe: true,
+        },
+        ToolDefinition {
+            name: "repo_map".into(),
+            description: "Generate a cross-file ranked structural symbol map of the workspace (functions, classes, structs, traits, exports) within a token budget.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "max_tokens": { "type": "integer", "minimum": 200, "maximum": 4000 },
+                    "max_files": { "type": "integer", "minimum": 5, "maximum": 120 }
+                }
+            }),
+            concurrency_safe: true,
         },
         ToolDefinition {
             name: "glob".into(),
@@ -132,6 +185,17 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "type": "object",
                 "properties": {
                     "limit": { "type": "integer", "minimum": 1, "maximum": 100 }
+                }
+            }),
+            concurrency_safe: true,
+        },
+        ToolDefinition {
+            name: "preview_screenshot".into(),
+            description: "Capture a live downscaled JPEG screenshot from the in-app WebView preview so vision-capable models can inspect rendered UI layout and visual bugs.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "max_width_px": { "type": "integer", "minimum": 240, "maximum": 1280 }
                 }
             }),
             concurrency_safe: true,

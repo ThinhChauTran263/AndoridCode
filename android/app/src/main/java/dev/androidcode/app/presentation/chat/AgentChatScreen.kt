@@ -30,11 +30,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.AlertDialog
@@ -60,7 +65,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.androidcode.app.R
@@ -92,6 +99,9 @@ fun AgentChatScreen(
     onOpenSideChat: (Boolean) -> Unit,
     onSubmitSideChat: (String) -> Unit,
     onClearSideChat: () -> Unit,
+    onCompactSession: () -> Unit = {},
+    onPickImageAttachment: () -> Unit = {},
+    onRemoveAttachment: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var draft by rememberSaveable { mutableStateOf("") }
@@ -140,34 +150,94 @@ fun AgentChatScreen(
         }
 
         state.activeSession?.let { session ->
-            if (session.inputTokens > 0L || session.outputTokens > 0L || session.savedTokens > 0L) {
-                Row(
+            val usedTokens = session.contextUsed.takeIf { it > 0L } ?: (session.inputTokens + session.outputTokens)
+            val limitTokens = session.contextLimit.coerceAtLeast(16_384L)
+            val usageRatio = (usedTokens.toFloat() / limitTokens.toFloat()).coerceIn(0f, 1f)
+            val usagePct = (usageRatio * 100f).toInt().coerceIn(0, 100)
+            if (session.inputTokens > 0L || session.outputTokens > 0L || session.savedTokens > 0L || state.queuedPrompts.isNotEmpty()) {
+                val meterColor = when {
+                    usageRatio >= 0.88f -> AdeTheme.colors.coral
+                    usageRatio >= 0.70f -> AdeTheme.colors.amber
+                    else -> AdeTheme.colors.emerald
+                }
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(AdeTheme.colors.surface)
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = stringResource(
-                            R.string.chat_tokens_counter,
-                            formatCompactTokens(session.inputTokens),
-                            formatCompactTokens(session.outputTokens),
-                            formatCompactTokens(session.savedTokens),
-                        ),
-                        style = AdeCodeTextStyles.TabularMetric,
-                        color = AdeTheme.colors.textMuted,
-                    )
-                    if (state.queuedPrompts.isNotEmpty()) {
-                        CapabilityBadge(
-                            label = stringResource(R.string.chat_queued_badge, state.queuedPrompts.size),
-                            containerColor = AdeTheme.colors.amberContainer,
-                            contentColor = AdeTheme.colors.amber,
-                            borderColor = AdeTheme.colors.amber.copy(alpha = 0.4f),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.chat_tokens_counter,
+                                formatCompactTokens(session.inputTokens),
+                                formatCompactTokens(session.outputTokens),
+                                formatCompactTokens(session.savedTokens),
+                            ),
                             style = AdeCodeTextStyles.TabularMetric,
+                            color = AdeTheme.colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.chat_context_meter,
+                                    formatCompactTokens(usedTokens),
+                                    formatCompactTokens(limitTokens),
+                                    usagePct,
+                                ),
+                                style = AdeCodeTextStyles.TabularMetric,
+                                color = meterColor,
+                            )
+                            if (state.queuedPrompts.isNotEmpty()) {
+                                CapabilityBadge(
+                                    label = stringResource(R.string.chat_queued_badge, state.queuedPrompts.size),
+                                    containerColor = AdeTheme.colors.amberContainer,
+                                    contentColor = AdeTheme.colors.amber,
+                                    borderColor = AdeTheme.colors.amber.copy(alpha = 0.4f),
+                                    style = AdeCodeTextStyles.TabularMetric,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .clip(AdeRadii.Chip)
+                                    .background(AdeTheme.colors.elevated)
+                                    .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.Chip)
+                                    .clickable(onClick = onCompactSession)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Compress,
+                                    contentDescription = stringResource(R.string.chat_compact_action),
+                                    tint = AdeTheme.colors.accentBlue,
+                                    modifier = Modifier.size(13.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.chat_compact_action),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = AdeTheme.colors.accentBlue,
+                                )
+                            }
+                        }
                     }
+                    LinearProgressIndicator(
+                        progress = { usageRatio },
+                        color = meterColor,
+                        trackColor = AdeTheme.colors.elevated,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 3.dp, max = 3.dp),
+                    )
                 }
                 HorizontalDivider(color = AdeTheme.colors.subtleBorder)
             }
@@ -213,7 +283,10 @@ fun AgentChatScreen(
             ) {
                 items(state.messages, key = { it.id }) { item ->
                     when (item) {
-                        is ChatMessageItem.UserMessage -> UserMessageCard(item)
+                        is ChatMessageItem.UserMessage -> UserMessageCard(
+                            msg = item,
+                            onRetry = { prompt -> onSubmitPrompt(prompt, BusySendAction.STEER) },
+                        )
                         is ChatMessageItem.AssistantMessage -> AssistantMessageCard(
                             message = item,
                             onLoadCheckpointDiff = onLoadCheckpointDiff,
@@ -268,8 +341,17 @@ fun AgentChatScreen(
             }
         }
 
+        val specialMentions = remember(atQuery) {
+            if (atQuery == null) emptyList()
+            else listOf(
+                "git" to R.string.chat_mention_git,
+                "errors" to R.string.chat_mention_errors,
+                "repo" to R.string.chat_mention_repo,
+            ).filter { (key, _) -> key.contains(atQuery, ignoreCase = true) }
+        }
+
         AnimatedVisibility(
-            visible = matchingFiles.isNotEmpty(),
+            visible = specialMentions.isNotEmpty() || matchingFiles.isNotEmpty(),
             enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
             exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
         ) {
@@ -280,6 +362,36 @@ fun AgentChatScreen(
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Column(modifier = Modifier.padding(6.dp)) {
+                    for ((key, descRes) in specialMentions) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(AdeRadii.InnerControl)
+                                .clickable {
+                                    val lastAt = draft.lastIndexOf('@')
+                                    if (lastAt >= 0) {
+                                        draft = draft.substring(0, lastAt) + "@$key "
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "@$key",
+                                style = AdeCodeTextStyles.InlineCode,
+                                color = AdeTheme.colors.accentBlue,
+                            )
+                            Text(
+                                text = stringResource(descRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AdeTheme.colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        }
+                    }
                     for (file in matchingFiles) {
                         Row(
                             modifier = Modifier
@@ -396,11 +508,67 @@ fun AgentChatScreen(
                     }
                 }
 
+                // Pending Vision image attachments preview strip
+                if (state.pendingAttachments.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (att in state.pendingAttachments) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(AdeRadii.Chip)
+                                    .background(AdeTheme.colors.accentBlueContainer)
+                                    .border(1.dp, AdeTheme.colors.accentBlue.copy(alpha = 0.4f), AdeRadii.Chip)
+                                    .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Image,
+                                    contentDescription = null,
+                                    tint = AdeTheme.colors.accentBlue,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "${att.label} (${(att.jpegBytes.size / 1024).coerceAtLeast(1)} KB)",
+                                    style = AdeCodeTextStyles.TabularMetric,
+                                    color = AdeTheme.colors.accentBlue,
+                                    maxLines = 1,
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(AdeRadii.Chip)
+                                        .clickable { onRemoveAttachment(att.id) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.chat_remove_attachment),
+                                        tint = AdeTheme.colors.accentBlue,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    TactileIconButton(
+                        icon = Icons.Rounded.Image,
+                        contentDescription = stringResource(R.string.chat_attach_image),
+                        tint = if (state.pendingAttachments.isNotEmpty()) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
+                        onClick = onPickImageAttachment,
+                    )
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
@@ -419,14 +587,9 @@ fun AgentChatScreen(
                         icon = Icons.AutoMirrored.Rounded.Send,
                         contentDescription = stringResource(R.string.chat_send),
                         tint = AdeTheme.colors.accentBlue,
-                        enabled = draft.isNotBlank(),
+                        enabled = draft.isNotBlank() || state.pendingAttachments.isNotEmpty(),
                         onClick = {
-                            val action = if (state.sessionStatus.isBusy) {
-                                BusySendAction.STEER
-                            } else {
-                                BusySendAction.STEER
-                            }
-                            onSubmitPrompt(draft, action)
+                            onSubmitPrompt(draft, BusySendAction.STEER)
                             draft = ""
                         },
                     )
@@ -528,7 +691,10 @@ private fun GoalProgressBanner(goal: GoalProgressData) {
 }
 
 @Composable
-private fun UserMessageCard(msg: ChatMessageItem.UserMessage) {
+private fun UserMessageCard(
+    msg: ChatMessageItem.UserMessage,
+    onRetry: (String) -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -542,16 +708,28 @@ private fun UserMessageCard(msg: ChatMessageItem.UserMessage) {
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                CapabilityBadge(
-                    label = when (msg.agentMode) {
-                        AgentMode.BUILD -> stringResource(R.string.mode_build)
-                        AgentMode.PLAN -> stringResource(R.string.mode_plan)
-                        AgentMode.EXPLORE -> stringResource(R.string.mode_explore)
-                        AgentMode.GOAL -> stringResource(R.string.mode_goal)
-                    },
-                    containerColor = AdeTheme.colors.surface,
-                    contentColor = AdeTheme.colors.accentBlue,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CapabilityBadge(
+                        label = when (msg.agentMode) {
+                            AgentMode.BUILD -> stringResource(R.string.mode_build)
+                            AgentMode.PLAN -> stringResource(R.string.mode_plan)
+                            AgentMode.EXPLORE -> stringResource(R.string.mode_explore)
+                            AgentMode.GOAL -> stringResource(R.string.mode_goal)
+                        },
+                        containerColor = AdeTheme.colors.surface,
+                        contentColor = AdeTheme.colors.accentBlue,
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.Replay,
+                        contentDescription = stringResource(R.string.chat_retry_prompt),
+                        tint = AdeTheme.colors.accentBlue,
+                        onClick = { onRetry(msg.text) },
+                    )
+                }
                 Text(
                     text = msg.text,
                     style = MaterialTheme.typography.bodyMedium,
@@ -568,6 +746,7 @@ private fun AssistantMessageCard(
     onLoadCheckpointDiff: (String) -> Unit,
     onRequestUndoCheckpoint: (String) -> Unit,
 ) {
+    val clipboard = LocalClipboardManager.current
     HairlineCard(
         containerColor = AdeTheme.colors.surface,
         modifier = Modifier.fillMaxWidth(),
@@ -593,6 +772,19 @@ private fun AssistantMessageCard(
 
             if (message.text.isNotBlank()) {
                 StreamingMarkdownBody(markdown = message.text)
+                if (!message.isStreaming) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TactileIconButton(
+                            icon = Icons.Rounded.ContentCopy,
+                            contentDescription = stringResource(R.string.chat_copy_message),
+                            tint = AdeTheme.colors.textMuted,
+                            onClick = { clipboard.setText(AnnotatedString(message.text)) },
+                        )
+                    }
+                }
             }
 
             if (message.subagents.isNotEmpty()) {

@@ -5,10 +5,13 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ac_agent::{
-    scan_skills, GoalConfig, InboxMode, RouterLlmClient, SessionActor, SessionActorDeps,
-    SessionConfig, SessionHandle, SlashCommandRegistry,
+    scan_skills, GoalConfig, InboxMode, PreviewScreenshotRequester, PreviewScreenshotResult,
+    RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig, SessionHandle,
+    SlashCommandRegistry,
 };
-use ac_backend::{BackendKind as CoreBackendKind, ExecutionBackend, LineRange};
+use ac_backend::{
+    BackendKind as CoreBackendKind, ExecutionBackend, LineRange, PackInstaller, PackManifest,
+};
 use ac_mcp::{McpServerSpec, McpTransportKind};
 use ac_ported_zcode::{resolve_all_templates, ZCodeApiType};
 use ac_protocol::v1::{
@@ -21,8 +24,8 @@ use ac_protocol::v1::{
     McpServerConfig, McpServerListRequest, McpServerListResponse, McpServerUpsertRequest,
     MemoryEntry, MemoryQueryRequest, MemoryQueryResponse, MemoryUpsertRequest, ModelConfig,
     PackInstallProgress, PackInstallRequest, PackStatusListResponse, PreviewConsoleEvent,
-    PreviewScreenshotReply, PromptSubmitRequest, ProviderCatalogResponse, ProviderPreset,
-    ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
+    PreviewScreenshotReply, PreviewScreenshotRequest, PromptSubmitRequest, ProviderCatalogResponse,
+    ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
     ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
     PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo,
     PtyResizeRequest, PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
@@ -35,7 +38,8 @@ use ac_protocol::{validate_handshake, PROTOCOL_VERSION};
 use ac_providers::AuthStrategy;
 use ac_sandbox::{ApprovalPolicy, WorkspaceJail};
 use ac_storage::{
-    McpServerRecord, ProviderProfileRecord, SessionRecord, Storage, WorkspaceRecord,
+    McpServerRecord, ProviderProfileRecord, RuntimePackRecord, SessionRecord, Storage,
+    WorkspaceRecord,
 };
 use ac_tools::{
     git_commit, git_diff, git_status, list_workspace_tree, FileDiffStat as ToolFileDiffStat,
@@ -258,6 +262,55 @@ fn slugify(name: &str) -> String {
     }
 }
 
+struct DaemonScreenshotBridge {
+    broadcast_tx: tokio::sync::broadcast::Sender<ServerEnvelope>,
+    waiters: Arc<std::sync::Mutex<std::collections::HashMap<String, tokio::sync::oneshot::Sender<PreviewScreenshotReply>>>>,
+}
+
+#[async_trait::async_trait]
+impl PreviewScreenshotRequester for DaemonScreenshotBridge {
+    async fn request_screenshot(
+        &self,
+        workspace_id: &str,
+        max_width_px: u32,
+    ) -> Result<PreviewScreenshotResult, String> {
+        let req_id = Storage::new_id();
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        if let Ok(mut guard) = self.waiters.lock() {
+            guard.insert(req_id.clone(), tx);
+        }
+        let _ = self.broadcast_tx.send(ServerEnvelope {
+            request_id: 0,
+            payload: Some(server_envelope::Payload::PreviewScreenshotRequest(
+                PreviewScreenshotRequest {
+                    request_id: req_id.clone(),
+                    workspace_id: workspace_id.to_string(),
+                    max_width_px,
+                },
+            )),
+        });
+
+        let reply = tokio::time::timeout(std::time::Duration::from_secs(10), rx)
+            .await
+            .map_err(|_| {
+                if let Ok(mut guard) = self.waiters.lock() {
+                    guard.remove(&req_id);
+                }
+                "Timed out waiting for WebView preview screenshot from :ui".to_string()
+            })?
+            .map_err(|_| "Preview screenshot channel closed before reply".to_string())?;
+
+        if !reply.error_message.trim().is_empty() {
+            return Err(reply.error_message);
+        }
+        Ok(PreviewScreenshotResult {
+            jpeg_bytes: reply.jpeg_bytes,
+            width: reply.width,
+            height: reply.height,
+        })
+    }
+}
+
 impl CoreDaemon {
     fn forbidden_roots(&self) -> Vec<PathBuf> {
         vec![
@@ -292,12 +345,25 @@ impl CoreDaemon {
             .list_provider_profiles()
             .map_err(|e| format!("list profiles: {e}"))?;
         let profile = profiles
-            .into_iter()
-            .find(|p| p.id == rec.provider_profile_id)
-            .ok_or_else(|| format!("provider profile '{}' not found", rec.provider_profile_id))?;
+            .iter()
+            .find(|p| !rec.provider_profile_id.is_empty() && p.id == rec.provider_profile_id)
+            .or_else(|| profiles.iter().find(|p| p.is_default && p.enabled))
+            .or_else(|| profiles.iter().find(|p| p.enabled))
+            .cloned()
+            .ok_or_else(|| {
+                if rec.provider_profile_id.is_empty() {
+                    "No active LLM provider configured. Open Settings -> Providers to add one."
+                        .to_string()
+                } else {
+                    format!("provider profile '{}' not found", rec.provider_profile_id)
+                }
+            })?;
 
-        let extra_headers: BTreeMap<String, String> =
+        let mut extra_headers: BTreeMap<String, String> =
             serde_json::from_str(&profile.extra_headers_json).unwrap_or_default();
+        let reasoning_effort = extra_headers
+            .remove("x-androidcode-reasoning-effort")
+            .filter(|v| !v.trim().is_empty());
 
         let auth = match profile.auth_mode.as_str() {
             "oauth_pkce" => AuthStrategy::OAuthPkce {
@@ -313,6 +379,12 @@ impl CoreDaemon {
             },
         };
 
+        let resolved_model = if rec.model_id.trim().is_empty() {
+            profile.default_model.clone()
+        } else {
+            rec.model_id.clone()
+        };
+
         let cfg = SessionConfig {
             session_id: rec.id.clone(),
             workspace_id: rec.workspace_id.clone(),
@@ -321,18 +393,24 @@ impl CoreDaemon {
             preset_id: Some(profile.preset_id.clone()),
             api_type: api_format_str_to_zcode(&profile.api_format),
             base_url: profile.base_url.clone(),
-            model: rec.model_id.clone(),
+            model: resolved_model,
             auth,
             context_window: rec.context_window_limit.max(16_384),
             max_output_tokens: Some(16_384),
-            reasoning_effort: None,
+            reasoning_effort,
             prompt_cache_enabled: true,
             extra_headers,
             max_tool_steps: ac_agent::DEFAULT_MAX_TOOL_STEPS,
             base_system_prompt: SessionConfig::default_system_prompt(),
         };
 
-        let (handle, _recovery) = SessionActor::spawn(
+        let screenshot_bridge: Arc<dyn PreviewScreenshotRequester> =
+            Arc::new(DaemonScreenshotBridge {
+                broadcast_tx: self.broadcast_tx.clone(),
+                waiters: Arc::clone(&self.screenshot_waiters),
+            });
+
+        let (handle, _recovery) = SessionActor::spawn_with_screenshot(
             cfg,
             SessionActorDeps {
                 storage: self.storage.clone(),
@@ -349,6 +427,7 @@ impl CoreDaemon {
                     read_only_mode: false,
                 },
             },
+            Some(screenshot_bridge),
         )?;
 
         self.sessions
@@ -445,10 +524,12 @@ impl CoreDaemon {
             client_envelope::Payload::PtySignal(req) => self.handle_pty_signal(req_id, req),
             client_envelope::Payload::PtyClose(req) => self.handle_pty_close(req_id, req),
             client_envelope::Payload::PackStatusList(_) => self.handle_pack_status_list(req_id),
-            client_envelope::Payload::PackInstall(req) => self.handle_pack_install(req_id, req),
+            client_envelope::Payload::PackInstall(req) => {
+                self.handle_pack_install(req_id, req).await
+            }
             client_envelope::Payload::ProviderCatalog(_) => self.handle_provider_catalog(req_id),
             client_envelope::Payload::ProviderProfileUpsert(req) => {
-                self.handle_provider_profile_upsert(req_id, req)
+                self.handle_provider_profile_upsert(req_id, req).await
             }
             client_envelope::Payload::ProviderProfileList(_) => {
                 self.handle_provider_profile_list(req_id)
@@ -791,7 +872,9 @@ impl CoreDaemon {
             (unix_shell(), vec!["-c".to_string(), req.command.clone()])
         };
 
-        let env = self.backend.build_child_env(&BTreeMap::new());
+        let mut pty_extra = BTreeMap::new();
+        pty_extra.insert("PS1".to_string(), "${PWD##*/} $ ".to_string());
+        let env = self.backend.build_child_env(&pty_extra);
         let spec = ac_pty::PtySpawnSpec {
             workspace_id: req.workspace_id,
             title: if req.title.trim().is_empty() {
@@ -912,7 +995,31 @@ impl CoreDaemon {
         }
     }
 
-    fn handle_pack_install(&self, req_id: u64, req: PackInstallRequest) -> ServerEnvelope {
+    fn emit_pack_progress(&self, progress: PackInstallProgress) -> ServerEnvelope {
+        let env = ServerEnvelope {
+            request_id: 0,
+            payload: Some(server_envelope::Payload::PackInstallProgress(progress.clone())),
+        };
+        let _ = self.broadcast_tx.send(env);
+        ServerEnvelope {
+            request_id: 0,
+            payload: Some(server_envelope::Payload::PackInstallProgress(progress)),
+        }
+    }
+
+    fn resolve_pack_public_key(&self) -> Option<[u8; 32]> {
+        let hex_str = std::env::var("ANDROIDCODE_PACK_PUBKEY_HEX")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| {
+                std::fs::read_to_string(self.paths.files_dir.join("pack-pubkey.hex")).ok()
+            })?;
+        let raw = hex::decode(hex_str.trim()).ok()?;
+        let arr: [u8; 32] = raw.try_into().ok()?;
+        Some(arr)
+    }
+
+    async fn handle_pack_install(&self, req_id: u64, req: PackInstallRequest) -> ServerEnvelope {
         const VALID_PACKS: &[&str] = &[
             "base",
             "node",
@@ -932,8 +1039,9 @@ impl CoreDaemon {
             );
         }
 
+        let manifest_src = req.manifest_url_override.trim().to_string();
         let health = self.resource_guard.snapshot();
-        if !health.network_available && req.manifest_url_override.trim().is_empty() {
+        if !health.network_available && manifest_src.is_empty() {
             return ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::PackInstallProgress(
@@ -949,22 +1057,273 @@ impl CoreDaemon {
             };
         }
 
-        // Report verified staging progress (Ed25519 + SHA-256 verification required before marking installed)
-        ServerEnvelope {
-            request_id: req_id,
-            payload: Some(server_envelope::Payload::PackInstallProgress(
-                PackInstallProgress {
+        if manifest_src.is_empty() {
+            let p = PackInstallProgress {
+                pack_name: req.pack_name,
+                stage: "verifying".into(),
+                bytes_done: 0,
+                bytes_total: 0,
+                error_message:
+                    "Configure signed pack manifest URL or provide local signed manifest path."
+                        .into(),
+            };
+            let mut env = self.emit_pack_progress(p);
+            env.request_id = req_id;
+            return env;
+        }
+
+        let Some(pubkey) = self.resolve_pack_public_key() else {
+            let p = PackInstallProgress {
+                pack_name: req.pack_name,
+                stage: "failed".into(),
+                bytes_done: 0,
+                bytes_total: 0,
+                error_message:
+                    "TRUST_KEY_MISSING: Ed25519 pack verifying key not configured (pack-pubkey.hex)"
+                        .into(),
+            };
+            let mut env = self.emit_pack_progress(p);
+            env.request_id = req_id;
+            return env;
+        };
+
+        let _ = self.emit_pack_progress(PackInstallProgress {
+            pack_name: req.pack_name.clone(),
+            stage: "downloading".into(),
+            bytes_done: 0,
+            bytes_total: 0,
+            error_message: String::new(),
+        });
+
+        // 1. Load signed PackManifest from local path / file:// URI or HTTPS URL
+        let manifest_json = if let Some(local_str) = manifest_src.strip_prefix("file://") {
+            match std::fs::read_to_string(local_str) {
+                Ok(s) => s,
+                Err(e) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: 0,
+                        error_message: format!("read local manifest failed: {e}"),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+            }
+        } else if manifest_src.starts_with("https://") || manifest_src.starts_with("http://") {
+            let client = reqwest::Client::new();
+            match client.get(&manifest_src).send().await {
+                Ok(resp) if resp.status().is_success() => match resp.text().await {
+                    Ok(t) => t,
+                    Err(e) => {
+                        let mut env = self.emit_pack_progress(PackInstallProgress {
+                            pack_name: req.pack_name,
+                            stage: "failed".into(),
+                            bytes_done: 0,
+                            bytes_total: 0,
+                            error_message: format!("manifest body read error: {e}"),
+                        });
+                        env.request_id = req_id;
+                        return env;
+                    }
+                },
+                Ok(resp) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: 0,
+                        error_message: format!("manifest HTTP {}", resp.status()),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+                Err(e) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: 0,
+                        error_message: format!("manifest download error: {e}"),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+            }
+        } else {
+            match std::fs::read_to_string(&manifest_src) {
+                Ok(s) => s,
+                Err(e) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: 0,
+                        error_message: format!("read manifest path failed: {e}"),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+            }
+        };
+
+        let manifest: PackManifest = match serde_json::from_str(&manifest_json) {
+            Ok(m) => m,
+            Err(e) => {
+                let mut env = self.emit_pack_progress(PackInstallProgress {
                     pack_name: req.pack_name,
-                    stage: "verifying".into(),
+                    stage: "failed".into(),
                     bytes_done: 0,
                     bytes_total: 0,
-                    error_message: if req.manifest_url_override.trim().is_empty() {
-                        "Provide signed pack manifest URL or local verified pack archive".into()
-                    } else {
-                        String::new()
-                    },
+                    error_message: format!("invalid pack manifest JSON: {e}"),
+                });
+                env.request_id = req_id;
+                return env;
+            }
+        };
+
+        // 2. Obtain archive into cache staging path (never delete caller's source file if local)
+        let staging_root = self.paths.cache_dir.join("packs");
+        let _ = std::fs::create_dir_all(&staging_root);
+        let staged_archive = staging_root.join(format!("{}-{}.tar.zst", manifest.pack_name, manifest.version));
+
+        if let Some(local_arch) = manifest.download_url.strip_prefix("file://") {
+            if let Err(e) = std::fs::copy(local_arch, &staged_archive) {
+                let mut env = self.emit_pack_progress(PackInstallProgress {
+                    pack_name: req.pack_name,
+                    stage: "failed".into(),
+                    bytes_done: 0,
+                    bytes_total: manifest.size_bytes,
+                    error_message: format!("stage local pack archive failed: {e}"),
+                });
+                env.request_id = req_id;
+                return env;
+            }
+        } else if manifest.download_url.starts_with("https://")
+            || manifest.download_url.starts_with("http://")
+        {
+            let client = reqwest::Client::new();
+            match client.get(&manifest.download_url).send().await {
+                Ok(resp) if resp.status().is_success() => match resp.bytes().await {
+                    Ok(bytes) => {
+                        if let Err(e) = std::fs::write(&staged_archive, &bytes) {
+                            let mut env = self.emit_pack_progress(PackInstallProgress {
+                                pack_name: req.pack_name,
+                                stage: "failed".into(),
+                                bytes_done: 0,
+                                bytes_total: manifest.size_bytes,
+                                error_message: format!("write staged archive failed: {e}"),
+                            });
+                            env.request_id = req_id;
+                            return env;
+                        }
+                    }
+                    Err(e) => {
+                        let mut env = self.emit_pack_progress(PackInstallProgress {
+                            pack_name: req.pack_name,
+                            stage: "failed".into(),
+                            bytes_done: 0,
+                            bytes_total: manifest.size_bytes,
+                            error_message: format!("archive download read error: {e}"),
+                        });
+                        env.request_id = req_id;
+                        return env;
+                    }
                 },
-            )),
+                Ok(resp) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: manifest.size_bytes,
+                        error_message: format!("archive HTTP {}", resp.status()),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+                Err(e) => {
+                    let mut env = self.emit_pack_progress(PackInstallProgress {
+                        pack_name: req.pack_name,
+                        stage: "failed".into(),
+                        bytes_done: 0,
+                        bytes_total: manifest.size_bytes,
+                        error_message: format!("archive download error: {e}"),
+                    });
+                    env.request_id = req_id;
+                    return env;
+                }
+            }
+        } else if let Err(e) = std::fs::copy(&manifest.download_url, &staged_archive) {
+            let mut env = self.emit_pack_progress(PackInstallProgress {
+                pack_name: req.pack_name,
+                stage: "failed".into(),
+                bytes_done: 0,
+                bytes_total: manifest.size_bytes,
+                error_message: format!("stage archive path failed: {e}"),
+            });
+            env.request_id = req_id;
+            return env;
+        }
+
+        let _ = self.emit_pack_progress(PackInstallProgress {
+            pack_name: req.pack_name.clone(),
+            stage: "verifying".into(),
+            bytes_done: manifest.size_bytes,
+            bytes_total: manifest.size_bytes,
+            error_message: String::new(),
+        });
+
+        // 3. Verify Ed25519 + SHA-256 + safely extract into $PREFIX via PackInstaller
+        let installer = match PackInstaller::new(pubkey, self.paths.prefix_dir(), staging_root) {
+            Ok(i) => i,
+            Err(e) => {
+                let mut env = self.emit_pack_progress(PackInstallProgress {
+                    pack_name: req.pack_name,
+                    stage: "failed".into(),
+                    bytes_done: 0,
+                    bytes_total: manifest.size_bytes,
+                    error_message: e.to_string(),
+                });
+                env.request_id = req_id;
+                return env;
+            }
+        };
+
+        match installer.install_from_archive(&manifest, &staged_archive) {
+            Ok(outcome) => {
+                let _ = std::fs::remove_file(&staged_archive);
+                let _ = self.storage.upsert_runtime_pack(&RuntimePackRecord {
+                    pack_name: outcome.pack_name.clone(),
+                    version: outcome.version,
+                    abi: manifest.abi,
+                    sha256: outcome.sha256,
+                    signature_verified: true,
+                    install_state: "installed".into(),
+                    installed_bytes: outcome.installed_bytes,
+                    updated_at_ms: Utc::now().timestamp_millis(),
+                });
+                let mut env = self.emit_pack_progress(PackInstallProgress {
+                    pack_name: outcome.pack_name,
+                    stage: "installed".into(),
+                    bytes_done: outcome.installed_bytes,
+                    bytes_total: outcome.installed_bytes,
+                    error_message: String::new(),
+                });
+                env.request_id = req_id;
+                env
+            }
+            Err(e) => {
+                let mut env = self.emit_pack_progress(PackInstallProgress {
+                    pack_name: req.pack_name,
+                    stage: "failed".into(),
+                    bytes_done: 0,
+                    bytes_total: manifest.size_bytes,
+                    error_message: e.to_string(),
+                });
+                env.request_id = req_id;
+                env
+            }
         }
     }
 
@@ -1012,7 +1371,7 @@ impl CoreDaemon {
         }
     }
 
-    fn handle_provider_profile_upsert(
+    async fn handle_provider_profile_upsert(
         &self,
         req_id: u64,
         req: ProviderProfileUpsertRequest,
@@ -1089,7 +1448,15 @@ impl CoreDaemon {
         };
 
         match self.storage.upsert_provider_profile(&rec) {
-            Ok(()) => ack_envelope(req_id, true, id),
+            Ok(()) => {
+                // Evict cached SessionActors so updated provider URL/model/reasoning-effort takes effect immediately.
+                let evicted: Vec<SessionHandle> =
+                    self.sessions.write().await.drain().map(|(_, h)| h).collect();
+                for h in evicted {
+                    h.shutdown().await;
+                }
+                ack_envelope(req_id, true, id)
+            }
             Err(e) => error_envelope(req_id, "STORAGE_ERROR", e.to_string(), false),
         }
     }

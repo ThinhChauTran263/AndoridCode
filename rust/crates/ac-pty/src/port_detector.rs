@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
@@ -23,6 +23,7 @@ pub struct DetectedPort {
 pub struct PortDetector {
     url_regex: Regex,
     listen_regex: Regex,
+    discovered: BTreeMap<u16, DetectedPort>,
 }
 
 impl Default for PortDetector {
@@ -44,7 +45,36 @@ impl PortDetector {
         Self {
             url_regex,
             listen_regex,
+            discovered: BTreeMap::new(),
         }
+    }
+
+    /// Incrementally scans a live PTY output chunk and records newly discovered localhost dev ports.
+    pub fn feed_chunk(&mut self, log_chunk: &str) -> Vec<DetectedPort> {
+        let mut newly = Vec::new();
+        for (port, path) in self.parse_ports_from_log(log_chunk) {
+            let normalized_path = if path.starts_with('/') {
+                path
+            } else {
+                format!("/{path}")
+            };
+            let entry = DetectedPort {
+                port,
+                url: format!("http://127.0.0.1:{port}{normalized_path}"),
+                label: format!("127.0.0.1:{port}"),
+                verified_listening: true,
+            };
+            if !self.discovered.contains_key(&port) {
+                self.discovered.insert(port, entry.clone());
+                newly.push(entry);
+            }
+        }
+        newly
+    }
+
+    /// Returns all currently tracked dev-server ports sorted by port number.
+    pub fn list(&self) -> Vec<DetectedPort> {
+        self.discovered.values().cloned().collect()
     }
 
     /// Layer 1: Extract candidate ports and optional paths from PTY log lines.

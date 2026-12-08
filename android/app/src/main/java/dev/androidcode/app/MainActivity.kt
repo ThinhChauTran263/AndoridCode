@@ -1,12 +1,18 @@
 package dev.androidcode.app
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -83,6 +89,39 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private val pickImageLauncher =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val jpegBytes = withContext(Dispatchers.IO) {
+                    runCatching {
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            val raw = BitmapFactory.decodeStream(input) ?: return@use null
+                            val maxDim = 1024
+                            val scaled = if (raw.width > maxDim || raw.height > maxDim) {
+                                val scale = maxDim.toFloat() / maxOf(raw.width, raw.height).toFloat()
+                                val dstW = (raw.width * scale).toInt().coerceAtLeast(1)
+                                val dstH = (raw.height * scale).toInt().coerceAtLeast(1)
+                                Bitmap.createScaledBitmap(raw, dstW, dstH, true).also {
+                                    if (it !== raw) raw.recycle()
+                                }
+                            } else {
+                                raw
+                            }
+                            val baos = ByteArrayOutputStream()
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+                            scaled.recycle()
+                            baos.toByteArray()
+                        }
+                    }.getOrNull()
+                }
+                if (jpegBytes != null && jpegBytes.isNotEmpty()) {
+                    val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "image.jpg" } ?: "image.jpg"
+                    adeViewModel.addImageAttachment(label, jpegBytes)
+                }
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -149,6 +188,11 @@ class MainActivity : AppCompatActivity() {
                     viewModel = adeViewModel,
                     onImportSafFolder = { importTreeLauncher.launch(null) },
                     onExportSafFolder = { exportTreeLauncher.launch(null) },
+                    onPickImageAttachment = {
+                        pickImageLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                        )
+                    },
                 )
             }
         }

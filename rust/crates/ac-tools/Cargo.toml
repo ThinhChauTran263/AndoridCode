@@ -6,13 +6,12 @@ license.workspace = true
 
 [dependencies]
 ac-backend = { path = "../ac-backend" }
-ac-sandbox = { path = "../ac-sandbox" }
-chrono.workspace = true
 globset.workspace = true
 grep-regex.workspace = true
 grep-searcher.workspace = true
 hex.workspace = true
 ignore.workspace = true
+regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -24,3 +23,6 @@ uuid.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+
+[lints]
+workspace = true

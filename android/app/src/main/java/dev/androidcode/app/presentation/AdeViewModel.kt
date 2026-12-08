@@ -12,6 +12,8 @@ import dev.androidcode.app.domain.model.ChatMessageItem
 import dev.androidcode.app.domain.model.McpServerItem
 import dev.androidcode.app.domain.model.MemoryNoteItem
 import dev.androidcode.app.domain.model.ModelSpec
+import dev.androidcode.app.domain.model.OpenFileTab
+import dev.androidcode.app.domain.model.PendingImageAttachment
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
@@ -129,6 +131,14 @@ class AdeViewModel(
                     memoryNotes = memory,
                     mcpServers = mcp,
                 )
+            }
+            if (_uiState.value.activeFilePath == null) {
+                val starter = files.firstOrNull { !it.isDir && it.relativePath.endsWith("index.ts") }
+                    ?: files.firstOrNull { !it.isDir && (it.relativePath.endsWith(".kt") || it.relativePath.endsWith(".ts") || it.relativePath.endsWith(".py") || it.relativePath.endsWith(".rs")) }
+                    ?: files.firstOrNull { !it.isDir }
+                if (starter != null) {
+                    openFile(starter.relativePath)
+                }
             }
         }
     }
@@ -295,6 +305,7 @@ class AdeViewModel(
                                     outputTokens = event.outputTokens,
                                     cachedTokens = event.cachedTokens,
                                     savedTokens = event.savedTokens,
+                                    contextUsed = event.contextUsed.takeIf { it > 0L } ?: (event.inputTokens + event.outputTokens),
                                     contextLimit = event.contextLimit.takeIf { it > 0L } ?: s.contextLimit,
                                 )
                             } else {
@@ -495,6 +506,7 @@ class AdeViewModel(
                     sessions = sessions,
                     activeSessionId = sessId,
                     messages = emptyList(),
+                    openFiles = emptyList(),
                     activeFilePath = null,
                     editorContent = "",
                     editorDirty = false,
@@ -563,9 +575,34 @@ class AdeViewModel(
         _uiState.update { it.copy(agentMode = mode) }
     }
 
+    fun addImageAttachment(label: String, jpegBytes: ByteArray) {
+        if (jpegBytes.isEmpty()) return
+        val item = PendingImageAttachment(
+            id = "att-${UUID.randomUUID().toString().take(8)}",
+            label = label.ifBlank { "image.jpg" },
+            jpegBytes = jpegBytes,
+        )
+        _uiState.update { state ->
+            state.copy(pendingAttachments = (state.pendingAttachments + item).takeLast(4))
+        }
+    }
+
+    fun removeImageAttachment(attachmentId: String) {
+        _uiState.update { state ->
+            state.copy(pendingAttachments = state.pendingAttachments.filterNot { it.id == attachmentId })
+        }
+    }
+
+    fun compactActiveSession() {
+        val sid = _uiState.value.activeSessionId.ifBlank { return }
+        viewModelScope.launch {
+            gateway.compactSession(sid, force = true)
+        }
+    }
+
     fun submitPrompt(rawText: String, busyAction: BusySendAction = BusySendAction.STEER) {
         val text = rawText.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() && _uiState.value.pendingAttachments.isEmpty()) return
 
         // Handle built-in slash commands locally before dispatching
         when {
@@ -576,8 +613,7 @@ class AdeViewModel(
                 return
             }
             text == "/compact" -> {
-                val sid = _uiState.value.activeSessionId
-                if (sid.isNotEmpty()) viewModelScope.launch { gateway.compactSession(sid, force = true) }
+                compactActiveSession()
                 return
             }
             text == "/undo" -> {
@@ -617,7 +653,33 @@ class AdeViewModel(
 
         val state = _uiState.value
         val sessionId = state.activeSessionId
-        if (sessionId.isBlank()) return
+        if (sessionId.isBlank()) {
+            val wsId = state.activeWorkspaceId
+            val profile = state.activeProviderProfile
+            if (wsId.isNotBlank() && profile != null) {
+                viewModelScope.launch {
+                    gateway.createSession(
+                        workspaceId = wsId,
+                        providerProfileId = profile.id,
+                        modelId = profile.selectedModelId,
+                        title = "Session ${state.sessions.size + 1}",
+                    ).onSuccess { sess ->
+                        _uiState.update { s ->
+                            s.copy(
+                                sessions = listOf(sess) + s.sessions.filterNot { it.id == sess.id },
+                                activeSessionId = sess.id,
+                                sessionStatus = SessionStatus.IDLE,
+                            )
+                        }
+                        gateway.subscribeSession(sess.id, 0L)
+                        dispatchPrompt(sess.id, text)
+                    }
+                }
+            } else {
+                openOverlay(OverlayPanel.PROVIDERS)
+            }
+            return
+        }
 
         if (state.sessionStatus.isBusy) {
             when (busyAction) {
@@ -648,12 +710,21 @@ class AdeViewModel(
 
     private suspend fun dispatchPrompt(sessionId: String, text: String) {
         val state = _uiState.value
-        _uiState.update { it.copy(sessionStatus = SessionStatus.STREAMING) }
+        val attachments = state.pendingAttachments.map { att ->
+            "image_jpeg:${att.label}" to att.jpegBytes
+        }
+        _uiState.update {
+            it.copy(
+                sessionStatus = SessionStatus.STREAMING,
+                pendingAttachments = emptyList(),
+            )
+        }
         gateway.submitPrompt(
             sessionId = sessionId,
             text = text,
             modelOverride = state.activeModelLabel,
             mode = state.agentMode,
+            attachments = attachments,
         )
     }
 
@@ -745,13 +816,34 @@ class AdeViewModel(
         if (trimmed.isEmpty()) return
         val now = System.currentTimeMillis()
         val userMsg = SideChatMessage("side-u-$now", isUser = true, text = trimmed, timestampMs = now)
-        val replyMsg = SideChatMessage(
-            id = "side-a-${now + 1}",
-            isUser = false,
-            text = "Ephemeral note logged for `${_uiState.value.activeWorkspace?.name.orEmpty()}`. Main session history remains untouched.",
-            timestampMs = now + 1,
-        )
+        val sid = _uiState.value.activeSessionId
+        val replyMsg = if (sid.isNotBlank()) {
+            SideChatMessage(
+                id = "side-a-${now + 1}",
+                isUser = false,
+                text = "Dispatched ephemeral `/btw` query to `${_uiState.value.activeWorkspace?.name.orEmpty()}`. Main session history remains untouched.",
+                timestampMs = now + 1,
+            )
+        } else {
+            SideChatMessage(
+                id = "side-a-${now + 1}",
+                isUser = false,
+                text = "Configure a model provider in Settings to ask ephemeral side questions.",
+                timestampMs = now + 1,
+            )
+        }
         _uiState.update { it.copy(sideChatMessages = it.sideChatMessages + userMsg + replyMsg) }
+
+        if (sid.isNotBlank()) {
+            viewModelScope.launch {
+                gateway.submitPrompt(
+                    sessionId = sid,
+                    text = "/btw $trimmed",
+                    modelOverride = _uiState.value.activeModelLabel,
+                    mode = AgentMode.PLAN,
+                )
+            }
+        }
     }
 
     fun clearSideChat() {
@@ -819,6 +911,9 @@ class AdeViewModel(
                         selectedProviderId = saved.id,
                     )
                 }
+                if (_uiState.value.activeSessionId.isBlank() && _uiState.value.activeWorkspaceId.isNotBlank()) {
+                    createNewSession("Session 1")
+                }
             }
         }
     }
@@ -868,11 +963,25 @@ class AdeViewModel(
     }
 
     fun openFile(relativePath: String) {
+        val existingTab = _uiState.value.openFiles.firstOrNull { it.relativePath == relativePath }
+        if (existingTab != null) {
+            _uiState.update {
+                it.copy(
+                    activeFilePath = existingTab.relativePath,
+                    editorContent = existingTab.content,
+                    editorDirty = existingTab.dirty,
+                )
+            }
+            return
+        }
         val wsId = _uiState.value.activeWorkspaceId.ifBlank { return }
         viewModelScope.launch {
             gateway.readFile(wsId, relativePath).onSuccess { content ->
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    val newTab = OpenFileTab(relativePath = relativePath, content = content, dirty = false)
+                    val tabs = state.openFiles.filterNot { it.relativePath == relativePath } + newTab
+                    state.copy(
+                        openFiles = tabs,
                         activeFilePath = relativePath,
                         editorContent = content,
                         editorDirty = false,
@@ -882,10 +991,47 @@ class AdeViewModel(
         }
     }
 
+    fun closeFileTab(relativePath: String) {
+        _uiState.update { state ->
+            val remaining = state.openFiles.filterNot { it.relativePath == relativePath }
+            if (state.activeFilePath == relativePath) {
+                val next = remaining.lastOrNull()
+                state.copy(
+                    openFiles = remaining,
+                    activeFilePath = next?.relativePath,
+                    editorContent = next?.content.orEmpty(),
+                    editorDirty = next?.dirty ?: false,
+                )
+            } else {
+                state.copy(openFiles = remaining)
+            }
+        }
+    }
+
+    fun createNewFile(relativePath: String) {
+        val cleaned = relativePath.trim().trimStart('/')
+        if (cleaned.isEmpty() || cleaned.contains("..")) return
+        val wsId = _uiState.value.activeWorkspaceId.ifBlank { return }
+        viewModelScope.launch {
+            gateway.writeFile(wsId, cleaned, "").onSuccess {
+                refreshFileTree()
+                openFile(cleaned)
+            }
+        }
+    }
+
     fun onEditorContentChanged(newContent: String) {
         _uiState.update { state ->
-            if (state.editorContent == newContent) state
-            else state.copy(editorContent = newContent, editorDirty = true)
+            if (state.editorContent == newContent) return@update state
+            val activePath = state.activeFilePath
+            val updatedTabs = if (activePath != null) {
+                state.openFiles.map { tab ->
+                    if (tab.relativePath == activePath) tab.copy(content = newContent, dirty = true) else tab
+                }
+            } else {
+                state.openFiles
+            }
+            state.copy(openFiles = updatedTabs, editorContent = newContent, editorDirty = true)
         }
     }
 
@@ -893,9 +1039,17 @@ class AdeViewModel(
         val state = _uiState.value
         val wsId = state.activeWorkspaceId.ifBlank { return }
         val path = state.activeFilePath ?: return
+        val contentToSave = state.editorContent
         viewModelScope.launch {
-            gateway.writeFile(wsId, path, state.editorContent).onSuccess {
-                _uiState.update { it.copy(editorDirty = false) }
+            gateway.writeFile(wsId, path, contentToSave).onSuccess {
+                _uiState.update { s ->
+                    s.copy(
+                        editorDirty = false,
+                        openFiles = s.openFiles.map { tab ->
+                            if (tab.relativePath == path) tab.copy(content = contentToSave, dirty = false) else tab
+                        },
+                    )
+                }
                 refreshGitStatus()
             }
         }

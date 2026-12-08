@@ -11,6 +11,8 @@ import dev.androidcode.app.domain.model.GitStatusData
 import dev.androidcode.app.domain.model.GoalProgressData
 import dev.androidcode.app.domain.model.McpServerItem
 import dev.androidcode.app.domain.model.MemoryNoteItem
+import dev.androidcode.app.domain.model.OpenFileTab
+import dev.androidcode.app.domain.model.PendingImageAttachment
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
@@ -69,6 +71,7 @@ data class AdeUiState(
     val slashCommands: List<SlashCommandItem> = emptyList(),
     val sideChatOpen: Boolean = false,
     val sideChatMessages: List<SideChatMessage> = emptyList(),
+    val pendingAttachments: List<PendingImageAttachment> = emptyList(),
 
     // Providers (ZCode BYOK)
     val providerPresets: List<ProviderPresetItem> = ZCodeCatalogDefaults.presets,
@@ -79,6 +82,7 @@ data class AdeUiState(
 
     // Code Editor & Git
     val fileTree: List<FileNodeItem> = emptyList(),
+    val openFiles: List<OpenFileTab> = emptyList(),
     val activeFilePath: String? = null,
     val editorContent: String = "",
     val editorDirty: Boolean = false,

@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.TextDecrease
+import androidx.compose.material.icons.rounded.TextIncrease
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -37,8 +39,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,7 +77,16 @@ fun TerminalScreen(
     val context = LocalContext.current
     var ctrlSticky by remember { mutableStateOf(false) }
     var altSticky by remember { mutableStateOf(false) }
+    var fontSizeSp by rememberSaveable { mutableFloatStateOf(13.5f) }
+    var autoSpawned by rememberSaveable { mutableStateOf(false) }
     var terminalViewRef by remember { mutableStateOf<TerminalCanvasView?>(null) }
+
+    LaunchedEffect(state.activeWorkspaceId, state.terminalTabs.isEmpty()) {
+        if (!autoSpawned && state.activeWorkspaceId.isNotBlank() && state.terminalTabs.isEmpty()) {
+            autoSpawned = true
+            onCreateTab()
+        }
+    }
 
     val activeTab = remember(state.terminalTabs, state.activePtyId) {
         state.terminalTabs.firstOrNull { it.ptyId == state.activePtyId }
@@ -164,6 +177,24 @@ fun TerminalScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (activeTab != null) {
+                    TactileIconButton(
+                        icon = Icons.Rounded.TextDecrease,
+                        contentDescription = stringResource(R.string.terminal_font_smaller),
+                        tint = AdeTheme.colors.textMuted,
+                        onClick = {
+                            fontSizeSp = (fontSizeSp - 1.5f).coerceAtLeast(10f)
+                            terminalViewRef?.setFontSizeSp(fontSizeSp)
+                        },
+                    )
+                    TactileIconButton(
+                        icon = Icons.Rounded.TextIncrease,
+                        contentDescription = stringResource(R.string.terminal_font_larger),
+                        tint = AdeTheme.colors.textMuted,
+                        onClick = {
+                            fontSizeSp = (fontSizeSp + 1.5f).coerceAtMost(22f)
+                            terminalViewRef?.setFontSizeSp(fontSizeSp)
+                        },
+                    )
                     TactileIconButton(
                         icon = Icons.Rounded.ContentCopy,
                         contentDescription = stringResource(R.string.terminal_copy_screen),
@@ -275,6 +306,7 @@ fun TerminalScreen(
                 factory = { ctx ->
                     TerminalCanvasView(ctx).apply {
                         setPadding(12, 8, 12, 8)
+                        setFontSizeSp(fontSizeSp)
                         attachSession(activeSession)
                         onModifierConsumed = {
                             ctrlSticky = false

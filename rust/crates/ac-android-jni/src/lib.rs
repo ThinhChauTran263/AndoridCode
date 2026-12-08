@@ -99,6 +99,7 @@ impl CoreRuntimeHandle {
             native_lib_dir,
         };
         let daemon = CoreDaemon::new(paths).map_err(|_| JNI_ERR_RUNTIME)?;
+        let _ = daemon.ensure_starter_workspace();
         let shutdown = CancellationToken::new();
 
         #[cfg(unix)]

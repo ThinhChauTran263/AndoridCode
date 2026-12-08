@@ -122,9 +122,13 @@ struct ActivePty {
     child_handle: Option<std::process::Child>,
 }
 
+pub type PortListenerCallback = Arc<dyn Fn(&str, &[DetectedPort]) + Send + Sync>;
+
 pub struct PtyManager {
     sessions: Arc<Mutex<HashMap<String, ActivePty>>>,
     ring_capacity: usize,
+    port_detectors: Arc<Mutex<HashMap<String, PortDetector>>>,
+    port_listener: Arc<Mutex<Option<PortListenerCallback>>>,
 }
 
 impl PtyManager {
@@ -132,7 +136,53 @@ impl PtyManager {
         Self {
             sessions: Arc::new(Mutex::new(HashMap::new())),
             ring_capacity,
+            port_detectors: Arc::new(Mutex::new(HashMap::new())),
+            port_listener: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// Registers a live callback invoked whenever any PTY emits a newly detected localhost dev-server URL.
+    pub fn set_port_listener(&self, cb: PortListenerCallback) {
+        if let Ok(mut guard) = self.port_listener.lock() {
+            *guard = Some(cb);
+        }
+    }
+
+    /// Feeds raw PTY output bytes into the workspace `PortDetector` and notifies the registered listener
+    /// whenever the set of detected localhost dev-server ports changes.
+    pub fn feed_output_for_ports(&self, workspace_id: &str, bytes: &[u8]) -> Vec<DetectedPort> {
+        let text = String::from_utf8_lossy(bytes);
+        let changed = {
+            let Ok(mut map) = self.port_detectors.lock() else {
+                return Vec::new();
+            };
+            let detector = map.entry(workspace_id.to_string()).or_default();
+            let before = detector.list().len();
+            let newly = detector.feed_chunk(&text);
+            let after = detector.list();
+            if !newly.is_empty() || after.len() != before {
+                Some(after)
+            } else {
+                None
+            }
+        };
+        if let Some(ports) = changed {
+            if let Ok(guard) = self.port_listener.lock() {
+                if let Some(ref cb) = *guard {
+                    cb(workspace_id, &ports);
+                }
+            }
+            return ports;
+        }
+        Vec::new()
+    }
+
+    pub fn detected_ports(&self, workspace_id: &str) -> Vec<DetectedPort> {
+        self.port_detectors
+            .lock()
+            .ok()
+            .and_then(|map| map.get(workspace_id).map(|d| d.list()))
+            .unwrap_or_default()
     }
 
     pub fn spawn(&self, spec: PtySpawnSpec) -> Result<PtySnapshot, PtyError> {
@@ -275,10 +325,13 @@ impl PtyManager {
             let attached_fds: Arc<Mutex<Vec<libc::c_int>>> = Arc::new(Mutex::new(Vec::new()));
             let closed = Arc::new(AtomicBool::new(false));
 
-            // Background reader thread pumping PTY master output -> ring buffer + attached UI socketpairs.
+            // Background reader thread pumping PTY master output -> ring buffer + attached UI socketpairs + PortDetector.
             let ring_reader = Arc::clone(&ring);
             let clients_reader = Arc::clone(&attached_fds);
             let closed_reader = Arc::clone(&closed);
+            let detectors_reader = Arc::clone(&self.port_detectors);
+            let listener_reader = Arc::clone(&self.port_listener);
+            let ws_id_reader = spec.workspace_id.clone();
             std::thread::spawn(move || {
                 let mut buf = [0u8; 4096];
                 while !closed_reader.load(Ordering::Relaxed) {
@@ -300,6 +353,7 @@ impl PtyManager {
                     if let Ok(mut guard) = ring_reader.lock() {
                         guard.push_bytes(slice);
                     }
+                    notify_ports_from_slice(&detectors_reader, &listener_reader, &ws_id_reader, slice);
                     if let Ok(mut clients) = clients_reader.lock() {
                         clients.retain(|&fd| {
                             let sent = libc::send(
@@ -358,15 +412,20 @@ impl PtyManager {
 
         if let Some(mut stdout) = child.stdout.take() {
             let ring_clone = Arc::clone(&ring);
+            let detectors_clone = Arc::clone(&self.port_detectors);
+            let listener_clone = Arc::clone(&self.port_listener);
+            let ws_id_clone = spec.workspace_id.clone();
             std::thread::spawn(move || {
                 let mut buf = [0u8; 4096];
                 while let Ok(n) = stdout.read(&mut buf) {
                     if n == 0 {
                         break;
                     }
+                    let slice = &buf[..n];
                     if let Ok(mut guard) = ring_clone.lock() {
-                        guard.push_bytes(&buf[..n]);
+                        guard.push_bytes(slice);
                     }
+                    notify_ports_from_slice(&detectors_clone, &listener_clone, &ws_id_clone, slice);
                 }
             });
         }
@@ -563,6 +622,34 @@ impl PtyManager {
             return Err(PtyError::Io(std::io::Error::last_os_error()));
         }
         Ok((fds[0], fds[1]))
+    }
+}
+
+fn notify_ports_from_slice(
+    detectors: &Arc<Mutex<HashMap<String, PortDetector>>>,
+    listener: &Arc<Mutex<Option<PortListenerCallback>>>,
+    workspace_id: &str,
+    slice: &[u8],
+) {
+    let text = String::from_utf8_lossy(slice);
+    let updated = {
+        let Ok(mut map) = detectors.lock() else {
+            return;
+        };
+        let detector = map.entry(workspace_id.to_string()).or_default();
+        let newly = detector.feed_chunk(&text);
+        if newly.is_empty() {
+            None
+        } else {
+            Some(detector.list())
+        }
+    };
+    if let Some(ports) = updated {
+        if let Ok(guard) = listener.lock() {
+            if let Some(ref cb) = *guard {
+                cb(workspace_id, &ports);
+            }
+        }
     }
 }
 

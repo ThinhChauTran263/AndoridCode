@@ -280,4 +280,40 @@
     <string name="saf_import_success">Đã nhập %1$d tệp vào %2$s</string>
     <string name="saf_export_success">Đã xuất %1$d tệp</string>
     <string name="saf_transfer_error">Chuyển thư mục thất bại: %1$s</string>
+
+    <!-- Pro Editor, Chat Vision, Context HUD & Provider Controls -->
+    <string name="editor_undo">Hoàn tác</string>
+    <string name="editor_redo">Làm lại</string>
+    <string name="editor_find">Tìm &amp; Thay thế</string>
+    <string name="editor_find_placeholder">Tìm trong tệp…</string>
+    <string name="editor_replace_placeholder">Thay thế bằng…</string>
+    <string name="editor_replace_one">Thay</string>
+    <string name="editor_replace_all">Tất cả</string>
+    <string name="editor_find_prev">Kết quả trước</string>
+    <string name="editor_find_next">Kết quả tiếp</string>
+    <string name="editor_word_wrap">Bật/tắt xuống dòng tự động</string>
+    <string name="editor_new_file">Tệp mới</string>
+    <string name="editor_new_file_placeholder">src/utils.ts</string>
+    <string name="editor_close_tab">Đóng tab tệp</string>
+    <string name="chat_attach_image">Đính kèm ảnh cho mô hình Vision</string>
+    <string name="chat_remove_attachment">Xóa tệp đính kèm</string>
+    <string name="chat_context_meter">%1$s / %2$s (%3$d%%)</string>
+    <string name="chat_compact_action">Nén ngữ cảnh</string>
+    <string name="chat_copy_message">Sao chép phản hồi</string>
+    <string name="chat_retry_prompt">Chạy lại câu lệnh</string>
+    <string name="chat_mention_git">Trạng thái &amp; diff Git hiện tại</string>
+    <string name="chat_mention_errors">Lỗi console từ WebView Xem trước</string>
+    <string name="chat_mention_repo">Bản đồ ký hiệu mã nguồn dự án</string>
+    <string name="settings_models_search">Lọc mô hình…</string>
+    <string name="settings_models_enable_all">Bật tất cả</string>
+    <string name="settings_models_disable_all">Tắt tất cả</string>
+    <string name="settings_reasoning_effort">Mức độ suy luận</string>
+    <string name="settings_reasoning_default">Mặc định</string>
+    <string name="settings_reasoning_disabled">Tắt</string>
+    <string name="settings_reasoning_low">Thấp</string>
+    <string name="settings_reasoning_medium">Trung bình</string>
+    <string name="settings_reasoning_high">Cao</string>
+    <string name="settings_reasoning_max">Tối đa</string>
+    <string name="terminal_font_smaller">Giảm cỡ chữ</string>
+    <string name="terminal_font_larger">Tăng cỡ chữ</string>
 </resources>

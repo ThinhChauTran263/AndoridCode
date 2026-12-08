@@ -551,9 +551,15 @@ class CoreGatewayImpl(
                     model_override = modelOverride,
                     agent_mode = mode.wireValue,
                     attachments = attachments.map { (label, data) ->
+                        val lower = label.lowercase()
+                        val kind = when {
+                            lower.startsWith("image_jpeg:") || lower.endsWith(".jpg") || lower.endsWith(".jpeg") -> "image_jpeg"
+                            lower.startsWith("image_png:") || lower.endsWith(".png") -> "image_png"
+                            else -> "context"
+                        }
                         PromptAttachment(
-                            kind = "context",
-                            label = label,
+                            kind = kind,
+                            label = label.removePrefix("image_jpeg:").removePrefix("image_png:"),
                             data_ = data.toByteString(),
                         )
                     },

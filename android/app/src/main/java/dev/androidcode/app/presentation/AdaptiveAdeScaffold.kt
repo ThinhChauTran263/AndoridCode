@@ -1,5 +1,6 @@
 package dev.androidcode.app.presentation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,20 +21,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material.icons.rounded.ViewSidebar
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -101,11 +102,19 @@ fun AdaptiveAdeScaffold(
     viewModel: AdeViewModel,
     onImportSafFolder: () -> Unit,
     onExportSafFolder: () -> Unit,
+    onPickImageAttachment: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     var showNewWorkspaceDialog by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = drawerState.isOpen) {
+        coroutineScope.launch { drawerState.close() }
+    }
+    BackHandler(enabled = state.overlayPanel != OverlayPanel.NONE) {
+        viewModel.closeOverlay()
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -247,6 +256,7 @@ fun AdaptiveAdeScaffold(
                                     viewModel = viewModel,
                                     onImportSafFolder = onImportSafFolder,
                                     onExportSafFolder = onExportSafFolder,
+                                    onPickImageAttachment = onPickImageAttachment,
                                 )
                             }
                             Box(
@@ -266,6 +276,7 @@ fun AdaptiveAdeScaffold(
                                     viewModel = viewModel,
                                     onImportSafFolder = onImportSafFolder,
                                     onExportSafFolder = onExportSafFolder,
+                                    onPickImageAttachment = onPickImageAttachment,
                                 )
                             }
                         } else {
@@ -276,6 +287,7 @@ fun AdaptiveAdeScaffold(
                                     viewModel = viewModel,
                                     onImportSafFolder = onImportSafFolder,
                                     onExportSafFolder = onExportSafFolder,
+                                    onPickImageAttachment = onPickImageAttachment,
                                 )
                             }
                         }
@@ -357,6 +369,7 @@ private fun RenderPrimaryPane(
     viewModel: AdeViewModel,
     onImportSafFolder: () -> Unit,
     onExportSafFolder: () -> Unit,
+    onPickImageAttachment: () -> Unit,
 ) {
     when (tab) {
         PrimaryTab.AGENT -> AgentChatScreen(
@@ -370,10 +383,15 @@ private fun RenderPrimaryPane(
             onOpenSideChat = viewModel::toggleSideChat,
             onSubmitSideChat = viewModel::submitSideChat,
             onClearSideChat = viewModel::clearSideChat,
+            onCompactSession = viewModel::compactActiveSession,
+            onPickImageAttachment = onPickImageAttachment,
+            onRemoveAttachment = viewModel::removeImageAttachment,
         )
         PrimaryTab.CODE -> CodeEditorScreen(
             state = state,
             onOpenFile = viewModel::openFile,
+            onCloseTab = viewModel::closeFileTab,
+            onCreateNewFile = viewModel::createNewFile,
             onContentChanged = viewModel::onEditorContentChanged,
             onSaveFile = viewModel::saveActiveFile,
             onRefreshTree = viewModel::refreshFileTree,
@@ -494,7 +512,7 @@ private fun AdeTopBar(
 
                 if (isTablet) {
                     TactileIconButton(
-                        icon = Icons.Rounded.ViewSidebar,
+                        icon = Icons.AutoMirrored.Rounded.ViewSidebar,
                         contentDescription = stringResource(R.string.topbar_toggle_split),
                         tint = if (state.splitPaneEnabled) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
                         onClick = onToggleSplit,
@@ -833,7 +851,7 @@ private fun AdeNavigationDrawerContent(
                 label = { Text(stringResource(R.string.drawer_onboarding)) },
                 selected = false,
                 onClick = { onOpenOverlay(OverlayPanel.ONBOARDING) },
-                icon = { Icon(Icons.Rounded.HelpOutline, contentDescription = null) },
+                icon = { Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null) },
             )
             NavigationDrawerItem(
                 label = { Text(stringResource(R.string.drawer_licenses)) },

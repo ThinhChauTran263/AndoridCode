@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.rule.GrantPermissionRule
 import dev.androidcode.app.core.CoreForegroundService
@@ -48,19 +50,30 @@ class MainActivitySmokeTest {
         }
         assertTrue("Expected :core IPC socket at ${sockFile.absolutePath}", sockFile.exists())
 
-        // Navigate across primary tabs
+        // Navigate across primary tabs and verify upgraded Code Editor, Terminal, Preview, and Chat
         composeRule.onNodeWithText(ctx.getString(R.string.nav_code)).performClick()
-        composeRule.onAllNodesWithText(ctx.getString(R.string.editor_file_tree_title)).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("index.ts").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText("index.ts").onFirst().assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(ctx.getString(R.string.editor_find)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(ctx.getString(R.string.editor_undo)).assertIsDisplayed()
 
+        // Terminal auto-spawns a real shell tab backed by SCM_RIGHTS FD
         composeRule.onNodeWithText(ctx.getString(R.string.nav_terminal)).performClick()
         composeRule.onAllNodesWithText(ctx.getString(R.string.terminal_key_esc)).onFirst().assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("sample-workspace-1").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText("sample-workspace-1").onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithText(ctx.getString(R.string.nav_preview)).performClick()
         composeRule.onAllNodesWithText(ctx.getString(R.string.preview_go)).onFirst().assertIsDisplayed()
 
         composeRule.onNodeWithText(ctx.getString(R.string.nav_agent)).performClick()
+        composeRule.onNodeWithContentDescription(ctx.getString(R.string.chat_attach_image)).assertIsDisplayed()
 
-        // Open ZCode Provider Settings and verify Add Provider sheet loads 37 BYOK presets
+        // Open ZCode Provider Settings, filter catalog for Anthropic, add preset, and verify models + reasoning effort
         composeRule.onNodeWithContentDescription(ctx.getString(R.string.nav_settings)).performClick()
         composeRule.onAllNodesWithText(ctx.getString(R.string.settings_providers_title)).onFirst().assertIsDisplayed()
         composeRule.onAllNodesWithText(ctx.getString(R.string.settings_add_provider)).onFirst().performClick()
@@ -68,6 +81,14 @@ class MainActivitySmokeTest {
             composeRule.onAllNodesWithText("Z.ai Coding Plan").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onAllNodesWithText("Z.ai Coding Plan").onFirst().assertIsDisplayed()
-        composeRule.onAllNodesWithText(ctx.getString(R.string.settings_create_custom_provider)).onFirst().assertIsDisplayed()
+        composeRule.onNodeWithText(ctx.getString(R.string.settings_search_presets)).performTextInput("Anthropic")
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("api.anthropic.com", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText("api.anthropic.com", substring = true).onFirst().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText(ctx.getString(R.string.settings_reasoning_effort)).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onAllNodesWithText(ctx.getString(R.string.settings_reasoning_effort)).onFirst().performScrollTo().assertIsDisplayed()
     }
 }

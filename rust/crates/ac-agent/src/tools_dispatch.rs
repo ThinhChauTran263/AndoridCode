@@ -18,17 +18,18 @@ use ac_protocol::v1::{
     FileDiffStat as ProtoFileDiffStat, RiskLevel as ProtoRiskLevel, SessionEvent, SessionState,
     SessionStateChanged, ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
 };
-use ac_providers::ToolSchema;
+use ac_providers::{CanonicalContentBlock, ToolSchema};
 use ac_sandbox::{
     redact_secrets, ApprovalPolicy, ApprovalRequirement, RiskLevel as SandboxRiskLevel,
     SecurityEventLog, WorkspaceJail,
 };
 use ac_storage::{ApprovalRecord, CheckpointRecord, Storage};
 use ac_tools::{
-    apply_search_replace, builtin_tool_definitions, git_diff, git_status, glob_files,
-    grep_workspace, retain_or_spill, CheckpointStore, PreviewFeedbackStore,
-    DEFAULT_MAX_INLINE_CHARS,
+    apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions, git_diff,
+    git_status, glob_files, grep_workspace, list_workspace_tree, retain_or_spill, CheckpointStore,
+    PreviewFeedbackStore, SearchReplaceEdit, DEFAULT_MAX_INLINE_CHARS,
 };
+use base64::Engine;
 use chrono::Utc;
 use prost::Message;
 use serde_json::{json, Value};
@@ -171,6 +172,24 @@ pub struct TodoItem {
 }
 
 #[derive(Debug, Clone)]
+pub struct PreviewScreenshotResult {
+    pub jpeg_bytes: Vec<u8>,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// Async broker allowing `ac-agent` to request a live JPEG screenshot from the in-app WebView
+/// hosted in `:ui` without creating a circular crate dependency on `ac-daemon`.
+#[async_trait::async_trait]
+pub trait PreviewScreenshotRequester: Send + Sync {
+    async fn request_screenshot(
+        &self,
+        workspace_id: &str,
+        max_width_px: u32,
+    ) -> Result<PreviewScreenshotResult, String>;
+}
+
+#[derive(Debug, Clone)]
 pub struct ToolExecutionOutput {
     pub content: String,
     pub is_error: bool,
@@ -178,6 +197,7 @@ pub struct ToolExecutionOutput {
     pub truncated: bool,
     pub tokens_saved: u64,
     pub loop_guard_action: GuardAction,
+    pub extra_blocks: Vec<CanonicalContentBlock>,
 }
 
 pub struct ToolDispatcher {
@@ -189,6 +209,7 @@ pub struct ToolDispatcher {
     pub checkpoint_store: Arc<CheckpointStore>,
     pub approval_broker: ApprovalBroker,
     pub preview_store: PreviewFeedbackStore,
+    pub screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
     pub memory_store: MemoryStore,
     pub mcp_manager: Option<Arc<McpClientManager>>,
     pub sel: Option<Arc<Mutex<SecurityEventLog>>>,
@@ -233,6 +254,7 @@ impl ToolDispatcher {
             checkpoint_store,
             approval_broker,
             preview_store,
+            screenshot_requester: None,
             memory_store,
             mcp_manager,
             sel,
@@ -252,6 +274,14 @@ impl ToolDispatcher {
         })
     }
 
+    pub fn with_screenshot_requester(
+        mut self,
+        requester: Option<Arc<dyn PreviewScreenshotRequester>>,
+    ) -> Self {
+        self.screenshot_requester = requester;
+        self
+    }
+
     pub fn begin_turn(&mut self) {
         self.active_turn_checkpoint = None;
     }
@@ -265,7 +295,12 @@ impl ToolDispatcher {
                 if self.policy.read_only_mode
                     && matches!(
                         t.name.as_str(),
-                        "write_file" | "apply_patch" | "shell_exec" | "todowrite" | "git_commit"
+                        "write_file"
+                            | "apply_patch"
+                            | "multi_edit"
+                            | "shell_exec"
+                            | "todowrite"
+                            | "git_commit"
                     )
                 {
                     return false;
@@ -299,7 +334,7 @@ impl ToolDispatcher {
     fn is_mutating_tool(tool_name: &str) -> bool {
         matches!(
             tool_name,
-            "write_file" | "apply_patch" | "shell_exec" | "git_commit"
+            "write_file" | "apply_patch" | "multi_edit" | "shell_exec" | "git_commit"
         ) || tool_name.starts_with("mcp__")
     }
 
@@ -559,7 +594,7 @@ impl ToolDispatcher {
         }
 
         let edited_basename = match tool_name {
-            "write_file" | "apply_patch" => parsed_args
+            "write_file" | "apply_patch" | "multi_edit" => parsed_args
                 .get("path")
                 .and_then(Value::as_str)
                 .and_then(|p| Path::new(p).file_name())
@@ -567,11 +602,11 @@ impl ToolDispatcher {
             _ => None,
         };
 
-        let (raw_output, is_error, exit_code) = self
+        let (raw_output, is_error, exit_code, extra_blocks) = self
             .run_tool_inner(turn_id, call_id, tool_name, &parsed_args, cancel)
             .await;
 
-        self.finish_tool(
+        let mut finished = self.finish_tool(
             turn_id,
             call_id,
             tool_name,
@@ -581,10 +616,74 @@ impl ToolDispatcher {
             raw_output,
             is_error,
             exit_code,
-        )
+        );
+        finished.extra_blocks = extra_blocks;
+        finished
     }
 
     async fn run_tool_inner(
+        &mut self,
+        turn_id: &str,
+        call_id: &str,
+        tool_name: &str,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+        if tool_name == "preview_screenshot" {
+            let max_w = args
+                .get("max_width_px")
+                .and_then(Value::as_u64)
+                .unwrap_or(720)
+                .clamp(240, 1280) as u32;
+            let Some(ref requester) = self.screenshot_requester else {
+                return (
+                    "Preview screenshot bridge is not attached in this runtime.".into(),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            return match requester.request_screenshot(&self.workspace_id, max_w).await {
+                Ok(res) if !res.jpeg_bytes.is_empty() => {
+                    let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
+                    let summary = format!(
+                        "Captured live WebView preview screenshot ({}x{}, {} bytes).",
+                        res.width,
+                        res.height,
+                        res.jpeg_bytes.len()
+                    );
+                    (
+                        summary,
+                        false,
+                        0,
+                        vec![CanonicalContentBlock::ImageBase64 {
+                            media_type: "image/jpeg".to_string(),
+                            data_b64: b64,
+                        }],
+                    )
+                }
+                Ok(_) => (
+                    "Preview screenshot returned empty image data.".into(),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
+                Err(err) => (
+                    format!("preview_screenshot failed: {err}"),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
+            };
+        }
+
+        let (text, is_err, code) = self
+            .run_text_tool_inner(turn_id, call_id, tool_name, args, cancel)
+            .await;
+        (text, is_err, code, Vec::new())
+    }
+
+    async fn run_text_tool_inner(
         &mut self,
         turn_id: &str,
         call_id: &str,
@@ -671,8 +770,10 @@ impl ToolDispatcher {
                         {
                             Ok(()) => (
                                 format!(
-                                    "Patched {path_str} (+{} -{} lines)",
-                                    outcome.lines_added, outcome.lines_removed
+                                    "Patched {path_str} (+{} -{} lines, stage={})",
+                                    outcome.lines_added,
+                                    outcome.lines_removed,
+                                    outcome.stage.as_str()
                                 ),
                                 false,
                                 0,
@@ -681,6 +782,111 @@ impl ToolDispatcher {
                         }
                     }
                     Err(e) => (format!("apply_patch failed: {e}"), true, 1),
+                }
+            }
+            "multi_edit" => {
+                let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+                    return ("missing required argument 'path'".into(), true, 1);
+                };
+                let Some(edits_arr) = args.get("edits").and_then(Value::as_array) else {
+                    return ("missing required array 'edits'".into(), true, 1);
+                };
+                let mut edits = Vec::with_capacity(edits_arr.len());
+                for (i, item) in edits_arr.iter().enumerate() {
+                    let Some(s) = item.get("search").and_then(Value::as_str) else {
+                        return (format!("edit #{i} missing 'search'"), true, 1);
+                    };
+                    let Some(r) = item.get("replace").and_then(Value::as_str) else {
+                        return (format!("edit #{i} missing 'replace'"), true, 1);
+                    };
+                    edits.push(SearchReplaceEdit {
+                        search: s.to_string(),
+                        replace: r.to_string(),
+                    });
+                }
+                let canonical = match self.jail.resolve_in_workspace(Path::new(path_str)) {
+                    Ok(p) => p,
+                    Err(e) => return (format!("path error: {e}"), true, 1),
+                };
+                let original = match self.backend.read_file(&canonical, None).await {
+                    Ok(s) => s.content,
+                    Err(e) => return (format!("multi_edit read failed: {e}"), true, 1),
+                };
+                match apply_multi_edit(&original, &edits) {
+                    Ok(outcome) => {
+                        match self
+                            .backend
+                            .write_file(&canonical, outcome.updated_content.as_bytes())
+                            .await
+                        {
+                            Ok(()) => (
+                                format!(
+                                    "Applied {} edits to {path_str} (+{} -{} lines)",
+                                    outcome.edits_applied,
+                                    outcome.total_lines_added,
+                                    outcome.total_lines_removed
+                                ),
+                                false,
+                                0,
+                            ),
+                            Err(e) => (format!("multi_edit write failed: {e}"), true, 1),
+                        }
+                    }
+                    Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
+                }
+            }
+            "list_dir" => {
+                let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
+                let depth = args
+                    .get("max_depth")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(3)
+                    .clamp(1, 6) as usize;
+                let base_dir = if rel.trim().is_empty() || rel.trim() == "." {
+                    self.workspace_root.clone()
+                } else {
+                    match self.jail.resolve_in_workspace(Path::new(rel)) {
+                        Ok(p) => p,
+                        Err(e) => return (format!("path error: {e}"), true, 1),
+                    }
+                };
+                match list_workspace_tree(&base_dir, depth, 300) {
+                    Ok(entries) => {
+                        if entries.is_empty() {
+                            ("Directory is empty.".into(), false, 0)
+                        } else {
+                            let lines: Vec<String> = entries
+                                .into_iter()
+                                .map(|e| {
+                                    if e.is_dir {
+                                        format!("{}/", e.relative_path)
+                                    } else {
+                                        format!("{} ({} B)", e.relative_path, e.size_bytes)
+                                    }
+                                })
+                                .collect();
+                            (lines.join("\n"), false, 0)
+                        }
+                    }
+                    Err(e) => (format!("list_dir failed: {e}"), true, 1),
+                }
+            }
+            "repo_map" => {
+                let max_tokens = args
+                    .get("max_tokens")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(1200)
+                    .clamp(200, 4000) as usize;
+                let max_files = args
+                    .get("max_files")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(60)
+                    .clamp(5, 120) as usize;
+                let report = build_repo_map(&self.workspace_root, max_tokens, max_files);
+                if report.rendered.is_empty() {
+                    ("No source files indexed in workspace.".into(), false, 0)
+                } else {
+                    (report.rendered, false, 0)
                 }
             }
             "glob" => {
@@ -1028,6 +1234,7 @@ impl ToolDispatcher {
             truncated: spill.truncated,
             tokens_saved,
             loop_guard_action: guard_action,
+            extra_blocks: Vec::new(),
         }
     }
 }
@@ -1039,7 +1246,7 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
-        "read_file" | "write_file" | "apply_patch" => args
+        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir" => args
             .get("path")
             .and_then(Value::as_str)
             .unwrap_or("")
@@ -1054,11 +1261,17 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
 }
 
 fn check_path_outside_workspace(jail: &WorkspaceJail, tool_name: &str, args: &Value) -> bool {
-    if !matches!(tool_name, "read_file" | "write_file" | "apply_patch") {
+    if !matches!(
+        tool_name,
+        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir"
+    ) {
         return false;
     }
     let Some(path_str) = args.get("path").and_then(Value::as_str) else {
         return false;
     };
+    if tool_name == "list_dir" && (path_str.trim().is_empty() || path_str.trim() == ".") {
+        return false;
+    }
     jail.resolve_in_workspace(Path::new(path_str)).is_err()
 }

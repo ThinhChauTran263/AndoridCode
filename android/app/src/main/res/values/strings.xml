@@ -280,4 +280,40 @@
     <string name="saf_import_success">Imported %1$d files into %2$s</string>
     <string name="saf_export_success">Exported %1$d files</string>
     <string name="saf_transfer_error">Folder transfer failed: %1$s</string>
+
+    <!-- Pro Editor, Chat Vision, Context HUD & Provider Controls -->
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_find">Find &amp; Replace</string>
+    <string name="editor_find_placeholder">Find in file…</string>
+    <string name="editor_replace_placeholder">Replace with…</string>
+    <string name="editor_replace_one">Replace</string>
+    <string name="editor_replace_all">All</string>
+    <string name="editor_find_prev">Previous match</string>
+    <string name="editor_find_next">Next match</string>
+    <string name="editor_word_wrap">Toggle word wrap</string>
+    <string name="editor_new_file">New File</string>
+    <string name="editor_new_file_placeholder">src/utils.ts</string>
+    <string name="editor_close_tab">Close file tab</string>
+    <string name="chat_attach_image">Attach image for Vision model</string>
+    <string name="chat_remove_attachment">Remove attachment</string>
+    <string name="chat_context_meter">%1$s / %2$s (%3$d%%)</string>
+    <string name="chat_compact_action">Compact</string>
+    <string name="chat_copy_message">Copy response</string>
+    <string name="chat_retry_prompt">Retry prompt</string>
+    <string name="chat_mention_git">Active Git status &amp; diff</string>
+    <string name="chat_mention_errors">Live WebView preview errors</string>
+    <string name="chat_mention_repo">Workspace repository symbol map</string>
+    <string name="settings_models_search">Filter models…</string>
+    <string name="settings_models_enable_all">Enable all</string>
+    <string name="settings_models_disable_all">Disable all</string>
+    <string name="settings_reasoning_effort">Reasoning effort</string>
+    <string name="settings_reasoning_default">Default</string>
+    <string name="settings_reasoning_disabled">Off</string>
+    <string name="settings_reasoning_low">Low</string>
+    <string name="settings_reasoning_medium">Medium</string>
+    <string name="settings_reasoning_high">High</string>
+    <string name="settings_reasoning_max">Max</string>
+    <string name="terminal_font_smaller">Decrease font size</string>
+    <string name="terminal_font_larger">Increase font size</string>
 </resources>

@@ -117,7 +117,6 @@ dependencies {
 
     implementation(platform("io.github.Rosemoe.sora-editor:bom:0.23.5"))
     implementation("io.github.Rosemoe.sora-editor:editor")
-    implementation("io.github.Rosemoe.sora-editor:language-textmate")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

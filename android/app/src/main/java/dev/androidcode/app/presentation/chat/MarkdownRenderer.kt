@@ -32,6 +32,7 @@ import dev.androidcode.app.designsystem.AdeCodeTextStyles
 import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
 import dev.androidcode.app.designsystem.TactileIconButton
+import dev.androidcode.app.presentation.editor.CodeSyntaxHighlighter
 
 private sealed interface MarkdownBlock {
     data class Heading(val level: Int, val text: String) : MarkdownBlock
@@ -238,6 +239,14 @@ fun StreamingMarkdownBody(
                 }
 
                 is MarkdownBlock.CodeFence -> {
+                    val isDarkCode = AdeTheme.colors.isDark
+                    val highlighted = remember(block.code, block.language, isDarkCode) {
+                        CodeSyntaxHighlighter.highlightToAnnotatedString(
+                            code = block.code,
+                            languageHint = block.language,
+                            isDark = isDarkCode,
+                        )
+                    }
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -269,7 +278,7 @@ fun StreamingMarkdownBody(
                             )
                         }
                         Text(
-                            text = block.code,
+                            text = highlighted,
                             style = AdeCodeTextStyles.CodeBlock,
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier

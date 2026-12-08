@@ -225,6 +225,8 @@ impl ProviderRouter {
     }
 
     fn build_http_client(extra_der_certs: &[Vec<u8>]) -> Result<reqwest::Client, ProviderError> {
+        // Android 16 KB NDK cross-compilation deliberately uses `ring` (zero CMake/Go/NASM toolchain deps).
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let mut builder = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(20))

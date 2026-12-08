@@ -162,8 +162,10 @@ impl CoreDaemon {
             write_cancel.cancel();
         });
 
-        // Forward broadcast SystemHealthEvents to this connected client
+        // Forward broadcast SystemHealthEvents and daemon-wide unsolicited ServerEnvelopes
+        // (DevServerPortsUpdated, PreviewScreenshotRequest, PackInstallProgress) to this client.
         let mut health_rx = self.resource_guard.subscribe();
+        let mut broadcast_rx = self.broadcast_tx.subscribe();
         let health_tx = out_tx.clone();
         let health_cancel = cancel.child_token();
         let health_task = tokio::spawn(async move {
@@ -177,6 +179,17 @@ impl CoreDaemon {
                                     request_id: 0,
                                     payload: Some(server_envelope::Payload::SystemHealth(h)),
                                 };
+                                if health_tx.send(OutgoingFrame::Envelope(env)).await.is_err() {
+                                    break;
+                                }
+                            }
+                            Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                            Err(_) => break,
+                        }
+                    }
+                    bcast = broadcast_rx.recv() => {
+                        match bcast {
+                            Ok(env) => {
                                 if health_tx.send(OutgoingFrame::Envelope(env)).await.is_err() {
                                     break;
                                 }

@@ -16,6 +16,7 @@ import dev.androidcode.app.data.preferences.AppThemeMode
  */
 @Immutable
 data class AdeSemanticColors(
+    val isDark: Boolean,
     val canvas: Color,
     val surface: Color,
     val elevated: Color,
@@ -36,6 +37,7 @@ data class AdeSemanticColors(
 )
 
 private val DarkSemanticColors = AdeSemanticColors(
+    isDark = true,
     canvas = Color(0xFF0E1116),
     surface = Color(0xFF161B22),
     elevated = Color(0xFF1E2530),
@@ -56,6 +58,7 @@ private val DarkSemanticColors = AdeSemanticColors(
 )
 
 private val LightSemanticColors = AdeSemanticColors(
+    isDark = false,
     canvas = Color(0xFFF6F8FA),
     surface = Color(0xFFFFFFFF),
     elevated = Color(0xFFEEF2F6),
