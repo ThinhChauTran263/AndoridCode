@@ -1,0 +1,350 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+==============================================
+
+AndroidCode is licensed under the Apache License, Version 2.0 (see LICENSE).
+This file lists third-party open-source components, ported algorithms,
+libraries, and userland runtime distributions incorporated into, adapted by,
+or distributed alongside AndroidCode, together with their respective copyright
+notices, license terms, and compliance disclosures.
+
+
+===============================================================================
+0. ZERO GPLv3-ONLY TERMUX-APP CODE STATEMENT
+===============================================================================
+
+AndroidCode contains ZERO source code copied from the GPLv3-only `termux-app`
+application module. AndroidCode's Android UI shell, Foreground Service, and
+terminal emulator module (`android/terminal-emulator-ext/`) are implemented
+independently under Apache License 2.0, integrating only permissively licensed
+components (Apache-2.0, MIT, BSD, ISC, Unlicense) and dynamically linked
+LGPL-2.1 libraries (Sora Editor). Separately downloadable userland Runtime
+Packs (`pack-base`, `pack-node`, `pack-python`) execute strictly as independent
+OS userland processes communicating over PTY/IPC and are never linked into the
+AndroidCode APK or `libandroidcode.so`.
+
+
+===============================================================================
+1. ZCode (Apache License 2.0)
+===============================================================================
+
+Upstream Project : ZCode v4.2.0 (https://github.com/zai-org/ZCode)
+Copyright        : Copyright 2026 Z.AI Co., Ltd
+License          : Apache License, Version 2.0
+Used In          : `rust/crates/ac-ported-zcode/`, `android/app/` (Provider &
+                   Model Settings UX)
+
+Ported & Adapted Components:
+- 37 standalone BYOK provider catalog (`data/zcode-builtin-byok.json`, revision
+  53: 37 `templateRules`, 88 `modelRules`, 78 `modelApiRules`, 59
+  `providerSiteRules`, and 351 `templateModelRules`).
+- 5-layer model configuration overlay resolver (`src/resolver.rs`).
+- Restricted CEL `model-option-map` tokenizer, parser, evaluator, and RFC 7396
+  merge-patch engine (`src/cel.rs`).
+- API wire-compatibility and request-header normalization helpers (`src/wire.rs`).
+- Model & Provider Settings UX pattern (grouped provider presets, 5 API formats,
+  capability chips, per-model toggles, live connection test).
+
+Modifications & Exclusions:
+- Ported from TypeScript to Rust with 1:1 behavioral parity tests.
+- All proprietary `account:*` OAuth account plans and official coding-plan
+  gateway redirections were explicitly excluded; only BYOK presets remain.
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0 (see root LICENSE file).
+
+
+===============================================================================
+2. opencode (MIT License)
+===============================================================================
+
+Upstream Project : opencode (https://github.com/anomalyco/opencode)
+Copyright        : Copyright (c) 2025 opencode
+License          : MIT License
+Used In          : `rust/crates/ac-agent/`, `rust/crates/ac-mcp/`,
+                   `rust/crates/ac-sandbox/`
+
+Ported & Adapted Components:
+- Two-phase context auto-compaction (`keep_tokens`, reserve share/floor,
+  model-free historical tool output pruning, KV-cache-preserving summary,
+  5-level shrink preserving `tool_use`/`tool_result` pair integrity).
+- Durable session inbox (`steer`, `queue`, `cancel`) and permission rule idioms.
+- Built-in and custom workspace slash commands (`.androidcode/commands/*.md`
+  with `$ARGUMENTS` and positional `$1..$N` expansion).
+- Recursive `SKILL.md` scanner (`MAX_DEPTH = 6`) with YAML frontmatter parsing
+  and XML `<available_skills>` / `<skill_content>` injection.
+- MCP client resilience patterns (offline cached tool list, exponential backoff
+  for cold-start and dropped connections, config env/file interpolation).
+
+MIT License
+
+Copyright (c) 2025 opencode
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+===============================================================================
+3. KiroCrew (Apache License 2.0)
+===============================================================================
+
+Upstream Project : KiroCrew
+Copyright        : Copyright Amazon.com, Inc. or its affiliates
+License          : Apache License, Version 2.0
+Used In          : `rust/crates/ac-sandbox/`, `rust/crates/ac-agent/`,
+                   `android/app/`
+
+Ported & Adapted Components:
+- `kc_native` single-pass linear-time (`regex::bytes::Regex`) credential
+  pre-gate covering secret literals and token/userinfo/auth patterns, plus
+  prompt-injection marker neutralization (`src/credential_gate.rs`,
+  Kotlin `SecretMasker`).
+- Tamper-evident Security Event Log (`src/sel.rs`): append-only SHA-256 /
+  keyed HMAC-SHA256 hash-chained JSONL audit log with pre-hash redaction.
+- Workspace memory and lessons store (`memory.rs`): bounded entry cap, tiered
+  eviction, and Jaccard similarity deduplication, plus Prompt Optimizer guard.
+- Narrow-viewport mobile UX layout discipline (`topbar-single`, unified drawer,
+  adaptive split panes).
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0 (see root LICENSE file).
+
+
+===============================================================================
+4. deepseek-harness (MIT License)
+===============================================================================
+
+Upstream Project : deepseek-harness
+Copyright        : Copyright (c) 2026 DeepSeek
+License          : MIT License
+Used In          : `rust/crates/ac-tools/`, `rust/crates/ac-agent/`,
+                   `rust/crates/ac-storage/`
+
+Ported & Adapted Components:
+- Event-sourced session log separation and crash recovery (`ToolCallRecovery`
+  synthesizing `TOOL_OUTCOME_UNKNOWN` / `TOOL_NOT_STARTED` on restart).
+- System prompt and message prefix SHA-256 binding for KV-cache stability.
+- Spill retention policy (`src/spill.rs`): head/tail token-budget splitting
+  with disk spill locator.
+- Read-before-edit observation guard (`src/lib.rs`) and 4-pass fuzzy patcher
+  adaptation (`src/patch.rs`).
+
+MIT License
+
+Copyright (c) 2026 DeepSeek
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+===============================================================================
+5. Microsoft TokenEconomizer (MIT License)
+===============================================================================
+
+Upstream Project : TokenEconomizer (Microsoft)
+Copyright        : Copyright (c) 2026 Microsoft
+License          : MIT License
+Used In          : `rust/crates/ac-ported-economizer/`, `rust/crates/ac-agent/`
+
+Ported & Adapted Components:
+- Cache-aware effective token pricing and amortized overhead accounting
+  (`src/pricing.rs`).
+- Failure-spiral and execution envelope controls: `LoopGuard`, `SpiralState`,
+  `EnvelopeTracker`, and `TurnGuard` (`src/loopguard.rs`).
+- Prompt-cache-safe deferred tool pruning: `ToolPruneState` (`src/toolprune.rs`).
+- LLM-free Micro-Skills lifecycle and `EnvFactsDistiller` (`src/microskills.rs`).
+
+MIT License
+
+Copyright (c) 2026 Microsoft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+===============================================================================
+6. OpenAI codex-rs (Apache License 2.0)
+===============================================================================
+
+Upstream Project : OpenAI Codex CLI / codex-rs (https://github.com/openai/codex)
+Copyright        : Copyright 2025 OpenAI
+License          : Apache License, Version 2.0
+Used In          : `rust/crates/ac-tools/`, `rust/crates/ac-sandbox/`,
+                   `rust/crates/ac-agent/`
+
+Ported & Adapted Components:
+- 4-pass fuzzy patch matching (`seek_sequence` / `apply-patch` semantics in
+  `rust/crates/ac-tools/src/patch.rs`).
+- Submission Queue / Event Queue (`SQ`/`EQ`) session actor architecture and
+  `ToolOrchestrator` / `ApprovalPolicy` execution gating patterns.
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0 (see root LICENSE file).
+
+
+===============================================================================
+7. Sora Editor (GNU Lesser General Public License v2.1)
+===============================================================================
+
+Upstream Project : Sora Editor (https://github.com/Rosemoe/sora-editor)
+Artifacts        : `io.github.rosemoe:editor-bom`, `io.github.rosemoe:editor`,
+                   `io.github.rosemoe:language-textmate`
+Copyright        : Copyright (c) 2020-2026 Rosemoe and Sora Editor Contributors
+License          : GNU Lesser General Public License, Version 2.1 (LGPL-2.1)
+Used In          : `android/app/` (Code Editor tab)
+
+LGPL-2.1 Dynamic Relinking & Modification Notice:
+- AndroidCode links against unmodified Sora Editor Maven artifacts declared in
+  `android/app/build.gradle.kts` without modifying Sora Editor source files.
+- Under Section 6 of the LGPL-2.1, recipients are free to modify Sora Editor
+  and relink AndroidCode with a modified version of the library. Because
+  AndroidCode's full source code and Gradle build scripts are publicly provided
+  under Apache-2.0, any user may substitute a custom or locally built version
+  of `io.github.rosemoe:editor` / `language-textmate` via Gradle dependency
+  substitution or `mavenLocal()` and rebuild the APK (`./gradlew assembleSideloadDebug`
+  or `./gradlew assemblePlayDebug`).
+- Full text of the GNU Lesser General Public License v2.1 is available at:
+  https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+- Upstream Sora Editor source code is available at:
+  https://github.com/Rosemoe/sora-editor
+
+
+===============================================================================
+8. Termux Runtime & Build Libraries (Apache License 2.0)
+===============================================================================
+
+Upstream Project : Termux (`termux/termux-packages`, `termux/termux-exec`)
+                   https://github.com/termux/termux-packages
+                   https://github.com/termux/termux-exec
+Copyright        : Copyright (c) Termux Contributors
+License          : Apache License, Version 2.0
+Used In          : `packs/termux-packages-overlay/`, `packs/scripts/`,
+                   Runtime Pack `libtermux-exec-ld-preload.so` integration
+
+Notes:
+- AndroidCode uses Apache-2.0 `termux-packages` build recipes and `termux-exec`
+  (`libtermux-exec-ld-preload.so`) compiled for the custom AndroidCode prefix
+  `/data/data/dev.androidcode.app/files/usr` with 16 KB ELF alignment.
+- As stated in Section 0, zero GPLv3-only `termux-app` source code is included.
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0 (see root LICENSE file).
+
+
+===============================================================================
+9. libracoder/kiri (Apache License 2.0)
+===============================================================================
+
+Upstream Project : kiri (https://github.com/libracoder/kiri)
+Copyright        : Copyright (c) libracoder / kiri Contributors
+License          : Apache License, Version 2.0
+Used In          : `ExecutionBackend` portability contract for Phase 3
+                   `AvfLinuxBackend` (Android Virtualization Framework Debian VM)
+                   and `RemoteSshBackend` sandboxed execution.
+
+Licensed under the Apache License, Version 2.0. You may obtain a copy of the
+License at http://www.apache.org/licenses/LICENSE-2.0 (see root LICENSE file).
+
+
+===============================================================================
+10. Core Rust & Android Open-Source Dependencies
+===============================================================================
+
+AndroidCode additionally builds upon permissively licensed Rust crates and
+Android/Kotlin libraries, including:
+- AndroidX / Jetpack Compose / Material 3 (Apache-2.0)
+- Square Wire Protobuf runtime & Gradle plugin (Apache-2.0)
+- Tokio, Prost, Reqwest, Serde, Tracing, Clap, Chrono, UUID (MIT / Apache-2.0)
+- Rustls, Ring, WebPKI Roots, Ed25519-Dalek, SHA-2, Zeroize, Secrecy
+  (Apache-2.0 / MIT / ISC / BSD-3-Clause)
+- Rusqlite / SQLite3 bundled (MIT / Public Domain)
+- Ignore, Grep-Searcher, Grep-Regex (MIT / Unlicense)
+- Zstd, Tar, Libc (BSD-3-Clause / MIT / Apache-2.0)
+
+Full per-crate lockfile versions are recorded in `rust/Cargo.lock`, and Gradle
+dependency coordinates are recorded in `android/app/build.gradle.kts`.
+
+
+===============================================================================
+11. WRITTEN OFFER FOR GPLv2 / GPLv3 SOURCE CODE OF USERLAND RUNTIME PACKS
+===============================================================================
+
+AndroidCode's `sideload` flavor can download optional, Ed25519-signed userland
+Runtime Packs (`pack-base`, `pack-node`, `pack-python`) hosted on GitHub
+Releases. These standalone Runtime Packs contain compiled third-party Linux
+userland tools built from upstream open-source packages, some of which are
+licensed under the GNU General Public License Version 2 (GPLv2), GNU General
+Public License Version 3 (GPLv3), or GNU Lesser General Public License (LGPL),
+including but not limited to:
+- GNU Bash (GPLv3+)
+- GNU Coreutils, Diffutils, Grep, Sed, Tar, Gzip, Findutils (GPLv3+)
+- Git (GPLv2)
+- OpenSSH (BSD), curl (MIT/curl), Node.js & esbuild (MIT), Python (PSF-2.0),
+  and supporting shared libraries (zlib, OpenSSL/Apache-2.0, ncurses/MIT, etc.).
+
+WRITTEN OFFER (GPLv2 Section 3(b) / GPLv3 Section 6(b)):
+For any binary Runtime Pack archive distributed by AndroidCode that contains
+software covered by the GPLv2, GPLv3, or LGPL, the AndroidCode project hereby
+offers to provide any third party, for a period of at least three (3) years
+from the date of distribution of the corresponding Runtime Pack release, a
+complete machine-readable copy of the corresponding source code, patches,
+configuration overlays (`packs/termux-packages-overlay/`), and reproducible
+build scripts (`packs/scripts/build-packs.sh`,
+`.github/workflows/build-runtime-packs.yml`).
+
+Complete corresponding source code tarballs and build recipes are published
+alongside each Runtime Pack release at:
+  https://github.com/ThinhChauTran263/AndoridCode/releases
+  https://github.com/ThinhChauTran263/AndoridCode/tree/main/packs
+
+To request a copy of the corresponding source code under this Written Offer
+(for no charge via electronic download, or for a charge no more than the actual
+cost of physically performing source distribution), please open a source-request
+issue at:
+  https://github.com/ThinhChauTran263/AndoridCode/issues
+quoting the Runtime Pack name, ABI, version tag, and SHA-256 digest from the
+pack manifest.

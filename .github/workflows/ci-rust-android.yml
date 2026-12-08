@@ -1,0 +1,169 @@
+name: CI — Rust Core & Android App
+
+on:
+  push:
+    branches:
+      - main
+      - '001-*'
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  ANDROID_NDK_VERSION: 28.2.13676358
+  PAGE_SIZE_RUSTFLAGS: '-C link-arg=-Wl,-z,max-page-size=16384'
+
+jobs:
+  invariants-and-pack-tools:
+    name: Structural Invariants & Pack Tooling
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run structural invariant gate
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check-invariants.ps1
+
+      - name: Compile and self-test Runtime Pack signer (pure Python)
+        shell: pwsh
+        run: |
+          python -m py_compile packs\scripts\sign-pack.py
+          python packs\scripts\sign-pack.py --self-test
+
+      - name: Self-test Runtime Pack signer with cryptography backend
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip cryptography pyyaml
+          python packs\scripts\sign-pack.py --self-test
+          python -c "import glob, yaml; [yaml.safe_load(open(p, encoding='utf-8')) for p in glob.glob('.github/workflows/*.yml')]; print('Workflow YAML OK')"
+
+  rust-workspace-tests:
+    name: Rust Workspace Tests (Host)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate pack build script syntax
+        run: bash -n packs/scripts/build-packs.sh
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Run cargo test --workspace
+        run: cargo test --manifest-path rust/Cargo.toml --workspace
+
+  android-ndk-and-gradle:
+    name: Android NDK (16 KB) & Dual-Flavor Gradle Build
+    runs-on: ubuntu-latest
+    needs:
+      - invariants-and-pack-tools
+      - rust-workspace-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android SDK & NDK r28
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android API 35 platform, build-tools, and NDK r28
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+
+      - name: Install Rust Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Install cargo-ndk
+        run: |
+          if ! command -v cargo-ndk >/dev/null 2>&1; then
+            cargo install cargo-ndk --locked
+          fi
+
+      - name: Cross-compile libandroidcode.so (arm64-v8a & x86_64, 16 KB aligned)
+        env:
+          RUSTFLAGS: ${{ env.PAGE_SIZE_RUSTFLAGS }}
+        run: |
+          cargo ndk -p 28 -t arm64-v8a -t x86_64 \
+            -o android/app/src/main/jniLibs \
+            build --release --manifest-path rust/Cargo.toml -p ac-android-jni
+
+      - name: Cross-compile ac-pty-helper (arm64-v8a & x86_64, 16 KB aligned)
+        env:
+          RUSTFLAGS: ${{ env.PAGE_SIZE_RUSTFLAGS }}
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a android/app/src/main/jniLibs/x86_64
+
+          cargo ndk -p 28 -t arm64-v8a \
+            build --release --manifest-path rust/Cargo.toml -p ac-pty-helper
+          cp rust/target/aarch64-linux-android/release/ac-pty-helper \
+            android/app/src/main/jniLibs/arm64-v8a/libandroidcode_pty_helper.so
+
+          cargo ndk -p 28 -t x86_64 \
+            build --release --manifest-path rust/Cargo.toml -p ac-pty-helper
+          cp rust/target/x86_64-linux-android/release/ac-pty-helper \
+            android/app/src/main/jniLibs/x86_64/libandroidcode_pty_helper.so
+
+      - name: Verify 16 KB ELF LOAD alignment on all jniLibs binaries
+        run: |
+          READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          test -x "${READELF}"
+          bash packs/scripts/build-packs.sh \
+            --verify-only android/app/src/main/jniLibs \
+            --readelf "${READELF}"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Run Android unit tests & assemble sideload + play debug APKs
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon \
+            testSideloadDebugUnitTest \
+            assembleSideloadDebug \
+            assemblePlayDebug
+
+      - name: Upload sideload & play debug APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: androidcode-debug-apks
+          if-no-files-found: error
+          path: |
+            android/app/build/outputs/apk/sideload/debug/*.apk
+            android/app/build/outputs/apk/play/debug/*.apk
