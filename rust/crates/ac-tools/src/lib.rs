@@ -60,15 +60,15 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
         },
         ToolDefinition {
             name: "apply_patch".into(),
-            description: "Apply a targeted search-and-replace edit to an existing workspace file using 8-stage fuzzy line matching (exact, indent-flexible, whitespace, escape, unicode, block-anchor).".into(),
+            description: "Apply either a unified multi-file patch (`patch` starting with '*** Begin Patch' and ending with '*** End Patch' supporting Add/Update/Delete/Move File) OR a targeted single-file search-and-replace edit (`path`, `search`, `replace`) using 8-stage fuzzy line matching.".into(),
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "path": { "type": "string" },
+                    "patch": { "type": "string", "description": "Unified OpenCode/Codex patch ('*** Begin Patch\\n...\\n*** End Patch')" },
+                    "path": { "type": "string", "description": "Workspace-relative file path (for single-file search/replace mode)" },
                     "search": { "type": "string", "description": "Exact or near-exact existing lines to replace" },
                     "replace": { "type": "string", "description": "Replacement lines" }
-                },
-                "required": ["path", "search", "replace"]
+                }
             }),
             concurrency_safe: false,
         },
@@ -235,6 +235,32 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["query"]
             }),
             concurrency_safe: true,
+        },
+        ToolDefinition {
+            name: "use_skill".into(),
+            description: "Activate and load a workspace SKILL.md by name from <available_skills> into the active turn context.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "name": { "type": "string", "description": "Skill name listed in <available_skills>" }
+                },
+                "required": ["name"]
+            }),
+            concurrency_safe: true,
+        },
+        ToolDefinition {
+            name: "delegate_subagent".into(),
+            description: "Delegate a focused subtask to a specialized subagent ('explore', 'plan', 'review', 'code', or a custom '.androidcode/agents/<name>.md' profile). Read-only roles cannot mutate files.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "role": { "type": "string", "description": "Subagent role or custom agent profile name (explore, plan, review, code, or custom)" },
+                    "task": { "type": "string", "description": "Clear objective and expected deliverable for the subagent" },
+                    "max_steps": { "type": "integer", "minimum": 1, "maximum": 16 }
+                },
+                "required": ["role", "task"]
+            }),
+            concurrency_safe: false,
         },
     ]
 }

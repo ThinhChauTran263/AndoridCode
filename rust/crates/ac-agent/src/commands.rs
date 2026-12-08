@@ -35,7 +35,15 @@ pub enum SlashCommandAction {
     Rewind { checkpoint_id: Option<String> },
     InitWorkspace { prompt: String },
     ReviewChanges { prompt: String },
+    ListSkills,
     LoadSkill { name: String, content: String },
+    LoadSkillAndPrompt {
+        name: String,
+        content: String,
+        prompt: String,
+    },
+    ListPlugins,
+    ListHooks,
     McpStatus,
     SideQuestion { question: String },
     ExportSession,
@@ -53,15 +61,18 @@ pub const BUILTIN_COMMANDS: &[(&str, &str)] = &[
     ("compact", "Compact conversation context (use '/compact force' to force Phase 2 summary)"),
     ("goal", "Start iterative Goal Mode build/verify/fix loop for an objective"),
     ("plan", "Switch session into read-only planning mode"),
-    ("mode", "Switch agent mode (build, plan, explore, goal)"),
+    ("mode", "Switch agent mode (build, plan, explore, ask, goal)"),
     ("model", "Switch active model ID for subsequent turns"),
     ("effort", "Set reasoning effort (disabled, low, medium, high)"),
     ("new", "Start a fresh conversation session"),
     ("rewind", "Rewind workspace to a previous turn checkpoint"),
     ("init", "Inspect repository and generate project architecture guide / AGENTS.md"),
     ("review", "Review uncommitted workspace diff for bugs and security issues"),
+    ("skills", "List discovered workspace SKILL.md files and active skills"),
     ("skill", "Load a workspace SKILL.md into the active turn context"),
-    ("mcp", "Display configured MCP servers and cached tool status"),
+    ("plugins", "List discovered plugins and built-in safety extensions"),
+    ("hooks", "List registered lifecycle hooks and recent hook audit events"),
+    ("mcp", "Display configured MCP servers, health diagnostics, and live tool status"),
     ("side", "Ask an ephemeral side question without mutating main history"),
     ("export", "Export current session transcript as Markdown"),
     ("permission", "Configure shell approval policy (ask, session, readonly)"),
@@ -342,11 +353,11 @@ impl SlashCommandRegistry {
                     .map(|s| s.to_ascii_lowercase())
                     .unwrap_or_default();
                 match mode.as_str() {
-                    "build" | "plan" | "explore" | "goal" => {
+                    "build" | "plan" | "explore" | "ask" | "goal" => {
                         Some(SlashCommandAction::SetMode { mode })
                     }
                     _ => Some(SlashCommandAction::Error {
-                        message: "Usage: /mode <build|plan|explore|goal>".into(),
+                        message: "Usage: /mode <build|plan|explore|ask|goal>".into(),
                     }),
                 }
             }
@@ -393,20 +404,36 @@ impl SlashCommandRegistry {
                     )
                 },
             }),
+            "skills" => Some(SlashCommandAction::ListSkills),
             "skill" => {
                 let Some(skill_name) = parsed.positional_args.first() else {
-                    return Some(SlashCommandAction::Error {
-                        message: "Usage: /skill <skill-name>".into(),
-                    });
+                    return Some(SlashCommandAction::ListSkills);
                 };
                 match load_skill_content(workspace_root, skill_name) {
-                    Ok(content) => Some(SlashCommandAction::LoadSkill {
-                        name: skill_name.clone(),
-                        content,
-                    }),
+                    Ok(content) => {
+                        let remainder = parsed
+                            .raw_args
+                            .strip_prefix(skill_name.as_str())
+                            .map(str::trim)
+                            .unwrap_or("");
+                        if parsed.positional_args.len() > 1 && !remainder.is_empty() {
+                            Some(SlashCommandAction::LoadSkillAndPrompt {
+                                name: skill_name.clone(),
+                                content,
+                                prompt: remainder.to_string(),
+                            })
+                        } else {
+                            Some(SlashCommandAction::LoadSkill {
+                                name: skill_name.clone(),
+                                content,
+                            })
+                        }
+                    }
                     Err(msg) => Some(SlashCommandAction::Error { message: msg }),
                 }
             }
+            "plugins" => Some(SlashCommandAction::ListPlugins),
+            "hooks" => Some(SlashCommandAction::ListHooks),
             "mcp" => Some(SlashCommandAction::McpStatus),
             "side" => {
                 if parsed.raw_args.is_empty() {

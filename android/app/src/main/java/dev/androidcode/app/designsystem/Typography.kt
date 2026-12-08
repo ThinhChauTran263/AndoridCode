@@ -80,9 +80,9 @@ val AdeTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.3.sp,
+        fontSize = 11.sp,
+        lineHeight = 14.5.sp,
+        letterSpacing = 0.25.sp,
     ),
 )
 
@@ -120,8 +120,8 @@ object AdeCodeTextStyles {
     val EyebrowLabel = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 10.5.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.8.sp,
+        fontSize = 11.sp,
+        lineHeight = 14.5.sp,
+        letterSpacing = 0.6.sp,
     )
 }

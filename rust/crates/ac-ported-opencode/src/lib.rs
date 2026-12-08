@@ -5,11 +5,13 @@
 #![forbid(unsafe_code)]
 
 pub mod artifact;
+pub mod context_usage;
 pub mod encode;
 pub mod js;
 pub mod native_path;
 pub mod patch;
 pub mod path;
+pub mod permission_policy;
 pub mod pty_protocol;
 pub mod session_mention;
 pub mod session_title_fallback;

@@ -10,7 +10,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use ac_agent::{ApprovalBroker, MemoryStore, SessionHandle};
-use ac_backend::{AndroidRuntimePaths, LocalPackBackend};
+use ac_backend::{
+    AndroidRuntimePaths, AvfLinuxBackend, BackendKind, BackendRouter, BackendStatus,
+    ExecutionBackend, ExternalTermuxBackend, LocalKiriBackend, LocalPackBackend, RemoteSshBackend,
+};
 use ac_mcp::McpClientManager;
 use ac_protocol::v1::{
     server_envelope, DevServerPort, DevServerPortsUpdated, PreviewScreenshotReply, ServerEnvelope,
@@ -35,6 +38,7 @@ pub struct CoreDaemon {
     pub paths: AndroidRuntimePaths,
     pub storage: Storage,
     pub backend: Arc<LocalPackBackend>,
+    pub backend_router: Arc<BackendRouter>,
     pub secrets: SecretStore,
     pub router: ProviderRouter,
     pub tls_bundle: TlsCertBundle,
@@ -61,13 +65,14 @@ impl CoreDaemon {
         let _ = storage.mark_inflight_sessions_interrupted()?;
 
         let backend = Arc::new(LocalPackBackend::new(paths.clone()));
+        let backend_router = Arc::new(BackendRouter::from_local_pack(Arc::clone(&backend)));
         let secrets = SecretStore::default();
         let router = ProviderRouter::new(secrets.clone())
             .map_err(|e| anyhow::anyhow!("init provider router: {e}"))?;
         let tls_bundle = TlsCertBundle::default();
         let pty_manager = Arc::new(PtyManager::new(DEFAULT_RING_BUFFER_BYTES));
-        let (broadcast_tx, _) = broadcast::channel::<ServerEnvelope>(128);
-        let (session_events_tx, _) = broadcast::channel::<SessionEvent>(512);
+        let (broadcast_tx, _) = broadcast::channel::<ServerEnvelope>(256);
+        let (session_events_tx, _) = broadcast::channel::<SessionEvent>(2048);
         {
             let btx = broadcast_tx.clone();
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
@@ -115,6 +120,7 @@ impl CoreDaemon {
             paths,
             storage,
             backend,
+            backend_router,
             secrets,
             router,
             tls_bundle,
@@ -132,6 +138,50 @@ impl CoreDaemon {
             broadcast_tx,
             session_events_tx,
         }))
+    }
+
+    /// Resolves a workspace's stored record together with a dynamically routed `ExecutionBackend`
+    /// honoring `workspace.backend_kind` via `self.backend_router`.
+    pub fn resolve_workspace_backend(
+        &self,
+        workspace_id: &str,
+    ) -> Result<(WorkspaceRecord, Arc<dyn ExecutionBackend>), String> {
+        let ws = self
+            .storage
+            .get_workspace(workspace_id)
+            .map_err(|e| format!("storage error: {e}"))?
+            .ok_or_else(|| format!("workspace '{workspace_id}' not found"))?;
+        let kind = BackendKind::parse(&ws.backend_kind);
+        let routed = self.backend_router.routed_backend(kind);
+        Ok((ws, routed))
+    }
+
+    /// Probes all runtime backends (`LocalPack`, `LocalKiri`, `AvfLinux`, `ExternalTermux`,
+    /// `RemoteSsh`) and returns structured diagnostic statuses including Kiri availability.
+    pub async fn probe_backends(&self) -> Vec<BackendStatus> {
+        self.backend_router.probe_all().await
+    }
+
+    /// Serializes live backend & Kiri runtime diagnostics as structured JSON.
+    pub async fn backend_diagnostics_json(&self) -> String {
+        let statuses = self.probe_backends().await;
+        serde_json::to_string_pretty(&statuses).unwrap_or_else(|_| "[]".to_string())
+    }
+
+    pub fn configure_local_kiri(&self, backend: Option<LocalKiriBackend>) {
+        self.backend_router.set_local_kiri(backend);
+    }
+
+    pub fn configure_avf_linux(&self, backend: AvfLinuxBackend) {
+        self.backend_router.set_avf_linux(backend);
+    }
+
+    pub fn configure_external_termux(&self, backend: Option<ExternalTermuxBackend>) {
+        self.backend_router.set_external_termux(backend);
+    }
+
+    pub fn configure_remote_ssh(&self, backend: Option<RemoteSshBackend>) {
+        self.backend_router.set_remote_ssh(backend);
     }
 
     /// Provisions a clean starter workspace with runnable TypeScript/Python samples and a default
@@ -206,7 +256,10 @@ impl CoreDaemon {
                     output_tokens_total: 0,
                     cached_tokens_total: 0,
                     saved_tokens_total: 0,
-                    context_window_limit: 200_000,
+                    context_window_limit: handlers::model_context_window(
+                        &prof.models_json,
+                        &prof.default_model,
+                    ),
                     session_auto_approve_shell: false,
                     updated_at_ms: now,
                 });
@@ -247,5 +300,6 @@ impl CoreDaemon {
         for h in handles {
             h.shutdown().await;
         }
+        self.pty_manager.close_all();
     }
 }

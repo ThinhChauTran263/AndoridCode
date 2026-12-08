@@ -65,7 +65,7 @@ fn skills_scanner_respects_max_depth_6_and_neutralizes_injection() {
 
 #[test]
 fn slash_commands_cover_all_16_builtins_and_custom_positional_expansion() {
-    assert_eq!(BUILTIN_COMMANDS.len(), 16);
+    assert_eq!(BUILTIN_COMMANDS.len(), 19);
 
     let tmp = TempDir::new().expect("tempdir");
     let ws = tmp.path();
@@ -79,8 +79,15 @@ fn slash_commands_cover_all_16_builtins_and_custom_positional_expansion() {
 
     let reg = SlashCommandRegistry::new();
     let all = reg.list_all(ws);
-    assert!(all.len() >= 17);
+    assert!(all.len() >= 20);
     assert!(all.iter().any(|c| c.name == "migrate" && c.source == "workspace"));
+    assert!(matches!(reg.resolve(ws, "/skills"), Some(SlashCommandAction::ListSkills)));
+    assert!(matches!(reg.resolve(ws, "/plugins"), Some(SlashCommandAction::ListPlugins)));
+    assert!(matches!(reg.resolve(ws, "/hooks"), Some(SlashCommandAction::ListHooks)));
+    assert!(matches!(
+        reg.resolve(ws, "/mode ask"),
+        Some(SlashCommandAction::SetMode { ref mode }) if mode == "ask"
+    ));
 
     // Built-in commands
     assert!(matches!(reg.resolve(ws, "/help"), Some(SlashCommandAction::Help { .. })));

@@ -33,7 +33,8 @@ import kotlin.math.min
 
 /**
  * Hardware-accelerated Android [View] rendering [ExternalFdTerminalSession] with
- * Vietnamese/IME composing support, fling scrollback, and touch selection + copy.
+ * Vietnamese/CJK/Emoji rendering, IME composing, smooth fling scrollback, search highlighting,
+ * bracketed paste, and touch selection + copy.
  */
 class TerminalCanvasView @JvmOverloads constructor(
     context: Context,
@@ -48,12 +49,14 @@ class TerminalCanvasView @JvmOverloads constructor(
     var onModifierConsumed: (() -> Unit)? = null
     var onSelectionCopied: ((String) -> Unit)? = null
 
+    private var currentFontSizeSp: Float = 13.5f
+
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE
         textSize = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
-            13.5f,
+            currentFontSizeSp,
             resources.displayMetrics,
         )
         color = TerminalColors.DEFAULT_FG
@@ -66,6 +69,18 @@ class TerminalCanvasView @JvmOverloads constructor(
         color = TerminalColors.SELECTION_BG
         style = Paint.Style.FILL
     }
+    private val searchMatchPaint = Paint().apply {
+        color = TerminalColors.SEARCH_MATCH_BG
+        style = Paint.Style.FILL
+    }
+    private val searchActivePaint = Paint().apply {
+        color = TerminalColors.SEARCH_ACTIVE_BG
+        style = Paint.Style.FILL
+    }
+    private val scrollbarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = TerminalColors.SCROLLBAR_THUMB
+        style = Paint.Style.FILL
+    }
 
     private var charWidth: Float = 1f
     private var lineHeight: Float = 1f
@@ -76,6 +91,12 @@ class TerminalCanvasView @JvmOverloads constructor(
     private var autoStickToBottom: Boolean = true
     private var selection: TerminalSelection? = null
     private var isSelecting: Boolean = false
+
+    private var searchQuery: String? = null
+    private var searchMatches: List<TerminalSearchMatch> = emptyList()
+    private var activeSearchMatchIndex: Int = -1
+
+    private val glyphBuf = CharArray(2)
 
     private val scroller = OverScroller(context)
     private val gestureDetector = GestureDetector(
@@ -98,6 +119,7 @@ class TerminalCanvasView @JvmOverloads constructor(
             }
 
             override fun onLongPress(e: MotionEvent) {
+                parent?.requestDisallowInterceptTouchEvent(true)
                 val (line, col) = touchToCell(e.x, e.y)
                 selection = TerminalSelection(line, col, line, col)
                 isSelecting = true
@@ -110,6 +132,7 @@ class TerminalCanvasView @JvmOverloads constructor(
                 distanceX: Float,
                 distanceY: Float,
             ): Boolean {
+                parent?.requestDisallowInterceptTouchEvent(true)
                 if (isSelecting) {
                     updateSelectionEndpoint(e2.x, e2.y)
                     return true
@@ -150,10 +173,18 @@ class TerminalCanvasView @JvmOverloads constructor(
     }
 
     fun attachSession(newSession: ExternalFdTerminalSession?) {
+        // Avoid resetting scrollback position or active text selection when Compose recomposes
+        // with the exact same session instance.
+        if (session === newSession) {
+            refreshFromSession()
+            return
+        }
         session = newSession
         selection = null
         isSelecting = false
         autoStickToBottom = true
+        searchMatches = emptyList()
+        activeSearchMatchIndex = -1
         refreshFromSession()
         notifyGridSize()
     }
@@ -161,12 +192,77 @@ class TerminalCanvasView @JvmOverloads constructor(
     fun refreshFromSession() {
         val current = session ?: return
         snapshot = current.snapshot()
+        val q = searchQuery
+        if (!q.isNullOrEmpty()) {
+            searchMatches = current.findMatches(q)
+            if (activeSearchMatchIndex >= searchMatches.size) {
+                activeSearchMatchIndex = if (searchMatches.isEmpty()) -1 else 0
+            }
+        }
         if (autoStickToBottom) {
             scrollYOffset = maxScrollPixels()
         } else {
             scrollYOffset = scrollYOffset.coerceIn(0f, maxScrollPixels())
         }
         postInvalidateOnAnimation()
+    }
+
+    fun scrollToBottom() {
+        scroller.forceFinished(true)
+        autoStickToBottom = true
+        scrollYOffset = maxScrollPixels()
+        postInvalidateOnAnimation()
+    }
+
+    fun isScrolledToBottom(): Boolean = autoStickToBottom || (maxScrollPixels() - scrollYOffset) <= lineHeight * 0.5f
+
+    fun scrollToLine(lineIndex: Int) {
+        val snap = snapshot ?: return
+        if (snap.totalLines == 0) return
+        scroller.forceFinished(true)
+        val clampedLine = lineIndex.coerceIn(0, snap.totalLines - 1)
+        val viewportHeight = (height - paddingTop - paddingBottom).coerceAtLeast(0).toFloat()
+        val targetY = (clampedLine * lineHeight) - (viewportHeight * 0.35f)
+        val maxScroll = maxScrollPixels()
+        scrollYOffset = targetY.coerceIn(0f, maxScroll)
+        autoStickToBottom = (maxScroll - scrollYOffset) <= lineHeight * 0.5f
+        postInvalidateOnAnimation()
+    }
+
+    @JvmOverloads
+    fun extractPlainText(includeScrollback: Boolean = true): String =
+        session?.extractPlainText(includeScrollback).orEmpty()
+
+    @JvmOverloads
+    fun findMatches(query: String, ignoreCase: Boolean = true): List<TerminalSearchMatch> =
+        session?.findMatches(query, ignoreCase).orEmpty()
+
+    @JvmOverloads
+    fun setSearchQuery(query: String?, activeMatchIndex: Int = 0): List<TerminalSearchMatch> {
+        searchQuery = query?.takeIf { it.isNotEmpty() }
+        val q = searchQuery
+        if (q == null) {
+            searchMatches = emptyList()
+            activeSearchMatchIndex = -1
+            invalidate()
+            return emptyList()
+        }
+        searchMatches = session?.findMatches(q).orEmpty()
+        if (searchMatches.isNotEmpty()) {
+            activeSearchMatchIndex = activeMatchIndex.coerceIn(0, searchMatches.lastIndex)
+            scrollToLine(searchMatches[activeSearchMatchIndex].lineIndex)
+        } else {
+            activeSearchMatchIndex = -1
+        }
+        invalidate()
+        return searchMatches
+    }
+
+    fun clearSearchHighlight() {
+        searchQuery = null
+        searchMatches = emptyList()
+        activeSearchMatchIndex = -1
+        invalidate()
     }
 
     fun copyActiveSelectionToClipboard(): String? {
@@ -188,7 +284,7 @@ class TerminalCanvasView @JvmOverloads constructor(
         val startLine = snap.scrollbackSize
         val endLine = (snap.totalLines - 1).coerceAtLeast(startLine)
         val text = session?.copySelection(
-            TerminalSelection(startLine, 0, endLine, snap.cols - 1),
+            TerminalSelection(startLine, 0, endLine, (snap.cols - 1).coerceAtLeast(0)),
         ).orEmpty()
         if (text.isNotEmpty()) {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -198,10 +294,35 @@ class TerminalCanvasView @JvmOverloads constructor(
         return text
     }
 
+    fun copyAllOutputToClipboard(): String {
+        val text = extractPlainText(includeScrollback = true)
+        if (text.isNotEmpty()) {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText("terminal", text))
+            onSelectionCopied?.invoke(text)
+        }
+        return text
+    }
+
+    fun pasteFromClipboard(): Boolean {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            ?: return false
+        val item = clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return false
+        val text = item.coerceToText(context)?.toString().orEmpty()
+        if (text.isEmpty()) return false
+        session?.pasteText(text)
+        return true
+    }
+
+    fun getFontSizeSp(): Float = currentFontSizeSp
+
     fun setFontSizeSp(sp: Float) {
+        val clamped = sp.coerceIn(9f, 24f)
+        if (clamped == currentFontSizeSp && charWidth > 1f) return
+        currentFontSizeSp = clamped
         textPaint.textSize = TypedValue.applyDimension(
             TypedValue.COMPLEX_UNIT_SP,
-            sp.coerceIn(9f, 24f),
+            clamped,
             resources.displayMetrics,
         )
         recomputeFontMetrics()
@@ -209,7 +330,15 @@ class TerminalCanvasView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun resetTextPaintStyle() {
+        textPaint.isFakeBoldText = false
+        textPaint.textSkewX = 0f
+        textPaint.isUnderlineText = false
+        textPaint.isStrikeThruText = false
+    }
+
     private fun recomputeFontMetrics() {
+        resetTextPaintStyle()
         charWidth = max(textPaint.measureText("M"), 1f)
         val fm = textPaint.fontMetrics
         lineHeight = max(fm.descent - fm.ascent + fm.leading + 2f, 1f)
@@ -249,7 +378,7 @@ class TerminalCanvasView @JvmOverloads constructor(
         val snap = snapshot ?: return 0 to 0
         val col = floor(((x - paddingLeft) / charWidth).coerceAtLeast(0f))
             .toInt()
-            .coerceIn(0, snap.cols - 1)
+            .coerceIn(0, (snap.cols - 1).coerceAtLeast(0))
         val line = floor(((y - paddingTop + scrollYOffset) / lineHeight).coerceAtLeast(0f))
             .toInt()
             .coerceIn(0, (snap.totalLines - 1).coerceAtLeast(0))
@@ -265,14 +394,16 @@ class TerminalCanvasView @JvmOverloads constructor(
 
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
-            scrollYOffset = scroller.currY.toFloat().coerceIn(0f, maxScrollPixels())
-            autoStickToBottom = (maxScrollPixels() - scrollYOffset) <= lineHeight * 0.5f
+            val maxScroll = maxScrollPixels()
+            scrollYOffset = scroller.currY.toFloat().coerceIn(0f, maxScroll)
+            autoStickToBottom = (maxScroll - scrollYOffset) <= lineHeight * 0.5f
             postInvalidateOnAnimation()
         }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (isSelecting && event.actionMasked == MotionEvent.ACTION_MOVE) {
+            parent?.requestDisallowInterceptTouchEvent(true)
             updateSelectionEndpoint(event.x, event.y)
             return true
         }
@@ -287,35 +418,51 @@ class TerminalCanvasView @JvmOverloads constructor(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val snap = snapshot ?: return
+        if (snap.totalLines <= 0) return
 
         val padL = paddingLeft.toFloat()
         val padT = paddingTop.toFloat()
-        val visibleRows = floor((height - paddingTop - paddingBottom) / lineHeight).toInt() + 2
-        val firstLine = floor(scrollYOffset / lineHeight).toInt().coerceIn(0, (snap.totalLines - 1).coerceAtLeast(0))
+        val viewportHeight = (height - paddingTop - paddingBottom).coerceAtLeast(1)
+        val visibleRows = floor(viewportHeight / lineHeight).toInt() + 2
+        val firstLine = floor(scrollYOffset / lineHeight).toInt().coerceIn(0, snap.totalLines - 1)
         val lastLine = min(snap.totalLines - 1, firstLine + visibleRows)
         val normSel = selection?.normalized()
 
-        val glyphBuf = CharArray(2)
         for (lineIdx in firstLine..lastLine) {
             val row = snap.lines[lineIdx]
             val top = padT + (lineIdx * lineHeight) - scrollYOffset
             val baseline = top + baselineOffset
 
             for (col in 0 until row.cols) {
-                val left = padL + col * charWidth
                 val style = row.style[col]
+                if ((style and CellStyle.WIDE_CONTINUATION) != 0) continue
+
+                val isWide = (style and CellStyle.WIDE_LEAD) != 0
+                val cellWidth = if (isWide) charWidth * 2f else charWidth
+                val left = padL + col * charWidth
                 val inverse = (style and CellStyle.INVERSE) != 0
                 val rawFg = if (inverse) row.bg[col] else row.fg[col]
                 val rawBg = if (inverse) row.fg[col] else row.bg[col]
 
                 if (rawBg != TerminalColors.DEFAULT_BG) {
                     bgPaint.color = rawBg
-                    canvas.drawRect(left, top, left + charWidth + 0.5f, top + lineHeight, bgPaint)
+                    canvas.drawRect(left, top, left + cellWidth + 0.5f, top + lineHeight, bgPaint)
+                }
+
+                if (searchMatches.isNotEmpty()) {
+                    val matchState = matchHighlightState(lineIdx, col)
+                    if (matchState == 2) {
+                        canvas.drawRect(left, top, left + cellWidth + 0.5f, top + lineHeight, searchActivePaint)
+                    } else if (matchState == 1) {
+                        canvas.drawRect(left, top, left + cellWidth + 0.5f, top + lineHeight, searchMatchPaint)
+                    }
                 }
 
                 if (normSel != null && isSelected(normSel, lineIdx, col)) {
-                    canvas.drawRect(left, top, left + charWidth + 0.5f, top + lineHeight, selectionPaint)
+                    canvas.drawRect(left, top, left + cellWidth + 0.5f, top + lineHeight, selectionPaint)
                 }
+
+                if ((style and CellStyle.HIDDEN) != 0) continue
 
                 val cp = row.chars[col]
                 if (cp != ' '.code && cp != 0) {
@@ -330,11 +477,19 @@ class TerminalCanvasView @JvmOverloads constructor(
                     textPaint.isUnderlineText = (style and CellStyle.UNDERLINE) != 0
                     textPaint.isStrikeThruText = (style and CellStyle.STRIKETHROUGH) != 0
 
-                    val len = Character.toChars(cp, glyphBuf, 0)
-                    canvas.drawText(glyphBuf, 0, len, left, baseline, textPaint)
+                    val combining = row.getCombining(col)
+                    if (combining == null) {
+                        val len = Character.toChars(cp, glyphBuf, 0)
+                        canvas.drawText(glyphBuf, 0, len, left, baseline, textPaint)
+                    } else {
+                        val cluster = StringBuilder(4).appendCodePoint(cp).append(combining).toString()
+                        canvas.drawText(cluster, left, baseline, textPaint)
+                    }
                 }
             }
         }
+
+        resetTextPaintStyle()
 
         // Draw active cursor
         if (snap.cursorVisible) {
@@ -346,6 +501,38 @@ class TerminalCanvasView @JvmOverloads constructor(
                 canvas.drawRect(left, top, left + charWidth, top + lineHeight, cursorPaint)
             }
         }
+
+        // Draw subtle right-edge scrollbar thumb when scrolled up in deep scrollback
+        val maxScroll = maxScrollPixels()
+        if (maxScroll > lineHeight && !autoStickToBottom) {
+            val contentHeight = snap.totalLines * lineHeight
+            val thumbH = max(28f, (viewportHeight.toFloat() / contentHeight) * viewportHeight)
+            val progress = (scrollYOffset / maxScroll).coerceIn(0f, 1f)
+            val thumbTop = padT + progress * (viewportHeight - thumbH)
+            val thumbWidth = 5f
+            val right = width - 4f
+            canvas.drawRoundRect(
+                right - thumbWidth,
+                thumbTop,
+                right,
+                thumbTop + thumbH,
+                3f,
+                3f,
+                scrollbarPaint,
+            )
+        }
+    }
+
+    private fun matchHighlightState(line: Int, col: Int): Int {
+        var found = 0
+        for (idx in searchMatches.indices) {
+            val m = searchMatches[idx]
+            if (m.lineIndex == line && col in m.startCol..m.endCol) {
+                if (idx == activeSearchMatchIndex) return 2
+                found = 1
+            }
+        }
+        return found
     }
 
     private fun isSelected(sel: TerminalSelection, line: Int, col: Int): Boolean {
@@ -378,6 +565,16 @@ class TerminalCanvasView @JvmOverloads constructor(
             }
             KeyEvent.KEYCODE_DEL -> {
                 currentSession.sendSpecialKey(TerminalSpecialKey.BACKSPACE, ctrl, alt)
+                consumeStickyModifiers()
+                return true
+            }
+            KeyEvent.KEYCODE_FORWARD_DEL -> {
+                currentSession.sendSpecialKey(TerminalSpecialKey.DELETE, ctrl, alt)
+                consumeStickyModifiers()
+                return true
+            }
+            KeyEvent.KEYCODE_INSERT -> {
+                currentSession.sendSpecialKey(TerminalSpecialKey.INSERT, ctrl, alt)
                 consumeStickyModifiers()
                 return true
             }
@@ -433,7 +630,15 @@ class TerminalCanvasView @JvmOverloads constructor(
             }
         }
 
-        val unicode = event.unicodeChar
+        // Physical keyboards often report unicodeChar == 0 when Ctrl/Alt is held;
+        // fall back to unmodified key character so Ctrl+C / Ctrl+D / Ctrl+L / Alt+B work.
+        val unicode = if (event.unicodeChar != 0) {
+            event.unicodeChar
+        } else if (ctrl || alt) {
+            event.getUnicodeChar(0)
+        } else {
+            0
+        }
         if (unicode != 0) {
             val ch = unicode.toChar()
             if (ctrl || alt) {
@@ -483,38 +688,38 @@ class TerminalCanvasView @JvmOverloads constructor(
         private val target: TerminalCanvasView,
     ) : BaseInputConnection(target, false) {
 
-        private var lastComposingLength: Int = 0
+        private var lastComposingCodePoints: Int = 0
 
         override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
-            if (lastComposingLength > 0) {
-                target.handleImeBackspace(lastComposingLength)
+            if (lastComposingCodePoints > 0) {
+                target.handleImeBackspace(lastComposingCodePoints)
             }
             val str = text.toString()
             if (str.isNotEmpty()) {
                 target.handleImeCommitText(str)
             }
-            lastComposingLength = str.length
+            lastComposingCodePoints = str.codePointCount(0, str.length)
             return true
         }
 
         override fun finishComposingText(): Boolean {
-            lastComposingLength = 0
+            lastComposingCodePoints = 0
             return true
         }
 
         override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-            if (lastComposingLength > 0) {
-                target.handleImeBackspace(lastComposingLength)
-                lastComposingLength = 0
+            if (lastComposingCodePoints > 0) {
+                target.handleImeBackspace(lastComposingCodePoints)
+                lastComposingCodePoints = 0
             }
             target.handleImeCommitText(text)
             return true
         }
 
         override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-            if (lastComposingLength > 0) {
-                target.handleImeBackspace(lastComposingLength)
-                lastComposingLength = 0
+            if (lastComposingCodePoints > 0) {
+                target.handleImeBackspace(lastComposingCodePoints)
+                lastComposingCodePoints = 0
             }
             if (beforeLength > 0) {
                 target.handleImeBackspace(beforeLength)

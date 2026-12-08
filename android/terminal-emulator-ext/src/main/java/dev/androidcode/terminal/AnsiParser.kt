@@ -10,7 +10,9 @@
 package dev.androidcode.terminal
 
 /**
- * Streaming VT100 / xterm / ANSI-256 / 24-bit TrueColor parser with incremental UTF-8 decoding.
+ * Streaming VT100 / xterm / ANSI-256 / 24-bit TrueColor parser with incremental UTF-8 decoding,
+ * colon & semicolon SGR sub-parameter parsing, alternate screen isolation, bracketed paste,
+ * and DCS/APC/PM string containment.
  */
 class AnsiParser(
     private val buffer: TerminalScreenBuffer,
@@ -25,12 +27,15 @@ class AnsiParser(
         CSI_PARAM,
         OSC_STRING,
         OSC_ESCAPE,
+        STRING_SKIP,
+        STRING_SKIP_ESCAPE,
     }
 
     private var state: State = State.GROUND
     private val csiBuffer = StringBuilder(32)
     private val oscBuffer = StringBuilder(128)
     private var csiPrivatePrefix: Char = '\u0000'
+    private var stringSkipCount: Int = 0
 
     // Incremental UTF-8 decoder state
     private var utf8Remaining: Int = 0
@@ -38,6 +43,7 @@ class AnsiParser(
     private var utf8MinCodePoint: Int = 0
 
     fun feed(bytes: ByteArray, offset: Int = 0, length: Int = bytes.size - offset) {
+        if (bytes.isEmpty() || length <= 0 || offset < 0 || offset >= bytes.size) return
         val end = (offset + length).coerceAtMost(bytes.size)
         for (i in offset until end) {
             processByte(bytes[i].toInt() and 0xFF)
@@ -54,7 +60,9 @@ class AnsiParser(
                 utf8CodePoint = (utf8CodePoint shl 6) or (b and 0x3F)
                 utf8Remaining--
                 if (utf8Remaining == 0) {
-                    val cp = if (utf8CodePoint in utf8MinCodePoint..0x10FFFF) {
+                    val cp = if (utf8CodePoint in utf8MinCodePoint..0x10FFFF &&
+                        utf8CodePoint !in 0xD800..0xDFFF
+                    ) {
                         utf8CodePoint
                     } else {
                         REPLACEMENT_CHAR
@@ -95,6 +103,11 @@ class AnsiParser(
     }
 
     private fun processCodePoint(cp: Int) {
+        // CAN (0x18) / SUB (0x1A) immediately cancel any active escape sequence per VT100 spec
+        if (cp == 0x18 || cp == 0x1A) {
+            state = State.GROUND
+            return
+        }
         when (state) {
             State.GROUND -> handleGround(cp)
             State.ESCAPE -> handleEscape(cp)
@@ -103,22 +116,43 @@ class AnsiParser(
             State.CSI_PARAM -> handleCsiParam(cp)
             State.OSC_STRING -> handleOscString(cp)
             State.OSC_ESCAPE -> handleOscEscape(cp)
+            State.STRING_SKIP -> handleStringSkip(cp)
+            State.STRING_SKIP_ESCAPE -> handleStringSkipEscape(cp)
+        }
+    }
+
+    private fun executeC0(cp: Int): Boolean {
+        return when (cp) {
+            0x0D -> {
+                buffer.carriageReturn()
+                true
+            }
+            0x0A, 0x0B, 0x0C -> {
+                buffer.lineFeed()
+                true
+            }
+            0x08 -> {
+                buffer.backspace()
+                true
+            }
+            0x09 -> {
+                buffer.tab()
+                true
+            }
+            0x07, 0x00, 0x0E, 0x0F -> true // BEL / NUL / SO / SI ignored visually
+            else -> false
         }
     }
 
     private fun handleGround(cp: Int) {
-        when (cp) {
-            0x1B -> state = State.ESCAPE
-            0x0D -> buffer.carriageReturn()
-            0x0A, 0x0B, 0x0C -> buffer.lineFeed()
-            0x08 -> buffer.backspace()
-            0x09 -> buffer.tab()
-            0x07, 0x00 -> Unit // BEL / NUL ignored visually
-            else -> {
-                if (cp >= 0x20) {
-                    buffer.putChar(cp)
-                }
-            }
+        if (cp == 0x1B) {
+            state = State.ESCAPE
+            return
+        }
+        if (executeC0(cp)) return
+        // Reject DEL (0x7F) and C1 control range (0x80..0x9F) from polluting the screen grid
+        if (cp >= 0x20 && cp != 0x7F && cp !in 0x80..0x9F) {
+            buffer.putChar(cp)
         }
     }
 
@@ -132,6 +166,11 @@ class AnsiParser(
             ']'.code -> {
                 oscBuffer.setLength(0)
                 state = State.OSC_STRING
+            }
+            'P'.code, 'X'.code, '^'.code, '_'.code -> {
+                // DCS / SOS / PM / APC strings terminated by ST (ESC \) or BEL
+                stringSkipCount = 0
+                state = State.STRING_SKIP
             }
             '7'.code -> {
                 buffer.saveCursor()
@@ -161,12 +200,22 @@ class AnsiParser(
             '('.code, ')'.code, '*'.code, '+'.code, '#'.code -> {
                 state = State.ESCAPE_INTERMEDIATE
             }
-            else -> state = State.GROUND
+            '='.code, '>'.code -> {
+                // DECKPAM / DECKPNM keypad modes accepted cleanly
+                state = State.GROUND
+            }
+            0x1B -> state = State.ESCAPE
+            else -> {
+                executeC0(cp)
+                state = State.GROUND
+            }
         }
     }
 
     private fun handleEscapeIntermediate(cp: Int) {
-        if (cp in 0x30..0x7E) {
+        if (cp == 0x1B) {
+            state = State.ESCAPE
+        } else if (cp in 0x30..0x7E) {
             state = State.GROUND
         }
     }
@@ -181,11 +230,14 @@ class AnsiParser(
                 csiBuffer.append(cp.toChar())
                 state = State.CSI_PARAM
             }
+            cp in 0x20..0x2F -> state = State.CSI_PARAM
             cp in 0x40..0x7E -> {
                 executeCsi(cp.toChar())
                 state = State.GROUND
             }
             cp == 0x1B -> state = State.ESCAPE
+            cp == 0x7F -> Unit
+            executeC0(cp) -> Unit
             else -> state = State.CSI_PARAM
         }
     }
@@ -197,12 +249,14 @@ class AnsiParser(
                     csiBuffer.append(cp.toChar())
                 }
             }
-            cp in 0x20..0x2F -> Unit // intermediate byte
+            cp in 0x20..0x2F -> Unit // intermediate byte (e.g. DECSCUSR `CSI 2 SP q`)
             cp in 0x40..0x7E -> {
                 executeCsi(cp.toChar())
                 state = State.GROUND
             }
             cp == 0x1B -> state = State.ESCAPE
+            cp == 0x7F -> Unit
+            executeC0(cp) -> Unit
             else -> state = State.GROUND
         }
     }
@@ -229,21 +283,49 @@ class AnsiParser(
         state = State.GROUND
     }
 
+    private fun handleStringSkip(cp: Int) {
+        when (cp) {
+            0x07 -> state = State.GROUND
+            0x1B -> state = State.STRING_SKIP_ESCAPE
+            else -> {
+                stringSkipCount++
+                if (stringSkipCount >= MAX_STRING_SKIP_LENGTH) {
+                    state = State.GROUND
+                }
+            }
+        }
+    }
+
+    private fun handleStringSkipEscape(cp: Int) {
+        if (cp == '\\'.code) {
+            state = State.GROUND
+        } else if (cp != 0x1B) {
+            state = State.STRING_SKIP
+        }
+    }
+
     private fun executeOsc(payload: String) {
         val sep = payload.indexOf(';')
         if (sep <= 0) return
         val code = payload.substring(0, sep)
         val value = payload.substring(sep + 1)
-        if (code == "0" || code == "2") {
+        if (code == "0" || code == "1" || code == "2") {
             buffer.setTitle(value)
             onTitleChanged?.invoke(value)
         }
     }
 
+    private fun parseRawTokens(): List<String> {
+        if (csiBuffer.isEmpty()) return emptyList()
+        return csiBuffer.toString().split(';')
+    }
+
     private fun parseParams(): List<Int> {
         if (csiBuffer.isEmpty()) return emptyList()
-        return csiBuffer.toString().split(';').map { token ->
-            token.toIntOrNull() ?: 0
+        return parseRawTokens().map { token ->
+            val colonIdx = token.indexOf(':')
+            val primary = if (colonIdx >= 0) token.substring(0, colonIdx) else token
+            primary.toIntOrNull() ?: 0
         }
     }
 
@@ -253,16 +335,31 @@ class AnsiParser(
     }
 
     private fun executeCsi(command: Char) {
+        if (command == 'm' && csiPrivatePrefix == '\u0000') {
+            applySgrTokens(parseRawTokens())
+            return
+        }
+
         val params = parseParams()
         if (csiPrivatePrefix == '?') {
             executeDecPrivateMode(command, params)
             return
         }
+        if (csiPrivatePrefix == '>') {
+            if (command == 'c') {
+                // Secondary DA (xterm compatible)
+                onReplyBytes?.invoke("\u001B[>0;276;0c".toByteArray(Charsets.US_ASCII))
+            }
+            return
+        }
+        if (csiPrivatePrefix != '\u0000') {
+            return
+        }
 
         when (command) {
             'A' -> buffer.moveCursorRelative(-paramOr(params, 0, 1), 0)
-            'B' -> buffer.moveCursorRelative(paramOr(params, 0, 1), 0)
-            'C' -> buffer.moveCursorRelative(0, paramOr(params, 0, 1))
+            'B', 'e' -> buffer.moveCursorRelative(paramOr(params, 0, 1), 0)
+            'C', 'a' -> buffer.moveCursorRelative(0, paramOr(params, 0, 1))
             'D' -> buffer.moveCursorRelative(0, -paramOr(params, 0, 1))
             'E' -> {
                 buffer.moveCursorRelative(paramOr(params, 0, 1), 0)
@@ -272,13 +369,16 @@ class AnsiParser(
                 buffer.moveCursorRelative(-paramOr(params, 0, 1), 0)
                 buffer.setCursorColumn(0)
             }
-            'G' -> buffer.setCursorColumn(paramOr(params, 0, 1) - 1)
+            'G', '`' -> buffer.setCursorColumn(paramOr(params, 0, 1) - 1)
             'd' -> buffer.setCursorRow(paramOr(params, 0, 1) - 1)
             'H', 'f' -> {
                 val row = paramOr(params, 0, 1) - 1
                 val col = paramOr(params, 1, 1) - 1
                 buffer.setCursorPosition(row, col)
             }
+            'I' -> buffer.forwardTab(paramOr(params, 0, 1))
+            'Z' -> buffer.backTab(paramOr(params, 0, 1))
+            'b' -> buffer.repeatLastChar(paramOr(params, 0, 1))
             'J' -> buffer.eraseInDisplay(params.getOrNull(0) ?: 0)
             'K' -> buffer.eraseInLine(params.getOrNull(0) ?: 0)
             'X' -> buffer.eraseChars(paramOr(params, 0, 1))
@@ -295,11 +395,18 @@ class AnsiParser(
             }
             's' -> buffer.saveCursor()
             'u' -> buffer.restoreCursor()
-            'm' -> applySgr(params)
+            'c' -> {
+                if ((params.getOrNull(0) ?: 0) == 0) {
+                    onReplyBytes?.invoke("\u001B[?62;c".toByteArray(Charsets.US_ASCII))
+                }
+            }
             'n' -> {
-                if ((params.getOrNull(0) ?: 0) == 6) {
-                    val reply = "\u001B[${buffer.cursorRow + 1};${buffer.cursorCol + 1}R"
-                    onReplyBytes?.invoke(reply.toByteArray(Charsets.US_ASCII))
+                when (params.getOrNull(0) ?: 0) {
+                    5 -> onReplyBytes?.invoke("\u001B[0n".toByteArray(Charsets.US_ASCII))
+                    6 -> {
+                        val reply = "\u001B[${buffer.cursorRow + 1};${buffer.cursorCol + 1}R"
+                        onReplyBytes?.invoke(reply.toByteArray(Charsets.US_ASCII))
+                    }
                 }
             }
         }
@@ -314,21 +421,48 @@ class AnsiParser(
         for (mode in params) {
             when (mode) {
                 1 -> buffer.setApplicationCursorKeys(enable)
+                7 -> buffer.setAutoWrapMode(enable)
                 25 -> buffer.setCursorVisible(enable)
-                47, 1047, 1049 -> buffer.setAlternateScreen(enable)
+                47 -> buffer.setAlternateScreen(
+                    enabled = enable,
+                    saveRestoreCursor = false,
+                    clearAltOnSwitch = false,
+                )
+                1047 -> buffer.setAlternateScreen(
+                    enabled = enable,
+                    saveRestoreCursor = false,
+                    clearAltOnSwitch = true,
+                )
+                1048 -> if (enable) buffer.saveCursor() else buffer.restoreCursor()
+                1049 -> buffer.setAlternateScreen(
+                    enabled = enable,
+                    saveRestoreCursor = true,
+                    clearAltOnSwitch = true,
+                )
+                1000, 1002, 1003 -> buffer.setMouseTrackingMode(mode, enable)
+                1006 -> buffer.setSgrMouseMode(enable)
+                2004 -> buffer.setBracketedPasteMode(enable)
+                2026 -> Unit // Synchronized output mode accepted cleanly
             }
         }
     }
 
-    private fun applySgr(params: List<Int>) {
-        if (params.isEmpty()) {
+    private fun applySgrTokens(tokens: List<String>) {
+        if (tokens.isEmpty()) {
             buffer.resetAttributes()
+            buffer.withLock { buffer.markDirty() }
             return
         }
         var i = 0
         buffer.withLock {
-            while (i < params.size) {
-                when (val code = params[i]) {
+            while (i < tokens.size) {
+                val tok = tokens[i]
+                if (tok.contains(':')) {
+                    applyColonSgrToken(tok)
+                    i++
+                    continue
+                }
+                when (val code = tok.toIntOrNull() ?: 0) {
                     0 -> {
                         buffer.currentFg = TerminalColors.DEFAULT_FG
                         buffer.currentBg = TerminalColors.DEFAULT_BG
@@ -337,13 +471,17 @@ class AnsiParser(
                     1 -> buffer.currentStyle = buffer.currentStyle or CellStyle.BOLD
                     2 -> buffer.currentStyle = buffer.currentStyle or CellStyle.DIM
                     3 -> buffer.currentStyle = buffer.currentStyle or CellStyle.ITALIC
-                    4 -> buffer.currentStyle = buffer.currentStyle or CellStyle.UNDERLINE
+                    4, 21 -> buffer.currentStyle = buffer.currentStyle or CellStyle.UNDERLINE
+                    5, 6 -> buffer.currentStyle = buffer.currentStyle or CellStyle.BLINK
                     7 -> buffer.currentStyle = buffer.currentStyle or CellStyle.INVERSE
+                    8 -> buffer.currentStyle = buffer.currentStyle or CellStyle.HIDDEN
                     9 -> buffer.currentStyle = buffer.currentStyle or CellStyle.STRIKETHROUGH
                     22 -> buffer.currentStyle = buffer.currentStyle and (CellStyle.BOLD or CellStyle.DIM).inv()
                     23 -> buffer.currentStyle = buffer.currentStyle and CellStyle.ITALIC.inv()
                     24 -> buffer.currentStyle = buffer.currentStyle and CellStyle.UNDERLINE.inv()
+                    25 -> buffer.currentStyle = buffer.currentStyle and CellStyle.BLINK.inv()
                     27 -> buffer.currentStyle = buffer.currentStyle and CellStyle.INVERSE.inv()
+                    28 -> buffer.currentStyle = buffer.currentStyle and CellStyle.HIDDEN.inv()
                     29 -> buffer.currentStyle = buffer.currentStyle and CellStyle.STRIKETHROUGH.inv()
                     in 30..37 -> buffer.currentFg = TerminalColors.colorFromAnsi256(code - 30)
                     39 -> buffer.currentFg = TerminalColors.DEFAULT_FG
@@ -353,17 +491,31 @@ class AnsiParser(
                     in 100..107 -> buffer.currentBg = TerminalColors.colorFromAnsi256(code - 100 + 8)
                     38, 48 -> {
                         val isFg = code == 38
-                        val sub = params.getOrNull(i + 1)
-                        if (sub == 5 && i + 2 < params.size) {
-                            val color = TerminalColors.colorFromAnsi256(params[i + 2])
+                        val sub = tokens.getOrNull(i + 1)?.toIntOrNull()
+                        if (sub == 5 && i + 2 < tokens.size) {
+                            val idx = tokens[i + 2].toIntOrNull() ?: 0
+                            val color = TerminalColors.colorFromAnsi256(idx)
                             if (isFg) buffer.currentFg = color else buffer.currentBg = color
                             i += 2
-                        } else if (sub == 2 && i + 4 < params.size) {
-                            val color = TerminalColors.rgb(params[i + 2], params[i + 3], params[i + 4])
+                        } else if (sub == 2 && i + 4 < tokens.size) {
+                            val r = tokens[i + 2].toIntOrNull() ?: 0
+                            val g = tokens[i + 3].toIntOrNull() ?: 0
+                            val b = tokens[i + 4].toIntOrNull() ?: 0
+                            val color = TerminalColors.rgb(r, g, b)
                             if (isFg) buffer.currentFg = color else buffer.currentBg = color
                             i += 4
                         }
                     }
+                    58 -> {
+                        // SGR 58 underline color: consume sub-params cleanly without corrupting styles
+                        val sub = tokens.getOrNull(i + 1)?.toIntOrNull()
+                        if (sub == 5 && i + 2 < tokens.size) {
+                            i += 2
+                        } else if (sub == 2 && i + 4 < tokens.size) {
+                            i += 4
+                        }
+                    }
+                    59 -> Unit // Default underline color
                 }
                 i++
             }
@@ -371,9 +523,55 @@ class AnsiParser(
         }
     }
 
+    /**
+     * Handles ITU T.416 / ISO-8613-6 colon-delimited SGR forms used by Neovim, Claude Code,
+     * Kitty, and modern CLI tools:
+     * - `38:5:n` / `48:5:n`
+     * - `38:2:r:g:b` / `38:2::r:g:b` / `48:2:r:g:b` / `48:2::r:g:b`
+     * - `4:0` (no underline), `4:1..4:5` (straight/double/curly/dotted/dashed underline)
+     */
+    private fun applyColonSgrToken(token: String) {
+        val parts = token.split(':')
+        val lead = parts.getOrNull(0)?.toIntOrNull() ?: return
+        when (lead) {
+            4 -> {
+                val sub = parts.getOrNull(1)?.toIntOrNull() ?: 1
+                buffer.currentStyle = if (sub == 0) {
+                    buffer.currentStyle and CellStyle.UNDERLINE.inv()
+                } else {
+                    buffer.currentStyle or CellStyle.UNDERLINE
+                }
+            }
+            38, 48 -> {
+                val isFg = lead == 38
+                val mode = parts.getOrNull(1)?.toIntOrNull() ?: return
+                when (mode) {
+                    5 -> {
+                        val idx = parts.getOrNull(2)?.toIntOrNull() ?: return
+                        val color = TerminalColors.colorFromAnsi256(idx)
+                        if (isFg) buffer.currentFg = color else buffer.currentBg = color
+                    }
+                    2 -> {
+                        // Both `38:2:r:g:b` (5 parts) and `38:2:<colorspace>:r:g:b` (6+ parts)
+                        val offset = if (parts.size >= 6) 3 else 2
+                        if (offset + 2 < parts.size) {
+                            val r = parts[offset].toIntOrNull() ?: 0
+                            val g = parts[offset + 1].toIntOrNull() ?: 0
+                            val b = parts[offset + 2].toIntOrNull() ?: 0
+                            val color = TerminalColors.rgb(r, g, b)
+                            if (isFg) buffer.currentFg = color else buffer.currentBg = color
+                        }
+                    }
+                }
+            }
+            58 -> Unit // Underline color colon form safely ignored
+        }
+    }
+
     companion object {
         private const val REPLACEMENT_CHAR: Int = 0xFFFD
-        private const val MAX_CSI_LENGTH: Int = 128
-        private const val MAX_OSC_LENGTH: Int = 1024
+        private const val MAX_CSI_LENGTH: Int = 256
+        private const val MAX_OSC_LENGTH: Int = 2048
+        private const val MAX_STRING_SKIP_LENGTH: Int = 16384
     }
 }

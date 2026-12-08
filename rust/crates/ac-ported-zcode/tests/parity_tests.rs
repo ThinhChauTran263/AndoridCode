@@ -142,3 +142,138 @@ fn restricted_cel_option_maps_evaluate_zcode_anthropic_rules_cleanly() {
         assert!(rpatch.is_object());
     }
 }
+
+#[test]
+fn workspace_hook_declaration_digest_matches_exact_upstream_sha256_vector() {
+    use ac_ported_zcode::gated::hook_config::{
+        create_workspace_hook_declaration_digest, identify_workspace_hook_script_path,
+        HookOnError, WorkspaceHookDefinition, WorkspaceHookScriptEntry, WorkspaceHookScriptState,
+        DEFAULT_WORKSPACE_HOOK_MAX_OUTPUT_BYTES, DEFAULT_WORKSPACE_HOOK_TIMEOUT_MS,
+    };
+
+    let hook = WorkspaceHookDefinition::Command {
+        command: "python3 hooks/check.py".into(),
+        enabled: Some(true),
+        is_async: None,
+        shell: None,
+        timeout: Some(10.0),
+        timeout_ms: None,
+        status_message: None,
+        on_error: Some(HookOnError::Deny),
+    };
+    assert_eq!(
+        identify_workspace_hook_script_path(&hook, false).as_deref(),
+        Some("hooks/check.py")
+    );
+    let script_entry = WorkspaceHookScriptEntry {
+        path: "hooks/check.py".into(),
+        state: WorkspaceHookScriptState::File {
+            sha256: "aaaa".into(),
+        },
+    };
+    let digest = create_workspace_hook_declaration_digest(
+        ".zcode/config.json",
+        0,
+        "PreToolUse",
+        Some("Bash"),
+        0,
+        0,
+        &hook,
+        DEFAULT_WORKSPACE_HOOK_TIMEOUT_MS,
+        DEFAULT_WORKSPACE_HOOK_MAX_OUTPUT_BYTES,
+        Some(&script_entry),
+    );
+    assert_eq!(
+        digest,
+        "ba183af2e746141cb46ddaeec8ed3a2563ce9b72e4639117e324d251d6f5e1f3"
+    );
+}
+
+#[test]
+fn compact_policy_skill_scan_and_session_rewind_parity() {
+    use ac_ported_zcode::gated::compact_policy::{
+        get_auto_compact_output_reserve_tokens, get_auto_compact_threshold, should_auto_compact,
+        AutoCompactPolicyConfig, AutoCompactReason, CompactContent, CompactModelMessage,
+    };
+    use ac_ported_zcode::gated::session_rewind::{
+        evaluate_rewind_target, select_active_conversation_branch, ActiveConversationBranchOptions,
+        RewindItem, RewindScope, RewindStrategy, RewindTargetStatus,
+    };
+    use ac_ported_zcode::gated::skill_scan_policy::{
+        should_walk_skill_directory_entry, MAX_SKILL_SCAN_DEPTH, SKILL_FILE_NAME,
+    };
+
+    // 1M window scales output reserve to min(max_output=64k, max(21k, 80k)) = 64k
+    let cfg_1m = AutoCompactPolicyConfig {
+        enabled: Some(true),
+        context_window: Some(1_000_000),
+        max_output_tokens: Some(64_000),
+        buffer_tokens: None,
+        max_consecutive_failures: None,
+    };
+    assert_eq!(get_auto_compact_output_reserve_tokens(&cfg_1m), 64_000);
+    assert_eq!(get_auto_compact_threshold(&cfg_1m), 1_000_000 - 64_000 - 13_000);
+
+    // 3-failure circuit breaker prevents infinite retry loops
+    let msgs = vec![
+        CompactModelMessage {
+            role: "user".into(),
+            content: CompactContent::Text("hello".into()),
+            tool_calls: vec![],
+            tool_call_id: None,
+            tool_name: None,
+            is_error: false,
+        },
+        CompactModelMessage {
+            role: "assistant".into(),
+            content: CompactContent::Text("world".into()),
+            tool_calls: vec![],
+            tool_call_id: None,
+            tool_name: None,
+            is_error: false,
+        },
+    ];
+    let cb = should_auto_compact(&msgs, &cfg_1m, 3, Some(999_000), None);
+    assert!(!cb.should_compact);
+    assert_eq!(cb.reason, AutoCompactReason::CircuitBreaker);
+
+    // Skill scan policy allows `.system` and normal dirs, rejects `.git` and `node_modules`
+    assert_eq!(SKILL_FILE_NAME, "SKILL.md");
+    assert_eq!(MAX_SKILL_SCAN_DEPTH, 8);
+    assert!(should_walk_skill_directory_entry(".system"));
+    assert!(should_walk_skill_directory_entry("rust-patterns"));
+    assert!(!should_walk_skill_directory_entry(".git"));
+    assert!(!should_walk_skill_directory_entry("node_modules"));
+
+    // Compact-aware session rewind & active branch selection
+    let transcript = vec!["m1", "m2", "m3", "m4", "m5"];
+    let branch = select_active_conversation_branch(
+        &transcript,
+        |s| s,
+        &ActiveConversationBranchOptions {
+            rewind_target_message_id: Some("m3".into()),
+            branch_cut_after_message_id: Some("m4".into()),
+            ..Default::default()
+        },
+    );
+    assert_eq!(branch, vec!["m1", "m2", "m5"]);
+
+    let items = vec![
+        RewindItem {
+            id: "m1".into(),
+            compact_boundary_id: None,
+        },
+        RewindItem {
+            id: "m2".into(),
+            compact_boundary_id: Some("cb-1".into()),
+        },
+        RewindItem {
+            id: "m3".into(),
+            compact_boundary_id: None,
+        },
+    ];
+    let covered = evaluate_rewind_target(&items, "m1", RewindScope::Workspace, true);
+    assert_eq!(covered.target_status, RewindTargetStatus::CoveredByCompact);
+    assert_eq!(covered.strategy, RewindStrategy::FileOnly);
+    assert_eq!(covered.allowed_scopes, vec![RewindScope::Workspace]);
+}

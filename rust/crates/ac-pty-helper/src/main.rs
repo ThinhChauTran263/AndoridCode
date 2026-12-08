@@ -1,7 +1,7 @@
 //! Zero-allocation-path standalone PTY child helper.
 //!
 //! Packaged inside `jniLibs/<abi>/libandroidcode_pty_helper.so` (`extractNativeLibs="true"`)
-//! and invoked via `posix_spawn` from `:core` so ART JVM + Tokio NEVER call `fork()`.
+//! and invoked via `posix_spawn` from `:core` so ART JVM + Tokio never call raw process forking.
 //!
 //! Invocation protocol:
 //!   ac-pty-helper <slave_fd> <cwd> <program> [args...]
@@ -43,6 +43,19 @@ fn main() {
     // SAFETY: Standalone single-threaded helper process invoked via posix_spawn.
     // All operations below are direct POSIX syscalls before execvp.
     unsafe {
+        // Restore default signal dispositions (Rust/Tokio parent ignores SIGPIPE).
+        for sig in [
+            libc::SIGPIPE,
+            libc::SIGINT,
+            libc::SIGQUIT,
+            libc::SIGTSTP,
+            libc::SIGTTIN,
+            libc::SIGTTOU,
+            libc::SIGCHLD,
+        ] {
+            let _ = libc::signal(sig, libc::SIG_DFL);
+        }
+
         if libc::setsid() < 0 {
             libc::_exit(125);
         }

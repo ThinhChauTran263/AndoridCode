@@ -294,7 +294,13 @@ impl StreamableHttpTransport {
             .json(&payload)
             .send()
             .await
-            .map_err(|e| McpError::Transport(format!("streamable_http POST failed: {e}")))?;
+            .map_err(|e| {
+                if e.is_timeout() {
+                    McpError::Timeout(format!("streamable_http POST '{method}' timed out: {e}"))
+                } else {
+                    McpError::Transport(format!("streamable_http POST failed: {e}"))
+                }
+            })?;
 
         let status = resp.status();
         if let Some(sid_hdr) = resp.headers().get("mcp-session-id") {
@@ -316,9 +322,19 @@ impl StreamableHttpTransport {
         let body_text = resp
             .text()
             .await
-            .map_err(|e| McpError::Transport(format!("read HTTP body: {e}")))?;
+            .map_err(|e| {
+                if e.is_timeout() {
+                    McpError::Timeout(format!("read HTTP body '{method}' timed out: {e}"))
+                } else {
+                    McpError::Transport(format!("read HTTP body: {e}"))
+                }
+            })?;
 
         if !status.is_success() {
+            if status.as_u16() == 404 {
+                // MCP Streamable HTTP spec: 404 invalidates stale Mcp-Session-Id.
+                *self.session_id.lock().await = None;
+            }
             return Err(McpError::HttpStatus {
                 status: status.as_u16(),
                 body: body_text,

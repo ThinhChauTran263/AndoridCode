@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,7 +21,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -76,14 +80,16 @@ fun SideChatSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 22.dp),
+                .padding(bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -103,6 +109,7 @@ fun SideChatSheet(
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
@@ -117,6 +124,7 @@ fun SideChatSheet(
                 LiquidGlassChip(
                     label = stringResource(R.string.side_chat_clear),
                     selected = false,
+                    leadingIcon = Icons.Rounded.DeleteSweep,
                     compact = true,
                     onClick = onClear,
                 )
@@ -124,52 +132,80 @@ fun SideChatSheet(
 
             GlassHairlineDivider()
 
-            // Linear message cards
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 140.dp, max = 320.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(messages, key = { it.id }) { item ->
-                    if (item.isUser) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
+            // Linear message cards or helpful empty hint
+            if (messages.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 128.dp)
+                        .padding(horizontal = 12.dp, vertical = 18.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Forum,
+                            contentDescription = null,
+                            tint = colors.accentBlue,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.side_chat_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 140.dp, max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(messages, key = { it.id }) { item ->
+                        if (item.isUser) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                HairlineCard(
+                                    containerColor = if (colors.isDark) colors.elevated else colors.surface,
+                                    borderColor = colors.accent.copy(alpha = 0.28f),
+                                    shape = AdeRadii.Card,
+                                    modifier = Modifier.fillMaxWidth(0.88f),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(colors.accentSubtle.copy(alpha = 0.35f))
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    ) {
+                                        Text(
+                                            text = item.text,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = colors.textPrimary,
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
                             HairlineCard(
-                                containerColor = if (colors.isDark) colors.elevated else colors.surface,
-                                borderColor = colors.accent.copy(alpha = 0.28f),
+                                containerColor = colors.surface,
+                                borderColor = colors.hairlineBorder,
                                 shape = AdeRadii.Card,
-                                modifier = Modifier.fillMaxWidth(0.88f),
+                                modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(colors.accentSubtle.copy(alpha = 0.35f))
                                         .padding(horizontal = 12.dp, vertical = 10.dp),
                                 ) {
-                                    Text(
-                                        text = item.text,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = colors.textPrimary,
-                                    )
+                                    StreamingMarkdownBody(markdown = item.text)
                                 }
-                            }
-                        }
-                    } else {
-                        HairlineCard(
-                            containerColor = colors.surface,
-                            borderColor = colors.hairlineBorder,
-                            shape = AdeRadii.Card,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            ) {
-                                StreamingMarkdownBody(markdown = item.text)
                             }
                         }
                     }
@@ -219,6 +255,7 @@ fun SideChatSheet(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = colors.textMuted,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
@@ -235,10 +272,10 @@ fun SideChatSheet(
                         style = GlassButtonStyle.Primary,
                         shape = CircleShape,
                         enabled = draft.isNotBlank(),
-                        minHeight = 38.dp,
+                        minHeight = 44.dp,
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(44.dp)
                             .semantics { contentDescription = sendDesc },
                     ) {
                         Icon(

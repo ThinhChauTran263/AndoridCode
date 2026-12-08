@@ -105,7 +105,7 @@
     <string name="side_chat_clear">Xóa</string>
 
     <!-- Provider Settings (ZCode BYOK) -->
-    <string name="settings_providers_title">Cài đặt Mô hình &amp; Nhà cung cấp</string>
+    <string name="settings_providers_title">Nhà cung cấp</string>
     <string name="settings_add_provider">Thêm nhà cung cấp</string>
     <string name="settings_create_custom_provider">Tạo nhà cung cấp tùy chỉnh</string>
     <string name="settings_search_presets">Tìm trong 37 mẫu sẵn…</string>
@@ -115,9 +115,9 @@
     <string name="settings_provider_api_format">Định dạng API</string>
     <string name="settings_provider_api_key">Khóa API</string>
     <string name="settings_provider_api_key_placeholder">Dán khóa API (lưu trong Android Keystore)</string>
-    <string name="settings_provider_key_stored">Đã mã hóa và lưu trong Keystore</string>
-    <string name="settings_provider_key_missing">Chưa cấu hình khóa API</string>
-    <string name="settings_provider_get_key">Lấy khóa API</string>
+    <string name="settings_provider_key_stored">Đã lưu</string>
+    <string name="settings_provider_key_missing">Chưa có khóa</string>
+    <string name="settings_provider_get_key">Lấy khóa</string>
     <string name="settings_provider_toggle_key_visibility">Ẩn/hiện khóa API</string>
     <string name="settings_provider_models">Danh sách mô hình</string>
     <string name="settings_provider_add_model">Thêm mô hình</string>
@@ -328,4 +328,99 @@
     <string name="preview_waiting_subtitle">Khởi chạy máy chủ dev trong Terminal (ví dụ Vite hoặc Next.js trên localhost) rồi tải lại để xem trực tiếp.</string>
     <string name="preview_retry_connection">Thử kết nối lại</string>
     <string name="preview_local_badge">Hộp cát cục bộ</string>
+
+    <!-- Claude-Code-Grade Chat Quick Tools, Pro Terminal, Preview Vision & 9-Tab Workspace Hub -->
+    <string name="chat_quick_commands">/Lệnh</string>
+    <string name="chat_quick_files">@Tệp</string>
+    <string name="chat_quick_skills">Kỹ năng</string>
+    <string name="chat_quick_mcp">MCP</string>
+    <string name="chat_quick_plugins">Plugin</string>
+    <string name="chat_quick_subagents">Agent phụ</string>
+    <string name="chat_quick_checkpoints">Điểm lưu</string>
+    <string name="chat_copy_output">Sao chép kết quả</string>
+    <string name="chat_context_label">Ngữ cảnh</string>
+    <string name="chat_mention_action">Nhắc tệp hoặc ký hiệu</string>
+    <string name="side_chat_empty_hint">Đặt câu hỏi phụ nhanh (/side) về dự án mà không ảnh hưởng lịch sử phiên chính.</string>
+
+    <string name="terminal_status_ready">Sẵn sàng</string>
+    <string name="terminal_clear_screen">Xóa màn hình (Ctrl+L)</string>
+    <string name="terminal_search_toggle">Tìm trong bộ đệm terminal</string>
+    <string name="terminal_search_placeholder">Tìm trong lịch sử terminal…</string>
+    <string name="terminal_search_matches">%1$d/%2$d</string>
+    <string name="terminal_search_no_matches">0 kết quả</string>
+    <string name="terminal_scroll_bottom">Cuộn xuống cuối</string>
+    <string name="terminal_dev_server_banner">Phát hiện máy chủ dev</string>
+    <string name="terminal_open_preview">Mở Xem trước</string>
+    <string name="terminal_copied_toast">Đã sao chép nội dung terminal</string>
+    <string name="terminal_key_ctrl_c">^C</string>
+    <string name="terminal_key_ctrl_d">^D</string>
+    <string name="terminal_key_ctrl_l">^L</string>
+
+    <string name="preview_capture_vision">Chụp Vision</string>
+    <string name="preview_vision_attached">Đã đính kèm ảnh xem trước vào Agent</string>
+    <string name="preview_console_errors_badge">%1$d lỗi</string>
+
+    <string name="drawer_workspace_hub">Trung tâm Dự án</string>
+    <string name="hub_tab_files">Tệp</string>
+    <string name="hub_tab_git">Git</string>
+    <string name="hub_tab_checkpoints">Điểm lưu</string>
+    <string name="hub_tab_skills">Kỹ năng</string>
+    <string name="hub_tab_mcp">MCP</string>
+    <string name="hub_tab_plugins">Plugin &amp; Hook</string>
+    <string name="hub_tab_subagents">Agent phụ</string>
+    <string name="hub_tab_memory">Bộ nhớ</string>
+    <string name="hub_tab_runtime">Runtime / Kiri</string>
+
+    <string name="hub_files_search_placeholder">Lọc tệp trong dự án…</string>
+    <string name="hub_files_empty">Chưa có tệp nào trong dự án này.</string>
+    <string name="hub_files_count">%1$d mục</string>
+    <string name="hub_checkpoints_empty">Điểm khôi phục tự động tạo trước khi Agent sửa mã để bạn xem diff hoặc hoàn tác chỉ với 1 chạm.</string>
+    <string name="skills_run_action">Chạy</string>
+
+    <string name="plugins_title">Plugin &amp; Lifecycle Hooks</string>
+    <string name="plugins_subtitle">Cổng an toàn và hook tự động chạy quanh PreToolUse, PostToolUse, PrePrompt, PostTurn và OnCompact.</string>
+    <string name="plugins_builtin_hooks_title">Hook bảo vệ đang bật</string>
+    <string name="plugins_hook_credential_gate">Cổng chặn khóa bí mật</string>
+    <string name="plugins_hook_credential_gate_desc">Ngăn rò rỉ khóa bí mật và thao tác đọc credential không an toàn trước khi gọi công cụ.</string>
+    <string name="plugins_hook_bash_policy">Kiểm soát chính sách Shell</string>
+    <string name="plugins_hook_bash_policy_desc">Áp dụng chế độ chỉ đọc ở Plan/Explore và cảnh báo các lệnh có rủi ro cao.</string>
+    <string name="plugins_hook_secret_redact">Bộ lọc ẩn khóa bí mật</string>
+    <string name="plugins_hook_secret_redact_desc">Tự động che API key, bearer token và khóa riêng trong đầu ra công cụ và hội thoại.</string>
+    <string name="plugins_discovered_title">Plugin của dự án (.androidcode/plugins)</string>
+    <string name="plugins_empty_custom">Thêm .androidcode/plugins/&lt;tên&gt;/plugin.json hoặc .androidcode/hooks.json để đăng ký hook tùy chỉnh.</string>
+    <string name="plugins_inspect_cmd">Kiểm tra bằng /hooks</string>
+
+    <string name="subagents_title">Agent phụ &amp; Phân việc</string>
+    <string name="subagents_subtitle">Worker cách ly với hộp cát dự án và ẩn bí mật. Thêm hồ sơ tùy chỉnh tại .androidcode/agents/*.md.</string>
+    <string name="subagents_builtin_title">Hồ sơ Agent tích hợp</string>
+    <string name="subagents_role_explore">Khám phá (Explore)</string>
+    <string name="subagents_role_explore_desc">Chỉ đọc tuyệt đối để lập bản đồ mã nguồn, tìm ký hiệu và phân tích kiến trúc nhanh.</string>
+    <string name="subagents_role_plan">Lập kế hoạch (Plan)</string>
+    <string name="subagents_role_plan_desc">Phân tích thiết kế từng bước và đánh giá rủi ro mà không chỉnh sửa tệp dự án.</string>
+    <string name="subagents_role_code">Lập trình (Code)</string>
+    <string name="subagents_role_code_desc">Worker triển khai mã theo phạm vi kèm checkpoint tự động trước khi sửa và kiểm thử.</string>
+    <string name="subagents_role_review">Kiểm duyệt (Review)</string>
+    <string name="subagents_role_review_desc">Kiểm tra diff chỉ đọc để phát hiện lỗi biên, hồi quy và vi phạm bảo mật.</string>
+    <string name="subagents_badge_readonly">Chỉ đọc</string>
+    <string name="subagents_badge_readwrite">Đọc / Ghi</string>
+    <string name="subagents_active_runs_title">Hoạt động Agent phụ trong phiên</string>
+    <string name="subagents_empty_runs">Chưa có lượt chạy Agent phụ nào trong phiên hiện tại.</string>
+    <string name="subagents_launch_action">Dùng chế độ</string>
+
+    <string name="runtime_backends_title">Môi trường thực thi &amp; Kiri</string>
+    <string name="runtime_backends_subtitle">Chọn cách thực thi shell, biên dịch và công cụ cho dự án đang mở.</string>
+    <string name="runtime_backend_active">Đang dùng</string>
+    <string name="runtime_backend_select">Chọn Runtime</string>
+    <string name="runtime_backend_ready">Sẵn sàng</string>
+    <string name="runtime_backend_setup">Thiết lập</string>
+    <string name="runtime_local_pack_title">Local Pack</string>
+    <string name="runtime_local_pack_desc">Bộ công cụ POSIX, Node.js và Python xác thực chữ ký Ed25519 ngay trong bộ nhớ ứng dụng.</string>
+    <string name="runtime_avf_kiri_title">AVF + Kiri</string>
+    <string name="runtime_avf_kiri_desc">Máy ảo Debian trên Android Virtualization Framework kèm cô lập micro-container Kiri OCI.</string>
+    <string name="runtime_termux_title">Termux</string>
+    <string name="runtime_termux_desc">Kết nối bộ công cụ Termux ngoài để tái sử dụng các gói Linux có sẵn trên Android.</string>
+    <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
+    <string name="runtime_ssh_kiri_desc">Máy trạm Linux từ xa qua SSH chạy biên dịch cô lập bằng container Kiri.</string>
+    <string name="runtime_packs_section_title">Gói công cụ cục bộ</string>
+    <string name="runtime_switched_toast">Đã chuyển runtime dự án sang %1$s</string>
 </resources>

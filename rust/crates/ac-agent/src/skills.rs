@@ -4,21 +4,13 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use ac_ported_zcode::gated::skill_scan_policy::{
+    should_walk_skill_directory_entry, MAX_SKILL_SCAN_DEPTH, SKILL_FILE_NAME,
+};
 use ac_sandbox::{neutralize_prompt_injection_markers, WorkspaceJail};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_DEPTH: usize = 6;
-
-const SKIP_DIRS: &[&str] = &[
-    ".git",
-    "node_modules",
-    "target",
-    ".venv",
-    "__pycache__",
-    "build",
-    "dist",
-    ".gradle",
-];
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DiscoveredSkill {
@@ -40,7 +32,14 @@ pub struct ParsedFrontmatter {
 pub fn parse_skill_frontmatter(raw: &str) -> ParsedFrontmatter {
     let normalized = raw.replace("\r\n", "\n");
     let trimmed_start = normalized.trim_start_matches('\u{feff}');
-    if !trimmed_start.starts_with("---\n") {
+    let Some((first_line, rest)) = trimmed_start.split_once('\n') else {
+        return ParsedFrontmatter {
+            name: None,
+            description: None,
+            body: normalized,
+        };
+    };
+    if first_line.trim() != "---" {
         return ParsedFrontmatter {
             name: None,
             description: None,
@@ -48,7 +47,6 @@ pub fn parse_skill_frontmatter(raw: &str) -> ParsedFrontmatter {
         };
     }
 
-    let rest = &trimmed_start[4..];
     let Some(end_idx) = find_frontmatter_end(rest) else {
         return ParsedFrontmatter {
             name: None,
@@ -59,12 +57,10 @@ pub fn parse_skill_frontmatter(raw: &str) -> ParsedFrontmatter {
 
     let yaml_block = &rest[..end_idx];
     let after_delim = &rest[end_idx..];
-    let body = after_delim
-        .strip_prefix("---\n")
-        .or_else(|| after_delim.strip_prefix("---"))
-        .unwrap_or(after_delim)
-        .trim_start_matches('\n')
-        .to_string();
+    let body = match after_delim.split_once('\n') {
+        Some((_, tail)) => tail.trim_start_matches('\n').to_string(),
+        None => String::new(),
+    };
 
     let mut name = None;
     let mut description = None;
@@ -135,7 +131,7 @@ pub fn parse_skill_frontmatter(raw: &str) -> ParsedFrontmatter {
 fn find_frontmatter_end(s: &str) -> Option<usize> {
     let mut offset = 0usize;
     for line in s.split_inclusive('\n') {
-        let stripped = line.trim_end_matches(['\r', '\n']);
+        let stripped = line.trim();
         if stripped == "---" {
             return Some(offset);
         }
@@ -162,7 +158,8 @@ fn scan_dir_recursive(
     depth: usize,
     out: &mut BTreeMap<String, DiscoveredSkill>,
 ) {
-    if depth > MAX_DEPTH || !dir.is_dir() {
+    let effective_max_depth = MAX_DEPTH.min(MAX_SKILL_SCAN_DEPTH);
+    if depth > effective_max_depth || !dir.is_dir() {
         return;
     }
 
@@ -178,11 +175,11 @@ fn scan_dir_recursive(
 
         let Ok(ft) = entry.file_type() else { continue };
         if ft.is_dir() {
-            if SKIP_DIRS.contains(&name_str.as_ref()) {
+            if !should_walk_skill_directory_entry(&name_str) {
                 continue;
             }
             scan_dir_recursive(&path, workspace_root, depth + 1, out);
-        } else if ft.is_file() && name_str == "SKILL.md" {
+        } else if ft.is_file() && name_str == SKILL_FILE_NAME {
             let Ok(raw) = std::fs::read_to_string(&path) else {
                 continue;
             };
@@ -207,9 +204,10 @@ fn scan_dir_recursive(
                 .to_string_lossy()
                 .replace('\\', "/");
 
-            out.entry(skill_name.clone()).or_insert(DiscoveredSkill {
-                name: neutralize_prompt_injection_markers(&skill_name),
-                description: neutralize_prompt_injection_markers(&description),
+            let key = skill_name.trim().to_ascii_lowercase();
+            out.entry(key).or_insert(DiscoveredSkill {
+                name: neutralize_prompt_injection_markers(skill_name.trim()),
+                description: neutralize_prompt_injection_markers(description.trim()),
                 path,
                 relative_path: rel,
                 active: false,
@@ -220,6 +218,14 @@ fn scan_dir_recursive(
 
 /// Scans standard workspace skill locations up to `MAX_DEPTH = 6` for `SKILL.md` files.
 pub fn scan_skills(workspace_root: &Path) -> Vec<DiscoveredSkill> {
+    scan_skills_with_extra_dirs(workspace_root, &[])
+}
+
+/// Scans standard workspace skill locations plus additional plugin skill directories.
+pub fn scan_skills_with_extra_dirs(
+    workspace_root: &Path,
+    extra_dirs: &[PathBuf],
+) -> Vec<DiscoveredSkill> {
     let mut found = BTreeMap::new();
     let candidate_roots = [
         workspace_root.join(".androidcode").join("skills"),
@@ -234,10 +240,37 @@ pub fn scan_skills(workspace_root: &Path) -> Vec<DiscoveredSkill> {
         }
     }
 
-    // Also allow top-level SKILL.md discovery inside workspace up to MAX_DEPTH if none in standard dirs
+    for extra in extra_dirs {
+        if extra.is_dir() {
+            scan_dir_recursive(extra, workspace_root, 0, &mut found);
+        }
+    }
+
+    // Also allow top-level SKILL.md discovery inside workspace up to MAX_DEPTH
     scan_dir_recursive(workspace_root, workspace_root, 0, &mut found);
 
     found.into_values().collect()
+}
+
+/// Formats a human-readable list of discovered workspace skills for the `/skills` command.
+pub fn render_skills_list_report(workspace_root: &Path, active_skill_names: &[String]) -> String {
+    let skills = scan_skills(workspace_root);
+    if skills.is_empty() {
+        return "No SKILL.md files discovered in workspace (checked .androidcode/skills, .agents/skills, .claude/skills, skills/).".to_string();
+    }
+    let mut out = format!("Available workspace skills ({}):\n", skills.len());
+    for s in skills {
+        let is_active = active_skill_names
+            .iter()
+            .any(|a| a.eq_ignore_ascii_case(&s.name));
+        let marker = if is_active { " [active]" } else { "" };
+        out.push_str(&format!(
+            "- {}{marker} ({}): {}\n",
+            s.name, s.relative_path, s.description
+        ));
+    }
+    out.push_str("Use `/skill <name>` or the `use_skill` tool to activate a skill.");
+    out
 }
 
 fn xml_escape(input: &str) -> String {
@@ -275,17 +308,30 @@ pub fn render_available_skills_xml(skills: &[DiscoveredSkill]) -> String {
 /// Loads a named skill from the workspace (jailed inside `workspace_root`) and wraps its
 /// sanitized markdown body in `<skill_content name="...">...</skill_content>`.
 pub fn load_skill_content(workspace_root: &Path, skill_name: &str) -> Result<String, String> {
-    let skills = scan_skills(workspace_root);
+    load_skill_content_with_extra_dirs(workspace_root, skill_name, &[])
+}
+
+/// Loads a named skill from standard workspace dirs or plugin-provided skill directories.
+pub fn load_skill_content_with_extra_dirs(
+    workspace_root: &Path,
+    skill_name: &str,
+    extra_dirs: &[PathBuf],
+) -> Result<String, String> {
+    let skills = scan_skills_with_extra_dirs(workspace_root, extra_dirs);
     let skill = skills
         .into_iter()
         .find(|s| s.name.eq_ignore_ascii_case(skill_name.trim()))
         .ok_or_else(|| format!("skill '{skill_name}' not found in workspace"))?;
 
-    let jail = WorkspaceJail::new(workspace_root.to_path_buf(), Vec::new())
-        .map_err(|e| format!("workspace jail error: {e}"))?;
-    let canonical = jail
-        .resolve_in_workspace(&skill.path)
-        .map_err(|e| format!("skill path rejected by workspace jail: {e}"))?;
+    let canonical = if extra_dirs.iter().any(|d| skill.path.starts_with(d)) {
+        std::fs::canonicalize(&skill.path)
+            .map_err(|e| format!("failed to canonicalize plugin skill '{}': {e}", skill.name))?
+    } else {
+        let jail = WorkspaceJail::new(workspace_root.to_path_buf(), Vec::new())
+            .map_err(|e| format!("workspace jail error: {e}"))?;
+        jail.resolve_in_workspace(&skill.path)
+            .map_err(|e| format!("skill path rejected by workspace jail: {e}"))?
+    };
 
     let raw = std::fs::read_to_string(&canonical)
         .map_err(|e| format!("failed to read skill '{}': {e}", skill.name))?;

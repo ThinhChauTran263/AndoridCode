@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use thiserror::Error;
 use uuid::Uuid;
 
-pub use port_detector::{DetectedPort, PortDetector};
+pub use port_detector::{strip_ansi_escapes, DetectedPort, PortDetector};
 
 pub const DEFAULT_RING_BUFFER_BYTES: usize = 512 * 1024;
 pub const DEGRADED_RING_BUFFER_BYTES: usize = 128 * 1024;
@@ -107,19 +107,46 @@ pub fn is_suspected_phantom_kill(exit_code: i32, signal: Option<i32>, user_cance
     exit_code == 137
 }
 
+/// Reference-counted POSIX file descriptor wrapper guaranteeing the PTY master FD is closed
+/// strictly once, only after all reader, writer, and resize references have exited.
+#[cfg(unix)]
+struct OwnedMasterFd(libc::c_int);
+
+#[cfg(unix)]
+impl OwnedMasterFd {
+    fn raw(&self) -> libc::c_int {
+        self.0
+    }
+}
+
+#[cfg(unix)]
+impl Drop for OwnedMasterFd {
+    fn drop(&mut self) {
+        if self.0 >= 0 {
+            unsafe {
+                libc::close(self.0);
+            }
+        }
+    }
+}
+
 struct ActivePty {
-    snapshot: PtySnapshot,
+    snapshot: Arc<Mutex<PtySnapshot>>,
     ring: Arc<Mutex<PtyRingBuffer>>,
     #[cfg(unix)]
-    master_fd: libc::c_int,
+    master_fd: Arc<OwnedMasterFd>,
     #[cfg(unix)]
     child_pid: libc::pid_t,
     #[cfg(unix)]
     attached_fds: Arc<Mutex<Vec<libc::c_int>>>,
     #[cfg(unix)]
     closed: Arc<AtomicBool>,
+    #[cfg(unix)]
+    user_closed: Arc<AtomicBool>,
     #[cfg(not(unix))]
     child_handle: Option<std::process::Child>,
+    #[cfg(not(unix))]
+    child_stdin: Option<std::process::ChildStdin>,
 }
 
 pub type PortListenerCallback = Arc<dyn Fn(&str, &[DetectedPort]) + Send + Sync>;
@@ -167,10 +194,9 @@ impl PtyManager {
             }
         };
         if let Some(ports) = changed {
-            if let Ok(guard) = self.port_listener.lock() {
-                if let Some(ref cb) = *guard {
-                    cb(workspace_id, &ports);
-                }
+            let cb_opt = self.port_listener.lock().ok().and_then(|g| g.clone());
+            if let Some(cb) = cb_opt {
+                cb(workspace_id, &ports);
             }
             return ports;
         }
@@ -185,6 +211,12 @@ impl PtyManager {
             .unwrap_or_default()
     }
 
+    pub fn clear_workspace_ports(&self, workspace_id: &str) {
+        if let Ok(mut map) = self.port_detectors.lock() {
+            map.remove(workspace_id);
+        }
+    }
+
     pub fn spawn(&self, spec: PtySpawnSpec) -> Result<PtySnapshot, PtyError> {
         let pty_id = Uuid::now_v7().to_string();
         let ring = Arc::new(Mutex::new(PtyRingBuffer::new(self.ring_capacity)));
@@ -195,10 +227,112 @@ impl PtyManager {
         #[cfg(not(unix))]
         let active = self.spawn_host_windows(&pty_id, &spec, Arc::clone(&ring))?;
 
-        let snap = active.snapshot.clone();
+        let snap = active
+            .snapshot
+            .lock()
+            .map_err(|_| PtyError::LockPoisoned)?
+            .clone();
         let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
         map.insert(pty_id, active);
         Ok(snap)
+    }
+
+    pub fn snapshot(&self, pty_id: &str) -> Result<PtySnapshot, PtyError> {
+        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get_mut(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+
+        #[cfg(not(unix))]
+        if let Some(child) = active.child_handle.as_mut() {
+            if let Ok(Some(status)) = child.try_wait() {
+                if let Ok(mut snap) = active.snapshot.lock() {
+                    snap.running = false;
+                    snap.exit_code = status.code().unwrap_or(1);
+                    snap.suspected_phantom_kill =
+                        is_suspected_phantom_kill(snap.exit_code, None, false);
+                }
+            }
+        }
+
+        let snap = active
+            .snapshot
+            .lock()
+            .map_err(|_| PtyError::LockPoisoned)?
+            .clone();
+        Ok(snap)
+    }
+
+    pub fn list_sessions(&self) -> Vec<PtySnapshot> {
+        let Ok(mut map) = self.sessions.lock() else {
+            return Vec::new();
+        };
+        let mut out = Vec::with_capacity(map.len());
+        for active in map.values_mut() {
+            #[cfg(not(unix))]
+            if let Some(child) = active.child_handle.as_mut() {
+                if let Ok(Some(status)) = child.try_wait() {
+                    if let Ok(mut snap) = active.snapshot.lock() {
+                        snap.running = false;
+                        snap.exit_code = status.code().unwrap_or(1);
+                    }
+                }
+            }
+            if let Ok(snap) = active.snapshot.lock() {
+                out.push(snap.clone());
+            }
+        }
+        out
+    }
+
+    /// Writes raw input bytes directly to a live PTY session (useful for keyboard input & tests).
+    pub fn write_input(&self, pty_id: &str, data: &[u8]) -> Result<(), PtyError> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get_mut(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+
+        #[cfg(unix)]
+        {
+            if active.closed.load(Ordering::Acquire) {
+                return Err(PtyError::NotFound(pty_id.to_string()));
+            }
+            let fd = active.master_fd.raw();
+            let mut written = 0usize;
+            while written < data.len() {
+                let w = unsafe {
+                    libc::write(
+                        fd,
+                        data[written..].as_ptr() as *const libc::c_void,
+                        data.len() - written,
+                    )
+                };
+                if w < 0 {
+                    let err = std::io::Error::last_os_error();
+                    if err.kind() == std::io::ErrorKind::Interrupted {
+                        continue;
+                    }
+                    return Err(PtyError::Io(err));
+                }
+                if w == 0 {
+                    break;
+                }
+                written += w as usize;
+            }
+            Ok(())
+        }
+        #[cfg(not(unix))]
+        {
+            use std::io::Write;
+            if let Some(stdin) = active.child_stdin.as_mut() {
+                stdin.write_all(data)?;
+                stdin.flush()?;
+            }
+            Ok(())
+        }
     }
 
     #[cfg(unix)]
@@ -212,22 +346,22 @@ impl PtyManager {
         use std::os::unix::ffi::OsStrExt;
 
         // SAFETY: Direct POSIX PTY allocation via posix_openpt + ptsname_r (thread-safe).
-        // Child spawns strictly via libc::posix_spawn invoking libandroidcode_pty_helper.so -- NEVER fork().
+        // Child spawns strictly via posix_spawn invoking libandroidcode_pty_helper.so.
         unsafe {
-            let master_fd = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
-            if master_fd < 0 {
+            let master_fd_raw = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
+            if master_fd_raw < 0 {
                 return Err(PtyError::Io(std::io::Error::last_os_error()));
             }
-            if libc::grantpt(master_fd) != 0 || libc::unlockpt(master_fd) != 0 {
+            if libc::grantpt(master_fd_raw) != 0 || libc::unlockpt(master_fd_raw) != 0 {
                 let err = std::io::Error::last_os_error();
-                libc::close(master_fd);
+                libc::close(master_fd_raw);
                 return Err(PtyError::Io(err));
             }
 
             let mut name_buf = [0 as libc::c_char; 256];
-            if libc::ptsname_r(master_fd, name_buf.as_mut_ptr(), name_buf.len()) != 0 {
+            if libc::ptsname_r(master_fd_raw, name_buf.as_mut_ptr(), name_buf.len()) != 0 {
                 let err = std::io::Error::last_os_error();
-                libc::close(master_fd);
+                libc::close(master_fd_raw);
                 return Err(PtyError::Io(err));
             }
 
@@ -235,7 +369,7 @@ impl PtyManager {
             let slave_fd = libc::open(name_buf.as_ptr(), libc::O_RDWR | libc::O_NOCTTY);
             if slave_fd < 0 {
                 let err = std::io::Error::last_os_error();
-                libc::close(master_fd);
+                libc::close(master_fd_raw);
                 return Err(PtyError::Io(err));
             }
 
@@ -245,7 +379,7 @@ impl PtyManager {
                 ws_xpixel: 0,
                 ws_ypixel: 0,
             };
-            let _ = libc::ioctl(master_fd, libc::TIOCSWINSZ as _, &ws);
+            let _ = libc::ioctl(master_fd_raw, libc::TIOCSWINSZ as _, &ws);
 
             let helper_c = CString::new(spec.helper_binary.as_os_str().as_bytes())
                 .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
@@ -316,73 +450,141 @@ impl PtyManager {
             libc::close(slave_fd);
 
             if rc != 0 {
-                libc::close(master_fd);
+                libc::close(master_fd_raw);
                 return Err(PtyError::SpawnFailed(format!(
                     "posix_spawn failed with errno {rc}"
                 )));
             }
 
+            // Set master FD non-blocking so poll + read never stalls shutdown
+            let flags = libc::fcntl(master_fd_raw, libc::F_GETFL);
+            if flags >= 0 {
+                let _ = libc::fcntl(master_fd_raw, libc::F_SETFL, flags | libc::O_NONBLOCK);
+            }
+
+            let master_fd = Arc::new(OwnedMasterFd(master_fd_raw));
             let attached_fds: Arc<Mutex<Vec<libc::c_int>>> = Arc::new(Mutex::new(Vec::new()));
             let closed = Arc::new(AtomicBool::new(false));
+            let user_closed = Arc::new(AtomicBool::new(false));
+            let snapshot = Arc::new(Mutex::new(PtySnapshot {
+                pty_id: pty_id.to_string(),
+                workspace_id: spec.workspace_id.clone(),
+                title: spec.title.clone(),
+                cwd: spec.cwd.clone(),
+                running: true,
+                exit_code: 0,
+                suspected_phantom_kill: false,
+            }));
 
-            // Background reader thread pumping PTY master output -> ring buffer + attached UI socketpairs + PortDetector.
+            // Background reader thread pumping PTY master output -> ring buffer + attached UI socketpairs + PortDetector,
+            // then reaping the child process cleanly so zero zombies ever leak.
+            let master_reader = Arc::clone(&master_fd);
             let ring_reader = Arc::clone(&ring);
             let clients_reader = Arc::clone(&attached_fds);
             let closed_reader = Arc::clone(&closed);
+            let user_closed_reader = Arc::clone(&user_closed);
+            let snap_reader = Arc::clone(&snapshot);
             let detectors_reader = Arc::clone(&self.port_detectors);
             let listener_reader = Arc::clone(&self.port_listener);
             let ws_id_reader = spec.workspace_id.clone();
+
             std::thread::spawn(move || {
                 let mut buf = [0u8; 4096];
-                while !closed_reader.load(Ordering::Relaxed) {
-                    let n = libc::read(
-                        master_fd,
-                        buf.as_mut_ptr() as *mut libc::c_void,
-                        buf.len(),
-                    );
-                    if n <= 0 {
-                        if n < 0 {
-                            let err = std::io::Error::last_os_error();
-                            if err.kind() == std::io::ErrorKind::Interrupted {
-                                continue;
-                            }
+                let fd = master_reader.raw();
+                while !closed_reader.load(Ordering::Acquire) {
+                    let mut pfd = libc::pollfd {
+                        fd,
+                        events: libc::POLLIN,
+                        revents: 0,
+                    };
+                    let prc = libc::poll(&mut pfd, 1, 100);
+                    if prc == 0 {
+                        continue;
+                    }
+                    if prc < 0 {
+                        let err = std::io::Error::last_os_error();
+                        if err.kind() == std::io::ErrorKind::Interrupted {
+                            continue;
                         }
                         break;
                     }
-                    let slice = &buf[..n as usize];
-                    if let Ok(mut guard) = ring_reader.lock() {
-                        guard.push_bytes(slice);
-                    }
-                    notify_ports_from_slice(&detectors_reader, &listener_reader, &ws_id_reader, slice);
-                    if let Ok(mut clients) = clients_reader.lock() {
-                        clients.retain(|&fd| {
-                            let sent = libc::send(
-                                fd,
-                                slice.as_ptr() as *const libc::c_void,
-                                slice.len(),
-                                libc::MSG_NOSIGNAL,
-                            );
-                            sent >= 0
-                        });
+                    if (pfd.revents & libc::POLLIN) != 0 {
+                        let n = libc::read(fd, buf.as_mut_ptr() as *mut libc::c_void, buf.len());
+                        if n <= 0 {
+                            if n < 0 {
+                                let err = std::io::Error::last_os_error();
+                                if err.kind() == std::io::ErrorKind::Interrupted
+                                    || err.kind() == std::io::ErrorKind::WouldBlock
+                                {
+                                    continue;
+                                }
+                            }
+                            break;
+                        }
+                        let slice = &buf[..n as usize];
+                        if let Ok(mut guard) = ring_reader.lock() {
+                            guard.push_bytes(slice);
+                        }
+                        notify_ports_from_slice(
+                            &detectors_reader,
+                            &listener_reader,
+                            &ws_id_reader,
+                            slice,
+                        );
+                        if let Ok(mut clients) = clients_reader.lock() {
+                            clients.retain(|&cfd| {
+                                let sent = libc::send(
+                                    cfd,
+                                    slice.as_ptr() as *const libc::c_void,
+                                    slice.len(),
+                                    libc::MSG_NOSIGNAL | libc::MSG_DONTWAIT,
+                                );
+                                if sent >= 0 {
+                                    true
+                                } else {
+                                    let err = std::io::Error::last_os_error();
+                                    // Keep transiently busy clients; evict broken sockets
+                                    err.kind() == std::io::ErrorKind::WouldBlock
+                                        || err.kind() == std::io::ErrorKind::Interrupted
+                                }
+                            });
+                        }
+                    } else if (pfd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL)) != 0 {
+                        break;
                     }
                 }
+
+                // Signal EOF to attached UI clients
+                if let Ok(mut clients) = clients_reader.lock() {
+                    for cfd in clients.drain(..) {
+                        let _ = libc::shutdown(cfd, libc::SHUT_WR);
+                    }
+                }
+
+                // Reap child process cleanly (zero zombie processes)
+                let (exit_code, sig) =
+                    reap_unix_child(child_pid, user_closed_reader.load(Ordering::Acquire));
+                let phantom = is_suspected_phantom_kill(
+                    exit_code,
+                    sig,
+                    user_closed_reader.load(Ordering::Acquire),
+                );
+                if let Ok(mut s) = snap_reader.lock() {
+                    s.running = false;
+                    s.exit_code = exit_code;
+                    s.suspected_phantom_kill = phantom;
+                }
+                closed_reader.store(true, Ordering::Release);
             });
 
             Ok(ActivePty {
-                snapshot: PtySnapshot {
-                    pty_id: pty_id.to_string(),
-                    workspace_id: spec.workspace_id.clone(),
-                    title: spec.title.clone(),
-                    cwd: spec.cwd.clone(),
-                    running: true,
-                    exit_code: 0,
-                    suspected_phantom_kill: false,
-                },
+                snapshot,
                 ring,
                 master_fd,
                 child_pid,
                 attached_fds,
                 closed,
+                user_closed,
             })
         }
     }
@@ -410,6 +612,8 @@ impl PtyManager {
             .spawn()
             .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
 
+        let child_stdin = child.stdin.take();
+
         if let Some(mut stdout) = child.stdout.take() {
             let ring_clone = Arc::clone(&ring);
             let detectors_clone = Arc::clone(&self.port_detectors);
@@ -430,18 +634,41 @@ impl PtyManager {
             });
         }
 
+        if let Some(mut stderr) = child.stderr.take() {
+            let ring_clone = Arc::clone(&ring);
+            let detectors_clone = Arc::clone(&self.port_detectors);
+            let listener_clone = Arc::clone(&self.port_listener);
+            let ws_id_clone = spec.workspace_id.clone();
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 4096];
+                while let Ok(n) = stderr.read(&mut buf) {
+                    if n == 0 {
+                        break;
+                    }
+                    let slice = &buf[..n];
+                    if let Ok(mut guard) = ring_clone.lock() {
+                        guard.push_bytes(slice);
+                    }
+                    notify_ports_from_slice(&detectors_clone, &listener_clone, &ws_id_clone, slice);
+                }
+            });
+        }
+
+        let snapshot = Arc::new(Mutex::new(PtySnapshot {
+            pty_id: pty_id.to_string(),
+            workspace_id: spec.workspace_id.clone(),
+            title: spec.title.clone(),
+            cwd: spec.cwd.clone(),
+            running: true,
+            exit_code: 0,
+            suspected_phantom_kill: false,
+        }));
+
         Ok(ActivePty {
-            snapshot: PtySnapshot {
-                pty_id: pty_id.to_string(),
-                workspace_id: spec.workspace_id.clone(),
-                title: spec.title.clone(),
-                cwd: spec.cwd.clone(),
-                running: true,
-                exit_code: 0,
-                suspected_phantom_kill: false,
-            },
+            snapshot,
             ring,
             child_handle: Some(child),
+            child_stdin,
         })
     }
 
@@ -459,7 +686,7 @@ impl PtyManager {
                 ws_xpixel: 0,
                 ws_ypixel: 0,
             };
-            let _ = libc::ioctl(active.master_fd, libc::TIOCSWINSZ as _, &ws);
+            let _ = libc::ioctl(active.master_fd.raw(), libc::TIOCSWINSZ as _, &ws);
         }
         #[cfg(not(unix))]
         {
@@ -500,31 +727,27 @@ impl PtyManager {
     }
 
     pub fn close(&self, pty_id: &str) -> Result<(), PtyError> {
-        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
-        #[cfg_attr(unix, allow(unused_mut))]
-        if let Some(mut active) = map.remove(pty_id) {
-            #[cfg(unix)]
-            unsafe {
-                active.closed.store(true, Ordering::SeqCst);
-                if let Ok(mut clients) = active.attached_fds.lock() {
-                    for fd in clients.drain(..) {
-                        let _ = libc::shutdown(fd, libc::SHUT_RDWR);
-                    }
-                }
-                let _ = libc::kill(-active.child_pid, libc::SIGTERM);
-                let _ = libc::close(active.master_fd);
-                let mut status: libc::c_int = 0;
-                let _ = libc::waitpid(active.child_pid, &mut status, libc::WNOHANG);
-            }
-            #[cfg(not(unix))]
-            {
-                if let Some(mut child) = active.child_handle.take() {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
-            }
+        let removed = {
+            let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+            map.remove(pty_id)
+        };
+        if let Some(active) = removed {
+            close_active_pty(active);
         }
         Ok(())
+    }
+
+    /// Gracefully closes all active PTY sessions (called on daemon shutdown).
+    pub fn close_all(&self) {
+        let drained: Vec<ActivePty> = {
+            let Ok(mut map) = self.sessions.lock() else {
+                return;
+            };
+            map.drain().map(|(_, v)| v).collect()
+        };
+        for active in drained {
+            close_active_pty(active);
+        }
     }
 
     /// Bridges a `core_end` socketpair FD bidirectionally with the PTY master FD:
@@ -549,7 +772,7 @@ impl PtyManager {
             .map_err(|_| PtyError::LockPoisoned)?
             .tail_bytes(max_history_bytes);
 
-        let master_fd = active.master_fd;
+        let master_fd = Arc::clone(&active.master_fd);
         let attached_fds = Arc::clone(&active.attached_fds);
         let closed = Arc::clone(&active.closed);
 
@@ -560,37 +783,71 @@ impl PtyManager {
         // Pump keystrokes from UI (`core_end`) -> PTY master (`master_fd`).
         std::thread::spawn(move || {
             let mut buf = [0u8; 4096];
-            while !closed.load(Ordering::Relaxed) {
-                let n = unsafe {
-                    libc::read(
-                        core_end,
-                        buf.as_mut_ptr() as *mut libc::c_void,
-                        buf.len(),
-                    )
+            while !closed.load(Ordering::Acquire) {
+                let mut pfd = libc::pollfd {
+                    fd: core_end,
+                    events: libc::POLLIN,
+                    revents: 0,
                 };
-                if n <= 0 {
-                    if n < 0 {
-                        let err = std::io::Error::last_os_error();
-                        if err.kind() == std::io::ErrorKind::Interrupted {
-                            continue;
-                        }
+                let prc = unsafe { libc::poll(&mut pfd, 1, 100) };
+                if prc == 0 {
+                    continue;
+                }
+                if prc < 0 {
+                    let err = std::io::Error::last_os_error();
+                    if err.kind() == std::io::ErrorKind::Interrupted {
+                        continue;
                     }
                     break;
                 }
-                let mut written = 0usize;
-                let total = n as usize;
-                while written < total && !closed.load(Ordering::Relaxed) {
-                    let w = unsafe {
-                        libc::write(
-                            master_fd,
-                            buf[written..].as_ptr() as *const libc::c_void,
-                            total - written,
+                if (pfd.revents & libc::POLLIN) != 0 {
+                    let n = unsafe {
+                        libc::read(
+                            core_end,
+                            buf.as_mut_ptr() as *mut libc::c_void,
+                            buf.len(),
                         )
                     };
-                    if w <= 0 {
+                    if n <= 0 {
+                        if n < 0 {
+                            let err = std::io::Error::last_os_error();
+                            if err.kind() == std::io::ErrorKind::Interrupted
+                                || err.kind() == std::io::ErrorKind::WouldBlock
+                            {
+                                continue;
+                            }
+                        }
                         break;
                     }
-                    written += w as usize;
+                    let mut written = 0usize;
+                    let total = n as usize;
+                    let mfd = master_fd.raw();
+                    while written < total && !closed.load(Ordering::Acquire) {
+                        let w = unsafe {
+                            libc::write(
+                                mfd,
+                                buf[written..].as_ptr() as *const libc::c_void,
+                                total - written,
+                            )
+                        };
+                        if w < 0 {
+                            let err = std::io::Error::last_os_error();
+                            if err.kind() == std::io::ErrorKind::Interrupted {
+                                continue;
+                            }
+                            if err.kind() == std::io::ErrorKind::WouldBlock {
+                                std::thread::sleep(std::time::Duration::from_millis(2));
+                                continue;
+                            }
+                            break;
+                        }
+                        if w == 0 {
+                            break;
+                        }
+                        written += w as usize;
+                    }
+                } else if (pfd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL)) != 0 {
+                    break;
                 }
             }
             if let Ok(mut clients) = attached_fds.lock() {
@@ -625,6 +882,70 @@ impl PtyManager {
     }
 }
 
+#[cfg_attr(unix, allow(unused_mut))]
+fn close_active_pty(mut active: ActivePty) {
+    #[cfg(unix)]
+    unsafe {
+        active.user_closed.store(true, Ordering::SeqCst);
+        active.closed.store(true, Ordering::SeqCst);
+        if let Ok(mut clients) = active.attached_fds.lock() {
+            for fd in clients.drain(..) {
+                let _ = libc::shutdown(fd, libc::SHUT_RDWR);
+            }
+        }
+        let _ = libc::kill(-active.child_pid, libc::SIGTERM);
+        // Reader thread reaps child_pid and closes master_fd once all Arc<OwnedMasterFd> drop.
+    }
+    #[cfg(not(unix))]
+    {
+        drop(active.child_stdin.take());
+        if let Some(mut child) = active.child_handle.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+#[cfg(unix)]
+unsafe fn reap_unix_child(pid: libc::pid_t, escalate_kill: bool) -> (i32, Option<i32>) {
+    let mut status: libc::c_int = 0;
+    for attempt in 0..20 {
+        let r = libc::waitpid(pid, &mut status, libc::WNOHANG);
+        if r == pid {
+            return decode_wait_status(status);
+        }
+        if r < 0 {
+            return (0, None);
+        }
+        if escalate_kill && attempt == 5 {
+            let _ = libc::kill(-pid, libc::SIGKILL);
+            let _ = libc::kill(pid, libc::SIGKILL);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    if escalate_kill {
+        let _ = libc::kill(-pid, libc::SIGKILL);
+        let _ = libc::kill(pid, libc::SIGKILL);
+        let r = libc::waitpid(pid, &mut status, 0);
+        if r == pid {
+            return decode_wait_status(status);
+        }
+    }
+    (0, None)
+}
+
+#[cfg(unix)]
+fn decode_wait_status(status: libc::c_int) -> (i32, Option<i32>) {
+    if libc::WIFEXITED(status) {
+        (libc::WEXITSTATUS(status), None)
+    } else if libc::WIFSIGNALED(status) {
+        let sig = libc::WTERMSIG(status);
+        (128 + sig, Some(sig))
+    } else {
+        (1, None)
+    }
+}
+
 fn notify_ports_from_slice(
     detectors: &Arc<Mutex<HashMap<String, PortDetector>>>,
     listener: &Arc<Mutex<Option<PortListenerCallback>>>,
@@ -645,10 +966,9 @@ fn notify_ports_from_slice(
         }
     };
     if let Some(ports) = updated {
-        if let Ok(guard) = listener.lock() {
-            if let Some(ref cb) = *guard {
-                cb(workspace_id, &ports);
-            }
+        let cb_opt = listener.lock().ok().and_then(|g| g.clone());
+        if let Some(cb) = cb_opt {
+            cb(workspace_id, &ports);
         }
     }
 }

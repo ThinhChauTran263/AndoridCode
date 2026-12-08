@@ -398,6 +398,42 @@ struct DiskToolCache {
     servers: BTreeMap<String, Vec<McpTool>>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpServerSummary {
+    pub id: String,
+    pub name: String,
+    pub transport: McpTransportKind,
+    pub enabled: bool,
+    pub status: String,
+    pub last_error: Option<String>,
+    pub cached_tool_count: usize,
+    pub backoff_attempts: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct McpDiscoveryResult {
+    pub server_id: String,
+    pub tools_count: usize,
+    pub from_cache: bool,
+    pub error: Option<String>,
+}
+
+fn sanitize_tool_identifier(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '_' || ch == '-' {
+            out.push(ch);
+        } else {
+            out.push('_');
+        }
+    }
+    if out.is_empty() {
+        "unnamed".to_string()
+    } else {
+        out
+    }
+}
+
 /// Multi-server MCP registry with offline cached tool lists and exponential backoff reconnection.
 pub struct McpClientManager {
     servers: RwLock<BTreeMap<String, ManagedServer>>,
@@ -497,6 +533,194 @@ impl McpClientManager {
             .unwrap_or_default()
     }
 
+    pub async fn server_ids(&self) -> Vec<String> {
+        self.servers.read().await.keys().cloned().collect()
+    }
+
+    pub async fn server_summaries(&self) -> Vec<McpServerSummary> {
+        let map = self.servers.read().await;
+        map.values()
+            .map(|entry| {
+                let last_error = match &entry.status {
+                    McpServerStatus::Degraded { last_error } => Some(last_error.clone()),
+                    _ => None,
+                };
+                McpServerSummary {
+                    id: entry.spec.id.clone(),
+                    name: entry.spec.name.clone(),
+                    transport: entry.spec.transport,
+                    enabled: entry.spec.enabled,
+                    status: entry.status.as_str().to_string(),
+                    last_error,
+                    cached_tool_count: entry.cached_tools.len(),
+                    backoff_attempts: entry.backoff.attempts(),
+                }
+            })
+            .collect()
+    }
+
+    /// Loads workspace MCP server definitions from `.androidcode/mcp.json` or `.mcp.json`
+    /// (supporting both `{"servers": [...]}` and Claude/OpenCode `{"mcpServers": {...}}` shapes).
+    pub async fn load_workspace_config(&self, workspace_root: &Path) -> Result<usize, McpError> {
+        let candidates = [
+            workspace_root.join(".androidcode").join("mcp.json"),
+            workspace_root.join(".mcp.json"),
+        ];
+        let mut loaded = 0usize;
+        for path in candidates {
+            if !path.is_file() {
+                continue;
+            }
+            let raw = std::fs::read_to_string(&path).map_err(|e| {
+                McpError::ConfigInterpolation(format!("read {}: {e}", path.display()))
+            })?;
+            let val: Value = serde_json::from_str(&raw)?;
+
+            if let Some(arr) = val.get("servers").and_then(Value::as_array) {
+                for item in arr {
+                    if let Ok(spec) = serde_json::from_value::<McpServerSpec>(item.clone()) {
+                        self.register_server(spec).await;
+                        loaded += 1;
+                    }
+                }
+            }
+
+            if let Some(obj) = val.get("mcpServers").and_then(Value::as_object) {
+                for (key, cfg) in obj {
+                    let enabled = cfg.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                    let name = cfg
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or(key.as_str())
+                        .to_string();
+                    let url = cfg.get("url").and_then(Value::as_str);
+                    let command = cfg.get("command").and_then(Value::as_str);
+                    let (transport, command_or_url) = if let Some(u) = url {
+                        (McpTransportKind::StreamableHttp, u.to_string())
+                    } else if let Some(c) = command {
+                        (McpTransportKind::Stdio, c.to_string())
+                    } else {
+                        continue;
+                    };
+                    let args: Vec<String> = cfg
+                        .get("args")
+                        .and_then(Value::as_array)
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(Value::as_str)
+                                .map(str::to_string)
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let env: BTreeMap<String, String> = cfg
+                        .get("env")
+                        .and_then(Value::as_object)
+                        .map(|m| {
+                            m.iter()
+                                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let headers: BTreeMap<String, String> = cfg
+                        .get("headers")
+                        .and_then(Value::as_object)
+                        .map(|m| {
+                            m.iter()
+                                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+
+                    self.register_server(McpServerSpec {
+                        id: key.clone(),
+                        name,
+                        transport,
+                        command_or_url,
+                        args,
+                        env,
+                        headers,
+                        enabled,
+                    })
+                    .await;
+                    loaded += 1;
+                }
+            }
+        }
+        Ok(loaded)
+    }
+
+    /// Discovers tools from all enabled registered servers (updating offline cache on success
+    /// and falling back to cached tools on failure).
+    pub async fn refresh_all_tools(&self, workspace_root: &Path) -> Vec<McpDiscoveryResult> {
+        let enabled_ids: Vec<String> = {
+            let map = self.servers.read().await;
+            map.values()
+                .filter(|s| s.spec.enabled && !s.spec.command_or_url.trim().is_empty())
+                .map(|s| s.spec.id.clone())
+                .collect()
+        };
+
+        let mut results = Vec::with_capacity(enabled_ids.len());
+        for sid in enabled_ids {
+            match self.list_tools_with_fallback(&sid, workspace_root).await {
+                Ok((tools, from_cache)) => results.push(McpDiscoveryResult {
+                    server_id: sid,
+                    tools_count: tools.len(),
+                    from_cache,
+                    error: None,
+                }),
+                Err(e) => results.push(McpDiscoveryResult {
+                    server_id: sid,
+                    tools_count: 0,
+                    from_cache: false,
+                    error: Some(e.to_string()),
+                }),
+            }
+        }
+        results
+    }
+
+    /// Lazily discovers tools only for enabled servers that have not yet populated their tool cache
+    /// and are currently eligible to connect (not in backoff).
+    pub async fn refresh_uninitialized_tools(
+        &self,
+        workspace_root: &Path,
+    ) -> Vec<McpDiscoveryResult> {
+        let now = Instant::now();
+        let pending_ids: Vec<String> = {
+            let map = self.servers.read().await;
+            map.values()
+                .filter(|s| {
+                    s.spec.enabled
+                        && !s.spec.command_or_url.trim().is_empty()
+                        && s.cached_tools.is_empty()
+                        && s.client.is_none()
+                        && s.backoff.can_attempt_now(now)
+                })
+                .map(|s| s.spec.id.clone())
+                .collect()
+        };
+
+        let mut results = Vec::with_capacity(pending_ids.len());
+        for sid in pending_ids {
+            match self.list_tools_with_fallback(&sid, workspace_root).await {
+                Ok((tools, from_cache)) => results.push(McpDiscoveryResult {
+                    server_id: sid,
+                    tools_count: tools.len(),
+                    from_cache,
+                    error: None,
+                }),
+                Err(e) => results.push(McpDiscoveryResult {
+                    server_id: sid,
+                    tools_count: 0,
+                    from_cache: false,
+                    error: Some(e.to_string()),
+                }),
+            }
+        }
+        results
+    }
+
     /// Returns all cached tools across all enabled servers qualified as `mcp__<server_id>__<tool>`.
     pub async fn all_qualified_tools(&self) -> Vec<(String, McpTool)> {
         let map = self.servers.read().await;
@@ -505,12 +729,35 @@ impl McpClientManager {
             if !entry.spec.enabled {
                 continue;
             }
+            let safe_sid = sanitize_tool_identifier(sid);
             for tool in &entry.cached_tools {
-                let qualified = format!("mcp__{sid}__{}", tool.name);
+                let safe_tool = sanitize_tool_identifier(&tool.name);
+                let qualified = format!("mcp__{safe_sid}__{safe_tool}");
                 out.push((qualified, tool.clone()));
             }
         }
         out
+    }
+
+    /// Resolves a qualified tool name (`mcp__<server_id>__<tool_name>`) back to the real
+    /// registered `(server_id, remote_tool_name)` even if identifiers were sanitized for provider schemas.
+    pub async fn resolve_qualified_tool_name(&self, qualified: &str) -> Option<(String, String)> {
+        let map = self.servers.read().await;
+        if let Some((sid, tool)) = Self::parse_qualified_tool_name(qualified) {
+            if map.contains_key(sid) {
+                return Some((sid.to_string(), tool.to_string()));
+            }
+        }
+        for (sid, entry) in map.iter() {
+            let safe_sid = sanitize_tool_identifier(sid);
+            for tool in &entry.cached_tools {
+                let safe_tool = sanitize_tool_identifier(&tool.name);
+                if format!("mcp__{safe_sid}__{safe_tool}") == qualified {
+                    return Some((sid.clone(), tool.name.clone()));
+                }
+            }
+        }
+        Self::parse_qualified_tool_name(qualified).map(|(s, t)| (s.to_string(), t.to_string()))
     }
 
     async fn persist_cache(&self) {

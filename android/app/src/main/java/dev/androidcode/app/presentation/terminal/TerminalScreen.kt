@@ -3,6 +3,12 @@ package dev.androidcode.app.presentation.terminal
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,17 +27,28 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.TextDecrease
 import androidx.compose.material.icons.rounded.TextIncrease
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,26 +68,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.androidcode.app.R
 import dev.androidcode.app.designsystem.AdeCodeTextStyles
+import dev.androidcode.app.designsystem.AdeMotion
 import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
 import dev.androidcode.app.designsystem.AppleIconTile
+import dev.androidcode.app.designsystem.CapabilityBadge
 import dev.androidcode.app.designsystem.DoubleBezelCard
 import dev.androidcode.app.designsystem.GlassButtonStyle
 import dev.androidcode.app.designsystem.GlassThickness
 import dev.androidcode.app.designsystem.GlassTone
 import dev.androidcode.app.designsystem.LiquidGlassButton
 import dev.androidcode.app.designsystem.LiquidGlassSurface
+import dev.androidcode.app.designsystem.LiquidGlassTextField
 import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.terminal.ExternalFdTerminalSession
@@ -91,15 +114,32 @@ fun TerminalScreen(
     onSelectTab: (String) -> Unit,
     onCloseTab: (String) -> Unit,
     onSendSignal: (String, Int) -> Unit,
+    onOpenPreviewUrl: (String) -> Unit = {},
+    onFontSizeChanged: (Float) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val colors = AdeTheme.colors
     var ctrlSticky by remember { mutableStateOf(false) }
     var altSticky by remember { mutableStateOf(false) }
-    var fontSizeSp by rememberSaveable { mutableFloatStateOf(13.5f) }
+    var fontSizeSp by rememberSaveable { mutableFloatStateOf(state.terminalFontSizeSp) }
     var autoSpawned by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchMatchIndex by remember { mutableIntStateOf(0) }
     var terminalViewRef by remember { mutableStateOf<TerminalCanvasView?>(null) }
+
+    BackHandler(enabled = searchOpen) {
+        searchOpen = false
+    }
+
+    LaunchedEffect(state.terminalFontSizeSp) {
+        if (fontSizeSp != state.terminalFontSizeSp) {
+            fontSizeSp = state.terminalFontSizeSp
+            terminalViewRef?.setFontSizeSp(fontSizeSp)
+        }
+    }
 
     LaunchedEffect(state.activeWorkspaceId, state.terminalTabs.isEmpty()) {
         if (!autoSpawned && state.activeWorkspaceId.isNotBlank() && state.terminalTabs.isEmpty()) {
@@ -121,6 +161,30 @@ fun TerminalScreen(
         terminalViewRef?.refreshFromSession()
     }
 
+    // Live scrollback search matches computed cleanly from TerminalSnapshot
+    val searchMatches = remember(searchOpen, searchQuery, revision, activeSession) {
+        val q = searchQuery.trim()
+        if (!searchOpen || q.isEmpty() || activeSession == null) {
+            emptyList()
+        } else {
+            activeSession.snapshot().lines.mapIndexedNotNull { idx, row ->
+                val text = row.toPlainText()
+                if (text.contains(q, ignoreCase = true)) idx to text else null
+            }
+        }
+    }
+    LaunchedEffect(searchMatches.size) {
+        searchMatchIndex = if (searchMatches.isEmpty()) 0 else searchMatchIndex.coerceIn(0, searchMatches.lastIndex)
+    }
+    LaunchedEffect(searchOpen, searchQuery, searchMatchIndex, terminalViewRef) {
+        val view = terminalViewRef ?: return@LaunchedEffect
+        if (searchOpen && searchQuery.isNotBlank()) {
+            view.setSearchQuery(searchQuery.trim(), searchMatchIndex)
+        } else {
+            view.clearSearchHighlight()
+        }
+    }
+
     val newTabDesc = stringResource(R.string.terminal_new_tab)
     val closeTabDesc = stringResource(R.string.terminal_close_tab)
 
@@ -129,73 +193,86 @@ fun TerminalScreen(
             .fillMaxSize()
             .imePadding(),
     ) {
-        // Floating Liquid Glass Terminal Tab & Toolbar Strip
-        LiquidGlassSurface(
+        // 2-Tier Floating Liquid Glass Pro Terminal Header (Zero clipping on 360dp!)
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp)
                 .padding(top = 6.dp),
-            shape = AdeRadii.Card,
-            thickness = GlassThickness.Regular,
-            shadowElevation = 4.dp,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            // Tier 1: Scrollable PTY Tab Pills + Pinned (+) New Shell
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.Regular,
+                shadowElevation = 4.dp,
             ) {
-                // Scrollable frosted pill tabs + New Tab (+) button
                 Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    for (tab in state.terminalTabs) {
-                        val selected = tab.ptyId == activeTab?.ptyId
-                        LiquidGlassSurface(
-                            shape = AdeRadii.Chip,
-                            thickness = if (selected) GlassThickness.Thick else GlassThickness.UltraThin,
-                            tone = if (selected) GlassTone.Accent else GlassTone.Neutral,
-                            refractedSheen = selected,
-                            onClick = { onSelectTab(tab.ptyId) },
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .defaultMinSize(minHeight = 34.dp)
-                                    .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        for (tab in state.terminalTabs) {
+                            val selected = tab.ptyId == activeTab?.ptyId
+                            LiquidGlassSurface(
+                                shape = AdeRadii.Chip,
+                                thickness = if (selected) GlassThickness.Thick else GlassThickness.UltraThin,
+                                tone = if (selected) GlassTone.Accent else GlassTone.Neutral,
+                                refractedSheen = selected,
+                                onClick = { onSelectTab(tab.ptyId) },
                             ) {
-                                StatusDot(
-                                    color = if (tab.running) colors.emerald else colors.coral,
-                                    size = 6.5.dp,
-                                    glow = true,
-                                )
-                                Text(
-                                    text = tab.title,
-                                    style = AdeCodeTextStyles.TabularMetric,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (selected) colors.textPrimary else colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Box(
+                                Row(
                                     modifier = Modifier
-                                        .size(24.dp)
-                                        .clip(CircleShape)
-                                        .clickable(role = Role.Button) { onCloseTab(tab.ptyId) },
-                                    contentAlignment = Alignment.Center,
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
+                                    StatusDot(
+                                        color = if (tab.running) colors.emerald else colors.coral,
+                                        size = 6.5.dp,
+                                        glow = true,
+                                    )
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = closeTabDesc,
-                                        tint = if (selected) colors.textSecondary else colors.textMuted,
+                                        imageVector = Icons.Rounded.Terminal,
+                                        contentDescription = null,
+                                        tint = if (selected) colors.accent else colors.textMuted,
                                         modifier = Modifier.size(13.dp),
                                     )
+                                    Text(
+                                        text = tab.title,
+                                        style = AdeCodeTextStyles.TabularMetric,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        color = if (selected) colors.textPrimary else colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 172.dp),
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .clickable(role = Role.Button) { onCloseTab(tab.ptyId) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = closeTabDesc,
+                                            tint = if (selected) colors.textSecondary else colors.textMuted,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -203,10 +280,11 @@ fun TerminalScreen(
 
                     LiquidGlassSurface(
                         modifier = Modifier
-                            .size(34.dp)
+                            .size(40.dp)
                             .semantics { contentDescription = newTabDesc },
-                        shape = AdeRadii.Chip,
-                        thickness = GlassThickness.UltraThin,
+                        shape = AdeRadii.InnerControl,
+                        thickness = GlassThickness.Thin,
+                        tone = GlassTone.Accent,
                         refractedSheen = false,
                         onClick = onCreateTab,
                         contentAlignment = Alignment.Center,
@@ -215,37 +293,77 @@ fun TerminalScreen(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = null,
                             tint = colors.accent,
-                            modifier = Modifier.size(17.dp),
+                            modifier = Modifier.size(19.dp),
                         )
                     }
                 }
+            }
 
-                // Right: Compact glass action buttons (A-, A+, Copy, Ctrl+C Stop)
-                if (activeTab != null) {
+            // Tier 2: Horizontally Scrollable Pro Action Toolbar (Clear, Copy, Search, A-, A+, Bottom, ^C)
+            if (activeTab != null) {
+                LiquidGlassSurface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = AdeRadii.Chip,
+                    thickness = GlassThickness.Thin,
+                    refractedSheen = false,
+                ) {
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         TerminalToolbarPill(
-                            icon = Icons.Rounded.TextDecrease,
-                            contentDescription = stringResource(R.string.terminal_font_smaller),
+                            icon = Icons.Rounded.CleaningServices,
+                            contentDescription = stringResource(R.string.terminal_clear_screen),
                             onClick = {
-                                fontSizeSp = (fontSizeSp - 1.5f).coerceAtLeast(10f)
-                                terminalViewRef?.setFontSizeSp(fontSizeSp)
-                            },
-                        )
-                        TerminalToolbarPill(
-                            icon = Icons.Rounded.TextIncrease,
-                            contentDescription = stringResource(R.string.terminal_font_larger),
-                            onClick = {
-                                fontSizeSp = (fontSizeSp + 1.5f).coerceAtMost(22f)
-                                terminalViewRef?.setFontSizeSp(fontSizeSp)
+                                activeSession?.sendModifiedChar('l', ctrl = true, alt = false)
                             },
                         )
                         TerminalToolbarPill(
                             icon = Icons.Rounded.ContentCopy,
                             contentDescription = stringResource(R.string.terminal_copy_screen),
                             onClick = { terminalViewRef?.copyVisibleScreenToClipboard() },
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.Search,
+                            contentDescription = stringResource(R.string.terminal_search_toggle),
+                            tone = if (searchOpen) GlassTone.Accent else GlassTone.Neutral,
+                            tint = if (searchOpen) colors.accent else colors.textSecondary,
+                            onClick = { searchOpen = !searchOpen },
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.TextDecrease,
+                            contentDescription = stringResource(R.string.terminal_font_smaller),
+                            onClick = {
+                                val next = (fontSizeSp - 1.5f).coerceAtLeast(10f)
+                                fontSizeSp = next
+                                onFontSizeChanged(next)
+                                terminalViewRef?.setFontSizeSp(next)
+                            },
+                        )
+                        CapabilityBadge(
+                            label = String.format(Locale.US, "%.1fsp", fontSizeSp),
+                            containerColor = colors.surface,
+                            contentColor = colors.textSecondary,
+                            style = AdeCodeTextStyles.TabularMetric,
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.TextIncrease,
+                            contentDescription = stringResource(R.string.terminal_font_larger),
+                            onClick = {
+                                val next = (fontSizeSp + 1.5f).coerceAtMost(22f)
+                                fontSizeSp = next
+                                onFontSizeChanged(next)
+                                terminalViewRef?.setFontSizeSp(next)
+                            },
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.VerticalAlignBottom,
+                            contentDescription = stringResource(R.string.terminal_scroll_bottom),
+                            onClick = { terminalViewRef?.scrollToBottom() },
                         )
                         TerminalToolbarPill(
                             icon = Icons.Rounded.StopCircle,
@@ -256,6 +374,194 @@ fun TerminalScreen(
                                 onSendSignal(activeTab.ptyId, SIGINT)
                                 activeSession?.sendModifiedChar('c', ctrl = true, alt = false)
                             },
+                        )
+                    }
+                }
+            }
+        }
+
+        // Collapsible Terminal Buffer Search Bar
+        AnimatedVisibility(
+            visible = searchOpen && activeTab != null,
+            enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
+            exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
+        ) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp)
+                    .padding(top = 6.dp),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.Thick,
+                shadowElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiquidGlassTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = stringResource(R.string.terminal_search_placeholder),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
+                            singleLine = true,
+                            textStyle = AdeCodeTextStyles.InlineCode,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                        CapabilityBadge(
+                            label = if (searchMatches.isEmpty()) {
+                                stringResource(R.string.terminal_search_no_matches)
+                            } else {
+                                stringResource(
+                                    R.string.terminal_search_matches,
+                                    searchMatchIndex + 1,
+                                    searchMatches.size,
+                                )
+                            },
+                            containerColor = colors.surface,
+                            contentColor = if (searchMatches.isNotEmpty()) colors.accent else colors.textMuted,
+                            style = AdeCodeTextStyles.TabularMetric,
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.KeyboardArrowUp,
+                            contentDescription = stringResource(R.string.editor_find_prev),
+                            onClick = {
+                                if (searchMatches.isNotEmpty()) {
+                                    searchMatchIndex = (searchMatchIndex - 1 + searchMatches.size) % searchMatches.size
+                                }
+                            },
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.editor_find_next),
+                            onClick = {
+                                if (searchMatches.isNotEmpty()) {
+                                    searchMatchIndex = (searchMatchIndex + 1) % searchMatches.size
+                                }
+                            },
+                        )
+                        TerminalToolbarPill(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.nav_close),
+                            onClick = {
+                                searchOpen = false
+                                searchQuery = ""
+                                terminalViewRef?.clearSearchHighlight()
+                            },
+                        )
+                    }
+                    val activeMatch = searchMatches.getOrNull(searchMatchIndex)
+                    if (activeMatch != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(AdeRadii.InnerControl)
+                                .background(colors.codeBackground)
+                                .clickable {
+                                    clipboard.setText(AnnotatedString(activeMatch.second))
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "L${activeMatch.first + 1}: ${activeMatch.second}",
+                                style = AdeCodeTextStyles.CodeBlock,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.terminal_copy_screen),
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Live Detected Dev Server Banner with 1-tap Open Preview
+        val primaryServer = state.devServerPorts.firstOrNull()
+        if (primaryServer != null) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp)
+                    .padding(top = 6.dp),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.Regular,
+                tone = GlassTone.Accent,
+                shadowElevation = 4.dp,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppleIconTile(
+                        icon = Icons.Rounded.Public,
+                        tileColor = colors.tileEmerald,
+                        size = 28.dp,
+                        iconSize = 15.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.terminal_dev_server_banner),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.okText,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = primaryServer.url,
+                            style = AdeCodeTextStyles.InlineCode,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    LiquidGlassButton(
+                        onClick = { onOpenPreviewUrl(primaryServer.url) },
+                        style = GlassButtonStyle.Primary,
+                        shape = AdeRadii.Chip,
+                        minHeight = 40.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Web,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = stringResource(R.string.terminal_open_preview),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -294,6 +600,9 @@ fun TerminalScreen(
                             text = stringResource(R.string.terminal_phantom_banner_title),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.dangerText,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     Text(
@@ -313,12 +622,21 @@ fun TerminalScreen(
                                 }
                             },
                             style = GlassButtonStyle.Danger,
-                            minHeight = 36.dp,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            minHeight = 44.dp,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.terminal_phantom_open_settings),
                                 style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -326,7 +644,7 @@ fun TerminalScreen(
             }
         }
 
-        // Framed Machined Double-Bezel Terminal Viewport (Obsidian interior framed in Dark or Porcelain glass)
+        // Framed Machined Double-Bezel Terminal Viewport
         DoubleBezelCard(
             modifier = Modifier
                 .weight(1f)
@@ -344,7 +662,7 @@ fun TerminalScreen(
                     .fillMaxWidth()
                     .background(TerminalChromeBg)
                     .padding(horizontal = 12.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
@@ -352,7 +670,6 @@ fun TerminalScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // 3 subtle monochrome macOS-inspired hardware window dots
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Box(
                             modifier = Modifier
@@ -378,23 +695,51 @@ fun TerminalScreen(
                         style = AdeCodeTextStyles.TabularMetric,
                         color = TerminalChromeTitle.copy(alpha = 0.88f),
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                // Font size tabular readout (e.g. "13.5sp")
-                Box(
+                val terminalStatusPill = remember(revision, activeSession, state.effectiveRuntimeBackend) {
+                    val backendBadge = when (state.effectiveRuntimeBackend) {
+                        "avf_kiri" -> "AVF·Kiri"
+                        "termux" -> "Termux"
+                        "ssh_kiri" -> "SSH·Kiri"
+                        else -> "PTY"
+                    }
+                    val snap = activeSession?.snapshot()
+                    if (snap != null && snap.cols > 0 && snap.rows > 0) {
+                        "$backendBadge · ${snap.cols}×${snap.rows}"
+                    } else {
+                        backendBadge
+                    }
+                }
+                val liveSuffix = stringResource(R.string.terminal_status_ready)
+                val pillText = if (terminalStatusPill.contains('×')) {
+                    terminalStatusPill
+                } else {
+                    "$terminalStatusPill · $liveSuffix"
+                }
+                Row(
                     modifier = Modifier
                         .clip(AdeRadii.Chip)
                         .background(Color(0x14FFFFFF))
                         .border(0.75.dp, Color(0x1FFFFFFF), AdeRadii.Chip)
                         .padding(horizontal = 7.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    StatusDot(
+                        color = if (activeTab?.running == true) colors.emerald else TerminalChromeMuted,
+                        size = 5.5.dp,
+                        glow = activeTab?.running == true,
+                    )
                     Text(
-                        text = String.format(Locale.US, "%.1fsp", fontSizeSp),
+                        text = pillText,
                         style = AdeCodeTextStyles.TabularMetric,
                         color = TerminalChromeMuted,
                         maxLines = 1,
+                        softWrap = false,
                     )
                 }
             }
@@ -431,11 +776,20 @@ fun TerminalScreen(
                         LiquidGlassButton(
                             onClick = onCreateTab,
                             style = GlassButtonStyle.Primary,
-                            minHeight = 40.dp,
+                            minHeight = 44.dp,
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(17.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.terminal_empty_action),
                                 style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -472,7 +826,7 @@ fun TerminalScreen(
             }
         }
 
-        // Floating Tactile Liquid Glass Extra-Key Dock (ESC, sticky CTRL, sticky ALT, TAB, Arrows, HOME, END, PGUP, PGDN)
+        // Scrollable Mobile Extra Keys Bar above keyboard (ESC, TAB, sticky CTRL, sticky ALT, Arrows, |, /, -, ~, ^C, ^D, ^L, HOME, END, PGUP, PGDN)
         LiquidGlassSurface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -496,6 +850,11 @@ fun TerminalScreen(
                     onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.ESC, ctrlSticky, altSticky) },
                 )
                 ExtraKeyButton(
+                    label = stringResource(R.string.terminal_key_tab),
+                    active = false,
+                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.TAB, ctrlSticky, altSticky) },
+                )
+                ExtraKeyButton(
                     label = stringResource(R.string.terminal_key_ctrl),
                     active = ctrlSticky,
                     onClick = { ctrlSticky = !ctrlSticky },
@@ -505,30 +864,64 @@ fun TerminalScreen(
                     active = altSticky,
                     onClick = { altSticky = !altSticky },
                 )
-                ExtraKeyButton(
-                    label = stringResource(R.string.terminal_key_tab),
-                    active = false,
-                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.TAB, ctrlSticky, altSticky) },
-                )
-                ExtraKeyButton(
-                    label = "←",
-                    active = false,
-                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.LEFT, ctrlSticky, altSticky) },
-                )
-                ExtraKeyButton(
-                    label = "↓",
-                    active = false,
-                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.DOWN, ctrlSticky, altSticky) },
-                )
-                ExtraKeyButton(
-                    label = "↑",
-                    active = false,
+                ExtraKeyIconButton(
+                    icon = Icons.Rounded.KeyboardArrowUp,
+                    contentDescription = "Up",
                     onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.UP, ctrlSticky, altSticky) },
                 )
-                ExtraKeyButton(
-                    label = "→",
-                    active = false,
+                ExtraKeyIconButton(
+                    icon = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Down",
+                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.DOWN, ctrlSticky, altSticky) },
+                )
+                ExtraKeyIconButton(
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                    contentDescription = "Left",
+                    onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.LEFT, ctrlSticky, altSticky) },
+                )
+                ExtraKeyIconButton(
+                    icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = "Right",
                     onClick = { activeSession?.sendSpecialKey(TerminalSpecialKey.RIGHT, ctrlSticky, altSticky) },
+                )
+                ExtraKeyButton(
+                    label = "|",
+                    active = false,
+                    onClick = { activeSession?.writeText("|") },
+                )
+                ExtraKeyButton(
+                    label = "/",
+                    active = false,
+                    onClick = { activeSession?.writeText("/") },
+                )
+                ExtraKeyButton(
+                    label = "-",
+                    active = false,
+                    onClick = { activeSession?.writeText("-") },
+                )
+                ExtraKeyButton(
+                    label = "~",
+                    active = false,
+                    onClick = { activeSession?.writeText("~") },
+                )
+                ExtraKeyButton(
+                    label = stringResource(R.string.terminal_key_ctrl_c),
+                    active = false,
+                    tone = GlassTone.Danger,
+                    onClick = {
+                        activeTab?.let { onSendSignal(it.ptyId, SIGINT) }
+                        activeSession?.sendModifiedChar('c', ctrl = true, alt = false)
+                    },
+                )
+                ExtraKeyButton(
+                    label = stringResource(R.string.terminal_key_ctrl_d),
+                    active = false,
+                    onClick = { activeSession?.sendModifiedChar('d', ctrl = true, alt = false) },
+                )
+                ExtraKeyButton(
+                    label = stringResource(R.string.terminal_key_ctrl_l),
+                    active = false,
+                    onClick = { activeSession?.sendModifiedChar('l', ctrl = true, alt = false) },
                 )
                 ExtraKeyButton(
                     label = stringResource(R.string.terminal_key_home),
@@ -566,7 +959,7 @@ private fun TerminalToolbarPill(
 ) {
     LiquidGlassSurface(
         modifier = Modifier
-            .size(32.dp)
+            .defaultMinSize(minWidth = 40.dp, minHeight = 38.dp)
             .semantics { this.contentDescription = contentDescription },
         shape = AdeRadii.Chip,
         thickness = if (tone == GlassTone.Neutral) GlassThickness.UltraThin else GlassThickness.Thin,
@@ -579,7 +972,7 @@ private fun TerminalToolbarPill(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(17.dp),
         )
     }
 }
@@ -588,14 +981,20 @@ private fun TerminalToolbarPill(
 private fun ExtraKeyButton(
     label: String,
     active: Boolean,
+    tone: GlassTone = if (active) GlassTone.Accent else GlassTone.Neutral,
     onClick: () -> Unit,
 ) {
     val colors = AdeTheme.colors
+    val fgColor = when {
+        active -> colors.accent
+        tone == GlassTone.Danger -> colors.dangerText
+        else -> colors.textPrimary
+    }
     LiquidGlassSurface(
-        modifier = Modifier.defaultMinSize(minWidth = 42.dp, minHeight = 36.dp),
+        modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 44.dp),
         shape = AdeRadii.InnerControl,
         thickness = if (active) GlassThickness.Regular else GlassThickness.Thin,
-        tone = if (active) GlassTone.Accent else GlassTone.Neutral,
+        tone = tone,
         refractedSheen = true,
         onClick = onClick,
         contentAlignment = Alignment.Center,
@@ -604,8 +1003,37 @@ private fun ExtraKeyButton(
             text = label,
             style = AdeCodeTextStyles.TabularMetric,
             fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            color = if (active) colors.accent else colors.textPrimary,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            color = fgColor,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun ExtraKeyIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    LiquidGlassSurface(
+        modifier = Modifier
+            .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
+            .semantics { this.contentDescription = contentDescription },
+        shape = AdeRadii.InnerControl,
+        thickness = GlassThickness.Thin,
+        tone = GlassTone.Neutral,
+        refractedSheen = true,
+        onClick = onClick,
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textPrimary,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

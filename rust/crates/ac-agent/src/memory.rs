@@ -143,7 +143,7 @@ impl MemoryStore {
         let Some(ref storage) = self.storage else {
             return;
         };
-        let Ok(rows) = storage.query_memory(workspace_id, "", 100) else {
+        let Ok(rows) = storage.query_memory(workspace_id, "", self.max_entries as u32) else {
             return;
         };
         if let Ok(mut guard) = self.entries.write() {
@@ -278,6 +278,9 @@ impl MemoryStore {
 
         if let Some(ref st) = self.storage {
             let _ = st.upsert_memory(&MemoryRecord::from(&item));
+            for evicted_id in &evicted_ids {
+                let _ = st.delete_memory(evicted_id);
+            }
         }
 
         UpsertOutcome {

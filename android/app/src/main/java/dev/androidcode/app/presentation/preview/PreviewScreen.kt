@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,10 +44,16 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.Icon
@@ -62,7 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -105,6 +112,7 @@ fun PreviewScreen(
     onClearConsole: () -> Unit,
     onSendErrorToAgent: (PreviewConsoleEntry) -> Unit,
     onScreenshotCaptured: (requestId: String, jpegBytes: ByteArray, width: Int, height: Int, errorMessage: String) -> Unit,
+    onAttachVisionScreenshot: (ByteArray) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -177,10 +185,34 @@ fun PreviewScreen(
 
     val showWaitingOverlay = loadFailed || (!hasLoadedContent && state.devServerPorts.isEmpty())
 
+    val captureCurrentPreviewJpeg: (Int) -> Triple<ByteArray, Int, Int>? = { maxWidthPx ->
+        val wv = webViewRef
+        if (wv == null || wv.width <= 0 || wv.height <= 0) {
+            null
+        } else {
+            runCatching {
+                val maxW = maxWidthPx.coerceAtLeast(240)
+                val scale = minOf(1f, maxW.toFloat() / wv.width.toFloat())
+                val outW = (wv.width * scale).toInt().coerceAtLeast(1)
+                val outH = (wv.height * scale).toInt().coerceAtLeast(1)
+                val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                canvas.scale(scale, scale)
+                wv.draw(canvas)
+                val baos = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 78, baos)
+                bitmap.recycle()
+                Triple(baos.toByteArray(), outW, outH)
+            }.getOrNull()
+        }
+    }
+
     Column(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding(),
     ) {
-        // Safari / Arc-Style Floating Liquid Glass Browser Toolbar
+        // Safari / Arc-Style Floating Liquid Glass Browser Toolbar (2 spacious rows -> zero cramping on 360dp!)
         LiquidGlassSurface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -196,11 +228,11 @@ fun PreviewScreen(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                // Top inner row: Borderless monospaced URL capsule + Load pill + Refresh & Open-in-Chrome
+                // Row 1: Full-width URL capsule + Load CTA
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     LiquidGlassTextField(
                         value = urlDraft,
@@ -229,15 +261,50 @@ fun PreviewScreen(
                         onClick = triggerLoadUrl,
                         style = GlassButtonStyle.Tinted,
                         shape = AdeRadii.Chip,
-                        minHeight = 40.dp,
+                        minHeight = 44.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(R.string.preview_go),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
+                            softWrap = false,
                         )
                     }
+                }
+
+                // Loopback validation notice
+                AnimatedVisibility(visible = invalidUrlError) {
+                    LiquidGlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = AdeRadii.InnerControl,
+                        thickness = GlassThickness.Thin,
+                        tone = GlassTone.Danger,
+                        refractedSheen = false,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.preview_loopback_only_error),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.dangerText,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+
+                // Row 2: Horizontally scrollable Browser Actions (Reload, Vision Shot, Chrome) + Dev-server port chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TactileIconButton(
                         icon = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.preview_reload),
@@ -259,6 +326,19 @@ fun PreviewScreen(
                             }
                         },
                     )
+                    LiquidGlassChip(
+                        label = stringResource(R.string.preview_capture_vision),
+                        selected = false,
+                        leadingIcon = Icons.Rounded.PhotoCamera,
+                        tone = GlassTone.Info,
+                        compact = true,
+                        onClick = {
+                            val shot = captureCurrentPreviewJpeg(720)
+                            if (shot != null && shot.first.isNotEmpty()) {
+                                onAttachVisionScreenshot(shot.first)
+                            }
+                        },
+                    )
                     TactileIconButton(
                         icon = Icons.AutoMirrored.Rounded.OpenInNew,
                         contentDescription = stringResource(R.string.preview_open_chrome),
@@ -274,52 +354,28 @@ fun PreviewScreen(
                             }
                         },
                     )
-                }
 
-                // Loopback validation notice
-                AnimatedVisibility(visible = invalidUrlError) {
-                    LiquidGlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = AdeRadii.InnerControl,
-                        thickness = GlassThickness.Thin,
-                        tone = GlassTone.Danger,
-                        refractedSheen = false,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.preview_loopback_only_error),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = colors.dangerText,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
-                }
-
-                // Bottom inner row: Detected loopback dev-server port chips or subtle sandbox hint
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
                     if (state.devServerPorts.isEmpty()) {
                         CapabilityBadge(
                             label = stringResource(R.string.preview_local_badge),
                             containerColor = colors.accentSubtle,
                             contentColor = colors.accent,
                             borderColor = colors.accent.copy(alpha = 0.28f),
+                            icon = Icons.Rounded.Shield,
                         )
                         Text(
                             text = stringResource(R.string.preview_no_ports),
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textMuted,
                             maxLines = 1,
+                            softWrap = false,
                         )
                     } else {
                         for (endpoint in state.devServerPorts) {
                             LiquidGlassChip(
                                 label = "${endpoint.label.ifBlank { "localhost" }}:${endpoint.port}",
                                 selected = state.previewUrl == endpoint.url,
+                                leadingIcon = Icons.Rounded.Dns,
                                 leadingDotColor = if (endpoint.verifiedListening) colors.emerald else colors.amber,
                                 compact = true,
                                 onClick = {
@@ -462,9 +518,10 @@ fun PreviewScreen(
         }
 
         // Floating Glass Console Bar & Collapsible Drawer
-        val latestError = remember(state.previewConsoleEntries) {
-            state.previewConsoleEntries.lastOrNull { it.level == "error" || it.level == "http_error" }
+        val errorEntries = remember(state.previewConsoleEntries) {
+            state.previewConsoleEntries.filter { it.level == "error" || it.level == "http_error" }
         }
+        val latestError = errorEntries.lastOrNull()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -486,24 +543,42 @@ fun PreviewScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Terminal,
+                            contentDescription = null,
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(15.dp),
+                        )
                         Text(
                             text = stringResource(R.string.preview_console_toggle, state.previewConsoleEntries.size),
                             style = AdeCodeTextStyles.TabularMetric,
                             color = colors.textSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                         LiquidGlassButton(
                             onClick = onClearConsole,
                             style = GlassButtonStyle.Glass,
                             shape = AdeRadii.Chip,
-                            minHeight = 30.dp,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            minHeight = 36.dp,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.preview_console_clear),
                                 style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -535,62 +610,72 @@ fun PreviewScreen(
                                     "warn" -> colors.amberContainer
                                     else -> colors.elevated
                                 }
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(AdeRadii.InnerControl)
                                         .background(colors.surface)
                                         .border(0.75.dp, colors.subtleBorder, AdeRadii.InnerControl)
-                                        .padding(8.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                        .padding(9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
-                                            CapabilityBadge(
-                                                label = entry.level.uppercase(),
-                                                containerColor = levelBg,
-                                                contentColor = levelFg,
-                                                borderColor = levelFg.copy(alpha = 0.25f),
+                                        CapabilityBadge(
+                                            label = entry.level.uppercase(),
+                                            containerColor = levelBg,
+                                            contentColor = levelFg,
+                                            borderColor = levelFg.copy(alpha = 0.25f),
+                                            icon = if (isErr) Icons.Rounded.ErrorOutline else null,
+                                        )
+                                        if (entry.sourceUrl.isNotBlank()) {
+                                            Text(
+                                                text = "${entry.sourceUrl}:${entry.lineNumber}",
+                                                style = AdeCodeTextStyles.TabularMetric,
+                                                color = colors.textMuted,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
                                             )
-                                            if (entry.sourceUrl.isNotBlank()) {
+                                        }
+                                    }
+                                    Text(
+                                        text = entry.message,
+                                        style = AdeCodeTextStyles.CodeBlock,
+                                        color = levelFg,
+                                        maxLines = 3,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (isErr) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End,
+                                        ) {
+                                            LiquidGlassButton(
+                                                onClick = { onSendErrorToAgent(entry) },
+                                                style = GlassButtonStyle.Danger,
+                                                shape = AdeRadii.Chip,
+                                                minHeight = 36.dp,
+                                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.BugReport,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(14.dp),
+                                                )
+                                                Spacer(modifier = Modifier.width(5.dp))
                                                 Text(
-                                                    text = "${entry.sourceUrl}:${entry.lineNumber}",
-                                                    style = AdeCodeTextStyles.TabularMetric,
-                                                    color = colors.textMuted,
+                                                    text = stringResource(R.string.preview_send_error_to_agent),
+                                                    style = MaterialTheme.typography.labelSmall,
                                                     maxLines = 1,
+                                                    softWrap = false,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
-                                        }
-                                        Text(
-                                            text = entry.message,
-                                            style = AdeCodeTextStyles.CodeBlock,
-                                            color = levelFg,
-                                            maxLines = 3,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    if (isErr) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        LiquidGlassButton(
-                                            onClick = { onSendErrorToAgent(entry) },
-                                            style = GlassButtonStyle.Danger,
-                                            shape = AdeRadii.Chip,
-                                            minHeight = 32.dp,
-                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.preview_send_error_to_agent),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                maxLines = 1,
-                                            )
                                         }
                                     }
                                 }
@@ -610,48 +695,62 @@ fun PreviewScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LiquidGlassButton(
                         onClick = { consoleOpen = !consoleOpen },
                         style = if (consoleOpen) GlassButtonStyle.Tinted else GlassButtonStyle.Glass,
                         shape = AdeRadii.Chip,
-                        minHeight = 36.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        minHeight = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Terminal,
                             contentDescription = null,
                             modifier = Modifier.size(15.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.preview_console_toggle, state.previewConsoleEntries.size),
                             style = AdeCodeTextStyles.TabularMetric,
                             maxLines = 1,
+                            softWrap = false,
                         )
+                        if (errorEntries.isNotEmpty()) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            CapabilityBadge(
+                                label = stringResource(R.string.preview_console_errors_badge, errorEntries.size),
+                                containerColor = colors.coralContainer,
+                                contentColor = colors.dangerText,
+                                borderColor = colors.coral.copy(alpha = 0.35f),
+                                icon = Icons.Rounded.ErrorOutline,
+                            )
+                        }
                     }
 
+                    Spacer(modifier = Modifier.weight(1f))
+
                     if (latestError != null) {
-                        Spacer(modifier = Modifier.width(8.dp))
                         LiquidGlassButton(
                             onClick = { onSendErrorToAgent(latestError) },
                             style = GlassButtonStyle.Danger,
                             shape = AdeRadii.Chip,
-                            minHeight = 36.dp,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            minHeight = 44.dp,
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f, fill = false),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.BugReport,
                                 contentDescription = null,
                                 modifier = Modifier.size(15.dp),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = stringResource(R.string.preview_send_error_to_agent),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -672,26 +771,26 @@ private fun PreviewWaitingOverlay(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.canvasElevated)
-            .drawBehind {
+            .drawWithCache {
                 val maxDim = maxOf(size.width, size.height).coerceAtLeast(1f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.ambientSecondary, Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.34f),
-                        radius = maxDim * 0.58f,
-                    ),
-                    radius = maxDim * 0.58f,
-                    center = Offset(size.width * 0.5f, size.height * 0.34f),
+                val topCenter = Offset(size.width * 0.5f, size.height * 0.34f)
+                val topRadius = maxDim * 0.58f
+                val topBrush = Brush.radialGradient(
+                    colors = listOf(colors.ambientSecondary, Color.Transparent),
+                    center = topCenter,
+                    radius = topRadius,
                 )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.ambientPrimary, Color.Transparent),
-                        center = Offset(size.width * 0.25f, size.height * 0.78f),
-                        radius = maxDim * 0.45f,
-                    ),
-                    radius = maxDim * 0.45f,
-                    center = Offset(size.width * 0.25f, size.height * 0.78f),
+                val botCenter = Offset(size.width * 0.25f, size.height * 0.78f)
+                val botRadius = maxDim * 0.45f
+                val botBrush = Brush.radialGradient(
+                    colors = listOf(colors.ambientPrimary, Color.Transparent),
+                    center = botCenter,
+                    radius = botRadius,
                 )
+                onDrawBehind {
+                    drawCircle(brush = topBrush, radius = topRadius, center = topCenter)
+                    drawCircle(brush = botBrush, radius = botRadius, center = botCenter)
+                }
             }
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
@@ -732,6 +831,7 @@ private fun PreviewWaitingOverlay(
                     containerColor = colors.accentSubtle,
                     contentColor = colors.accent,
                     borderColor = colors.accent.copy(alpha = 0.30f),
+                    icon = Icons.Rounded.Shield,
                 )
 
                 Text(
@@ -765,6 +865,7 @@ private fun PreviewWaitingOverlay(
                             style = AdeCodeTextStyles.InlineCode,
                             color = colors.textPrimary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -788,6 +889,9 @@ private fun PreviewWaitingOverlay(
                     Text(
                         text = stringResource(R.string.preview_retry_connection),
                         style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

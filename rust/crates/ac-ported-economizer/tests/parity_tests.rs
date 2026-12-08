@@ -128,3 +128,66 @@ fn microskills_lifecycle_promotes_at_k3_gates_at_4_and_hard_kills_high_stakes() 
     d.observe_contradiction("absent_tool:docker");
     assert_eq!(d.facts["absent_tool:docker"].life.state, FactState::Retired);
 }
+
+#[test]
+fn accounting_fmt_tokens_and_ledger_summary_match_exact_python_parity() {
+    use ac_ported_economizer::gated::accounting::{
+        effective, fmt_tokens as acct_fmt_tokens, summarize, PricedBy,
+    };
+    use serde_json::json;
+
+    let inputs: &[Option<f64>] = &[
+        None,
+        Some(512.0),
+        Some(999.4),
+        Some(999.6),
+        Some(340_000.0),
+        Some(999_950.0),
+        Some(1_200_000.0),
+    ];
+    let actual: Vec<String> = inputs.iter().map(|&x| acct_fmt_tokens(x)).collect();
+    assert_eq!(
+        actual,
+        vec!["n/a", "512", "999", "1.0k", "340.0k", "1.0M", "1.2M"]
+    );
+
+    // Fallback pricing for unpriced model IDs
+    let (eff, by) = effective(Some(&json!({
+        "model": "unknown/experimental-model-99",
+        "input_tokens": 1000,
+        "cache_read_input_tokens": 2000,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 100
+    })))
+    .expect("effective fallback");
+    assert_eq!(by, PricedBy::Fallback);
+    assert!((eff.expect("numeric eff") - 1800.0).abs() < 1e-6);
+
+    // Imported sessions are counted separately and excluded from live totals
+    let summary = summarize(&[
+        json!({
+            "kind": "session",
+            "imported": true,
+            "effective_tokens": 50_000.0,
+            "requests": 10
+        }),
+        json!({
+            "kind": "session",
+            "effective_tokens": 2_000.0,
+            "priced_by": "model",
+            "requests": 3,
+            "nudges": 1,
+            "turns": 4,
+            "injected_chars": 120,
+            "overhead": {"prompt_optimizer_tokens": 200.0}
+        }),
+    ])
+    .expect("summarize");
+    assert_eq!(summary.imported_sessions, 1);
+    assert_eq!(summary.sessions, 1);
+    assert_eq!(summary.priced_sessions, 1);
+    assert!((summary.effective_tokens - 2_000.0).abs() < 1e-6);
+    assert_eq!(summary.requests, 3);
+    assert_eq!(summary.nudges, 1);
+    assert_eq!(summary.injected_sessions, 1);
+}

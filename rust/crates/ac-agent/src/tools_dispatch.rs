@@ -1,5 +1,6 @@
 //! Tool orchestration integrating `WorkspaceJail`, `ApprovalPolicy` (async oneshot waiter),
-//! shadow `CheckpointStore`, `repeat-tool-reminder` (`[3,5,8]`), `ac-ported-economizer`,
+//! shadow `CheckpointStore`, `repeat-tool-reminder` (`[3,5,8]`), `PluginHookEngine`,
+//! `ac-ported-economizer`, `ac-ported-opencode::patch`, `ac-ported-kirocrew::mcp_problems`,
 //! `ac-tools`, `ac-mcp`, and `ac-sandbox` secret redaction + `SecurityEventLog`.
 
 use std::collections::{BTreeMap, HashMap};
@@ -13,6 +14,7 @@ use ac_ported_economizer::{
     approx_tokens, EnvelopeTracker, EnvFactsDistiller, GuardAction, ToolPruneConfig,
     ToolPruneState, TurnGuard,
 };
+use ac_ported_opencode::patch::{bom_join, derive_typed, Hunk};
 use ac_protocol::v1::{
     session_event, ApprovalDecision, ApprovalRequested, ApprovalResolved, CheckpointCreated,
     FileDiffStat as ProtoFileDiffStat, RiskLevel as ProtoRiskLevel, SessionEvent, SessionState,
@@ -20,26 +22,52 @@ use ac_protocol::v1::{
 };
 use ac_providers::{CanonicalContentBlock, ToolSchema};
 use ac_sandbox::{
-    redact_secrets, ApprovalPolicy, ApprovalRequirement, RiskLevel as SandboxRiskLevel,
-    SecurityEventLog, WorkspaceJail,
+    format_escalation_notice, matches_sandbox_denial_signature, redact_secrets, ApprovalPolicy,
+    ApprovalRequirement, RiskLevel as SandboxRiskLevel, SecurityEventLog, WorkspaceJail,
 };
 use ac_storage::{ApprovalRecord, CheckpointRecord, Storage};
 use ac_tools::{
-    apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions, git_diff,
+    apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions,
+    gated_language_for_path, gated_parse_apply_patch, gated_rank_workspace_files, git_diff,
     git_status, glob_files, grep_workspace, list_workspace_tree, retain_or_spill, CheckpointStore,
     PreviewFeedbackStore, SearchReplaceEdit, DEFAULT_MAX_INLINE_CHARS,
 };
 use base64::Engine;
 use chrono::Utc;
 use prost::Message;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use crate::memory::MemoryStore;
+use crate::plugins::{HookContext, HookEvent, PluginHookEngine};
+use crate::skills::load_skill_content_with_extra_dirs;
+use crate::subagents::{
+    ExploreSubagentConfig, SubagentRequest, SubagentRunner, MAX_SUBAGENT_DEPTH,
+};
+use crate::LlmClient;
 
 pub const REPEAT_TOOL_REMINDER_THRESHOLDS: [u32; 3] = [3, 5, 8];
+const LOOPGUARD_RESULT_SAFE_BYTES: usize = 20_000;
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct EconomizerDiskState {
+    tool_prune: ToolPruneState,
+    env_distiller: EnvFactsDistiller,
+}
+
+fn floor_char_boundary_str(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut idx = max_bytes;
+    while idx > 0 && !s.is_char_boundary(idx) {
+        idx -= 1;
+    }
+    &s[..idx]
+}
 
 /// Thread-safe async approval broker bridging `SessionActor` tool pauses and RPC `ApprovalRespond`.
 #[derive(Clone, Default)]
@@ -205,6 +233,7 @@ pub struct ToolDispatcher {
     pub workspace_root: PathBuf,
     pub jail: WorkspaceJail,
     pub policy: ApprovalPolicy,
+    pub active_mode: String,
     pub backend: Arc<dyn ExecutionBackend>,
     pub checkpoint_store: Arc<CheckpointStore>,
     pub approval_broker: ApprovalBroker,
@@ -214,6 +243,9 @@ pub struct ToolDispatcher {
     pub mcp_manager: Option<Arc<McpClientManager>>,
     pub sel: Option<Arc<Mutex<SecurityEventLog>>>,
     pub emitter: EventEmitter,
+    pub plugins: PluginHookEngine,
+    pub activated_skills: BTreeMap<String, String>,
+    pub subagent_depth: usize,
     pub repeat_tracker: RepeatToolTracker,
     pub turn_guard: TurnGuard,
     pub envelope_tracker: EnvelopeTracker,
@@ -224,6 +256,10 @@ pub struct ToolDispatcher {
     pub todos: Vec<TodoItem>,
     pub active_turn_checkpoint: Option<String>,
     pub spill_dir: PathBuf,
+    forbidden_roots: Vec<PathBuf>,
+    llm_for_subagents: Option<Arc<dyn LlmClient>>,
+    subagent_cfg: Option<ExploreSubagentConfig>,
+    economizer_state_path: PathBuf,
 }
 
 impl ToolDispatcher {
@@ -242,14 +278,41 @@ impl ToolDispatcher {
         sel: Option<Arc<Mutex<SecurityEventLog>>>,
         emitter: EventEmitter,
     ) -> Result<Self, String> {
-        let jail = WorkspaceJail::new(workspace_root.clone(), forbidden_roots)
+        let jail = WorkspaceJail::new(workspace_root.clone(), forbidden_roots.clone())
             .map_err(|e| format!("init workspace jail: {e}"))?;
-        let spill_dir = workspace_root.join(".androidcode").join("spill");
+        let raw_spill_dir = workspace_root.join(".androidcode").join("spill");
+        let spill_dir = jail
+            .resolve_temp_in_workspace(&raw_spill_dir)
+            .unwrap_or(raw_spill_dir);
+        let economizer_state_path = workspace_root
+            .join(".androidcode")
+            .join("economizer_state.json");
+        let tool_prune_cfg = ToolPruneConfig::default();
+
+        // Load persisted TokenEconomizer state and commit any quiet-window pending prunes
+        // strictly at session start (never mid-session so prompt cache prefix stays stable).
+        let persisted = std::fs::read(&economizer_state_path)
+            .ok()
+            .and_then(|b| serde_json::from_slice::<EconomizerDiskState>(&b).ok())
+            .unwrap_or_default();
+        let mut tool_prune = persisted.tool_prune;
+        let _ = tool_prune.maybe_commit_pending(Utc::now().timestamp(), &tool_prune_cfg);
+        let env_distiller = persisted.env_distiller;
+
+        let user_plugins_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
+        let plugins = PluginHookEngine::discover(&workspace_root, user_plugins_root.as_deref());
+        let active_mode = if policy.read_only_mode {
+            "explore".to_string()
+        } else {
+            "build".to_string()
+        };
+
         Ok(Self {
             workspace_id,
             workspace_root,
             jail,
             policy,
+            active_mode,
             backend,
             checkpoint_store,
             approval_broker,
@@ -259,18 +322,25 @@ impl ToolDispatcher {
             mcp_manager,
             sel,
             emitter,
+            plugins,
+            activated_skills: BTreeMap::new(),
+            subagent_depth: 0,
             repeat_tracker: RepeatToolTracker::default(),
             turn_guard: TurnGuard::new(2),
             envelope_tracker: EnvelopeTracker::new(
                 ac_ported_economizer::LoopGuardLevel::Default,
             ),
-            tool_prune: ToolPruneState::default(),
-            tool_prune_cfg: ToolPruneConfig::default(),
-            env_distiller: EnvFactsDistiller::default(),
+            tool_prune,
+            tool_prune_cfg,
+            env_distiller,
             used_tools_in_session: std::collections::BTreeSet::new(),
             todos: Vec::new(),
             active_turn_checkpoint: None,
             spill_dir,
+            forbidden_roots,
+            llm_for_subagents: None,
+            subagent_cfg: None,
+            economizer_state_path,
         })
     }
 
@@ -282,27 +352,124 @@ impl ToolDispatcher {
         self
     }
 
+    pub fn with_subagent_runtime(
+        mut self,
+        llm: Arc<dyn LlmClient>,
+        cfg: ExploreSubagentConfig,
+    ) -> Self {
+        self.llm_for_subagents = Some(llm);
+        self.subagent_cfg = Some(cfg);
+        self
+    }
+
+    pub fn with_plugin_engine(mut self, plugins: PluginHookEngine) -> Self {
+        self.plugins = plugins;
+        self
+    }
+
+    pub fn update_subagent_model(&mut self, model: &str) {
+        if let Some(ref mut cfg) = self.subagent_cfg {
+            cfg.model = model.to_string();
+        }
+    }
+
+    pub fn is_read_only_active(&self) -> bool {
+        self.policy.read_only_mode
+            || matches!(self.active_mode.as_str(), "plan" | "explore" | "ask")
+    }
+
+    pub fn persist_economizer_state(&self) {
+        if let Some(parent) = self.economizer_state_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let disk = EconomizerDiskState {
+            tool_prune: self.tool_prune.clone(),
+            env_distiller: self.env_distiller.clone(),
+        };
+        if let Ok(bytes) = serde_json::to_vec_pretty(&disk) {
+            let _ = std::fs::write(&self.economizer_state_path, bytes);
+        }
+    }
+
     pub fn begin_turn(&mut self) {
         self.active_turn_checkpoint = None;
     }
 
-    /// Returns active `ToolSchema` list filtered by `read_only_mode` and `ToolPruneState`,
-    /// merged with cached MCP tools.
+    /// Computes live MCP server health diagnostics and deduplicates problem change notices
+    /// through `ac_ported_kirocrew::mcp_problems::declared_mcp_note_change`.
+    /// Returns `(full_status_report, changed_problem_notice)`.
+    pub async fn mcp_health_diagnostics(&self, session_key: &str) -> (String, String) {
+        let Some(ref mcp) = self.mcp_manager else {
+            return ("No MCP servers configured.".to_string(), String::new());
+        };
+        let summaries = mcp.server_summaries().await;
+        if summaries.is_empty() {
+            return ("No MCP servers registered.".to_string(), String::new());
+        }
+        let mut lines = vec![format!("MCP servers ({}):", summaries.len())];
+        let mut problems = Vec::new();
+        let mut total_tools = 0usize;
+        for s in &summaries {
+            total_tools += s.cached_tool_count;
+            let err_suffix = s
+                .last_error
+                .as_deref()
+                .map(|e| format!(" — error: {}", redact_secrets(e)))
+                .unwrap_or_default();
+            lines.push(format!(
+                "- {} [{} | {} | {} tools | retries={}]{}",
+                s.name,
+                s.transport.as_str(),
+                s.status,
+                s.cached_tool_count,
+                s.backoff_attempts,
+                err_suffix
+            ));
+            if s.enabled && s.status == "degraded" {
+                problems.push(format!(
+                    "{} ({})",
+                    s.name,
+                    s.last_error
+                        .as_deref()
+                        .map(redact_secrets)
+                        .unwrap_or_else(|| "degraded".to_string())
+                ));
+            }
+        }
+        lines.push(format!("MCP active tools cached: {total_tools}"));
+
+        let raw_problem_note = if problems.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "MCP servers degraded or unreachable in this session: {}",
+                problems.join("; ")
+            )
+        };
+        let changed_notice = ac_ported_kirocrew::mcp_problems::declared_mcp_note_change(
+            session_key.to_string(),
+            raw_problem_note,
+            true,
+        )
+        .unwrap_or_default();
+
+        (lines.join("\n"), changed_notice)
+    }
+
+    /// Returns active `ToolSchema` list filtered by `read_only_mode` / active mode and `ToolPruneState`,
+    /// lazily discovering uninitialized MCP servers and merging live MCP tool schemas.
     pub async fn available_tool_schemas(&self) -> Vec<ToolSchema> {
+        let read_only = self.is_read_only_active();
+        let allow_subagent =
+            self.llm_for_subagents.is_some() && self.subagent_depth < MAX_SUBAGENT_DEPTH;
+
         let mut schemas: Vec<ToolSchema> = builtin_tool_definitions()
             .into_iter()
             .filter(|t| {
-                if self.policy.read_only_mode
-                    && matches!(
-                        t.name.as_str(),
-                        "write_file"
-                            | "apply_patch"
-                            | "multi_edit"
-                            | "shell_exec"
-                            | "todowrite"
-                            | "git_commit"
-                    )
-                {
+                if read_only && Self::is_mutating_tool(&t.name) {
+                    return false;
+                }
+                if t.name == "delegate_subagent" && !allow_subagent {
                     return false;
                 }
                 !self.tool_prune.applied_pruned.contains(&t.name)
@@ -314,8 +481,16 @@ impl ToolDispatcher {
             })
             .collect();
 
-        if !self.policy.read_only_mode {
+        if !read_only {
             if let Some(ref mcp) = self.mcp_manager {
+                // Lazily discover tools for newly registered enabled MCP servers with a tight timeout
+                // so an unreachable MCP server never stalls an agent turn.
+                let _ = tokio::time::timeout(
+                    Duration::from_secs(5),
+                    mcp.refresh_uninitialized_tools(&self.workspace_root),
+                )
+                .await;
+
                 for (qualified, tool) in mcp.all_qualified_tools().await {
                     if !self.tool_prune.applied_pruned.contains(&qualified) {
                         schemas.push(ToolSchema {
@@ -334,7 +509,15 @@ impl ToolDispatcher {
     fn is_mutating_tool(tool_name: &str) -> bool {
         matches!(
             tool_name,
-            "write_file" | "apply_patch" | "multi_edit" | "shell_exec" | "git_commit"
+            "write_file"
+                | "file_write"
+                | "file_edit"
+                | "edit_file"
+                | "apply_patch"
+                | "multi_edit"
+                | "shell_exec"
+                | "todowrite"
+                | "git_commit"
         ) || tool_name.starts_with("mcp__")
     }
 
@@ -424,6 +607,9 @@ impl ToolDispatcher {
         cancel: CancellationToken,
     ) -> ToolExecutionOutput {
         self.used_tools_in_session.insert(tool_name.to_string());
+        if self.tool_prune.applied_pruned.contains(tool_name) {
+            self.tool_prune.restore_tool(tool_name);
+        }
         let parsed_args: Value =
             serde_json::from_str(raw_arguments).unwrap_or_else(|_| json!({}));
         let target_summary = extract_target_summary(tool_name, &parsed_args);
@@ -438,6 +624,63 @@ impl ToolDispatcher {
                 arguments_summary: safe_args_summary.chars().take(240).collect(),
             }),
         );
+
+        // Enforce strict read-only mode (plan / explore / ask) before running any mutating tool
+        if self.is_read_only_active() && Self::is_mutating_tool(tool_name) {
+            let reason = format!(
+                "tool '{tool_name}' is forbidden in read-only '{}' mode",
+                self.active_mode
+            );
+            self.log_sel("tool_forbidden", tool_name, &reason, "forbidden");
+            return self.finish_tool(
+                turn_id,
+                call_id,
+                tool_name,
+                &target_summary,
+                None,
+                raw_arguments,
+                format!("Tool '{tool_name}' forbidden: {reason}"),
+                true,
+                126,
+                Vec::new(),
+            );
+        }
+
+        // Evaluate PreToolUse plugin & built-in safety hooks
+        let pre_hook_ctx = HookContext {
+            event: HookEvent::PreToolUse,
+            session_id: self.emitter.session_id.clone(),
+            turn_id: turn_id.to_string(),
+            agent_mode: self.active_mode.clone(),
+            tool_name: Some(tool_name.to_string()),
+            tool_args: Some(raw_arguments.to_string()),
+            tool_output: None,
+            prompt_text: None,
+            is_error: false,
+        };
+        let pre_hook = self.plugins.evaluate(&pre_hook_ctx, self.sel.as_ref());
+        if !pre_hook.allowed {
+            let reason = pre_hook
+                .deny_reason
+                .unwrap_or_else(|| "denied by PreToolUse hook".to_string());
+            let hook_name = pre_hook
+                .denied_by_hook
+                .unwrap_or_else(|| "hook".to_string());
+            self.log_sel("hook_denied_tool", tool_name, &reason, "denied");
+            return self.finish_tool(
+                turn_id,
+                call_id,
+                tool_name,
+                &target_summary,
+                None,
+                raw_arguments,
+                format!("Hook '{hook_name}' denied tool '{tool_name}': {reason}"),
+                true,
+                126,
+                Vec::new(),
+            );
+        }
+        let pre_injected_contexts = pre_hook.injected_contexts;
 
         // Determine if candidate path escapes workspace
         let outside_workspace = check_path_outside_workspace(&self.jail, tool_name, &parsed_args);
@@ -460,6 +703,7 @@ impl ToolDispatcher {
                     format!("Tool '{tool_name}' forbidden: {reason}"),
                     true,
                     126,
+                    Vec::new(),
                 );
             }
             ApprovalRequirement::NeedsApproval { risk, reason } => {
@@ -520,6 +764,7 @@ impl ToolDispatcher {
                             "Tool cancelled while awaiting user approval.".into(),
                             true,
                             130,
+                            Vec::new(),
                         );
                     }
                     res = rx => res.unwrap_or(ApprovalDecision::Deny),
@@ -563,6 +808,7 @@ impl ToolDispatcher {
                             format!("User denied execution of '{tool_name}': {safe_reason}"),
                             true,
                             126,
+                            Vec::new(),
                         );
                     }
                 }
@@ -584,6 +830,7 @@ impl ToolDispatcher {
                 msg,
                 true,
                 1,
+                Vec::new(),
             );
         }
 
@@ -593,14 +840,7 @@ impl ToolDispatcher {
             self.ensure_turn_checkpoint(turn_id);
         }
 
-        let edited_basename = match tool_name {
-            "write_file" | "apply_patch" | "multi_edit" => parsed_args
-                .get("path")
-                .and_then(Value::as_str)
-                .and_then(|p| Path::new(p).file_name())
-                .map(|n| n.to_string_lossy().into_owned()),
-            _ => None,
-        };
+        let edited_basename = extract_edited_basename(tool_name, &parsed_args);
 
         let (raw_output, is_error, exit_code, extra_blocks) = self
             .run_tool_inner(turn_id, call_id, tool_name, &parsed_args, cancel)
@@ -616,6 +856,7 @@ impl ToolDispatcher {
             raw_output,
             is_error,
             exit_code,
+            pre_injected_contexts,
         );
         finished.extra_blocks = extra_blocks;
         finished
@@ -677,6 +918,74 @@ impl ToolDispatcher {
             };
         }
 
+        if tool_name.starts_with("mcp__") {
+            let Some(ref mcp) = self.mcp_manager else {
+                return (
+                    "MCP client manager not configured".into(),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            let Some((server_id, remote_tool)) = mcp.resolve_qualified_tool_name(tool_name).await
+            else {
+                return (
+                    format!("invalid MCP tool name '{tool_name}'"),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            let call_fut = tokio::time::timeout(
+                Duration::from_secs(35),
+                mcp.call_tool(&server_id, &remote_tool, args.clone(), &self.workspace_root),
+            );
+            let outcome = tokio::select! {
+                _ = cancel.cancelled() => {
+                    return (
+                        format!("MCP tool '{tool_name}' cancelled."),
+                        true,
+                        130,
+                        Vec::new(),
+                    );
+                }
+                res = call_fut => res,
+            };
+            return match outcome {
+                Ok(Ok(res)) => {
+                    let mut extra = Vec::new();
+                    for blk in &res.content {
+                        if blk.kind == "image" {
+                            if let (Some(data), Some(mime)) = (&blk.data, &blk.mime_type) {
+                                if !data.is_empty() {
+                                    extra.push(CanonicalContentBlock::ImageBase64 {
+                                        media_type: mime.clone(),
+                                        data_b64: data.clone(),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    let summary = res.text_summary();
+                    let display = if summary.is_empty() && !extra.is_empty() {
+                        format!("MCP tool '{tool_name}' returned {} image block(s).", extra.len())
+                    } else if summary.is_empty() {
+                        format!("MCP tool '{tool_name}' succeeded with empty output.")
+                    } else {
+                        summary
+                    };
+                    (display, res.is_error, if res.is_error { 1 } else { 0 }, extra)
+                }
+                Ok(Err(e)) => (format!("MCP tool '{tool_name}' failed: {e}"), true, 1, Vec::new()),
+                Err(_) => (
+                    format!("MCP tool '{tool_name}' timed out after 35s (isolated safely)."),
+                    true,
+                    124,
+                    Vec::new(),
+                ),
+            };
+        }
+
         let (text, is_err, code) = self
             .run_text_tool_inner(turn_id, call_id, tool_name, args, cancel)
             .await;
@@ -711,10 +1020,15 @@ impl ToolDispatcher {
                         limit_lines: lim,
                     }
                 });
+                let lang = gated_language_for_path(path_str)
+                    .ok()
+                    .and_then(|(lang, _)| lang)
+                    .map(|l| format!("lang={l}, "))
+                    .unwrap_or_default();
                 match self.backend.read_file(&canonical, range).await {
                     Ok(slice) => (
                         format!(
-                            "file: {path_str} (total_lines={}, sha256={})\n{}",
+                            "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
                             slice.total_lines, slice.sha256, slice.content
                         ),
                         false,
@@ -744,8 +1058,11 @@ impl ToolDispatcher {
                 }
             }
             "apply_patch" => {
+                if let Some(patch_text) = extract_unified_patch_arg(args) {
+                    return self.execute_unified_patch(patch_text).await;
+                }
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-                    return ("missing required argument 'path'".into(), true, 1);
+                    return ("missing required argument 'patch' or 'path'".into(), true, 1);
                 };
                 let Some(search) = args.get("search").and_then(Value::as_str) else {
                     return ("missing required argument 'search'".into(), true, 1);
@@ -901,7 +1218,7 @@ impl ToolDispatcher {
                 match glob_files(&self.workspace_root, pattern, max) {
                     Ok(files) => {
                         if files.is_empty() {
-                            ("No matching files found.".into(), false, 0)
+                            (glob_miss_message(&self.workspace_root, pattern), false, 0)
                         } else {
                             (files.join("\n"), false, 0)
                         }
@@ -988,7 +1305,12 @@ impl ToolDispatcher {
                             );
                         }
 
-                        // Observe toolchain confirmations for EnvFactsDistiller
+                        // Observe toolchain confirmations & contradictions for EnvFactsDistiller
+                        let lower_combined = combined.to_ascii_lowercase();
+                        let missing_bin = out.exit_code == 127
+                            || lower_combined.contains("command not found")
+                            || lower_combined
+                                .contains("is not recognized as an internal or external command");
                         if out.exit_code == 0 {
                             if command.contains("cargo") {
                                 self.env_distiller.observe_confirmation(
@@ -1017,10 +1339,56 @@ impl ToolDispatcher {
                                     false,
                                     true,
                                 );
+                            } else if command.contains("gradle") {
+                                self.env_distiller.observe_confirmation(
+                                    "toolchain.gradle",
+                                    "toolchain",
+                                    "Gradle builds/tests execute cleanly in workspace.",
+                                    1,
+                                    false,
+                                    true,
+                                );
+                            } else if command.contains("go ") {
+                                self.env_distiller.observe_confirmation(
+                                    "toolchain.go",
+                                    "toolchain",
+                                    "Go toolchain commands execute cleanly in workspace.",
+                                    1,
+                                    false,
+                                    true,
+                                );
+                            }
+                        } else if missing_bin {
+                            if command.contains("cargo") {
+                                self.env_distiller.observe_contradiction("toolchain.cargo");
+                            } else if command.contains("npm ") || command.contains("node ") {
+                                self.env_distiller.observe_contradiction("toolchain.node");
+                            } else if command.contains("pytest") || command.contains("python") {
+                                self.env_distiller.observe_contradiction("toolchain.python");
+                            } else if command.contains("gradle") {
+                                self.env_distiller.observe_contradiction("toolchain.gradle");
+                            } else if command.contains("go ") {
+                                self.env_distiller.observe_contradiction("toolchain.go");
                             }
                         }
 
                         let mut msg = format!("exit_code={}\n{}", out.exit_code, combined);
+                        if out.exit_code != 0
+                            && matches_sandbox_denial_signature(
+                                Some(out.exit_code),
+                                &out.stderr,
+                                &[],
+                            )
+                        {
+                            let notice = format_escalation_notice(
+                                "workspace-write",
+                                "command",
+                                "sandbox.shell-denied",
+                                &out.stderr,
+                            );
+                            msg.push('\n');
+                            msg.push_str(&notice);
+                        }
                         if out.suspected_phantom_kill {
                             msg.push_str("\n[WARNING] Process terminated with SIGKILL (possible Android Phantom Process Killer).");
                         }
@@ -1130,29 +1498,275 @@ impl ToolDispatcher {
                     (lines.join("\n"), false, 0)
                 }
             }
-            other if other.starts_with("mcp__") => {
-                let Some((server_id, remote_tool)) =
-                    McpClientManager::parse_qualified_tool_name(other)
-                else {
-                    return (format!("invalid MCP tool name '{other}'"), true, 1);
+            "use_skill" => {
+                let Some(skill_name) = args.get("name").and_then(Value::as_str) else {
+                    return ("missing required argument 'name'".into(), true, 1);
                 };
-                let Some(ref mcp) = self.mcp_manager else {
-                    return ("MCP client manager not configured".into(), true, 1);
+                let extra_dirs = self.plugins.plugin_skill_dirs();
+                match load_skill_content_with_extra_dirs(
+                    &self.workspace_root,
+                    skill_name,
+                    &extra_dirs,
+                ) {
+                    Ok(content) => {
+                        self.activated_skills
+                            .insert(skill_name.trim().to_ascii_lowercase(), content.clone());
+                        (content, false, 0)
+                    }
+                    Err(e) => (format!("use_skill failed: {e}"), true, 1),
+                }
+            }
+            "delegate_subagent" => {
+                let Some(role) = args.get("role").and_then(Value::as_str) else {
+                    return ("missing required argument 'role'".into(), true, 1);
                 };
-                match mcp
-                    .call_tool(server_id, remote_tool, args.clone(), &self.workspace_root)
-                    .await
-                {
-                    Ok(res) => (
-                        res.text_summary(),
-                        res.is_error,
-                        if res.is_error { 1 } else { 0 },
+                let Some(task) = args.get("task").and_then(Value::as_str) else {
+                    return ("missing required argument 'task'".into(), true, 1);
+                };
+                let max_steps = args
+                    .get("max_steps")
+                    .and_then(Value::as_u64)
+                    .map(|n| (n as usize).clamp(1, 16));
+                let (Some(llm), Some(cfg)) = (&self.llm_for_subagents, &self.subagent_cfg) else {
+                    return (
+                        "Subagent runtime is not attached in this dispatcher.".into(),
+                        true,
+                        1,
+                    );
+                };
+                let runner = SubagentRunner::new(
+                    self.workspace_id.clone(),
+                    self.workspace_root.clone(),
+                    self.forbidden_roots.clone(),
+                    Arc::clone(&self.backend),
+                    Arc::clone(&self.checkpoint_store),
+                    self.approval_broker.clone(),
+                    self.policy.clone(),
+                    self.preview_store.clone(),
+                    self.memory_store.clone(),
+                    self.sel.clone(),
+                    Arc::clone(llm),
+                    self.emitter.clone(),
+                )
+                .with_depth(self.subagent_depth, MAX_SUBAGENT_DEPTH)
+                .with_parent_read_only(self.is_read_only_active())
+                .with_extra_agent_dirs(self.plugins.plugin_agent_dirs());
+
+                let req = SubagentRequest {
+                    role: role.to_string(),
+                    task: task.to_string(),
+                    max_steps,
+                    model_override: None,
+                };
+                match Box::pin(runner.run(turn_id, &req, cfg, cancel)).await {
+                    Ok(out) => (
+                        format!(
+                            "[subagent role={} depth={} steps={} blocked_mutating={}]\n{}",
+                            out.role,
+                            out.depth,
+                            out.steps_executed,
+                            out.blocked_mutating_attempts,
+                            out.summary
+                        ),
+                        out.cancelled,
+                        if out.cancelled { 130 } else { 0 },
                     ),
-                    Err(e) => (format!("MCP tool '{other}' failed: {e}"), true, 1),
+                    Err(e) => (format!("delegate_subagent failed: {e}"), true, 1),
                 }
             }
             unknown => (format!("Unknown tool '{unknown}'"), true, 1),
         }
+    }
+
+    /// Parses and atomically applies an OpenCode/Codex `*** Begin Patch` unified patch
+    /// via `ac_tools::gated_parse_apply_patch` and `ac_ported_opencode::patch::derive_typed`,
+    /// jailing EVERY target and move path inside `self.jail` before mutating any file.
+    async fn execute_unified_patch(&mut self, patch_text: &str) -> (String, bool, i32) {
+        let hunks = match gated_parse_apply_patch(patch_text) {
+            Ok(h) => h,
+            Err(e) => return (format!("apply_patch parse failed: {e}"), true, 1),
+        };
+        if hunks.is_empty() {
+            return ("apply_patch failed: patch contained no hunks".into(), true, 1);
+        }
+
+        enum StagedOp {
+            Write {
+                rel: String,
+                canonical: PathBuf,
+                bytes: Vec<u8>,
+                kind: &'static str,
+            },
+            Delete {
+                rel: String,
+                canonical: PathBuf,
+            },
+            Move {
+                rel: String,
+                from: PathBuf,
+                to: PathBuf,
+                bytes: Vec<u8>,
+            },
+        }
+
+        let mut staged: Vec<StagedOp> = Vec::with_capacity(hunks.len());
+
+        // Stage & validate ALL hunks in memory first (all-or-nothing atomicity!)
+        for hunk in hunks {
+            match hunk {
+                Hunk::Add { path, contents } => {
+                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    staged.push(StagedOp::Write {
+                        rel: path,
+                        canonical,
+                        bytes: contents.into_bytes(),
+                        kind: "added",
+                    });
+                }
+                Hunk::Delete { path } => {
+                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    if !canonical.exists() {
+                        return (
+                            format!("apply_patch delete failed: '{path}' does not exist"),
+                            true,
+                            1,
+                        );
+                    }
+                    staged.push(StagedOp::Delete {
+                        rel: path,
+                        canonical,
+                    });
+                }
+                Hunk::Update {
+                    path,
+                    move_path,
+                    chunks,
+                } => {
+                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
+                        Ok(p) => p,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let original = match self.backend.read_file(&canonical, None).await {
+                        Ok(s) => s.content,
+                        Err(e) => {
+                            return (
+                                format!("apply_patch read failed for '{path}': {e}"),
+                                true,
+                                1,
+                            )
+                        }
+                    };
+                    let had_crlf = original.contains("\r\n");
+                    let normalized = original.replace("\r\n", "\n");
+                    let derived = match derive_typed(&path, &chunks, &normalized) {
+                        Ok(d) => d,
+                        Err(e) => return (format!("apply_patch failed: {e}"), true, 1),
+                    };
+                    let mut final_text = bom_join(&derived.content, derived.bom);
+                    if had_crlf {
+                        final_text = final_text.replace('\n', "\r\n");
+                    }
+
+                    if let Some(dest_rel) = move_path {
+                        let dest_canon = match self.jail.resolve_in_workspace(Path::new(&dest_rel)) {
+                            Ok(p) => p,
+                            Err(e) => {
+                                return (
+                                    format!(
+                                        "apply_patch move destination error for '{dest_rel}': {e}"
+                                    ),
+                                    true,
+                                    1,
+                                )
+                            }
+                        };
+                        staged.push(StagedOp::Move {
+                            rel: format!("{path} -> {dest_rel}"),
+                            from: canonical,
+                            to: dest_canon,
+                            bytes: final_text.into_bytes(),
+                        });
+                    } else {
+                        staged.push(StagedOp::Write {
+                            rel: path,
+                            canonical,
+                            bytes: final_text.into_bytes(),
+                            kind: "updated",
+                        });
+                    }
+                }
+            }
+        }
+
+        let mut added = 0usize;
+        let mut updated = 0usize;
+        let mut deleted = 0usize;
+        let mut moved = 0usize;
+        let mut touched = Vec::with_capacity(staged.len());
+
+        for op in staged {
+            match op {
+                StagedOp::Write {
+                    rel,
+                    canonical,
+                    bytes,
+                    kind,
+                } => {
+                    if let Err(e) = self.backend.write_file(&canonical, &bytes).await {
+                        return (format!("apply_patch write failed for '{rel}': {e}"), true, 1);
+                    }
+                    if kind == "added" {
+                        added += 1;
+                    } else {
+                        updated += 1;
+                    }
+                    touched.push(rel);
+                }
+                StagedOp::Delete { rel, canonical } => {
+                    if let Err(e) = std::fs::remove_file(&canonical) {
+                        return (format!("apply_patch delete failed for '{rel}': {e}"), true, 1);
+                    }
+                    deleted += 1;
+                    touched.push(rel);
+                }
+                StagedOp::Move {
+                    rel,
+                    from,
+                    to,
+                    bytes,
+                } => {
+                    if let Err(e) = self.backend.write_file(&to, &bytes).await {
+                        return (format!("apply_patch move write failed for '{rel}': {e}"), true, 1);
+                    }
+                    if from != to && from.exists() {
+                        let _ = std::fs::remove_file(&from);
+                    }
+                    moved += 1;
+                    touched.push(rel);
+                }
+            }
+        }
+
+        (
+            format!(
+                "Applied unified patch ({updated} updated, {added} added, {deleted} deleted, {moved} moved): {}",
+                touched.join(", ")
+            ),
+            false,
+            0,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1167,11 +1781,27 @@ impl ToolDispatcher {
         raw_output: String,
         is_error: bool,
         exit_code: i32,
+        pre_injected_contexts: Vec<String>,
     ) -> ToolExecutionOutput {
-        // 1. Mandatory secret redaction BEFORE spill or LLM visibility
-        let redacted = redact_secrets(&raw_output);
+        // 1. Evaluate PostToolUse lifecycle hooks (includes built-in secret redaction + custom redact/audit/inject)
+        let post_ctx = HookContext {
+            event: HookEvent::PostToolUse,
+            session_id: self.emitter.session_id.clone(),
+            turn_id: turn_id.to_string(),
+            agent_mode: self.active_mode.clone(),
+            tool_name: Some(tool_name.to_string()),
+            tool_args: Some(raw_arguments.to_string()),
+            tool_output: Some(raw_output.clone()),
+            prompt_text: None,
+            is_error,
+        };
+        let post_hook = self.plugins.evaluate(&post_ctx, self.sel.as_ref());
+        let after_hooks = post_hook.transformed_text.unwrap_or(raw_output);
 
-        // 2. Spill-to-disk retention for huge outputs
+        // 2. Mandatory secret redaction backstop BEFORE spill or LLM visibility
+        let redacted = redact_secrets(&after_hooks);
+
+        // 3. Spill-to-disk retention for huge outputs
         let spill = retain_or_spill(
             &redacted,
             DEFAULT_MAX_INLINE_CHARS,
@@ -1186,18 +1816,27 @@ impl ToolDispatcher {
 
         let mut final_text = spill.inline_text;
 
-        // 3. repeat-tool-reminder ([3, 5, 8])
+        for ctx_note in pre_injected_contexts
+            .into_iter()
+            .chain(post_hook.injected_contexts)
+        {
+            final_text.push_str(&format!("\n<hook_context>\n{ctx_note}\n</hook_context>"));
+        }
+
+        // 4. repeat-tool-reminder ([3, 5, 8])
         if let Some(reminder) = self.repeat_tracker.record(tool_name, raw_arguments) {
             final_text.push_str(&reminder);
         }
 
-        // 4. TokenEconomizer TurnGuard / LoopGuard
+        // 5. TokenEconomizer TurnGuard / LoopGuard (UTF-8 char-boundary clipped <= 20,000 bytes
+        //    so multi-byte UTF-8 text NEVER panics inside LoopGuard's byte-length slice!)
+        let safe_for_guard = floor_char_boundary_str(&final_text, LOOPGUARD_RESULT_SAFE_BYTES);
         let guard_action = self.turn_guard.fold_tool_call(
             tool_name,
             target_summary,
             edited_basename,
             Some(is_error),
-            &final_text,
+            safe_for_guard,
             &self.envelope_tracker,
         );
         match &guard_action {
@@ -1212,7 +1851,7 @@ impl ToolDispatcher {
             GuardAction::Continue => {}
         }
 
-        // 5. Emit ToolCallCompleted event
+        // 6. Emit ToolCallCompleted event
         let summary_preview: String = final_text.chars().take(320).collect();
         self.emitter.emit(
             turn_id,
@@ -1239,6 +1878,47 @@ impl ToolDispatcher {
     }
 }
 
+fn extract_unified_patch_arg(args: &Value) -> Option<&str> {
+    args.get("patch")
+        .or_else(|| args.get("patch_text"))
+        .or_else(|| args.get("input"))
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+}
+
+fn extract_edited_basename(tool_name: &str, parsed_args: &Value) -> Option<String> {
+    match tool_name {
+        "write_file" | "multi_edit" => parsed_args
+            .get("path")
+            .and_then(Value::as_str)
+            .and_then(|p| Path::new(p).file_name())
+            .map(|n| n.to_string_lossy().into_owned()),
+        "apply_patch" => {
+            if let Some(path) = parsed_args.get("path").and_then(Value::as_str) {
+                return Path::new(path)
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned());
+            }
+            if let Some(patch_text) = extract_unified_patch_arg(parsed_args) {
+                if let Ok(hunks) = gated_parse_apply_patch(patch_text) {
+                    if let Some(first) = hunks.first() {
+                        let p = match first {
+                            Hunk::Add { path, .. }
+                            | Hunk::Delete { path }
+                            | Hunk::Update { path, .. } => path.as_str(),
+                        };
+                        return Path::new(p)
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned());
+                    }
+                }
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
 fn extract_target_summary(tool_name: &str, args: &Value) -> String {
     match tool_name {
         "shell_exec" => args
@@ -1246,7 +1926,28 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
-        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir" => args
+        "apply_patch" => {
+            if let Some(p) = args.get("path").and_then(Value::as_str) {
+                return p.to_string();
+            }
+            if let Some(patch_text) = extract_unified_patch_arg(args) {
+                if let Ok(hunks) = gated_parse_apply_patch(patch_text) {
+                    let paths: Vec<&str> = hunks
+                        .iter()
+                        .map(|h| match h {
+                            Hunk::Add { path, .. }
+                            | Hunk::Delete { path }
+                            | Hunk::Update { path, .. } => path.as_str(),
+                        })
+                        .collect();
+                    if !paths.is_empty() {
+                        return paths.join(", ");
+                    }
+                }
+            }
+            args.to_string()
+        }
+        "read_file" | "write_file" | "multi_edit" | "list_dir" => args
             .get("path")
             .and_then(Value::as_str)
             .unwrap_or("")
@@ -1256,22 +1957,109 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
+        "use_skill" => args
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "delegate_subagent" => {
+            let role = args.get("role").and_then(Value::as_str).unwrap_or("");
+            let task = args.get("task").and_then(Value::as_str).unwrap_or("");
+            format!("{role}: {task}")
+        }
         _ => args.to_string(),
     }
 }
 
 fn check_path_outside_workspace(jail: &WorkspaceJail, tool_name: &str, args: &Value) -> bool {
+    if tool_name == "apply_patch" {
+        if let Some(patch_text) = extract_unified_patch_arg(args) {
+            if let Ok(hunks) = gated_parse_apply_patch(patch_text) {
+                for h in hunks {
+                    match h {
+                        Hunk::Add { path, .. } | Hunk::Delete { path } => {
+                            if jail.resolve_in_workspace(Path::new(&path)).is_err() {
+                                return true;
+                            }
+                        }
+                        Hunk::Update {
+                            path, move_path, ..
+                        } => {
+                            if jail.resolve_in_workspace(Path::new(&path)).is_err() {
+                                return true;
+                            }
+                            if let Some(dest) = move_path {
+                                if jail.resolve_in_workspace(Path::new(&dest)).is_err() {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+        }
+    }
+
     if !matches!(
         tool_name,
-        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir"
+        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir" | "git_diff"
     ) {
         return false;
     }
     let Some(path_str) = args.get("path").and_then(Value::as_str) else {
         return false;
     };
-    if tool_name == "list_dir" && (path_str.trim().is_empty() || path_str.trim() == ".") {
+    if matches!(tool_name, "list_dir" | "git_diff")
+        && (path_str.trim().is_empty() || path_str.trim() == ".")
+    {
         return false;
     }
     jail.resolve_in_workspace(Path::new(path_str)).is_err()
+}
+
+/// On a glob miss, suggests close file names through the gated ZCode fuzzy workspace file ranker,
+/// so the agent can recover from a misspelled path instead of guessing again.
+fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
+    const NO_MATCH: &str = "No matching files found.";
+    let last_segment = pattern.rsplit('/').next().unwrap_or(pattern);
+    let query: String = last_segment
+        .chars()
+        .filter(|c| !matches!(c, '*' | '?' | '[' | ']' | '{' | '}' | '!'))
+        .collect();
+    let query = query.trim_matches('.');
+    if query.is_empty() {
+        return NO_MATCH.into();
+    }
+    let all_files = glob_files(workspace_root, "**/*", 5_000).unwrap_or_default();
+    let ranked = gated_rank_workspace_files(&all_files, query, 10).unwrap_or_default();
+    let names: Vec<&str> = ranked
+        .iter()
+        .filter_map(|v| v["relativePath"].as_str())
+        .collect();
+    if names.is_empty() {
+        NO_MATCH.into()
+    } else {
+        format!("{NO_MATCH} Closest files:\n{}", names.join("\n"))
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod glob_miss_tests {
+    use super::glob_miss_message;
+
+    #[test]
+    fn glob_miss_suggests_close_files_and_stays_plain_without_a_query() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("src/agent")).unwrap();
+        std::fs::write(dir.path().join("src/agent/session.rs"), "").unwrap();
+        std::fs::write(dir.path().join("README.md"), "").unwrap();
+
+        let msg = glob_miss_message(dir.path(), "**/sess*.rs");
+        assert!(msg.starts_with("No matching files found. Closest files:"), "{msg}");
+        assert!(msg.contains("src/agent/session.rs"), "{msg}");
+
+        assert_eq!(glob_miss_message(dir.path(), "**/*"), "No matching files found.");
+    }
 }

@@ -6,6 +6,8 @@ license.workspace = true
 
 [dependencies]
 ac-ported-deepseek = { path = "../ac-ported-deepseek" }
+ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
+ac-ported-opencode = { path = "../ac-ported-opencode" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 chrono.workspace = true
 hex.workspace = true

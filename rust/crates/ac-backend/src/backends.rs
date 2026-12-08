@@ -1,58 +1,32 @@
-//! Phase 3 multi-backend implementations behind `ExecutionBackend`:
-//! - `ExternalTermuxBackend`: bridges to user-installed Termux prefix / `RUN_COMMAND` layout.
+//! Multi-backend implementations behind `ExecutionBackend`:
+//! - `LocalKiriBackend`: runs commands directly via local `kiri` container CLI
+//!   (`kiri run --rm -v <ws>:/workspace -w /workspace [--network=none] [--memory=Nm] <image> <program> <args...>`).
+//! - `ExternalTermuxBackend`: bridges to user-configured External Termux prefix layout.
 //! - `AvfLinuxBackend`: executes commands inside Android 15/16 Virtualization Framework (AVF)
 //!   Debian VM via optional `kiri` lightweight container runtime (`kiri run`).
 //! - `RemoteSshBackend`: executes workspace commands over SSH (`ssh -o BatchMode=yes`) with
 //!   optional `kiri` container wrapping on remote Linux hosts.
+//! - `UnavailableBackend`: explicit fail-closed backend returned when a requested backend is
+//!   not configured or reachable (never silently falls back to `LocalPackBackend`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
+use tokio::net::TcpStream;
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
+use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
+use crate::router::detect_kiri_binary;
 use crate::{
     BackendError, BackendKind, CommandOutput, CommandSpec, ExecutionBackend, FileSlice, LineRange,
 };
 
-fn read_local_slice(
-    canonical_path: &Path,
-    range: Option<LineRange>,
-) -> Result<FileSlice, BackendError> {
-    let bytes = std::fs::read(canonical_path)?;
-    let sha256 = hex::encode(Sha256::digest(&bytes));
-    let full = String::from_utf8_lossy(&bytes).into_owned();
-    let lines: Vec<&str> = full.lines().collect();
-    let total_lines = lines.len();
-    let content = match range {
-        Some(r) => {
-            let start = r.start_line.saturating_sub(1).min(total_lines);
-            let end = start.saturating_add(r.limit_lines).min(total_lines);
-            lines[start..end].join("\n")
-        }
-        None => full,
-    };
-    Ok(FileSlice {
-        content,
-        total_lines,
-        sha256,
-    })
-}
-
-fn write_local_atomic(canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-    if let Some(parent) = canonical_path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let tmp = canonical_path.with_extension("ac_tmp");
-    std::fs::write(&tmp, content)?;
-    std::fs::rename(&tmp, canonical_path)?;
-    Ok(())
-}
-
-/// Optional `kiri` container isolation configuration (for AVF Linux VM & Remote Linux SSH hosts).
+/// Optional `kiri` container isolation configuration (for Local Kiri, AVF Linux VM & Remote Linux SSH hosts).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KiriContainerConfig {
     pub enabled: bool,
@@ -102,6 +76,173 @@ pub fn build_kiri_argv(
     argv
 }
 
+/// Direct local `kiri` container execution backend (`kiri run --rm -v <ws>:/workspace ...`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LocalKiriBackend {
+    pub kiri: KiriContainerConfig,
+    pub workspace_mount_override: Option<PathBuf>,
+}
+
+impl LocalKiriBackend {
+    pub fn new(kiri: KiriContainerConfig) -> Self {
+        Self {
+            kiri,
+            workspace_mount_override: None,
+        }
+    }
+
+    pub fn with_workspace_mount(mut self, mount: PathBuf) -> Self {
+        self.workspace_mount_override = Some(mount);
+        self
+    }
+
+    pub fn resolved_binary(&self) -> Option<PathBuf> {
+        detect_kiri_binary(Some(&self.kiri.binary_path))
+    }
+
+    pub fn is_available(&self) -> bool {
+        self.resolved_binary().is_some()
+    }
+
+    pub fn build_command_argv(&self, spec: &CommandSpec) -> Vec<String> {
+        let mount = self
+            .workspace_mount_override
+            .as_deref()
+            .unwrap_or(spec.cwd.as_path())
+            .to_string_lossy()
+            .into_owned();
+        build_kiri_argv(&self.kiri, &mount, &spec.program, &spec.args)
+    }
+}
+
+#[async_trait]
+impl ExecutionBackend for LocalKiriBackend {
+    fn kind(&self) -> BackendKind {
+        BackendKind::LocalKiri
+    }
+
+    fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        let mut env = BTreeMap::new();
+        env.insert("ANDROIDCODE_BACKEND".into(), "local_kiri".into());
+        env.insert("TERM".into(), "xterm-256color".into());
+        env.insert("COLORTERM".into(), "truecolor".into());
+        if let Ok(path) = std::env::var("PATH") {
+            env.insert("PATH".into(), path);
+        }
+        #[cfg(windows)]
+        {
+            for win_key in ["SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP"] {
+                if let Ok(val) = std::env::var(win_key) {
+                    env.insert(win_key.to_string(), val);
+                }
+            }
+        }
+        for (k, v) in extra_env {
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
+        }
+        env
+    }
+
+    async fn exec_command(
+        &self,
+        spec: CommandSpec,
+        cancel: CancellationToken,
+    ) -> Result<CommandOutput, BackendError> {
+        if cancel.is_cancelled() {
+            return Ok(CommandOutput {
+                exit_code: 130,
+                stdout: String::new(),
+                stderr: "Cancelled by user".into(),
+                timed_out: false,
+                cancelled: true,
+                suspected_phantom_kill: false,
+            });
+        }
+
+        let Some(binary) = self.resolved_binary() else {
+            return Err(BackendError::Unavailable(format!(
+                "kiri binary '{}' not found on PATH or filesystem; install kiri or switch workspace backend",
+                self.kiri.binary_path
+            )));
+        };
+
+        let argv = self.build_command_argv(&spec);
+        let env = self.build_child_env(&spec.extra_env);
+
+        let mut cmd = Command::new(&binary);
+        cmd.args(&argv[1..])
+            .current_dir(&spec.cwd)
+            .env_clear()
+            .envs(&env)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+
+        let child = cmd.spawn().map_err(|e| {
+            BackendError::Unavailable(format!(
+                "failed to launch kiri runtime '{}': {e}",
+                binary.display()
+            ))
+        })?;
+        let wait_fut = child.wait_with_output();
+
+        tokio::select! {
+            _ = cancel.cancelled() => Ok(CommandOutput {
+                exit_code: 130,
+                stdout: String::new(),
+                stderr: "Cancelled by user".into(),
+                timed_out: false,
+                cancelled: true,
+                suspected_phantom_kill: false,
+            }),
+            res = tokio::time::timeout(spec.timeout, wait_fut) => match res {
+                Ok(Ok(out)) => {
+                    let code = out.status.code().unwrap_or(137);
+                    #[cfg(unix)]
+                    let suspected_phantom = {
+                        use std::os::unix::process::ExitStatusExt;
+                        out.status.signal() == Some(libc::SIGKILL) || code == 137
+                    };
+                    #[cfg(not(unix))]
+                    let suspected_phantom = code == 137;
+                    Ok(CommandOutput {
+                        exit_code: code,
+                        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
+                        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+                        timed_out: false,
+                        cancelled: false,
+                        suspected_phantom_kill: suspected_phantom,
+                    })
+                }
+                Ok(Err(e)) => Err(BackendError::Exec(e.to_string())),
+                Err(_) => Ok(CommandOutput {
+                    exit_code: 124,
+                    stdout: String::new(),
+                    stderr: format!("Kiri command timed out after {}s", spec.timeout.as_secs()),
+                    timed_out: true,
+                    cancelled: false,
+                    suspected_phantom_kill: false,
+                }),
+            }
+        }
+    }
+
+    async fn read_file(
+        &self,
+        canonical_path: &Path,
+        range: Option<LineRange>,
+    ) -> Result<FileSlice, BackendError> {
+        read_local_file_slice(canonical_path, range).await
+    }
+
+    async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
+        write_local_file_atomic(canonical_path, content).await
+    }
+}
+
 /// External Termux prefix backend (for power users opting into an existing Termux environment).
 #[derive(Debug, Clone)]
 pub struct ExternalTermuxBackend {
@@ -118,7 +259,7 @@ impl ExternalTermuxBackend {
     }
 
     pub fn is_available(&self) -> bool {
-        self.termux_prefix.join("bin").exists()
+        self.termux_prefix.join("bin").is_dir()
     }
 }
 
@@ -131,12 +272,33 @@ impl ExecutionBackend for ExternalTermuxBackend {
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         let prefix = self.termux_prefix.to_string_lossy().to_string();
-        env.insert("PREFIX".into(), prefix.clone());
+        let path_val = if cfg!(windows) {
+            let bin = self.termux_prefix.join("bin");
+            match std::env::var("PATH") {
+                Ok(existing) if !existing.is_empty() => format!("{};{existing}", bin.display()),
+                _ => bin.display().to_string(),
+            }
+        } else {
+            format!("{prefix}/bin:/system/bin")
+        };
+        env.insert("PREFIX".into(), prefix);
         env.insert("HOME".into(), self.termux_home.to_string_lossy().to_string());
-        env.insert("PATH".into(), format!("{prefix}/bin:/system/bin"));
+        env.insert("PATH".into(), path_val);
         env.insert("TERM".into(), "xterm-256color".into());
+        env.insert("COLORTERM".into(), "truecolor".into());
+        env.insert("ANDROIDCODE_BACKEND".into(), "external_termux".into());
+        #[cfg(windows)]
+        {
+            for win_key in ["SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP"] {
+                if let Ok(val) = std::env::var(win_key) {
+                    env.insert(win_key.to_string(), val);
+                }
+            }
+        }
         for (k, v) in extra_env {
-            env.insert(k.clone(), v.clone());
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
         }
         env
     }
@@ -146,6 +308,16 @@ impl ExecutionBackend for ExternalTermuxBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
+        if cancel.is_cancelled() {
+            return Ok(CommandOutput {
+                exit_code: 130,
+                stdout: String::new(),
+                stderr: "Cancelled by user".into(),
+                timed_out: false,
+                cancelled: true,
+                suspected_phantom_kill: false,
+            });
+        }
         if !self.is_available() {
             return Err(BackendError::Unavailable(format!(
                 "External Termux prefix not accessible at {}",
@@ -158,8 +330,14 @@ impl ExecutionBackend for ExternalTermuxBackend {
             .current_dir(&spec.cwd)
             .env_clear()
             .envs(&env)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
             .kill_on_drop(true);
-        let fut = cmd.output();
+        let child = cmd
+            .spawn()
+            .map_err(|e| BackendError::Exec(e.to_string()))?;
+        let fut = child.wait_with_output();
         tokio::select! {
             _ = cancel.cancelled() => Ok(CommandOutput {
                 exit_code: 130,
@@ -196,11 +374,11 @@ impl ExecutionBackend for ExternalTermuxBackend {
         canonical_path: &Path,
         range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError> {
-        read_local_slice(canonical_path, range)
+        read_local_file_slice(canonical_path, range).await
     }
 
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-        write_local_atomic(canonical_path, content)
+        write_local_file_atomic(canonical_path, content).await
     }
 }
 
@@ -225,6 +403,14 @@ impl Default for AvfLinuxBackend {
 }
 
 impl AvfLinuxBackend {
+    pub async fn probe_vm_reachable(&self, timeout: Duration) -> bool {
+        let addr = format!("{}:{}", self.vm_ssh_host, self.vm_ssh_port);
+        matches!(
+            tokio::time::timeout(timeout, TcpStream::connect(addr)).await,
+            Ok(Ok(_))
+        )
+    }
+
     pub fn build_vm_ssh_args(&self, spec: &CommandSpec) -> Vec<String> {
         let remote_cmd = if self.kiri.enabled {
             let argv = build_kiri_argv(
@@ -240,7 +426,11 @@ impl AvfLinuxBackend {
         } else {
             let mut parts = vec![shell_escape(&spec.program)];
             parts.extend(spec.args.iter().map(|a| shell_escape(a)));
-            format!("cd {} && {}", shell_escape(&spec.cwd.to_string_lossy()), parts.join(" "))
+            format!(
+                "cd {} && {}",
+                shell_escape(&spec.cwd.to_string_lossy()),
+                parts.join(" ")
+            )
         };
         vec![
             "-o".into(),
@@ -264,8 +454,12 @@ impl ExecutionBackend for AvfLinuxBackend {
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         env.insert("ANDROIDCODE_BACKEND".into(), "avf_linux".into());
+        env.insert("TERM".into(), "xterm-256color".into());
+        env.insert("COLORTERM".into(), "truecolor".into());
         for (k, v) in extra_env {
-            env.insert(k.clone(), v.clone());
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
         }
         env
     }
@@ -284,11 +478,11 @@ impl ExecutionBackend for AvfLinuxBackend {
         canonical_path: &Path,
         range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError> {
-        read_local_slice(canonical_path, range)
+        read_local_file_slice(canonical_path, range).await
     }
 
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-        write_local_atomic(canonical_path, content)
+        write_local_file_atomic(canonical_path, content).await
     }
 }
 
@@ -355,8 +549,12 @@ impl ExecutionBackend for RemoteSshBackend {
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         env.insert("ANDROIDCODE_BACKEND".into(), "remote_ssh".into());
+        env.insert("TERM".into(), "xterm-256color".into());
+        env.insert("COLORTERM".into(), "truecolor".into());
         for (k, v) in extra_env {
-            env.insert(k.clone(), v.clone());
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
         }
         env
     }
@@ -375,22 +573,96 @@ impl ExecutionBackend for RemoteSshBackend {
         canonical_path: &Path,
         range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError> {
-        read_local_slice(canonical_path, range)
+        read_local_file_slice(canonical_path, range).await
     }
 
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-        write_local_atomic(canonical_path, content)
+        write_local_file_atomic(canonical_path, content).await
+    }
+}
+
+/// Fail-closed backend returned when a requested workspace backend is not configured or reachable.
+/// Local workspace file inspection still works while command execution returns a clear `Unavailable` error.
+#[derive(Debug, Clone)]
+pub struct UnavailableBackend {
+    pub kind: BackendKind,
+    pub reason: String,
+}
+
+impl UnavailableBackend {
+    pub fn new(kind: BackendKind, reason: impl Into<String>) -> Self {
+        Self {
+            kind,
+            reason: reason.into(),
+        }
+    }
+}
+
+#[async_trait]
+impl ExecutionBackend for UnavailableBackend {
+    fn kind(&self) -> BackendKind {
+        self.kind
+    }
+
+    fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        let mut env = BTreeMap::new();
+        env.insert("ANDROIDCODE_BACKEND".into(), self.kind.as_str().into());
+        env.insert("TERM".into(), "xterm-256color".into());
+        env.insert("COLORTERM".into(), "truecolor".into());
+        for (k, v) in extra_env {
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
+        }
+        env
+    }
+
+    async fn exec_command(
+        &self,
+        _spec: CommandSpec,
+        _cancel: CancellationToken,
+    ) -> Result<CommandOutput, BackendError> {
+        Err(BackendError::Unavailable(self.reason.clone()))
+    }
+
+    async fn read_file(
+        &self,
+        canonical_path: &Path,
+        range: Option<LineRange>,
+    ) -> Result<FileSlice, BackendError> {
+        read_local_file_slice(canonical_path, range).await
+    }
+
+    async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
+        write_local_file_atomic(canonical_path, content).await
     }
 }
 
 async fn run_ssh_command(
     ssh_args: &[String],
-    timeout: std::time::Duration,
+    timeout: Duration,
     cancel: CancellationToken,
 ) -> Result<CommandOutput, BackendError> {
+    if cancel.is_cancelled() {
+        return Ok(CommandOutput {
+            exit_code: 130,
+            stdout: String::new(),
+            stderr: "Cancelled by user".into(),
+            timed_out: false,
+            cancelled: true,
+            suspected_phantom_kill: false,
+        });
+    }
     let mut cmd = Command::new("ssh");
-    cmd.args(ssh_args).kill_on_drop(true);
-    let fut = cmd.output();
+    cmd.args(ssh_args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let child = cmd
+        .spawn()
+        .map_err(|e| BackendError::Unavailable(format!("ssh transport unavailable: {e}")))?;
+    let fut = child.wait_with_output();
     tokio::select! {
         _ = cancel.cancelled() => Ok(CommandOutput {
             exit_code: 130,
@@ -426,9 +698,9 @@ fn shell_escape(s: &str) -> String {
     if s.is_empty() {
         return "''".to_string();
     }
-    if s.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b':' | b'='))
-    {
+    if s.bytes().all(|b| {
+        b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b':' | b'=')
+    }) {
         return s.to_string();
     }
     format!("'{}'", s.replace('\'', "'\\''"))

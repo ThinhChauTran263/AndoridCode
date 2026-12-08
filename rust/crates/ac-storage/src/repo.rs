@@ -704,7 +704,7 @@ impl Storage {
     ) -> StorageResult<Vec<MemoryRecord>> {
         let conn = self.lock()?;
         let pattern = format!("%{}%", query.trim());
-        let lim = limit.clamp(1, 100) as i64;
+        let lim = limit.clamp(1, 500) as i64;
         let mut stmt = conn.prepare(
             "SELECT id, workspace_id, category, title, content, updated_at_ms
              FROM memory_entries
@@ -723,6 +723,12 @@ impl Storage {
             })
         })?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    pub fn delete_memory(&self, id: &str) -> StorageResult<bool> {
+        let conn = self.lock()?;
+        let n = conn.execute("DELETE FROM memory_entries WHERE id = ?1", [id])?;
+        Ok(n > 0)
     }
 
     pub fn upsert_mcp_server(&self, rec: &McpServerRecord) -> StorageResult<()> {

@@ -42,11 +42,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Key
@@ -54,7 +57,12 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NetworkCheck
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.RemoveDone
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SignalCellularAlt
+import androidx.compose.material.icons.rounded.SignalCellularAlt1Bar
+import androidx.compose.material.icons.rounded.SignalCellularAlt2Bar
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -136,10 +144,6 @@ fun ProviderSettingsScreen(
     var showAddPresetModal by rememberSaveable { mutableStateOf(false) }
     var mobileShowingDetail by rememberSaveable { mutableStateOf(false) }
 
-    BackHandler(enabled = mobileShowingDetail) {
-        mobileShowingDetail = false
-    }
-
     val selectedProfile = remember(state.providerProfiles, state.selectedProviderId) {
         state.providerProfiles.firstOrNull { it.id == state.selectedProviderId }
             ?: state.providerProfiles.firstOrNull()
@@ -149,95 +153,120 @@ fun ProviderSettingsScreen(
     }
 
     LiquidGlassBackdrop(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-        ) {
-            // Floating Liquid Glass Header Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                LiquidGlassSurface(
-                    shape = AdeRadii.FloatingDock,
-                    thickness = GlassThickness.Thick,
-                    shadowElevation = 6.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            TactileIconButton(
-                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.nav_back),
-                                glassCircle = true,
-                                onClick = {
-                                    if (mobileShowingDetail) {
-                                        mobileShowingDetail = false
-                                    } else {
-                                        onClose()
-                                    }
-                                },
-                            )
-                            AppleIconTile(
-                                icon = Icons.Rounded.Tune,
-                                tileColor = colors.tileEmerald,
-                                size = 30.dp,
-                                iconSize = 17.dp,
-                            )
-                            Text(
-                                text = stringResource(R.string.settings_providers_title),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val isNarrowPhone = maxWidth < 400.dp
+            val isWide = maxWidth >= 600.dp
+            val isExpandedTablet = maxWidth >= 840.dp
 
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        LiquidGlassButton(
-                            onClick = { showAddPresetModal = true },
-                            style = GlassButtonStyle.Primary,
-                            shape = AdeRadii.Chip,
-                            minHeight = 38.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.settings_add_provider),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+            BackHandler(enabled = true) {
+                when {
+                    showAddPresetModal -> showAddPresetModal = false
+                    !isWide && mobileShowingDetail -> mobileShowingDetail = false
+                    else -> onClose()
                 }
             }
 
-            BoxWithConstraints(
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxSize()
+                    .navigationBarsPadding(),
             ) {
-                val isWide = maxWidth >= 600.dp
-                if (isWide) {
+                // Floating Liquid Glass Header Bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    LiquidGlassSurface(
+                        shape = AdeRadii.FloatingDock,
+                        thickness = GlassThickness.Thick,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(if (isNarrowPhone) 6.dp else 8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                TactileIconButton(
+                                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.nav_back),
+                                    glassCircle = true,
+                                    onClick = {
+                                        if (!isWide && mobileShowingDetail) {
+                                            mobileShowingDetail = false
+                                        } else {
+                                            onClose()
+                                        }
+                                    },
+                                )
+                                if (!isNarrowPhone) {
+                                    AppleIconTile(
+                                        icon = Icons.Rounded.Tune,
+                                        tileColor = colors.tileEmerald,
+                                        size = 30.dp,
+                                        iconSize = 17.dp,
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.settings_providers_title),
+                                    style = if (isNarrowPhone) {
+                                        MaterialTheme.typography.titleMedium
+                                    } else {
+                                        MaterialTheme.typography.titleLarge
+                                    },
+                                    color = colors.textPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(6.dp))
+
+                            LiquidGlassButton(
+                                onClick = { showAddPresetModal = true },
+                                style = GlassButtonStyle.Primary,
+                                shape = AdeRadii.Chip,
+                                minHeight = 44.dp,
+                                contentPadding = PaddingValues(
+                                    horizontal = if (isNarrowPhone) 10.dp else 12.dp,
+                                    vertical = 8.dp,
+                                ),
+                                modifier = Modifier.widthIn(max = 164.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.settings_add_provider),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
+                    if (isWide) {
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
@@ -249,8 +278,7 @@ fun ProviderSettingsScreen(
                             thickness = GlassThickness.Thin,
                             shadowElevation = 4.dp,
                             refractedSheen = false,
-                            modifier = Modifier
-                                .width(284.dp)
+                            modifier = (if (isExpandedTablet) Modifier.width(300.dp) else Modifier.weight(0.36f))
                                 .fillMaxHeight(),
                         ) {
                             ProviderListPane(
@@ -263,6 +291,7 @@ fun ProviderSettingsScreen(
                             )
                         }
 
+                        val detailWeight = if (isExpandedTablet) 1f else 0.64f
                         if (selectedProfile != null) {
                             ProviderDetailPane(
                                 profile = selectedProfile,
@@ -273,14 +302,14 @@ fun ProviderSettingsScreen(
                                 onDelete = onDeleteProfile,
                                 onTest = onTestConnection,
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(detailWeight)
                                     .fillMaxHeight(),
                             )
                         } else {
                             EmptyProviderPlaceholder(
                                 onAddProvider = { showAddPresetModal = true },
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .weight(detailWeight)
                                     .fillMaxHeight(),
                             )
                         }
@@ -326,6 +355,7 @@ fun ProviderSettingsScreen(
                     }
                 }
             }
+        }
         }
     }
 
@@ -432,6 +462,7 @@ private fun ProviderListPane(
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (hostSubtitle.isNotBlank()) {
@@ -440,6 +471,7 @@ private fun ProviderListPane(
                                 style = AdeCodeTextStyles.TabularMetric,
                                 color = colors.textMuted,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -562,7 +594,7 @@ private fun ProviderDetailPane(
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // 1. Hero Provider Identity Card (Double-Bezel)
+        // 1. Hero Provider Identity Card (2-row layout -> zero cramping on 360dp EN/VI!)
         DoubleBezelCard(
             tone = when {
                 !enabled -> GlassTone.Neutral
@@ -572,31 +604,32 @@ private fun ProviderDetailPane(
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ProviderMonogramBadge(
-                    name = name.ifBlank { profile.displayName },
-                    size = 42.dp,
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    ProviderMonogramBadge(
+                        name = name.ifBlank { profile.displayName },
+                        size = 40.dp,
+                    )
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         Text(
                             text = name.ifBlank { profile.displayName },
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.textPrimary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
@@ -606,26 +639,36 @@ private fun ProviderDetailPane(
                             glow = enabled,
                         )
                     }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_provider_enabled),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        Switch(
+                            checked = enabled,
+                            onCheckedChange = { enabled = it },
+                            colors = glassSwitchColors(),
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     CapabilityBadge(
                         label = apiFormatLabel(apiFormat),
                         containerColor = colors.elevated,
                         contentColor = colors.textSecondary,
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_provider_enabled),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colors.textSecondary,
-                    )
-                    Switch(
-                        checked = enabled,
-                        onCheckedChange = { enabled = it },
-                        colors = glassSwitchColors(),
+                        icon = Icons.Rounded.Api,
                     )
                 }
             }
@@ -769,52 +812,57 @@ private fun ProviderDetailPane(
 
                 GlassHairlineDivider()
 
-                // API Key Status Pill + External "Get API key" Pill + Input Field
+                // API Key Status Pill + External "Get key" Pill + Input Field (zero clipping on 360dp EN/VI)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        LiquidGlassSurface(
-                            modifier = Modifier.weight(1f, fill = false),
-                            shape = AdeRadii.Chip,
-                            thickness = GlassThickness.UltraThin,
-                            tone = if (profile.hasSecretStored) GlassTone.Accent else GlassTone.Warn,
-                            refractedSheen = false,
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            LiquidGlassSurface(
+                                shape = AdeRadii.Chip,
+                                thickness = GlassThickness.UltraThin,
+                                tone = if (profile.hasSecretStored) GlassTone.Accent else GlassTone.Warn,
+                                refractedSheen = false,
                             ) {
-                                Icon(
-                                    imageVector = if (profile.hasSecretStored) {
-                                        Icons.Rounded.Lock
-                                    } else {
-                                        Icons.Rounded.WarningAmber
-                                    },
-                                    contentDescription = null,
-                                    tint = if (profile.hasSecretStored) colors.okText else colors.warnText,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                                Text(
-                                    text = if (profile.hasSecretStored) {
-                                        stringResource(R.string.settings_provider_key_stored)
-                                    } else {
-                                        stringResource(R.string.settings_provider_key_missing)
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (profile.hasSecretStored) colors.okText else colors.warnText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (profile.hasSecretStored) {
+                                            Icons.Rounded.Lock
+                                        } else {
+                                            Icons.Rounded.WarningAmber
+                                        },
+                                        contentDescription = null,
+                                        tint = if (profile.hasSecretStored) colors.okText else colors.warnText,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                    Text(
+                                        text = if (profile.hasSecretStored) {
+                                            stringResource(R.string.settings_provider_key_stored)
+                                        } else {
+                                            stringResource(R.string.settings_provider_key_missing)
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (profile.hasSecretStored) colors.okText else colors.warnText,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
 
                         if (docsUrl.isNotBlank()) {
-                            Spacer(modifier = Modifier.width(8.dp))
                             LiquidGlassSurface(
+                                modifier = Modifier.defaultMinSize(minHeight = 36.dp),
                                 shape = AdeRadii.Chip,
                                 thickness = GlassThickness.UltraThin,
                                 tone = GlassTone.Info,
@@ -824,9 +872,10 @@ private fun ProviderDetailPane(
                                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(docsUrl)))
                                     }
                                 },
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
@@ -835,6 +884,7 @@ private fun ProviderDetailPane(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = colors.accentBlue,
                                         maxLines = 1,
+                                        softWrap = false,
                                     )
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
@@ -882,46 +932,7 @@ private fun ProviderDetailPane(
             }
         }
 
-        // 3. Reasoning Effort Section Card (Directly in scrollable Column for performScrollTo)
-        HairlineCard(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                SectionHeader(title = stringResource(R.string.settings_reasoning_effort))
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    val effortOptions = listOf(
-                        "" to R.string.settings_reasoning_default,
-                        "disabled" to R.string.settings_reasoning_disabled,
-                        "low" to R.string.settings_reasoning_low,
-                        "medium" to R.string.settings_reasoning_medium,
-                        "high" to R.string.settings_reasoning_high,
-                        "max" to R.string.settings_reasoning_max,
-                    )
-                    for ((value, labelRes) in effortOptions) {
-                        LiquidGlassChip(
-                            label = stringResource(labelRes),
-                            selected = reasoningEffort == value,
-                            compact = true,
-                            onClick = {
-                                reasoningEffort = value
-                                onSave(buildEditedProfile(), null)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-
-        // 4. Action Bar (Test Connection + Save Profile) & Status Banners
+        // 3. Action Bar (Test Connection + Save Profile) & Status Banners — placed directly below API Key above the fold!
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -938,14 +949,16 @@ private fun ProviderDetailPane(
                 enabled = !isTesting,
                 style = GlassButtonStyle.Glass,
                 shape = AdeRadii.Chip,
-                modifier = Modifier.weight(1f),
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1.15f),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.NetworkCheck,
                     contentDescription = null,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = if (isTesting) {
                         stringResource(R.string.settings_provider_testing)
@@ -954,6 +967,7 @@ private fun ProviderDetailPane(
                     },
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -967,18 +981,21 @@ private fun ProviderDetailPane(
                 },
                 style = GlassButtonStyle.Primary,
                 shape = AdeRadii.Chip,
-                modifier = Modifier.weight(1f),
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
+                modifier = Modifier.weight(0.85f),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Check,
                     contentDescription = null,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.settings_provider_save),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -1055,6 +1072,49 @@ private fun ProviderDetailPane(
             }
         }
 
+        // 4. Reasoning Effort Section Card (Directly in scrollable Column for performScrollTo)
+        HairlineCard(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                SectionHeader(
+                    title = stringResource(R.string.settings_reasoning_effort),
+                    icon = Icons.Rounded.Psychology,
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val effortOptions = listOf(
+                        Triple("", R.string.settings_reasoning_default, Icons.Rounded.AutoAwesome),
+                        Triple("disabled", R.string.settings_reasoning_disabled, Icons.Rounded.Block),
+                        Triple("low", R.string.settings_reasoning_low, Icons.Rounded.SignalCellularAlt1Bar),
+                        Triple("medium", R.string.settings_reasoning_medium, Icons.Rounded.SignalCellularAlt2Bar),
+                        Triple("high", R.string.settings_reasoning_high, Icons.Rounded.SignalCellularAlt),
+                        Triple("max", R.string.settings_reasoning_max, Icons.Rounded.Bolt),
+                    )
+                    for ((value, labelRes, effortIcon) in effortOptions) {
+                        LiquidGlassChip(
+                            label = stringResource(labelRes),
+                            selected = reasoningEffort == value,
+                            leadingIcon = effortIcon,
+                            compact = true,
+                            onClick = {
+                                reasoningEffort = value
+                                onSave(buildEditedProfile(), null)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+
         // 5. Models Section Card
         val enabledModelsCount = remember(models) { models.count { it.enabled } }
         val visibleModels = remember(models, modelSearch) {
@@ -1073,10 +1133,11 @@ private fun ProviderDetailPane(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -1084,6 +1145,10 @@ private fun ProviderDetailPane(
                             text = stringResource(R.string.settings_provider_models),
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                         CapabilityBadge(
                             label = "$enabledModelsCount/${models.size}",
@@ -1142,13 +1207,16 @@ private fun ProviderDetailPane(
 
                 if (models.size > 1) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         LiquidGlassChip(
                             label = stringResource(R.string.settings_models_enable_all),
                             selected = false,
+                            leadingIcon = Icons.Rounded.DoneAll,
                             compact = true,
                             onClick = {
                                 val next = models.map { it.copy(enabled = true) }
@@ -1159,6 +1227,7 @@ private fun ProviderDetailPane(
                         LiquidGlassChip(
                             label = stringResource(R.string.settings_models_disable_all),
                             selected = false,
+                            leadingIcon = Icons.Rounded.RemoveDone,
                             compact = true,
                             onClick = {
                                 val next = models.map { it.copy(enabled = false) }
@@ -1225,11 +1294,13 @@ private fun ProviderDetailPane(
                                         style = AdeCodeTextStyles.InlineCode,
                                         color = colors.textPrimary,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
 
                                 Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -1238,6 +1309,7 @@ private fun ProviderDetailPane(
                                         style = AdeCodeTextStyles.TabularMetric,
                                         containerColor = colors.elevated,
                                         contentColor = colors.textSecondary,
+                                        icon = Icons.Rounded.Memory,
                                     )
                                     if (model.supportsVision) {
                                         CapabilityBadge(
@@ -1245,6 +1317,7 @@ private fun ProviderDetailPane(
                                             containerColor = colors.tileTeal.copy(alpha = if (colors.isDark) 0.18f else 0.12f),
                                             contentColor = if (colors.isDark) colors.accentBlue else colors.tileTeal,
                                             borderColor = colors.tileTeal.copy(alpha = 0.32f),
+                                            icon = Icons.Rounded.Visibility,
                                         )
                                     }
                                     if (model.supportsTools) {
@@ -1253,6 +1326,7 @@ private fun ProviderDetailPane(
                                             containerColor = colors.tileEmerald.copy(alpha = if (colors.isDark) 0.18f else 0.12f),
                                             contentColor = colors.okText,
                                             borderColor = colors.tileEmerald.copy(alpha = 0.32f),
+                                            icon = Icons.Rounded.Build,
                                         )
                                     }
                                 }
@@ -1350,7 +1424,10 @@ private fun AddProviderCatalogDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         LiquidGlassSurface(
             shape = AdeRadii.Dialog,
@@ -1502,13 +1579,17 @@ private fun AddProviderCatalogDialog(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = 6.dp, bottom = 2.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
                                             text = providerGroupLabel(group),
                                             style = MaterialTheme.typography.titleSmall,
                                             color = colors.accent,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
                                         )
                                         CapabilityBadge(
                                             label = groupItems.size.toString(),
@@ -1597,6 +1678,7 @@ private fun PresetCatalogCard(
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -1604,12 +1686,14 @@ private fun PresetCatalogCard(
                     style = AdeCodeTextStyles.TabularMetric,
                     color = colors.textMuted,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
                 CapabilityBadge(
                     label = apiFormatLabel(preset.apiFormat),
                     containerColor = colors.elevated,
                     contentColor = colors.textSecondary,
+                    icon = Icons.Rounded.Api,
                 )
             }
             Icon(
@@ -1635,7 +1719,10 @@ private fun AddModelDialog(
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         LiquidGlassSurface(
             shape = AdeRadii.Dialog,
@@ -1653,10 +1740,11 @@ private fun AddModelDialog(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
+                        modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
@@ -1670,6 +1758,10 @@ private fun AddModelDialog(
                             text = stringResource(R.string.settings_provider_add_model),
                             style = MaterialTheme.typography.titleLarge,
                             color = colors.textPrimary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
                     }
                     TactileIconButton(
@@ -1701,7 +1793,9 @@ private fun AddModelDialog(
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     LiquidGlassChip(
@@ -1728,11 +1822,20 @@ private fun AddModelDialog(
                         onClick = onDismiss,
                         style = GlassButtonStyle.Glass,
                         shape = AdeRadii.Chip,
+                        minHeight = 44.dp,
                         modifier = Modifier.weight(1f),
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.action_cancel),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                     LiquidGlassButton(
@@ -1753,11 +1856,20 @@ private fun AddModelDialog(
                         enabled = modelId.isNotBlank(),
                         style = GlassButtonStyle.Primary,
                         shape = AdeRadii.Chip,
+                        minHeight = 44.dp,
                         modifier = Modifier.weight(1f),
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.action_create),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }
@@ -1774,7 +1886,10 @@ private fun DeleteProviderConfirmDialog(
     val colors = AdeTheme.colors
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            usePlatformDefaultWidth = false,
+        ),
     ) {
         LiquidGlassSurface(
             shape = AdeRadii.Dialog,
@@ -1822,22 +1937,40 @@ private fun DeleteProviderConfirmDialog(
                         onClick = onDismiss,
                         style = GlassButtonStyle.Glass,
                         shape = AdeRadii.Chip,
+                        minHeight = 44.dp,
                         modifier = Modifier.weight(1f),
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.action_cancel),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                     LiquidGlassButton(
                         onClick = onConfirm,
                         style = GlassButtonStyle.Danger,
                         shape = AdeRadii.Chip,
+                        minHeight = 44.dp,
                         modifier = Modifier.weight(1f),
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.settings_provider_delete),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }

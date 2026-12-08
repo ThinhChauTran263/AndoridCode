@@ -257,6 +257,66 @@ class AdeViewModelTest {
         assertEquals("claude-haiku-5-5", vm.uiState.value.providerTestOutcomes[added.id]?.resolvedModel)
     }
 
+    @Test
+    fun `navigates 9-tab workspace hub switches kiri runtime backend and connects terminal preview vision`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        // Workspace Hub tab routing & legacy overlay mapping
+        vm.openWorkspaceHub(WorkspaceHubTab.PLUGINS)
+        advanceUntilIdle()
+        assertEquals(OverlayPanel.WORKSPACE_HUB, vm.uiState.value.overlayPanel)
+        assertEquals(WorkspaceHubTab.PLUGINS, vm.uiState.value.activeWorkspaceHubTab)
+
+        vm.selectWorkspaceHubTab(WorkspaceHubTab.SUBAGENTS)
+        advanceUntilIdle()
+        assertEquals(WorkspaceHubTab.SUBAGENTS, vm.uiState.value.activeWorkspaceHubTab)
+
+        vm.openOverlay(OverlayPanel.PACKS)
+        advanceUntilIdle()
+        assertEquals(WorkspaceHubTab.RUNTIME, vm.uiState.value.activeWorkspaceHubTab)
+
+        // Kiri & multi-backend selection validation
+        assertEquals("local_pack", vm.uiState.value.effectiveRuntimeBackend)
+        vm.selectRuntimeBackend("avf_kiri")
+        assertEquals("avf_kiri", vm.uiState.value.effectiveRuntimeBackend)
+        assertEquals("avf_kiri", vm.uiState.value.activeWorkspace?.backendKind)
+        vm.selectRuntimeBackend("remote_ssh_kiri")
+        assertEquals("remote_ssh_kiri", vm.uiState.value.effectiveRuntimeBackend)
+        // Unknown backend string is rejected safely
+        vm.selectRuntimeBackend("untrusted_shell")
+        assertEquals("remote_ssh_kiri", vm.uiState.value.effectiveRuntimeBackend)
+
+        // Terminal font zoom clamping
+        vm.setTerminalFontSizeSp(40f)
+        assertEquals(22f, vm.uiState.value.terminalFontSizeSp)
+        vm.setTerminalFontSizeSp(4f)
+        assertEquals(10f, vm.uiState.value.terminalFontSizeSp)
+        vm.setTerminalFontSizeSp(15f)
+        assertEquals(15f, vm.uiState.value.terminalFontSizeSp)
+
+        // 1-tap Terminal Dev Server -> Preview jump (loopback-only)
+        assertFalse(vm.openPreviewForUrl("https://evil.example.com"))
+        assertTrue(vm.openPreviewForUrl("http://localhost:3000"))
+        assertEquals(PrimaryTab.PREVIEW, vm.uiState.value.activeTab)
+        assertEquals("http://localhost:3000", vm.uiState.value.previewUrl)
+
+        // Preview Vision screenshot attaches directly to Agent Chat
+        vm.attachPreviewScreenshotToAgent(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x09), "preview-vision.jpg")
+        assertEquals(PrimaryTab.AGENT, vm.uiState.value.activeTab)
+        assertEquals(1, vm.uiState.value.pendingAttachments.size)
+        assertEquals("preview-vision.jpg", vm.uiState.value.pendingAttachments.single().label)
+
+        // Running quick command from Workspace Hub closes overlay and submits to Agent
+        vm.openWorkspaceHub(WorkspaceHubTab.PLUGINS)
+        vm.runCommandInAgent("/hooks")
+        advanceUntilIdle()
+        assertEquals(OverlayPanel.NONE, vm.uiState.value.overlayPanel)
+        assertEquals(PrimaryTab.AGENT, vm.uiState.value.activeTab)
+        assertEquals("/hooks", fake.submittedPrompts.last())
+    }
+
     private class FakeCoreGateway : CoreGateway {
         private val _events = MutableSharedFlow<CoreDomainEvent>(extraBufferCapacity = 64)
         override val events: Flow<CoreDomainEvent> = _events

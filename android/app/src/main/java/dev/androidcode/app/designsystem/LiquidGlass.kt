@@ -177,20 +177,24 @@ fun LiquidGlassSurface(
         colors.glassSpecularBottom
     }
 
-    val rimBrush = Brush.verticalGradient(
-        0.0f to topRim,
-        0.22f to midEdge,
-        0.82f to midEdge,
-        1.0f to bottomRim,
-    )
-
-    val sheenBrush = if (refractedSheen) {
+    val rimBrush = remember(topRim, midEdge, bottomRim) {
         Brush.verticalGradient(
-            0.0f to colors.glassSpecularSheen,
-            0.46f to Color.Transparent,
+            0.0f to topRim,
+            0.22f to midEdge,
+            0.82f to midEdge,
+            1.0f to bottomRim,
         )
-    } else {
-        null
+    }
+
+    val sheenBrush = remember(refractedSheen, colors.glassSpecularSheen) {
+        if (refractedSheen) {
+            Brush.verticalGradient(
+                0.0f to colors.glassSpecularSheen,
+                0.46f to Color.Transparent,
+            )
+        } else {
+            null
+        }
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -262,6 +266,13 @@ fun DoubleBezelCard(
         shadowElevation = shadowElevation,
         refractedSheen = false,
     ) {
+        val innerBorderBrush = remember(colors.isDark, colors.glassSpecularTop, colors.subtleBorder) {
+            Brush.verticalGradient(
+                0.0f to colors.glassSpecularTop.copy(alpha = if (colors.isDark) 0.18f else 0.75f),
+                0.5f to colors.subtleBorder,
+                1.0f to colors.subtleBorder,
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -270,11 +281,7 @@ fun DoubleBezelCard(
                 .background(innerColor, innerShape)
                 .border(
                     width = 0.75.dp,
-                    brush = Brush.verticalGradient(
-                        0.0f to colors.glassSpecularTop.copy(alpha = if (colors.isDark) 0.18f else 0.75f),
-                        0.5f to colors.subtleBorder,
-                        1.0f to colors.subtleBorder,
-                    ),
+                    brush = innerBorderBrush,
                     shape = innerShape,
                 ),
             content = content,
@@ -319,6 +326,7 @@ fun LiquidGlassTextField(
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textSecondary,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -367,6 +375,7 @@ fun LiquidGlassTextField(
                                     style = textStyle,
                                     color = colors.textMuted,
                                     maxLines = if (singleLine) 1 else 2,
+                                    softWrap = !singleLine,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -499,7 +508,7 @@ fun LiquidGlassChip(
     )
 
     LiquidGlassSurface(
-        modifier = modifier.defaultMinSize(minHeight = if (compact) 32.dp else 38.dp),
+        modifier = modifier.defaultMinSize(minHeight = if (compact) 36.dp else 44.dp),
         shape = AdeRadii.Chip,
         thickness = if (selected) GlassThickness.Regular else GlassThickness.UltraThin,
         tone = tone,
@@ -509,8 +518,8 @@ fun LiquidGlassChip(
     ) {
         Row(
             modifier = Modifier.padding(
-                horizontal = if (compact) 11.dp else 13.dp,
-                vertical = if (compact) 5.dp else 7.dp,
+                horizontal = if (compact) 11.dp else 14.dp,
+                vertical = if (compact) 6.dp else 9.dp,
             ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -523,7 +532,7 @@ fun LiquidGlassChip(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(if (compact) 14.dp else 15.dp),
+                    modifier = Modifier.size(if (compact) 14.dp else 16.dp),
                 )
             }
             Text(
@@ -532,6 +541,7 @@ fun LiquidGlassChip(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 color = contentColor,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -642,17 +652,18 @@ fun GlassHairlineDivider(
     modifier: Modifier = Modifier,
 ) {
     val edgeColor = AdeTheme.colors.hairlineBorder
+    val dividerBrush = remember(edgeColor) {
+        Brush.horizontalGradient(
+            0.0f to edgeColor.copy(alpha = 0.15f),
+            0.15f to edgeColor,
+            0.85f to edgeColor,
+            1.0f to edgeColor.copy(alpha = 0.15f),
+        )
+    }
     Spacer(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 1.dp)
-            .background(
-                Brush.horizontalGradient(
-                    0.0f to edgeColor.copy(alpha = 0.15f),
-                    0.15f to edgeColor,
-                    0.85f to edgeColor,
-                    1.0f to edgeColor.copy(alpha = 0.15f),
-                ),
-            ),
+            .background(dividerBrush),
     )
 }

@@ -1,7 +1,11 @@
-//! Spill-to-disk retention policy adapted from deepseek-harness `packages/spill/spill-policy`.
+//! Spill-to-disk retention policy wired directly to `ac_ported_deepseek::output_retention`.
 
 use std::path::{Path, PathBuf};
 
+use ac_ported_deepseek::output_retention::{
+    prune_tool_result_blocks, Omitted, TextRetainer, TextRetentionStrategy, ToolResultPruneConfig,
+};
+use serde_json::json;
 use uuid::Uuid;
 
 pub const DEFAULT_MAX_INLINE_CHARS: usize = 16_384;
@@ -17,30 +21,9 @@ pub struct SpillOutcome {
     pub chars_saved: usize,
 }
 
-fn floor_char_boundary(s: &str, max_bytes: usize) -> usize {
-    if max_bytes >= s.len() {
-        return s.len();
-    }
-    let mut idx = max_bytes;
-    while idx > 0 && !s.is_char_boundary(idx) {
-        idx -= 1;
-    }
-    idx
-}
-
-fn ceil_char_boundary(s: &str, min_bytes: usize) -> usize {
-    if min_bytes >= s.len() {
-        return s.len();
-    }
-    let mut idx = min_bytes;
-    while idx < s.len() && !s.is_char_boundary(idx) {
-        idx += 1;
-    }
-    idx
-}
-
-/// If `text` exceeds `max_inline_chars`, writes full output to `spill_dir` and retains
-/// UTF-8-safe head (`ceil(budget/2)`) + tail (`floor(budget/2)`) with spill file locator.
+/// If `text` exceeds `max_inline_chars` bytes, writes full output to `spill_dir` and retains
+/// UTF-8-safe head (`ceil(budget/2)`) + tail (`floor(budget/2)`) via
+/// `ac_ported_deepseek::output_retention::TextRetainer`, with a spill file locator.
 pub fn retain_or_spill(
     text: &str,
     max_inline_chars: usize,
@@ -59,10 +42,30 @@ pub fn retain_or_spill(
     let head_budget = max_inline_chars.div_ceil(2);
     let tail_budget = max_inline_chars / 2;
 
-    let head_end = floor_char_boundary(text, head_budget);
-    let tail_start = ceil_char_boundary(text, text.len().saturating_sub(tail_budget));
+    let mut head_retainer = TextRetainer::new(TextRetentionStrategy::Head {
+        max_bytes: head_budget,
+    });
+    head_retainer.push_str(text);
+    let head = head_retainer.finish();
 
-    let omitted = text.len().saturating_sub(head_end + (text.len() - tail_start));
+    let mut tail_retainer = TextRetainer::new(TextRetentionStrategy::Tail {
+        max_bytes: tail_budget,
+    });
+    tail_retainer.push_str(text);
+    let tail = tail_retainer.finish();
+
+    let mut combined_check = TextRetainer::new(TextRetentionStrategy::HeadTail {
+        head_bytes: head_budget,
+        tail_bytes: tail_budget,
+    });
+    combined_check.push_str(text);
+    let combined = combined_check.finish();
+    let omitted = match combined.omitted_bytes {
+        Omitted::Exact { count } => count,
+        Omitted::None | Omitted::Unknown => {
+            text.len().saturating_sub(head.text.len() + tail.text.len())
+        }
+    };
 
     let spilled_path = spill_dir.and_then(|dir| {
         std::fs::create_dir_all(dir).ok()?;
@@ -79,7 +82,7 @@ pub fn retain_or_spill(
         None => format!("\n\n[... {omitted} bytes omitted ...]\n\n"),
     };
 
-    let inline = format!("{}{}{}", &text[..head_end], locator, &text[tail_start..]);
+    let inline = format!("{}{}{}", head.text, locator, tail.text);
     let saved = text.len().saturating_sub(inline.len());
 
     SpillOutcome {
@@ -90,18 +93,21 @@ pub fn retain_or_spill(
     }
 }
 
-/// Model-free Phase-1 compaction pruner for aged historical tool results (`8192 -> 4096 head + 1024 tail`).
+/// Model-free Phase-1 compaction pruner for aged historical tool results
+/// (`8192 -> 4096 head + 1024 tail`) powered by `ac_ported_deepseek::output_retention::prune_tool_result_blocks`.
 pub fn prune_historical_tool_result(text: &str) -> Option<(String, usize)> {
-    if text.len() <= TOOL_PRUNE_THRESHOLD_CHARS {
-        return None;
-    }
-    let head_end = floor_char_boundary(text, TOOL_PRUNE_HEAD_CHARS);
-    let tail_start = ceil_char_boundary(text, text.len().saturating_sub(TOOL_PRUNE_TAIL_CHARS));
-    let pruned = format!(
-        "{}\n\n[... tool result middle pruned ...]\n\n{}",
-        &text[..head_end],
-        &text[tail_start..]
-    );
+    let cfg = ToolResultPruneConfig {
+        threshold_chars: TOOL_PRUNE_THRESHOLD_CHARS,
+        head_chars: TOOL_PRUNE_HEAD_CHARS,
+        tail_chars: TOOL_PRUNE_TAIL_CHARS,
+    };
+    let blocks = vec![json!({ "type": "text", "text": text })];
+    let pruned_blocks = prune_tool_result_blocks(&blocks, cfg).ok().flatten()?;
+    let pruned = pruned_blocks
+        .first()
+        .and_then(|v| v.get("text"))
+        .and_then(|v| v.as_str())?
+        .to_string();
     let saved = text.len().saturating_sub(pruned.len());
     Some((pruned, saved))
 }

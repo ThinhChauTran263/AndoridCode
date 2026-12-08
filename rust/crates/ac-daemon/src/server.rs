@@ -1,7 +1,9 @@
 //! Length-prefixed Protobuf IPC server over `UnixListener` (`0700`/`0600` + `SO_PEERCRED` +
 //! `SCM_RIGHTS` FD handoff on `PtyAttach`) and cross-platform loopback `TcpListener` (`serve_tcp`).
 
+use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use ac_protocol::v1::{
     client_envelope, server_envelope, ClientEnvelope, ServerEnvelope, SessionEvent,
@@ -27,7 +29,14 @@ impl CoreDaemon {
             tokio::select! {
                 _ = shutdown.cancelled() => break,
                 res = listener.accept() => {
-                    let (stream, _peer) = res?;
+                    let (stream, _peer) = match res {
+                        Ok(pair) => pair,
+                        Err(err) => {
+                            tracing::warn!("Transient TCP accept error: {err}");
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                            continue;
+                        }
+                    };
                     let daemon = Arc::clone(&self);
                     let conn_cancel = shutdown.child_token();
                     tokio::spawn(async move {
@@ -58,7 +67,14 @@ impl CoreDaemon {
             tokio::select! {
                 _ = shutdown.cancelled() => break,
                 res = listener.accept() => {
-                    let (stream, _addr) = res?;
+                    let (stream, _addr) = match res {
+                        Ok(pair) => pair,
+                        Err(err) => {
+                            tracing::warn!("Transient Unix accept error: {err}");
+                            tokio::time::sleep(Duration::from_millis(50)).await;
+                            continue;
+                        }
+                    };
                     if let Err(err) = verify_peer_uid(&stream) {
                         tracing::warn!("Rejected Unix IPC peer: {err}");
                         drop(stream);
@@ -202,8 +218,10 @@ impl CoreDaemon {
             }
         });
 
-        // Track background session-event forwarding tasks spawned by Subscribe
-        let mut sub_handles = Vec::new();
+        // Track background session-event forwarding tasks keyed by session_id so re-subscribing
+        // replaces the prior forwarder instead of delivering duplicate SessionEvents.
+        let mut sub_handles: HashMap<String, tokio::task::JoinHandle<()>> = HashMap::new();
+        let mut read_result: Result<(), ProtocolError> = Ok(());
 
         loop {
             let env = tokio::select! {
@@ -212,7 +230,10 @@ impl CoreDaemon {
                     match res {
                         Ok(m) => m,
                         Err(ProtocolError::Eof) => break,
-                        Err(e) => return Err(e),
+                        Err(e) => {
+                            read_result = Err(e);
+                            break;
+                        }
                     }
                 }
             };
@@ -238,6 +259,11 @@ impl CoreDaemon {
                         continue;
                     }
 
+                    // Abort any prior subscription for the same session on this connection.
+                    if let Some(prev) = sub_handles.remove(&sub_req.session_id) {
+                        prev.abort();
+                    }
+
                     // Subscribe to daemon-wide persistent SessionEvent bus BEFORE replaying SQLite
                     // so zero events are missed AND subscriptions survive SessionActor evictions
                     // when provider settings are updated!
@@ -260,19 +286,25 @@ impl CoreDaemon {
                         if let Ok(mut sev) = SessionEvent::decode(row.payload_proto.as_slice()) {
                             sev.seq_id = row.seq_id;
                             last_seq = last_seq.max(row.seq_id);
-                            let _ = out_tx
+                            if out_tx
                                 .send(OutgoingFrame::Envelope(ServerEnvelope {
                                     request_id: 0,
                                     payload: Some(server_envelope::Payload::SessionEvent(sev)),
                                 }))
-                                .await;
+                                .await
+                                .is_err()
+                            {
+                                break;
+                            }
                         }
                     }
 
                     let target_session_id = sub_req.session_id;
+                    let session_key = target_session_id.clone();
+                    let storage_replay = self.storage.clone();
                     let tx_clone = out_tx.clone();
                     let sub_cancel = cancel.child_token();
-                    sub_handles.push(tokio::spawn(async move {
+                    let handle = tokio::spawn(async move {
                         loop {
                             tokio::select! {
                                 _ = sub_cancel.cancelled() => break,
@@ -296,13 +328,34 @@ impl CoreDaemon {
                                                 break;
                                             }
                                         }
-                                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {
+                                            // Catch up seamlessly from SQLite event log so lagged clients never miss persisted events.
+                                            if let Ok(missed) = storage_replay.replay_events(&target_session_id, last_seq) {
+                                                for row in missed {
+                                                    if row.seq_id <= last_seq {
+                                                        continue;
+                                                    }
+                                                    if let Ok(mut sev) = SessionEvent::decode(row.payload_proto.as_slice()) {
+                                                        sev.seq_id = row.seq_id;
+                                                        last_seq = last_seq.max(row.seq_id);
+                                                        let frame = ServerEnvelope {
+                                                            request_id: 0,
+                                                            payload: Some(server_envelope::Payload::SessionEvent(sev)),
+                                                        };
+                                                        if tx_clone.send(OutgoingFrame::Envelope(frame)).await.is_err() {
+                                                            return;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                         Err(_) => break,
                                     }
                                 }
                             }
                         }
-                    }));
+                    });
+                    sub_handles.insert(session_key, handle);
                 }
                 #[cfg(unix)]
                 Some(client_envelope::Payload::PtyAttach(attach_req)) if unix_raw_fd.is_some() => {
@@ -375,13 +428,14 @@ impl CoreDaemon {
             }
         }
 
+        // Always tear down all connection-scoped tasks even when read_frame ended with an IO error!
         cancel.cancel();
-        for h in sub_handles {
+        for (_, h) in sub_handles {
             h.abort();
         }
         health_task.abort();
         drop(out_tx);
         let _ = writer_task.await;
-        Ok(())
+        read_result
     }
 }

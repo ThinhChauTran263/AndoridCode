@@ -18,6 +18,9 @@ object TerminalColors {
     const val DEFAULT_BG: Int = 0xFF0E1116.toInt()
     const val CURSOR_COLOR: Int = 0xFF58A6FF.toInt()
     const val SELECTION_BG: Int = 0x55388BFD
+    const val SEARCH_MATCH_BG: Int = 0x55D29922
+    const val SEARCH_ACTIVE_BG: Int = 0xAA3FB950.toInt()
+    const val SCROLLBAR_THUMB: Int = 0x668B949E
 
     private val ansi16: IntArray = intArrayOf(
         // Standard 0..7

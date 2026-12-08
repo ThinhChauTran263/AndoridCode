@@ -1,18 +1,33 @@
-//! Strictly read-only `ExploreSubagent` for codebase investigation without mutating files or shell.
+//! Multi-role Subagents Engine:
+//! - Built-in profiles: `explore` (strictly read-only), `plan` (read-only architect),
+//!   `review` (read-only security/code reviewer), and `code` (workspace implementation).
+//! - Custom workspace agents in `.androidcode/agents/*.md` and `.claude/agents/*.md`
+//!   parsed via `ac_ported_zcode::gated::subagent_frontmatter`.
+//! - Parallel subagent fan-out, workspace jail, secret redaction, max recursion depth,
+//!   read-only inheritance, and linked cancellation propagation.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use ac_backend::ExecutionBackend;
+use ac_ported_zcode::gated::subagent_frontmatter::{
+    parse_agent_frontmatter, split_markdown_frontmatter,
+};
 use ac_ported_zcode::ZCodeApiType;
 use ac_protocol::v1::{session_event, SubagentEvent};
 use ac_providers::{
     AuthStrategy, CanonicalContentBlock, CanonicalMessage, CanonicalRole, FinishReason,
     ProviderRequest, ProviderStreamItem, ToolSchema,
 };
-use ac_sandbox::{ApprovalPolicy, WorkspaceJail};
+use ac_sandbox::{
+    neutralize_prompt_injection_markers, redact_secrets, ApprovalPolicy, SecurityEventLog,
+    WorkspaceJail,
+};
 use ac_tools::{builtin_tool_definitions, CheckpointStore, PreviewFeedbackStore};
+use futures::future::join_all;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
@@ -29,7 +44,50 @@ pub const EXPLORE_ALLOWED_TOOLS: &[&str] = &[
     "memory_query",
 ];
 
+pub const PLAN_ALLOWED_TOOLS: &[&str] = &[
+    "read_file",
+    "list_dir",
+    "repo_map",
+    "glob",
+    "grep",
+    "git_status",
+    "git_diff",
+    "memory_query",
+    "use_skill",
+];
+
+pub const REVIEW_ALLOWED_TOOLS: &[&str] = &[
+    "read_file",
+    "list_dir",
+    "repo_map",
+    "glob",
+    "grep",
+    "git_status",
+    "git_diff",
+    "memory_query",
+    "preview_console_logs",
+    "use_skill",
+];
+
+pub const CODE_ALLOWED_TOOLS: &[&str] = &[
+    "read_file",
+    "write_file",
+    "apply_patch",
+    "multi_edit",
+    "list_dir",
+    "repo_map",
+    "glob",
+    "grep",
+    "shell_exec",
+    "git_status",
+    "git_diff",
+    "todowrite",
+    "memory_query",
+    "use_skill",
+];
+
 pub const DEFAULT_EXPLORE_MAX_STEPS: usize = 8;
+pub const MAX_SUBAGENT_DEPTH: usize = 3;
 
 #[derive(Debug, Clone)]
 pub struct ExploreSubagentConfig {
@@ -50,10 +108,68 @@ pub struct ExploreOutcome {
     pub blocked_mutating_attempts: usize,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SubagentProfile {
+    pub name: String,
+    pub description: String,
+    pub read_only: bool,
+    pub allowed_tools: Vec<String>,
+    pub model_override: Option<String>,
+    pub max_steps: usize,
+    pub mcp_servers: Vec<String>,
+    pub system_prompt: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubagentRequest {
+    pub role: String,
+    pub task: String,
+    pub max_steps: Option<usize>,
+    pub model_override: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SubagentOutcome {
+    pub subagent_id: String,
+    pub role: String,
+    pub read_only: bool,
+    pub summary: String,
+    pub steps_executed: usize,
+    pub tools_executed: Vec<String>,
+    pub blocked_mutating_attempts: usize,
+    pub cancelled: bool,
+    pub depth: usize,
+}
+
+fn is_tool_mutating(tool_name: &str) -> bool {
+    matches!(
+        tool_name,
+        "write_file"
+            | "file_write"
+            | "file_edit"
+            | "edit_file"
+            | "apply_patch"
+            | "multi_edit"
+            | "shell_exec"
+            | "git_commit"
+            | "todowrite"
+    ) || tool_name.starts_with("mcp__")
+}
+
 pub fn explore_tool_schemas() -> Vec<ToolSchema> {
+    tool_schemas_for_allowlist(EXPLORE_ALLOWED_TOOLS, true)
+}
+
+pub fn tool_schemas_for_allowlist(allowlist: &[&str], read_only: bool) -> Vec<ToolSchema> {
     builtin_tool_definitions()
         .into_iter()
-        .filter(|t| EXPLORE_ALLOWED_TOOLS.contains(&t.name.as_str()))
+        .filter(|t| {
+            if read_only && is_tool_mutating(&t.name) {
+                return false;
+            }
+            allowlist.iter().any(|a| a.eq_ignore_ascii_case(&t.name))
+        })
         .map(|t| ToolSchema {
             name: t.name,
             description: t.description,
@@ -62,19 +178,321 @@ pub fn explore_tool_schemas() -> Vec<ToolSchema> {
         .collect()
 }
 
-pub struct ExploreSubagent {
+pub fn tool_schemas_for_profile(profile: &SubagentProfile) -> Vec<ToolSchema> {
+    let refs: Vec<&str> = profile.allowed_tools.iter().map(String::as_str).collect();
+    tool_schemas_for_allowlist(&refs, profile.read_only)
+}
+
+pub fn builtin_subagent_profiles() -> Vec<SubagentProfile> {
+    vec![
+        SubagentProfile {
+            name: "explore".to_string(),
+            description: "Strictly read-only codebase investigator for fast search and factual reports.".to_string(),
+            read_only: true,
+            allowed_tools: EXPLORE_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect(),
+            model_override: None,
+            max_steps: DEFAULT_EXPLORE_MAX_STEPS,
+            mcp_servers: Vec::new(),
+            system_prompt: "You are the Explore subagent. You are STRICTLY READ-ONLY. \
+                Investigate the codebase using read_file, glob, grep, git_status, git_diff, and memory_query only. \
+                Never attempt to write files or execute shell commands. Return a concise factual report with exact file paths."
+                .to_string(),
+            source: "builtin".to_string(),
+        },
+        SubagentProfile {
+            name: "plan".to_string(),
+            description: "Read-only software architect producing ordered, concrete implementation plans.".to_string(),
+            read_only: true,
+            allowed_tools: PLAN_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect(),
+            model_override: None,
+            max_steps: DEFAULT_EXPLORE_MAX_STEPS,
+            mcp_servers: Vec::new(),
+            system_prompt: "You are the Plan subagent. You are STRICTLY READ-ONLY. \
+                Inspect the architecture, symbols, and existing patterns, then return a clear step-by-step \
+                implementation plan with exact file paths, risks, and verification commands. Never edit files."
+                .to_string(),
+            source: "builtin".to_string(),
+        },
+        SubagentProfile {
+            name: "review".to_string(),
+            description: "Read-only code & security reviewer auditing diffs, invariants, and regressions.".to_string(),
+            read_only: true,
+            allowed_tools: REVIEW_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect(),
+            model_override: None,
+            max_steps: DEFAULT_EXPLORE_MAX_STEPS,
+            mcp_servers: Vec::new(),
+            system_prompt: "You are the Review subagent. You are STRICTLY READ-ONLY. \
+                Audit diffs and source files for correctness bugs, security vulnerabilities, panics, \
+                and missing tests. Report concrete findings with file paths and line numbers."
+                .to_string(),
+            source: "builtin".to_string(),
+        },
+        SubagentProfile {
+            name: "code".to_string(),
+            description: "Implementation subagent authorized to edit workspace files and run verification inside the workspace jail.".to_string(),
+            read_only: false,
+            allowed_tools: CODE_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect(),
+            model_override: None,
+            max_steps: 12,
+            mcp_servers: Vec::new(),
+            system_prompt: "You are the Code subagent. Implement the assigned subtask cleanly inside the active workspace, \
+                prefer targeted apply_patch/multi_edit edits, and verify your changes before reporting back."
+                .to_string(),
+            source: "builtin".to_string(),
+        },
+    ]
+}
+
+/// Parses a custom `.androidcode/agents/<name>.md` agent profile using the gated ZCode
+/// frontmatter parser (`ac_ported_zcode::gated::subagent_frontmatter`).
+pub fn parse_custom_agent_markdown(
+    markdown: &str,
+    fallback_name: &str,
+    source: &str,
+) -> Result<SubagentProfile, String> {
+    let split = split_markdown_frontmatter(markdown.to_string())?;
+    let body_raw = split
+        .get("body")
+        .and_then(Value::as_str)
+        .unwrap_or(markdown)
+        .trim();
+
+    let (values, mcp_servers) = if let Some(fm) = split.get("frontmatter").and_then(Value::as_str) {
+        let parsed = parse_agent_frontmatter(fm.to_string())?;
+        let vals = parsed
+            .get("values")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let mcps: Vec<String> = parsed
+            .get("mcpServers")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        (vals, mcps)
+    } else {
+        (serde_json::Map::new(), Vec::new())
+    };
+
+    let name = values
+        .get("name")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(fallback_name);
+    let safe_name = neutralize_prompt_injection_markers(name);
+
+    let description = values
+        .get("description")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("Custom workspace subagent");
+    let safe_desc = neutralize_prompt_injection_markers(description);
+
+    let model_override = values
+        .get("model")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("inherit"))
+        .map(str::to_string);
+
+    let max_steps = values
+        .get("maxSteps")
+        .or_else(|| values.get("max_steps"))
+        .or_else(|| values.get("maxTurns"))
+        .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)))
+        .map(|n| (n as usize).clamp(1, 16))
+        .unwrap_or(DEFAULT_EXPLORE_MAX_STEPS);
+
+    // Parse allowed tools from array or comma-separated string
+    let parsed_tools: Vec<String> = match values.get("tools") {
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(Value::as_str)
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect(),
+        Some(Value::String(s)) => s
+            .split(',')
+            .map(|part| part.trim().to_string())
+            .filter(|part| !part.is_empty())
+            .collect(),
+        _ => Vec::new(),
+    };
+
+    let explicit_readonly = values
+        .get("readonly")
+        .or_else(|| values.get("read_only"))
+        .or_else(|| values.get("readOnly"))
+        .and_then(Value::as_bool);
+    let mode_hint = values
+        .get("mode")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().to_ascii_lowercase());
+
+    let read_only = if let Some(ro) = explicit_readonly {
+        ro
+    } else if matches!(mode_hint.as_deref(), Some("code" | "build" | "write")) {
+        false
+    } else if matches!(mode_hint.as_deref(), Some("explore" | "plan" | "review" | "readonly")) {
+        true
+    } else if !parsed_tools.is_empty() {
+        !parsed_tools.iter().any(|t| is_tool_mutating(t))
+    } else {
+        // Safe by default: custom agents without explicit write permission are read-only
+        true
+    };
+
+    let allowed_tools: Vec<String> = if parsed_tools.is_empty() {
+        if read_only {
+            PLAN_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect()
+        } else {
+            CODE_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect()
+        }
+    } else if read_only {
+        parsed_tools
+            .into_iter()
+            .filter(|t| !is_tool_mutating(t))
+            .collect()
+    } else {
+        parsed_tools
+    };
+
+    let body_clean = neutralize_prompt_injection_markers(body_raw);
+    let system_prompt = if body_clean.is_empty() {
+        format!(
+            "You are custom subagent '{safe_name}'. {safe_desc}. {}",
+            if read_only {
+                "You are strictly read-only and must not modify files."
+            } else {
+                "Work strictly inside the active workspace."
+            }
+        )
+    } else {
+        body_clean
+    };
+
+    Ok(SubagentProfile {
+        name: safe_name,
+        description: safe_desc,
+        read_only,
+        allowed_tools,
+        model_override,
+        max_steps,
+        mcp_servers,
+        system_prompt,
+        source: source.to_string(),
+    })
+}
+
+/// Discovers built-in subagents (`explore`, `plan`, `review`, `code`) merged with custom
+/// workspace profiles from `.androidcode/agents/*.md`, `.claude/agents/*.md`, and plugin agent dirs.
+pub fn discover_subagent_profiles(
+    workspace_root: &Path,
+    extra_agent_dirs: &[PathBuf],
+) -> Vec<SubagentProfile> {
+    let mut by_name: BTreeMap<String, SubagentProfile> = BTreeMap::new();
+    for builtin in builtin_subagent_profiles() {
+        by_name.insert(builtin.name.to_ascii_lowercase(), builtin);
+    }
+
+    let jail = WorkspaceJail::new(workspace_root.to_path_buf(), Vec::new()).ok();
+    let mut candidate_dirs = vec![
+        workspace_root.join(".androidcode").join("agents"),
+        workspace_root.join(".claude").join("agents"),
+    ];
+    candidate_dirs.extend(extra_agent_dirs.iter().cloned());
+
+    for dir in candidate_dirs {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut paths: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_file()
+                    && p.extension()
+                        .and_then(|e| e.to_str())
+                        .is_some_and(|e| e.eq_ignore_ascii_case("md"))
+            })
+            .collect();
+        paths.sort();
+
+        for path in paths {
+            let resolved = if let Some(ref j) = jail {
+                match j.resolve_in_workspace(&path) {
+                    Ok(p) => p,
+                    Err(_) => continue,
+                }
+            } else {
+                path.clone()
+            };
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            let Ok(raw) = std::fs::read_to_string(&resolved) else {
+                continue;
+            };
+            let rel = path
+                .strip_prefix(workspace_root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            if let Ok(profile) = parse_custom_agent_markdown(&raw, stem, &rel) {
+                let key = profile.name.to_ascii_lowercase();
+                // Built-in `explore` remains strictly read-only even if shadowed
+                if key == "explore" && !profile.read_only {
+                    continue;
+                }
+                by_name.insert(key, profile);
+            }
+        }
+    }
+
+    by_name.into_values().collect()
+}
+
+pub fn resolve_subagent_profile(
+    workspace_root: &Path,
+    role_or_name: &str,
+    extra_agent_dirs: &[PathBuf],
+) -> Option<SubagentProfile> {
+    let target = role_or_name.trim().to_ascii_lowercase();
+    discover_subagent_profiles(workspace_root, extra_agent_dirs)
+        .into_iter()
+        .find(|p| p.name.to_ascii_lowercase() == target)
+}
+
+/// Multi-role Subagent Runner enforcing workspace jail, secret redaction, max recursion depth,
+/// read-only inheritance, cancellation propagation, and parallel fan-out.
+#[derive(Clone)]
+pub struct SubagentRunner {
     workspace_id: String,
     workspace_root: PathBuf,
     forbidden_roots: Vec<PathBuf>,
     backend: Arc<dyn ExecutionBackend>,
     checkpoint_store: Arc<CheckpointStore>,
+    approval_broker: ApprovalBroker,
+    policy: ApprovalPolicy,
     preview_store: PreviewFeedbackStore,
     memory_store: MemoryStore,
+    sel: Option<Arc<Mutex<SecurityEventLog>>>,
     llm: Arc<dyn LlmClient>,
     emitter: EventEmitter,
+    current_depth: usize,
+    max_depth: usize,
+    parent_read_only: bool,
+    extra_agent_dirs: Vec<PathBuf>,
 }
 
-impl ExploreSubagent {
+impl SubagentRunner {
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         workspace_id: String,
@@ -82,86 +500,157 @@ impl ExploreSubagent {
         forbidden_roots: Vec<PathBuf>,
         backend: Arc<dyn ExecutionBackend>,
         checkpoint_store: Arc<CheckpointStore>,
+        approval_broker: ApprovalBroker,
+        policy: ApprovalPolicy,
         preview_store: PreviewFeedbackStore,
         memory_store: MemoryStore,
+        sel: Option<Arc<Mutex<SecurityEventLog>>>,
         llm: Arc<dyn LlmClient>,
         emitter: EventEmitter,
     ) -> Self {
+        let parent_read_only = policy.read_only_mode;
         Self {
             workspace_id,
             workspace_root,
             forbidden_roots,
             backend,
             checkpoint_store,
+            approval_broker,
+            policy,
             preview_store,
             memory_store,
+            sel,
             llm,
             emitter,
+            current_depth: 0,
+            max_depth: MAX_SUBAGENT_DEPTH,
+            parent_read_only,
+            extra_agent_dirs: Vec::new(),
         }
     }
 
-    /// Runs an isolated, strictly read-only exploration loop. Any attempt by the LLM to call a
-    /// mutating tool (`write_file`, `apply_patch`, `shell_exec`, etc.) is rejected immediately.
+    pub fn with_depth(mut self, current_depth: usize, max_depth: usize) -> Self {
+        self.current_depth = current_depth;
+        self.max_depth = max_depth.max(1);
+        self
+    }
+
+    pub fn with_parent_read_only(mut self, read_only: bool) -> Self {
+        self.parent_read_only = read_only;
+        self
+    }
+
+    pub fn with_extra_agent_dirs(mut self, dirs: Vec<PathBuf>) -> Self {
+        self.extra_agent_dirs = dirs;
+        self
+    }
+
     pub async fn run(
         &self,
         parent_turn_id: &str,
-        query: &str,
+        request: &SubagentRequest,
         cfg: &ExploreSubagentConfig,
         cancel: CancellationToken,
-    ) -> Result<ExploreOutcome, String> {
-        let subagent_id = format!("explore-{}", Uuid::now_v7());
+    ) -> Result<SubagentOutcome, String> {
+        if self.current_depth >= self.max_depth {
+            return Err(format!(
+                "Max subagent recursion depth ({}) exceeded (current depth={})",
+                self.max_depth, self.current_depth
+            ));
+        }
+
+        let profile =
+            resolve_subagent_profile(&self.workspace_root, &request.role, &self.extra_agent_dirs)
+                .ok_or_else(|| format!("Unknown subagent role or profile '{}'", request.role))?;
+
+        if self.parent_read_only && !profile.read_only {
+            return Err(format!(
+                "Read-only parent session cannot spawn mutating subagent '{}'",
+                profile.name
+            ));
+        }
+
         let _ = WorkspaceJail::new(self.workspace_root.clone(), self.forbidden_roots.clone())
-            .map_err(|e| format!("explore jail init failed: {e}"))?;
+            .map_err(|e| format!("subagent jail init failed: {e}"))?;
+
+        let child_cancel = cancel.child_token();
+        let subagent_id = format!("{}-{}", profile.name, Uuid::now_v7());
 
         self.emitter.emit(
             parent_turn_id,
             "subagent",
             session_event::Detail::Subagent(SubagentEvent {
                 subagent_id: subagent_id.clone(),
-                role: "explore".to_string(),
+                role: profile.name.clone(),
                 status: "started".to_string(),
-                summary: format!("Exploring: {}", query.chars().take(160).collect::<String>()),
+                summary: format!(
+                    "Subagent '{}' (depth {}): {}",
+                    profile.name,
+                    self.current_depth + 1,
+                    redact_secrets(&request.task)
+                        .chars()
+                        .take(160)
+                        .collect::<String>()
+                ),
             }),
         );
 
-        let read_only_policy = ApprovalPolicy {
-            session_auto_approve_shell: false,
-            read_only_mode: true,
+        let sub_policy = ApprovalPolicy {
+            session_auto_approve_shell: if profile.read_only {
+                false
+            } else {
+                self.policy.session_auto_approve_shell
+            },
+            read_only_mode: profile.read_only,
         };
 
         let mut dispatcher = ToolDispatcher::new(
             self.workspace_id.clone(),
             self.workspace_root.clone(),
             self.forbidden_roots.clone(),
-            read_only_policy,
+            sub_policy,
             Arc::clone(&self.backend),
             Arc::clone(&self.checkpoint_store),
-            ApprovalBroker::default(),
+            self.approval_broker.clone(),
             self.preview_store.clone(),
             self.memory_store.clone(),
-            None, // No MCP mutating tools in Explore mode
             None,
+            self.sel.clone(),
             self.emitter.clone(),
         )?;
+        dispatcher.active_mode = if profile.read_only {
+            "explore".to_string()
+        } else {
+            "build".to_string()
+        };
+        dispatcher.subagent_depth = self.current_depth + 1;
+        dispatcher.begin_turn();
 
-        let system_prompt = "You are the Explore subagent. You are STRICTLY READ-ONLY. \
-            Investigate the codebase using read_file, glob, grep, git_status, git_diff, and memory_query only. \
-            Never attempt to write files or execute shell commands. Return a concise factual report with exact file paths."
-            .to_string();
+        let tools = tool_schemas_for_profile(&profile);
+        let model = request
+            .model_override
+            .clone()
+            .or_else(|| profile.model_override.clone())
+            .unwrap_or_else(|| cfg.model.clone());
+        let max_steps = request
+            .max_steps
+            .unwrap_or(profile.max_steps.min(cfg.max_steps.max(1)))
+            .clamp(1, 16);
 
-        let tools = explore_tool_schemas();
         let mut messages = vec![CanonicalMessage {
             role: CanonicalRole::User,
-            blocks: vec![CanonicalContentBlock::Text(query.to_string())],
+            blocks: vec![CanonicalContentBlock::Text(request.task.clone())],
         }];
 
-        let max_steps = cfg.max_steps.clamp(1, 16);
         let mut steps_executed = 0usize;
         let mut blocked_mutating_attempts = 0usize;
+        let mut tools_executed = Vec::new();
         let mut final_text = String::new();
+        let mut was_cancelled = false;
 
         for _ in 0..max_steps {
-            if cancel.is_cancelled() {
+            if child_cancel.is_cancelled() {
+                was_cancelled = true;
                 break;
             }
             steps_executed += 1;
@@ -170,10 +659,10 @@ impl ExploreSubagent {
                 preset_id: cfg.preset_id.clone(),
                 api_type: cfg.api_type,
                 base_url: cfg.base_url.clone(),
-                model: cfg.model.clone(),
+                model: model.clone(),
                 auth: cfg.auth.clone(),
                 session_id: Some(subagent_id.clone()),
-                system_prompt: system_prompt.clone(),
+                system_prompt: profile.system_prompt.clone(),
                 messages: messages.clone(),
                 tools: tools.clone(),
                 temperature: Some(0.0),
@@ -183,12 +672,18 @@ impl ExploreSubagent {
                 extra_headers: cfg.extra_headers.clone(),
             };
 
-            let mut rx = self.llm.spawn_stream(req, cancel.clone());
+            let mut rx = self.llm.spawn_stream(req, child_cancel.clone());
             let mut text_buf = String::new();
             let mut tool_accum: BTreeMap<usize, (String, String, String)> = BTreeMap::new();
             let mut finish_reason = FinishReason::Stop;
 
-            while let Some(item_res) = rx.recv().await {
+            while let Some(item_res) = tokio::select! {
+                _ = child_cancel.cancelled() => {
+                    was_cancelled = true;
+                    None
+                }
+                item = rx.recv() => item,
+            } {
                 match item_res {
                     Ok(ProviderStreamItem::TextDelta(t)) => text_buf.push_str(&t),
                     Ok(ProviderStreamItem::ToolCallDelta {
@@ -213,20 +708,29 @@ impl ExploreSubagent {
                         break;
                     }
                     Ok(_) => {}
+                    Err(ac_providers::ProviderError::Cancelled) => {
+                        was_cancelled = true;
+                        break;
+                    }
                     Err(e) => {
+                        let safe_err = redact_secrets(&e.to_string());
                         self.emitter.emit(
                             parent_turn_id,
                             "subagent",
                             session_event::Detail::Subagent(SubagentEvent {
                                 subagent_id: subagent_id.clone(),
-                                role: "explore".to_string(),
+                                role: profile.name.clone(),
                                 status: "failed".to_string(),
-                                summary: format!("Explore subagent error: {e}"),
+                                summary: format!("Subagent '{}' error: {safe_err}", profile.name),
                             }),
                         );
-                        return Err(format!("explore LLM error: {e}"));
+                        return Err(format!("subagent '{}' LLM error: {safe_err}", profile.name));
                     }
                 }
+            }
+
+            if was_cancelled {
+                break;
             }
 
             let mut assistant_blocks = Vec::new();
@@ -238,7 +742,7 @@ impl ExploreSubagent {
                 .into_values()
                 .map(|(id, name, args)| {
                     let cid = if id.is_empty() {
-                        format!("exp_{}", Uuid::now_v7())
+                        format!("sub_{}", Uuid::now_v7())
                     } else {
                         id
                     };
@@ -263,25 +767,42 @@ impl ExploreSubagent {
 
             let mut result_blocks = Vec::with_capacity(tool_calls.len());
             for (cid, name, args) in tool_calls {
-                if !EXPLORE_ALLOWED_TOOLS.contains(&name.as_str()) {
-                    blocked_mutating_attempts += 1;
+                if child_cancel.is_cancelled() {
+                    was_cancelled = true;
+                    break;
+                }
+                let allowed = profile
+                    .allowed_tools
+                    .iter()
+                    .any(|t| t.eq_ignore_ascii_case(&name))
+                    && !(profile.read_only && is_tool_mutating(&name));
+                if !allowed {
+                    if is_tool_mutating(&name) || profile.read_only {
+                        blocked_mutating_attempts += 1;
+                    }
                     result_blocks.push(CanonicalContentBlock::ToolResult {
                         tool_use_id: cid,
                         content: format!(
-                            "FORBIDDEN: Tool '{name}' is blocked in strictly read-only Explore subagent mode."
+                            "FORBIDDEN: Tool '{name}' is not permitted for subagent '{}' (read_only={}).",
+                            profile.name, profile.read_only
                         ),
                         is_error: true,
                     });
                     continue;
                 }
+                tools_executed.push(name.clone());
                 let out = dispatcher
-                    .execute_tool(parent_turn_id, &cid, &name, &args, cancel.clone())
+                    .execute_tool(parent_turn_id, &cid, &name, &args, child_cancel.clone())
                     .await;
                 result_blocks.push(CanonicalContentBlock::ToolResult {
                     tool_use_id: cid,
-                    content: out.content,
+                    content: redact_secrets(&out.content),
                     is_error: out.is_error,
                 });
+            }
+
+            if was_cancelled {
+                break;
             }
 
             messages.push(CanonicalMessage {
@@ -290,22 +811,120 @@ impl ExploreSubagent {
             });
         }
 
+        if !profile.read_only {
+            dispatcher.finalize_turn_checkpoint(&format!("{parent_turn_id}-{subagent_id}"));
+        }
+
+        let safe_summary = redact_secrets(&final_text);
+        let status = if was_cancelled {
+            "cancelled"
+        } else {
+            "completed"
+        };
+
         self.emitter.emit(
             parent_turn_id,
             "subagent",
             session_event::Detail::Subagent(SubagentEvent {
                 subagent_id: subagent_id.clone(),
-                role: "explore".to_string(),
-                status: "completed".to_string(),
-                summary: final_text.chars().take(240).collect(),
+                role: profile.name.clone(),
+                status: status.to_string(),
+                summary: safe_summary.chars().take(240).collect(),
             }),
         );
 
-        Ok(ExploreOutcome {
+        Ok(SubagentOutcome {
             subagent_id,
-            summary: final_text,
+            role: profile.name,
+            read_only: profile.read_only,
+            summary: safe_summary,
             steps_executed,
+            tools_executed,
             blocked_mutating_attempts,
+            cancelled: was_cancelled,
+            depth: self.current_depth + 1,
+        })
+    }
+
+    /// Fans out multiple subagent requests concurrently with isolated dispatchers and
+    /// shared cancellation propagation.
+    pub async fn run_parallel(
+        &self,
+        parent_turn_id: &str,
+        requests: Vec<SubagentRequest>,
+        cfg: &ExploreSubagentConfig,
+        cancel: CancellationToken,
+    ) -> Vec<Result<SubagentOutcome, String>> {
+        let futs = requests.into_iter().map(|req| {
+            let runner = self.clone();
+            let cfg_clone = cfg.clone();
+            let turn = parent_turn_id.to_string();
+            let tok = cancel.child_token();
+            async move { runner.run(&turn, &req, &cfg_clone, tok).await }
+        });
+        join_all(futs).await
+    }
+}
+
+/// Preserved strictly read-only `ExploreSubagent` facade for backwards compatibility.
+pub struct ExploreSubagent {
+    runner: SubagentRunner,
+}
+
+impl ExploreSubagent {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        workspace_id: String,
+        workspace_root: PathBuf,
+        forbidden_roots: Vec<PathBuf>,
+        backend: Arc<dyn ExecutionBackend>,
+        checkpoint_store: Arc<CheckpointStore>,
+        preview_store: PreviewFeedbackStore,
+        memory_store: MemoryStore,
+        llm: Arc<dyn LlmClient>,
+        emitter: EventEmitter,
+    ) -> Self {
+        let runner = SubagentRunner::new(
+            workspace_id,
+            workspace_root,
+            forbidden_roots,
+            backend,
+            checkpoint_store,
+            ApprovalBroker::default(),
+            ApprovalPolicy {
+                session_auto_approve_shell: false,
+                read_only_mode: true,
+            },
+            preview_store,
+            memory_store,
+            None,
+            llm,
+            emitter,
+        );
+        Self { runner }
+    }
+
+    /// Runs an isolated, strictly read-only exploration loop. Any attempt by the LLM to call a
+    /// mutating tool (`write_file`, `apply_patch`, `shell_exec`, etc.) is rejected immediately.
+    pub async fn run(
+        &self,
+        parent_turn_id: &str,
+        query: &str,
+        cfg: &ExploreSubagentConfig,
+        cancel: CancellationToken,
+    ) -> Result<ExploreOutcome, String> {
+        let req = SubagentRequest {
+            role: "explore".to_string(),
+            task: query.to_string(),
+            max_steps: Some(cfg.max_steps),
+            model_override: None,
+        };
+        let out = self.runner.run(parent_turn_id, &req, cfg, cancel).await?;
+        Ok(ExploreOutcome {
+            subagent_id: out.subagent_id,
+            summary: out.summary,
+            steps_executed: out.steps_executed,
+            blocked_mutating_attempts: out.blocked_mutating_attempts,
         })
     }
 }

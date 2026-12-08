@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -28,9 +28,80 @@ const SAFE_EXTRA_ENV_PREFIXES: &[&str] = &[
     "COLORTERM",
     "NO_COLOR",
     "FORCE_COLOR",
+    "PS1",
     "GIT_AUTHOR_",
     "GIT_COMMITTER_",
 ];
+
+static ATOMIC_WRITE_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn is_safe_extra_env_key(key: &str) -> bool {
+    let upper = key.to_ascii_uppercase();
+    if upper.contains("SECRET")
+        || upper.contains("TOKEN")
+        || upper.contains("API_KEY")
+        || upper.contains("PASSWORD")
+        || upper.contains("CREDENTIAL")
+        || upper.contains("AUTH")
+    {
+        return false;
+    }
+    SAFE_EXTRA_ENV_PREFIXES
+        .iter()
+        .any(|prefix| upper == *prefix || upper.starts_with(prefix))
+}
+
+pub(crate) async fn read_local_file_slice(
+    canonical_path: &Path,
+    range: Option<LineRange>,
+) -> Result<FileSlice, BackendError> {
+    let bytes = tokio::fs::read(canonical_path).await?;
+    let digest = hex::encode(Sha256::digest(&bytes));
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let all_lines: Vec<&str> = text.lines().collect();
+    let total_lines = all_lines.len();
+
+    let content = match range {
+        Some(r) => {
+            let start = r.start_line.saturating_sub(1).min(total_lines);
+            let end = start.saturating_add(r.limit_lines).min(total_lines);
+            all_lines[start..end].join("\n")
+        }
+        None => text,
+    };
+
+    Ok(FileSlice {
+        content,
+        total_lines,
+        sha256: digest,
+    })
+}
+
+pub(crate) async fn write_local_file_atomic(
+    canonical_path: &Path,
+    content: &[u8],
+) -> Result<(), BackendError> {
+    if let Some(parent) = canonical_path.parent() {
+        tokio::fs::create_dir_all(parent).await?;
+    }
+    let seq = ATOMIC_WRITE_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let pid = std::process::id();
+    let file_name = canonical_path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "file".to_string());
+    let tmp_name = format!(".{file_name}.{pid}.{seq}.ac_tmp");
+    let tmp_path = match canonical_path.parent() {
+        Some(p) => p.join(tmp_name),
+        None => std::path::PathBuf::from(tmp_name),
+    };
+    tokio::fs::write(&tmp_path, content).await?;
+    if let Err(err) = tokio::fs::rename(&tmp_path, canonical_path).await {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        return Err(BackendError::Io(err));
+    }
+    Ok(())
+}
 
 pub struct LocalPackBackend {
     paths: AndroidRuntimePaths,
@@ -53,20 +124,12 @@ impl LocalPackBackend {
         self.degraded_mode.store(degraded, Ordering::Relaxed);
     }
 
+    pub fn is_degraded_mode(&self) -> bool {
+        self.degraded_mode.load(Ordering::Relaxed)
+    }
+
     fn is_safe_extra_key(key: &str) -> bool {
-        let upper = key.to_ascii_uppercase();
-        if upper.contains("SECRET")
-            || upper.contains("TOKEN")
-            || upper.contains("API_KEY")
-            || upper.contains("PASSWORD")
-            || upper.contains("CREDENTIAL")
-            || upper.contains("AUTH")
-        {
-            return false;
-        }
-        SAFE_EXTRA_ENV_PREFIXES
-            .iter()
-            .any(|prefix| upper == *prefix || upper.starts_with(prefix))
+        is_safe_extra_env_key(key)
     }
 }
 
@@ -97,7 +160,17 @@ impl ExecutionBackend for LocalPackBackend {
         env.insert("TMPDIR".to_string(), tmp.to_string_lossy().into_owned());
         env.insert("PATH".to_string(), path_val);
         env.insert("TERM".to_string(), "xterm-256color".to_string());
+        env.insert("COLORTERM".to_string(), "truecolor".to_string());
         env.insert("LANG".to_string(), "en_US.UTF-8".to_string());
+
+        #[cfg(windows)]
+        {
+            for win_key in ["SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP"] {
+                if let Ok(val) = std::env::var(win_key) {
+                    env.insert(win_key.to_string(), val);
+                }
+            }
+        }
 
         let cert_pem = prefix.join("etc").join("tls").join("cert.pem");
         if cert_pem.exists() {
@@ -150,6 +223,17 @@ impl ExecutionBackend for LocalPackBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
+        if cancel.is_cancelled() {
+            return Ok(CommandOutput {
+                exit_code: 130,
+                stdout: String::new(),
+                stderr: "cancelled by user".to_string(),
+                timed_out: false,
+                cancelled: true,
+                suspected_phantom_kill: false,
+            });
+        }
+
         let env = self.build_child_env(&spec.extra_env);
         let mut cmd = Command::new(&spec.program);
         cmd.args(&spec.args)
@@ -215,33 +299,10 @@ impl ExecutionBackend for LocalPackBackend {
         canonical_path: &Path,
         range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError> {
-        let bytes = tokio::fs::read(canonical_path).await?;
-        let digest = hex::encode(Sha256::digest(&bytes));
-        let text = String::from_utf8_lossy(&bytes).into_owned();
-        let all_lines: Vec<&str> = text.lines().collect();
-        let total_lines = all_lines.len();
-
-        let content = match range {
-            Some(r) => {
-                let start = r.start_line.saturating_sub(1).min(total_lines);
-                let end = start.saturating_add(r.limit_lines).min(total_lines);
-                all_lines[start..end].join("\n")
-            }
-            None => text,
-        };
-
-        Ok(FileSlice {
-            content,
-            total_lines,
-            sha256: digest,
-        })
+        read_local_file_slice(canonical_path, range).await
     }
 
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-        if let Some(parent) = canonical_path.parent() {
-            tokio::fs::create_dir_all(parent).await?;
-        }
-        tokio::fs::write(canonical_path, content).await?;
-        Ok(())
+        write_local_file_atomic(canonical_path, content).await
     }
 }

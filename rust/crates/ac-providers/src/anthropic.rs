@@ -30,8 +30,34 @@ struct InFlightBlock {
     id: String,
     name: String,
     args_buf: String,
+    initial_input: Option<Value>,
     signature_buf: String,
     had_signature_delta: bool,
+}
+
+fn push_or_coalesce_anthropic_message(
+    messages_out: &mut Vec<Value>,
+    role: &str,
+    mut blocks: Vec<Value>,
+) {
+    if blocks.is_empty() {
+        return;
+    }
+    if let Some(last) = messages_out.last_mut() {
+        if last.get("role").and_then(Value::as_str) == Some(role) {
+            if let Some(arr) = last.get_mut("content").and_then(Value::as_array_mut) {
+                arr.append(&mut blocks);
+                if role == "user" {
+                    arr.sort_by_key(|b| if b["type"] == "tool_result" { 0u8 } else { 1u8 });
+                }
+                return;
+            }
+        }
+    }
+    if role == "user" {
+        blocks.sort_by_key(|b| if b["type"] == "tool_result" { 0u8 } else { 1u8 });
+    }
+    messages_out.push(json!({ "role": role, "content": blocks }));
 }
 
 pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
@@ -82,8 +108,8 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
                 }
                 if !blocks.is_empty() {
                     // Place tool_result blocks FIRST per Anthropic/DeepSeek wire contract
-                    blocks.sort_by_key(|b| if b["type"] == "tool_result" { 0u8 } else { 1u8 });
-                    messages_out.push(json!({ "role": "user", "content": blocks }));
+                    // and coalesce consecutive user messages to uphold strict role alternation.
+                    push_or_coalesce_anthropic_message(&mut messages_out, "user", blocks);
                 }
             }
             CanonicalRole::Assistant => {
@@ -119,7 +145,7 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
                     }
                 }
                 if !blocks.is_empty() {
-                    messages_out.push(json!({ "role": "assistant", "content": blocks }));
+                    push_or_coalesce_anthropic_message(&mut messages_out, "assistant", blocks);
                 }
             }
             CanonicalRole::System => {}
@@ -305,6 +331,11 @@ pub async fn stream_anthropic(
                         .and_then(Value::as_str)
                         .unwrap_or("")
                         .to_string();
+                    if let Some(inp) = cb.get("input") {
+                        if inp.as_object().is_some_and(|m| !m.is_empty()) {
+                            blk.initial_input = Some(inp.clone());
+                        }
+                    }
                     emitted_any_content = true;
                     let _ = tx
                         .send(Ok(ProviderStreamItem::ToolCallDelta {
@@ -372,7 +403,7 @@ pub async fn stream_anthropic(
             }
             "content_block_stop" => {
                 let idx = val.get("index").and_then(Value::as_u64).unwrap_or(0) as usize;
-                if let Some(blk) = blocks.get(&idx) {
+                if let Some(blk) = blocks.get_mut(&idx) {
                     if blk.kind == "thinking" && !blk.signature_buf.is_empty() {
                         let _ = tx
                             .send(Ok(ProviderStreamItem::ReasoningSignature {
@@ -380,6 +411,19 @@ pub async fn stream_anthropic(
                                 signature: blk.signature_buf.clone(),
                             }))
                             .await;
+                    } else if blk.kind == "tool_use" && blk.args_buf.trim().is_empty() {
+                        if let Some(inp) = blk.initial_input.take() {
+                            let serialized = inp.to_string();
+                            blk.args_buf.push_str(&serialized);
+                            let _ = tx
+                                .send(Ok(ProviderStreamItem::ToolCallDelta {
+                                    index: idx,
+                                    id: None,
+                                    name: None,
+                                    arguments_fragment: serialized,
+                                }))
+                                .await;
+                        }
                     }
                 }
             }
@@ -394,6 +438,21 @@ pub async fn stream_anthropic(
                     };
                 }
                 if let Some(u) = val.get("usage") {
+                    if let Some(inp) = u.get("input_tokens").and_then(Value::as_u64) {
+                        if inp > 0 {
+                            input_tokens = inp;
+                        }
+                    }
+                    if let Some(cr) = u.get("cache_read_input_tokens").and_then(Value::as_u64) {
+                        if cr > 0 {
+                            cache_read = cr;
+                        }
+                    }
+                    if let Some(cw) = u.get("cache_creation_input_tokens").and_then(Value::as_u64) {
+                        if cw > 0 {
+                            cache_write = cw;
+                        }
+                    }
                     if let Some(out) = u.get("output_tokens").and_then(Value::as_u64) {
                         output_tokens = out;
                     }

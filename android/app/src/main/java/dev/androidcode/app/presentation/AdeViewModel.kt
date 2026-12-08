@@ -458,27 +458,109 @@ class AdeViewModel(
     }
 
     fun openOverlay(panel: OverlayPanel) {
-        _uiState.update { it.copy(overlayPanel = panel) }
+        val mappedHubTab = when (panel) {
+            OverlayPanel.PACKS -> WorkspaceHubTab.RUNTIME
+            OverlayPanel.SKILLS -> WorkspaceHubTab.SKILLS
+            OverlayPanel.MCP -> WorkspaceHubTab.MCP
+            OverlayPanel.MEMORY -> WorkspaceHubTab.MEMORY
+            else -> null
+        }
+        _uiState.update { state ->
+            state.copy(
+                overlayPanel = panel,
+                activeWorkspaceHubTab = mappedHubTab ?: state.activeWorkspaceHubTab,
+            )
+        }
+        if (mappedHubTab != null) {
+            refreshHubTabData(mappedHubTab)
+        }
+    }
+
+    fun openWorkspaceHub(tab: WorkspaceHubTab) {
+        _uiState.update {
+            it.copy(
+                overlayPanel = OverlayPanel.WORKSPACE_HUB,
+                activeWorkspaceHubTab = tab,
+            )
+        }
+        refreshHubTabData(tab)
+    }
+
+    fun selectWorkspaceHubTab(tab: WorkspaceHubTab) {
+        _uiState.update { it.copy(activeWorkspaceHubTab = tab) }
+        refreshHubTabData(tab)
+    }
+
+    private fun refreshHubTabData(tab: WorkspaceHubTab) {
         val wsId = _uiState.value.activeWorkspaceId
-        when (panel) {
-            OverlayPanel.PACKS -> viewModelScope.launch {
+        when (tab) {
+            WorkspaceHubTab.FILES, WorkspaceHubTab.PLUGINS, WorkspaceHubTab.SUBAGENTS -> {
+                if (wsId.isNotEmpty()) refreshFileTree()
+            }
+            WorkspaceHubTab.GIT -> if (wsId.isNotEmpty()) refreshGitStatus()
+            WorkspaceHubTab.RUNTIME -> viewModelScope.launch {
                 val packs = gateway.listRuntimePacks().getOrDefault(_uiState.value.runtimePacks)
                 _uiState.update { it.copy(runtimePacks = packs) }
             }
-            OverlayPanel.SKILLS -> if (wsId.isNotEmpty()) viewModelScope.launch {
+            WorkspaceHubTab.SKILLS -> if (wsId.isNotEmpty()) viewModelScope.launch {
                 val skills = gateway.listSkills(wsId).getOrDefault(emptyList())
                 _uiState.update { it.copy(skills = skills) }
             }
-            OverlayPanel.MCP -> if (wsId.isNotEmpty()) viewModelScope.launch {
+            WorkspaceHubTab.MCP -> if (wsId.isNotEmpty()) viewModelScope.launch {
                 val servers = gateway.listMcpServers(wsId).getOrDefault(emptyList())
                 _uiState.update { it.copy(mcpServers = servers) }
             }
-            OverlayPanel.MEMORY -> if (wsId.isNotEmpty()) viewModelScope.launch {
+            WorkspaceHubTab.MEMORY -> if (wsId.isNotEmpty()) viewModelScope.launch {
                 val notes = gateway.queryMemory(wsId, "").getOrDefault(emptyList())
                 _uiState.update { it.copy(memoryNotes = notes) }
             }
-            else -> Unit
+            WorkspaceHubTab.CHECKPOINTS -> Unit
         }
+    }
+
+    fun selectRuntimeBackend(backendKind: String) {
+        val normalized = backendKind.trim().lowercase()
+        if (normalized !in KNOWN_RUNTIME_BACKENDS) return
+        _uiState.update { state ->
+            val updatedWorkspaces = state.workspaces.map { ws ->
+                if (ws.id == state.activeWorkspaceId) ws.copy(backendKind = normalized) else ws
+            }
+            state.copy(
+                preferredRuntimeBackend = normalized,
+                workspaces = updatedWorkspaces,
+            )
+        }
+    }
+
+    fun setTerminalFontSizeSp(sizeSp: Float) {
+        val clamped = sizeSp.coerceIn(10f, 22f)
+        _uiState.update { it.copy(terminalFontSizeSp = clamped) }
+    }
+
+    fun openPreviewForUrl(url: String): Boolean {
+        val valid = updatePreviewUrl(url)
+        if (!valid) return false
+        _uiState.update { state ->
+            state.copy(
+                activeTab = PrimaryTab.PREVIEW,
+                splitSecondaryTab = PrimaryTab.PREVIEW,
+                overlayPanel = OverlayPanel.NONE,
+            )
+        }
+        return true
+    }
+
+    fun attachPreviewScreenshotToAgent(jpegBytes: ByteArray, label: String = "preview-capture.jpg") {
+        if (jpegBytes.isEmpty()) return
+        addImageAttachment(label, jpegBytes)
+        selectTab(PrimaryTab.AGENT)
+    }
+
+    fun runCommandInAgent(commandText: String) {
+        val trimmed = commandText.trim()
+        if (trimmed.isEmpty()) return
+        selectTab(PrimaryTab.AGENT)
+        submitPrompt(trimmed)
     }
 
     fun closeOverlay() {
@@ -1329,6 +1411,12 @@ class AdeViewModel(
 
     companion object {
         private const val MAX_PREVIEW_CONSOLE_ENTRIES: Int = 200
+        val KNOWN_RUNTIME_BACKENDS: Set<String> = setOf(
+            "local_pack",
+            "avf_kiri",
+            "external_termux",
+            "remote_ssh_kiri",
+        )
 
         /**
          * Strictly enforces loopback-only URLs (`http://localhost...` or `http://127.0.0.1...`)

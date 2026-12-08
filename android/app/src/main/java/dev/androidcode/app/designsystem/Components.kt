@@ -89,11 +89,13 @@ fun HairlineCard(
     } else {
         Color.White.copy(alpha = 0.95f)
     }
-    val borderBrush = Brush.verticalGradient(
-        0.0f to topHighlight,
-        0.25f to borderColor,
-        1.0f to borderColor,
-    )
+    val borderBrush = remember(topHighlight, borderColor) {
+        Brush.verticalGradient(
+            0.0f to topHighlight,
+            0.25f to borderColor,
+            1.0f to borderColor,
+        )
+    }
     val shadowMod = if (elevation > 0.dp) {
         Modifier.shadow(
             elevation = elevation,
@@ -133,20 +135,31 @@ fun CapabilityBadge(
     borderColor: Color = AdeTheme.colors.hairlineBorder,
     style: TextStyle = MaterialTheme.typography.labelSmall,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
 ) {
-    Box(
+    Row(
         modifier = modifier
             .clip(AdeRadii.Chip)
             .background(containerColor, AdeRadii.Chip)
             .border(0.75.dp, borderColor, AdeRadii.Chip)
             .padding(horizontal = 8.dp, vertical = 3.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(12.dp),
+            )
+        }
         Text(
             text = label,
             style = style,
             color = contentColor,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -220,20 +233,31 @@ fun SectionHeader(
     title: String,
     trailing: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = AdeTheme.colors.accent,
+                modifier = Modifier.size(16.dp),
+            )
+        }
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = AdeTheme.colors.textSecondary,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
         trailing?.invoke()
     }

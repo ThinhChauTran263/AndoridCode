@@ -3,12 +3,21 @@ pub mod sel;
 
 use std::path::{Component, Path, PathBuf};
 
+pub use ac_ported_opencode::permission_policy::{
+    self, evaluate as evaluate_permission_policy, evaluate_all as evaluate_permission_policy_all,
+    has_deny as policy_has_deny, is_action_denied, managed_decision, managed_save_denied,
+    managed_tool_policy, reachable_effects, wildcard_match, EvaluateOptions, ManagedEffect,
+    ManagedPolicyStatement, ManagedToolDecision, ManagedToolRequest, PermissionEffect,
+    PermissionRule, Policy,
+};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub use credential_gate::{
-    contains_potential_secret, neutralize_prompt_injection_markers, redact_diagnostic_log,
-    redact_secrets,
+    annotate_refusal, build_refusal_diagnostic, case_distinct_names, contains_potential_secret,
+    format_annotated_refusal, has_unclosed_pem_header, neutralize_prompt_injection_markers,
+    redact_diagnostic_log, redact_secrets, refusal_diagnostic, refusal_rule_id, sha256_hex,
+    RefusalDiagnostic, RefusalSpanShape,
 };
 pub use sel::{SecurityEventEntry, SecurityEventLog};
 
@@ -63,6 +72,25 @@ impl WorkspaceJail {
 
     pub fn workspace_root(&self) -> &Path {
         &self.workspace_root
+    }
+
+    /// Checks via `ac_ported_deepseek::path_boundary::is_temp_root_inside_workspace` whether
+    /// `temp_root` resides inside this jail's canonical workspace root.
+    pub fn is_temp_root_inside(&self, temp_root: &Path) -> bool {
+        let ws_str = self.workspace_root.to_string_lossy();
+        let tmp_str = temp_root.to_string_lossy();
+        is_temp_root_inside_workspace(&ws_str, &tmp_str).unwrap_or(false)
+    }
+
+    /// Validates that a temporary/spill directory lies strictly inside the active workspace
+    /// and outside any forbidden internal roots using both `WorkspaceJail` and
+    /// `ac_ported_deepseek::path_boundary`.
+    pub fn resolve_temp_in_workspace(&self, candidate: &Path) -> Result<PathBuf, SandboxError> {
+        let resolved = self.resolve_in_workspace(candidate)?;
+        if resolved.exists() && !self.is_temp_root_inside(&resolved) {
+            return Err(SandboxError::WorkspaceEscape(resolved.display().to_string()));
+        }
+        Ok(resolved)
     }
 
     /// Resolves a relative or absolute path safely, catching symlink escapes and protecting
@@ -149,6 +177,7 @@ pub struct ApprovalPolicy {
 const READ_ONLY_TOOLS: &[&str] = &[
     "read_file",
     "list_dir",
+    "repo_map",
     "glob",
     "grep",
     "git_status",
@@ -159,22 +188,32 @@ const READ_ONLY_TOOLS: &[&str] = &[
     "preview_screenshot",
     "todoread",
     "memory_query",
+    "use_skill",
 ];
 
-const HIGH_RISK_SHELL_PATTERNS: &[&str] = &[
-    "rm -rf",
-    "rm -fr",
-    "mkfs",
-    "dd if=",
-    ":(){:|:&};:",
-    "chmod -R 777",
-    "curl ",
-    "wget ",
-    "ssh ",
-    "scp ",
-    "nc ",
-    "git push --force",
-    "git reset --hard",
+const HIGH_RISK_SHELL_GLOBS: &[&str] = &[
+    "*rm -rf*",
+    "*rm -fr*",
+    "*mkfs*",
+    "*dd if=*",
+    "*:(){:|:&};:*",
+    "*chmod -r 777*",
+    "*curl *",
+    "*wget *",
+    "*ssh *",
+    "*scp *",
+    "*nc *",
+    "*git push --force*",
+    "*git reset --hard*",
+];
+
+const DEFAULT_SANDBOX_DENIAL_SIGNATURES: &[&str] = &[
+    "operation not permitted",
+    "permission denied",
+    "read-only file system",
+    "eacces",
+    "eperm",
+    "sandbox",
 ];
 
 /// Evaluates shell command safety via the `rust-anything`-gated ZCode read-only bash
@@ -230,20 +269,176 @@ pub fn is_temp_root_inside_workspace(workspace_root: &str, temp_root: &str) -> R
     )
 }
 
+/// Checks whether a shell/runner spawn error object represents a runner binary spawn failure
+/// (`ENOENT`/`EACCES` on a usable workdir) via `ac_ported_deepseek::sandbox_diagnostics`.
+pub fn is_runner_spawn_failure(
+    error: serde_json::Value,
+    runner_program: Option<&str>,
+    workdir: &str,
+) -> bool {
+    ac_ported_deepseek::sandbox_diagnostics::is_runner_spawn_failure(
+        error,
+        runner_program.map(str::to_string),
+        workdir.to_string(),
+    )
+    .unwrap_or(false)
+}
+
+/// Detects whether a failed process stderr matches known sandbox denial signatures via
+/// `ac_ported_deepseek::sandbox_diagnostics::matches_signature`.
+pub fn matches_sandbox_denial_signature(
+    exit_code: Option<i32>,
+    stderr: &str,
+    extra_signatures: &[&str],
+) -> bool {
+    let code_val = match exit_code {
+        Some(c) => serde_json::Value::from(c),
+        None => serde_json::Value::Null,
+    };
+    let mut signatures: Vec<String> = DEFAULT_SANDBOX_DENIAL_SIGNATURES
+        .iter()
+        .map(|s| (*s).to_string())
+        .collect();
+    signatures.extend(extra_signatures.iter().map(|s| (*s).to_string()));
+    ac_ported_deepseek::sandbox_diagnostics::matches_signature(
+        code_val,
+        stderr.to_string(),
+        signatures,
+    )
+    .unwrap_or(false)
+}
+
+/// Returns the human-readable sandbox permissions description for `mode` via
+/// `ac_ported_deepseek::escalation::sandbox_permissions_description`.
+pub fn sandbox_permissions_description(mode: &str) -> Result<String, String> {
+    ac_ported_deepseek::escalation::sandbox_permissions_description(mode.to_string())
+}
+
+/// Formats a combined DeepSeek escalation notice + KiroCrew leak-free `RefusalDiagnostic`.
+pub fn format_escalation_notice(
+    mode: &str,
+    subject: &str,
+    rule_id: &str,
+    raw_detail: &str,
+) -> String {
+    let base = gated_sandbox_denial_notice(mode, subject)
+        .unwrap_or_else(|_| format!("Sandbox policy ({mode}) denied {subject}."));
+    format_annotated_refusal(&base, rule_id, "sandbox_policy", raw_detail)
+}
+
 impl ApprovalPolicy {
-    pub fn evaluate_tool(
+    /// Compiles this `ApprovalPolicy` into a composable OpenCode `Policy` tree
+    /// (`defaults -> session override -> read-only override`).
+    pub fn to_opencode_policy(&self) -> Policy {
+        let mut defaults = Vec::with_capacity(READ_ONLY_TOOLS.len() + 2);
+        // In-workspace file edits auto-approve when protected by Checkpoint
+        defaults.push(PermissionRule::new("*", "*", PermissionEffect::Allow));
+        defaults.push(PermissionRule::new("shell_exec", "*", PermissionEffect::Ask));
+        for &ro in READ_ONLY_TOOLS {
+            defaults.push(PermissionRule::new(ro, "*", PermissionEffect::Allow));
+        }
+
+        let mut policy = Policy::from_rules(defaults);
+
+        if self.session_auto_approve_shell {
+            policy = policy.override_with(vec![PermissionRule::new(
+                "shell_exec",
+                "*",
+                PermissionEffect::Allow,
+            )]);
+        }
+
+        if self.read_only_mode {
+            let mut ro_rules = vec![PermissionRule::new("*", "*", PermissionEffect::Deny)];
+            for &ro in READ_ONLY_TOOLS {
+                ro_rules.push(PermissionRule::new(ro, "*", PermissionEffect::Allow));
+            }
+            policy = policy.override_with(ro_rules);
+        }
+
+        policy
+    }
+
+    /// Evaluates a tool invocation using OpenCode's ReDoS-free `permission_policy` engine
+    /// (`Policy::override_with`, `wildcard_match`, and optional `ManagedPolicyStatement`s)
+    /// layered with ZCode's bash read-only argv checker and leak-free `RefusalDiagnostic`s.
+    pub fn evaluate_with_rules(
         &self,
         tool_name: &str,
         command_or_path: &str,
         outside_workspace: bool,
+        extra_rules: &[PermissionRule],
+        managed_policies: &[ManagedPolicyStatement],
     ) -> ApprovalRequirement {
+        let opts = EvaluateOptions::current_platform();
+
+        // 1. Optional enterprise/managed policy statements (tool.use deny outranks everything)
+        if !managed_policies.is_empty() {
+            let req = ManagedToolRequest {
+                action: tool_name.to_string(),
+                resources: vec![command_or_path.to_string()],
+                save: Vec::new(),
+                metadata: None,
+            };
+            if let Some(decision) = managed_tool_policy(managed_policies, &req, &opts) {
+                match decision {
+                    ManagedToolDecision::Deny { message } => {
+                        let base = message.unwrap_or_else(|| {
+                            format!("tool '{tool_name}' denied by managed policy")
+                        });
+                        return ApprovalRequirement::Forbidden {
+                            reason: format_annotated_refusal(
+                                &base,
+                                "managed-policy.deny",
+                                "approval_policy",
+                                command_or_path,
+                            ),
+                        };
+                    }
+                    ManagedToolDecision::Ask => {
+                        return ApprovalRequirement::NeedsApproval {
+                            risk: RiskLevel::Medium,
+                            reason: format!("managed policy requires approval for '{tool_name}'"),
+                        };
+                    }
+                }
+            }
+        }
+
+        // 2. Composable OpenCode Policy evaluation (with optional workspace/session override rules)
+        let mut policy = self.to_opencode_policy();
+        if !extra_rules.is_empty() {
+            policy = policy.override_with(extra_rules.to_vec());
+        }
+
         if READ_ONLY_TOOLS.contains(&tool_name) && !outside_workspace {
-            return ApprovalRequirement::AutoApprove;
+            let rule = evaluate_permission_policy(&policy, tool_name, command_or_path, &opts);
+            return match rule.effect {
+                PermissionEffect::Allow => ApprovalRequirement::AutoApprove,
+                PermissionEffect::Ask => ApprovalRequirement::NeedsApproval {
+                    risk: RiskLevel::Low,
+                    reason: format!("policy requires approval for '{tool_name}'"),
+                },
+                PermissionEffect::Deny => ApprovalRequirement::Forbidden {
+                    reason: format_annotated_refusal(
+                        &format!("tool '{tool_name}' denied by permission policy"),
+                        "permission-policy.deny",
+                        "approval_policy",
+                        command_or_path,
+                    ),
+                },
+            };
         }
 
         if self.read_only_mode {
+            let base = format!("tool '{tool_name}' blocked in read-only explore/plan mode");
             return ApprovalRequirement::Forbidden {
-                reason: format!("tool '{tool_name}' blocked in read-only explore/plan mode"),
+                reason: format_annotated_refusal(
+                    &base,
+                    "readonly-mode.blocked",
+                    "approval_policy",
+                    command_or_path,
+                ),
             };
         }
 
@@ -255,31 +450,55 @@ impl ApprovalPolicy {
         }
 
         if tool_name == "shell_exec" {
-            let lower = command_or_path.to_ascii_lowercase();
-            let high_risk = HIGH_RISK_SHELL_PATTERNS
+            let high_risk = HIGH_RISK_SHELL_GLOBS
                 .iter()
-                .any(|pat| lower.contains(pat))
+                .any(|glob| wildcard_match(command_or_path, glob, true))
                 || is_dangerous_shell_argv(command_or_path);
 
             if high_risk {
+                let mut base = format!(
+                    "high-risk shell command requires explicit approval: {command_or_path}"
+                );
+                if case_distinct_names(command_or_path).is_some() {
+                    base.push_str(ac_ported_kirocrew::security_diagnostics::CASE_NAME_HINT);
+                }
                 return ApprovalRequirement::NeedsApproval {
                     risk: RiskLevel::High,
-                    reason: format!("high-risk shell command requires explicit approval: {command_or_path}"),
+                    reason: format_annotated_refusal(
+                        &base,
+                        "shell.high-risk",
+                        "approval_policy",
+                        command_or_path,
+                    ),
                 };
             }
-
-            if self.session_auto_approve_shell {
-                return ApprovalRequirement::AutoApprove;
-            }
-
-            return ApprovalRequirement::NeedsApproval {
-                risk: RiskLevel::Medium,
-                reason: format!("shell command requires approval: {command_or_path}"),
-            };
         }
 
-        // In-workspace file edits (write_file, apply_patch, git_commit) auto-approve when protected by Checkpoint
-        ApprovalRequirement::AutoApprove
+        let decision = evaluate_permission_policy(&policy, tool_name, command_or_path, &opts);
+        match decision.effect {
+            PermissionEffect::Allow => ApprovalRequirement::AutoApprove,
+            PermissionEffect::Ask => ApprovalRequirement::NeedsApproval {
+                risk: RiskLevel::Medium,
+                reason: format!("shell command requires approval: {command_or_path}"),
+            },
+            PermissionEffect::Deny => ApprovalRequirement::Forbidden {
+                reason: format_annotated_refusal(
+                    &format!("tool '{tool_name}' denied by permission policy"),
+                    "permission-policy.deny",
+                    "approval_policy",
+                    command_or_path,
+                ),
+            },
+        }
+    }
+
+    pub fn evaluate_tool(
+        &self,
+        tool_name: &str,
+        command_or_path: &str,
+        outside_workspace: bool,
+    ) -> ApprovalRequirement {
+        self.evaluate_with_rules(tool_name, command_or_path, outside_workspace, &[], &[])
     }
 }
 
@@ -301,6 +520,7 @@ pub fn gated_evaluate_escalation(input: serde_json::Value) -> Result<serde_json:
 #[allow(clippy::unwrap_used)]
 mod gated_policy_tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn zcode_bash_policy_flags_dangerous_in_place_and_archive_commands() {
@@ -319,19 +539,79 @@ mod gated_policy_tests {
     }
 
     #[test]
-    fn deepseek_path_boundary_and_escalation_policy_work() {
+    fn deepseek_path_boundary_diagnostics_and_escalation_policy_work() {
         let dir = tempfile::tempdir().unwrap();
         let nested = dir.path().join("tmp");
         std::fs::create_dir_all(&nested).unwrap();
-        assert!(
-            is_temp_root_inside_workspace(
-                dir.path().to_str().unwrap(),
-                nested.to_str().unwrap()
-            )
-            .unwrap()
-        );
-        let notice = gated_sandbox_denial_notice("workspace-write", "command").unwrap();
+        let jail = WorkspaceJail::new(dir.path().to_path_buf(), Vec::new()).unwrap();
+        assert!(jail.is_temp_root_inside(&nested));
+        assert!(jail.resolve_temp_in_workspace(&nested).is_ok());
+
+        let notice = format_escalation_notice("workspace-write", "command", "sandbox.denied", "cat /etc/shadow");
         assert!(notice.contains("workspace-write"));
         assert!(notice.contains("sandbox_permissions"));
+        assert!(notice.contains("Refusal diagnostic: rule=sandbox.denied"));
+        assert!(!notice.contains("/etc/shadow"));
+        assert_eq!(refusal_rule_id(&notice), "sandbox.denied");
+
+        assert!(matches_sandbox_denial_signature(
+            Some(1),
+            "EACCES: permission denied on /etc/hosts",
+            &[]
+        ));
+        assert!(!matches_sandbox_denial_signature(Some(0), "permission denied", &[]));
+        assert!(is_runner_spawn_failure(
+            json!({"code": "ENOENT", "syscall": "spawn node", "path": "node"}),
+            Some("node"),
+            dir.path().to_str().unwrap(),
+        ));
+        assert!(sandbox_permissions_description("workspace-write").is_ok());
+    }
+
+    #[test]
+    fn kirocrew_pem_scan_bare_secret_entropy_and_opencode_permission_policy_work() {
+        // 1. O(n) PEM scan handles repeated unclosed headers safely and scrubs them
+        let unclosed = format!(
+            "{}-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA1234567890abcdef\nplain_after\n",
+            "-----BEGIN PRIVATE KEY-----\n".repeat(16)
+        );
+        assert!(has_unclosed_pem_header(&unclosed));
+        let scrubbed_pem = redact_secrets(&unclosed);
+        assert!(!scrubbed_pem.contains("BEGIN RSA PRIVATE KEY"));
+        assert!(!scrubbed_pem.contains("MIIEowIBAAKCAQEA1234567890abcdef"));
+        assert!(scrubbed_pem.contains("plain_after"));
+
+        // 2. 7-gate bare 40-char AWS secret detector catches unlabelled secret & ignores git SHAs
+        let bare_secret = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYz9Q2K8H4M7";
+        assert!(contains_potential_secret(bare_secret.as_bytes()));
+        let scrubbed_bare = redact_secrets(&format!("secret={bare_secret}"));
+        assert_eq!(scrubbed_bare, "secret=[REDACTED_SECRET]");
+        let git_sha = "0123456789abcdef0123456789abcdef01234567";
+        assert!(!contains_potential_secret(git_sha.as_bytes()));
+        assert_eq!(redact_secrets(git_sha), git_sha);
+
+        // 3. OpenCode permission_policy rule overrides & managed policy statements
+        let policy = ApprovalPolicy {
+            session_auto_approve_shell: true,
+            read_only_mode: false,
+        };
+        let extra = vec![PermissionRule::new("write_file", "*.env", PermissionEffect::Deny)];
+        assert!(matches!(
+            policy.evaluate_with_rules("write_file", "prod.env", false, &extra, &[]),
+            ApprovalRequirement::Forbidden { .. }
+        ));
+        assert_eq!(
+            policy.evaluate_with_rules("write_file", "src/lib.rs", false, &extra, &[]),
+            ApprovalRequirement::AutoApprove
+        );
+
+        let managed = vec![ManagedPolicyStatement {
+            action: "tool.use".into(),
+            resource: "shell_exec:npm publish *".into(),
+            effect: ManagedEffect::Deny,
+            message: Some("Publishing blocked by org policy".into()),
+        }];
+        let res = policy.evaluate_with_rules("shell_exec", "npm publish --access public", false, &[], &managed);
+        assert!(matches!(res, ApprovalRequirement::Forbidden { ref reason } if reason.contains("org policy") && reason.contains("managed-policy.deny")));
     }
 }

@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,19 +36,33 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DashboardCustomize
+import androidx.compose.material.icons.rounded.ElectricalServices
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Web
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
@@ -101,11 +117,8 @@ import dev.androidcode.app.designsystem.tactilePressScale
 import dev.androidcode.app.presentation.chat.AgentChatScreen
 import dev.androidcode.app.presentation.editor.CodeEditorScreen
 import dev.androidcode.app.presentation.panels.LicensesOverlay
-import dev.androidcode.app.presentation.panels.McpServersOverlay
-import dev.androidcode.app.presentation.panels.MemoryBrowserOverlay
 import dev.androidcode.app.presentation.panels.OnboardingOverlay
-import dev.androidcode.app.presentation.panels.RuntimePacksOverlay
-import dev.androidcode.app.presentation.panels.SkillsOverlay
+import dev.androidcode.app.presentation.panels.WorkspaceHubOverlay
 import dev.androidcode.app.presentation.preview.PreviewScreen
 import dev.androidcode.app.presentation.settings.ProviderSettingsScreen
 import dev.androidcode.app.presentation.terminal.TerminalScreen
@@ -132,8 +145,13 @@ fun AdaptiveAdeScaffold(
     val coroutineScope = rememberCoroutineScope()
     var showNewWorkspaceDialog by rememberSaveable { mutableStateOf(false) }
 
+    // System back / swipe-back LIFO priority (last enabled BackHandler wins):
+    // Overlay panels (Workspace Hub, Provider Settings, Onboarding, Licenses) -> Side Chat -> Drawer.
     BackHandler(enabled = drawerState.isOpen) {
         coroutineScope.launch { drawerState.close() }
+    }
+    BackHandler(enabled = state.sideChatOpen) {
+        viewModel.toggleSideChat(false)
     }
     BackHandler(enabled = state.overlayPanel != OverlayPanel.NONE) {
         viewModel.closeOverlay()
@@ -173,6 +191,10 @@ fun AdaptiveAdeScaffold(
                     viewModel.openOverlay(panel)
                     coroutineScope.launch { drawerState.close() }
                 },
+                onOpenWorkspaceHub = { hubTab ->
+                    viewModel.openWorkspaceHub(hubTab)
+                    coroutineScope.launch { drawerState.close() }
+                },
                 onSetLanguage = { tag -> viewModel.setLanguageTag(tag) },
                 onSetTheme = { mode -> viewModel.setThemeMode(mode) },
             )
@@ -186,9 +208,12 @@ fun AdaptiveAdeScaffold(
                 val isExpanded = paneWidth >= 840.dp
                 val showSplit = isTablet && state.splitPaneEnabled
                 val colors = AdeTheme.colors
+                val density = LocalDensity.current
+                val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
                 Scaffold(
                     containerColor = Color.Transparent,
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     topBar = {
                         Column(
                             modifier = Modifier
@@ -200,6 +225,7 @@ fun AdaptiveAdeScaffold(
                             AdeTopBar(
                                 state = state,
                                 isTablet = isTablet,
+                                isCompactPhone = paneWidth < 380.dp,
                                 showCompactModelPill = paneWidth >= 340.dp,
                                 onOpenDrawer = { coroutineScope.launch { drawerState.open() } },
                                 onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
@@ -214,7 +240,7 @@ fun AdaptiveAdeScaffold(
                         }
                     },
                     bottomBar = {
-                        if (!isTablet) {
+                        if (!isTablet && !isImeVisible) {
                             AdeBottomNavBar(
                                 activeTab = state.activeTab,
                                 onSelectTab = viewModel::selectTab,
@@ -225,7 +251,8 @@ fun AdaptiveAdeScaffold(
                     Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            .then(if (isTablet) Modifier.navigationBarsPadding() else Modifier),
                     ) {
                         if (isTablet) {
                             AdeNavigationRail(
@@ -239,6 +266,7 @@ fun AdaptiveAdeScaffold(
                                         viewModel.selectTab(tab)
                                     }
                                 },
+                                onOpenWorkspaceHub = { viewModel.openWorkspaceHub(WorkspaceHubTab.FILES) },
                                 onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
                             )
                         }
@@ -336,32 +364,41 @@ fun AdaptiveAdeScaffold(
                                 onTestConnection = viewModel::saveAndTestProviderConnection,
                                 modifier = Modifier.statusBarsPadding(),
                             )
-                            OverlayPanel.PACKS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                                RuntimePacksOverlay(
-                                    packs = state.runtimePacks,
-                                    onInstallPack = viewModel::installRuntimePack,
+                            OverlayPanel.WORKSPACE_HUB,
+                            OverlayPanel.PACKS,
+                            OverlayPanel.SKILLS,
+                            OverlayPanel.MCP,
+                            OverlayPanel.MEMORY,
+                            -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                WorkspaceHubOverlay(
+                                    state = state,
+                                    activeTab = state.activeWorkspaceHubTab,
+                                    onSelectTab = viewModel::selectWorkspaceHubTab,
                                     onClose = viewModel::closeOverlay,
-                                )
-                            }
-                            OverlayPanel.SKILLS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                                SkillsOverlay(
-                                    skills = state.skills,
-                                    onClose = viewModel::closeOverlay,
-                                )
-                            }
-                            OverlayPanel.MCP -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                                McpServersOverlay(
-                                    servers = state.mcpServers,
-                                    onSaveServer = viewModel::saveMcpServer,
-                                    onClose = viewModel::closeOverlay,
-                                )
-                            }
-                            OverlayPanel.MEMORY -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                                MemoryBrowserOverlay(
-                                    notes = state.memoryNotes,
-                                    onSearch = viewModel::searchMemory,
-                                    onSaveNote = viewModel::saveMemoryNote,
-                                    onClose = viewModel::closeOverlay,
+                                    onOpenFile = { path ->
+                                        viewModel.openFile(path)
+                                        viewModel.selectTab(PrimaryTab.CODE)
+                                    },
+                                    onRefreshFiles = viewModel::refreshFileTree,
+                                    onImportSaf = onImportSafFolder,
+                                    onExportSaf = onExportSafFolder,
+                                    onLoadGitDiff = viewModel::loadGitDiff,
+                                    onCommitGit = viewModel::commitGitChanges,
+                                    onLoadCheckpointDiff = viewModel::loadCheckpointDiff,
+                                    onRollbackCheckpoint = viewModel::rollbackCheckpoint,
+                                    onInvokeSkill = { skillName ->
+                                        viewModel.runCommandInAgent("/skill $skillName")
+                                    },
+                                    onSaveMcpServer = viewModel::saveMcpServer,
+                                    onRunAgentCommand = viewModel::runCommandInAgent,
+                                    onSelectAgentMode = { mode ->
+                                        viewModel.setAgentMode(mode)
+                                        viewModel.selectTab(PrimaryTab.AGENT)
+                                    },
+                                    onSearchMemory = viewModel::searchMemory,
+                                    onSaveMemoryNote = viewModel::saveMemoryNote,
+                                    onSelectRuntimeBackend = viewModel::selectRuntimeBackend,
+                                    onInstallRuntimePack = viewModel::installRuntimePack,
                                 )
                             }
                             OverlayPanel.LICENSES -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -441,19 +478,28 @@ private fun OnboardingGlassPill(
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.textPrimary,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             LiquidGlassButton(
                 onClick = onOpenOnboarding,
                 style = GlassButtonStyle.Tinted,
-                minHeight = 32.dp,
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                minHeight = 36.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                modifier = Modifier.widthIn(max = 132.dp),
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.RocketLaunch,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = stringResource(R.string.drawer_onboarding),
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -492,6 +538,8 @@ private fun RenderPrimaryPane(
             onCompactSession = viewModel::compactActiveSession,
             onPickImageAttachment = onPickImageAttachment,
             onRemoveAttachment = viewModel::removeImageAttachment,
+            onOpenWorkspaceHub = viewModel::openWorkspaceHub,
+            onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
         )
         PrimaryTab.CODE -> CodeEditorScreen(
             state = state,
@@ -514,6 +562,8 @@ private fun RenderPrimaryPane(
             onSelectTab = viewModel::selectTerminalTab,
             onCloseTab = viewModel::closeTerminalTab,
             onSendSignal = viewModel::sendTerminalSignal,
+            onOpenPreviewUrl = { url -> viewModel.openPreviewForUrl(url) },
+            onFontSizeChanged = viewModel::setTerminalFontSizeSp,
         )
         PrimaryTab.PREVIEW -> PreviewScreen(
             state = state,
@@ -522,6 +572,9 @@ private fun RenderPrimaryPane(
             onClearConsole = viewModel::clearPreviewConsole,
             onSendErrorToAgent = viewModel::sendPreviewErrorToAgent,
             onScreenshotCaptured = viewModel::submitPreviewScreenshotReply,
+            onAttachVisionScreenshot = { bytes ->
+                viewModel.attachPreviewScreenshotToAgent(bytes, "preview-vision.jpg")
+            },
         )
     }
 }
@@ -530,6 +583,7 @@ private fun RenderPrimaryPane(
 private fun AdeTopBar(
     state: AdeUiState,
     isTablet: Boolean,
+    isCompactPhone: Boolean,
     showCompactModelPill: Boolean,
     onOpenDrawer: () -> Unit,
     onOpenProviders: () -> Unit,
@@ -540,6 +594,11 @@ private fun AdeTopBar(
         state.health.degradedModeActive -> colors.amber
         state.health.coreConnected -> colors.emerald
         else -> colors.textMuted
+    }
+    val modelPillMaxWidth = when {
+        isTablet -> 168.dp
+        isCompactPhone -> 82.dp
+        else -> 108.dp
     }
 
     LiquidGlassSurface(
@@ -555,7 +614,7 @@ private fun AdeTopBar(
                 .fillMaxWidth()
                 .padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -579,6 +638,7 @@ private fun AdeTopBar(
                         style = MaterialTheme.typography.titleSmall,
                         color = colors.textPrimary,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -586,6 +646,7 @@ private fun AdeTopBar(
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.textMuted,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -605,12 +666,18 @@ private fun AdeTopBar(
                     ) {
                         Row(
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 34.dp)
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                                .defaultMinSize(minHeight = 38.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             StatusDot(color = healthColor, size = 7.dp, glow = true)
+                            Icon(
+                                imageVector = Icons.Rounded.Memory,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(13.dp),
+                            )
                             Text(
                                 text = state.activeModelLabel.ifBlank {
                                     stringResource(R.string.topbar_model_unselected)
@@ -618,8 +685,9 @@ private fun AdeTopBar(
                                 style = AdeCodeTextStyles.TabularMetric,
                                 color = colors.textPrimary,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(max = if (isTablet) 148.dp else 94.dp),
+                                modifier = Modifier.widthIn(max = modelPillMaxWidth),
                             )
                         }
                     }
@@ -728,6 +796,7 @@ private fun AdeBottomNavBar(
                             ) {}
                         }
                         Column(
+                            modifier = Modifier.padding(horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
@@ -743,6 +812,7 @@ private fun AdeBottomNavBar(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = itemColor,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -759,6 +829,7 @@ private fun AdeNavigationRail(
     splitActive: Boolean,
     splitSecondaryTab: PrimaryTab,
     onSelectTab: (PrimaryTab) -> Unit,
+    onOpenWorkspaceHub: () -> Unit,
     onOpenProviders: () -> Unit,
 ) {
     val colors = AdeTheme.colors
@@ -829,6 +900,7 @@ private fun AdeNavigationRail(
                             ) {}
                         }
                         Column(
+                            modifier = Modifier.padding(horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
@@ -844,6 +916,7 @@ private fun AdeNavigationRail(
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = itemColor,
                                 maxLines = 1,
+                                softWrap = false,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -851,6 +924,13 @@ private fun AdeNavigationRail(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 GlassHairlineDivider(modifier = Modifier.padding(horizontal = 6.dp))
+                TactileIconButton(
+                    icon = Icons.Rounded.DashboardCustomize,
+                    contentDescription = stringResource(R.string.drawer_workspace_hub),
+                    tint = colors.accent,
+                    glassCircle = true,
+                    onClick = onOpenWorkspaceHub,
+                )
                 TactileIconButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = stringResource(R.string.drawer_providers),
@@ -873,6 +953,7 @@ private fun AdeNavigationDrawerContent(
     onSelectSession: (String) -> Unit,
     onNewSession: () -> Unit,
     onOpenOverlay: (OverlayPanel) -> Unit,
+    onOpenWorkspaceHub: (WorkspaceHubTab) -> Unit,
     onSetLanguage: (String) -> Unit,
     onSetTheme: (AppThemeMode) -> Unit,
 ) {
@@ -881,13 +962,15 @@ private fun AdeNavigationDrawerContent(
     ModalDrawerSheet(
         drawerContainerColor = colors.canvasElevated,
         drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp),
-        modifier = Modifier.width(308.dp),
+        modifier = Modifier.widthIn(max = 312.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 16.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // Brand header
@@ -909,7 +992,9 @@ private fun AdeNavigationDrawerContent(
                     style = MaterialTheme.typography.headlineSmall,
                     color = colors.textPrimary,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
@@ -925,7 +1010,7 @@ private fun AdeNavigationDrawerContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 9.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
@@ -947,6 +1032,7 @@ private fun AdeNavigationDrawerContent(
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textPrimary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -955,6 +1041,7 @@ private fun AdeNavigationDrawerContent(
                         containerColor = colors.surface,
                         contentColor = colors.textSecondary,
                         style = AdeCodeTextStyles.TabularMetric,
+                        icon = Icons.Rounded.Memory,
                     )
                 }
             }
@@ -966,13 +1053,17 @@ private fun AdeNavigationDrawerContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.drawer_workspaces),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 LiquidGlassChip(
                     label = stringResource(R.string.action_create),
@@ -1000,14 +1091,21 @@ private fun AdeNavigationDrawerContent(
                     onClick = onImportSaf,
                     style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
-                    minHeight = 38.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    minHeight = 44.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileDownload,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.drawer_import_saf),
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1015,14 +1113,21 @@ private fun AdeNavigationDrawerContent(
                     onClick = onExportSaf,
                     style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
-                    minHeight = 38.dp,
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    minHeight = 44.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier.weight(1f),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.drawer_export_saf),
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1035,13 +1140,17 @@ private fun AdeNavigationDrawerContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.drawer_sessions),
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textSecondary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 LiquidGlassChip(
                     label = stringResource(R.string.drawer_new_session),
@@ -1069,6 +1178,9 @@ private fun AdeNavigationDrawerContent(
                 text = stringResource(R.string.drawer_section_tools),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textSecondary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             HairlineCard(
@@ -1077,6 +1189,13 @@ private fun AdeNavigationDrawerContent(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_workspace_hub),
+                    icon = Icons.Rounded.DashboardCustomize,
+                    tileColor = colors.tileEmerald,
+                    onClick = { onOpenWorkspaceHub(WorkspaceHubTab.FILES) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
                     label = stringResource(R.string.drawer_providers),
                     icon = Icons.Rounded.Settings,
                     tileColor = colors.tileBlue,
@@ -1084,7 +1203,7 @@ private fun AdeNavigationDrawerContent(
                 )
                 GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
                 DrawerSettingsTileRow(
-                    label = stringResource(R.string.drawer_packs),
+                    label = stringResource(R.string.hub_tab_runtime),
                     icon = Icons.Rounded.Inventory2,
                     tileColor = colors.tileEmerald,
                     onClick = { onOpenOverlay(OverlayPanel.PACKS) },
@@ -1105,6 +1224,20 @@ private fun AdeNavigationDrawerContent(
                 )
                 GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
                 DrawerSettingsTileRow(
+                    label = stringResource(R.string.hub_tab_plugins),
+                    icon = Icons.Rounded.ElectricalServices,
+                    tileColor = colors.tileCoral,
+                    onClick = { onOpenWorkspaceHub(WorkspaceHubTab.PLUGINS) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.hub_tab_subagents),
+                    icon = Icons.Rounded.Groups,
+                    tileColor = colors.tileBlue,
+                    onClick = { onOpenWorkspaceHub(WorkspaceHubTab.SUBAGENTS) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
                     label = stringResource(R.string.drawer_memory),
                     icon = Icons.Rounded.Psychology,
                     tileColor = colors.tileAmber,
@@ -1119,6 +1252,9 @@ private fun AdeNavigationDrawerContent(
                 text = stringResource(R.string.drawer_section_system),
                 style = MaterialTheme.typography.titleSmall,
                 color = colors.textSecondary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             Column(
@@ -1129,21 +1265,29 @@ private fun AdeNavigationDrawerContent(
                     text = stringResource(R.string.language_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 2.dp),
                 )
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LiquidGlassChip(
                         label = stringResource(R.string.language_en),
                         selected = state.languageTag.startsWith("en"),
+                        leadingIcon = Icons.Rounded.Language,
                         compact = true,
                         onClick = { onSetLanguage("en") },
                     )
                     LiquidGlassChip(
                         label = stringResource(R.string.language_vi),
                         selected = state.languageTag.startsWith("vi"),
+                        leadingIcon = Icons.Rounded.Translate,
                         compact = true,
                         onClick = { onSetLanguage("vi") },
                     )
@@ -1153,6 +1297,9 @@ private fun AdeNavigationDrawerContent(
                     text = stringResource(R.string.theme_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textMuted,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(horizontal = 2.dp),
                 )
                 Row(
@@ -1165,18 +1312,21 @@ private fun AdeNavigationDrawerContent(
                     LiquidGlassChip(
                         label = stringResource(R.string.theme_dark),
                         selected = state.themeMode == AppThemeMode.DARK,
+                        leadingIcon = Icons.Rounded.DarkMode,
                         compact = true,
                         onClick = { onSetTheme(AppThemeMode.DARK) },
                     )
                     LiquidGlassChip(
                         label = stringResource(R.string.theme_light),
                         selected = state.themeMode == AppThemeMode.LIGHT,
+                        leadingIcon = Icons.Rounded.LightMode,
                         compact = true,
                         onClick = { onSetTheme(AppThemeMode.LIGHT) },
                     )
                     LiquidGlassChip(
                         label = stringResource(R.string.theme_system),
                         selected = state.themeMode == AppThemeMode.SYSTEM,
+                        leadingIcon = Icons.Rounded.BrightnessAuto,
                         compact = true,
                         onClick = { onSetTheme(AppThemeMode.SYSTEM) },
                     )
@@ -1237,7 +1387,7 @@ private fun DrawerLinearRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 42.dp)
+            .defaultMinSize(minHeight = 44.dp)
             .tactilePressScale(interactionSource, pressedScale = 0.98f)
             .clip(AdeRadii.InnerControl)
             .background(bgColor, AdeRadii.InnerControl)
@@ -1248,7 +1398,7 @@ private fun DrawerLinearRow(
                 indication = null,
                 onClick = onClick,
             )
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -1271,6 +1421,7 @@ private fun DrawerLinearRow(
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = fgColor,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -1311,6 +1462,7 @@ private fun DrawerSettingsTileRow(
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -1335,17 +1487,39 @@ private fun NewWorkspaceDialog(
         shape = AdeRadii.Dialog,
         containerColor = colors.canvasElevated,
         title = {
-            Text(
-                text = stringResource(R.string.drawer_new_workspace),
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                AppleIconTile(
+                    icon = Icons.Rounded.CreateNewFolder,
+                    tileColor = colors.tileEmerald,
+                    size = 30.dp,
+                    iconSize = 17.dp,
+                )
+                Text(
+                    text = stringResource(R.string.drawer_new_workspace),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         },
         text = {
             LiquidGlassTextField(
                 value = name,
                 onValueChange = { name = it },
                 placeholder = stringResource(R.string.workspace_name_placeholder),
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Folder,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -1355,12 +1529,21 @@ private fun NewWorkspaceDialog(
                 onClick = { onCreate(name.trim()) },
                 style = GlassButtonStyle.Primary,
                 enabled = name.isNotBlank(),
-                minHeight = 40.dp,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.action_create),
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -1368,12 +1551,21 @@ private fun NewWorkspaceDialog(
             LiquidGlassButton(
                 onClick = onDismiss,
                 style = GlassButtonStyle.Glass,
-                minHeight = 40.dp,
+                minHeight = 44.dp,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
             ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = stringResource(R.string.action_cancel),
                     style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },

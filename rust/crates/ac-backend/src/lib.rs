@@ -1,6 +1,7 @@
 pub mod backends;
 pub mod local_pack;
 pub mod pack_installer;
+pub mod router;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -12,15 +13,21 @@ use thiserror::Error;
 use tokio_util::sync::CancellationToken;
 
 pub use backends::{
-    build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, KiriContainerConfig, RemoteSshBackend,
+    build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, KiriContainerConfig, LocalKiriBackend,
+    RemoteSshBackend, UnavailableBackend,
 };
 pub use local_pack::LocalPackBackend;
 pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
+pub use router::{
+    detect_kiri_binary, probe_backends, BackendProbeConfig, BackendRouter, BackendRouterConfig,
+    BackendStatus, WorkspaceRoutedBackend,
+};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BackendKind {
     LocalPack,
+    LocalKiri,
     ExternalTermux,
     AvfLinux,
     RemoteSsh,
@@ -30,9 +37,20 @@ impl BackendKind {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::LocalPack => "local_pack",
+            Self::LocalKiri => "local_kiri",
             Self::ExternalTermux => "external_termux",
             Self::AvfLinux => "avf_linux",
             Self::RemoteSsh => "remote_ssh",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Self {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "local_kiri" | "kiri" => Self::LocalKiri,
+            "external_termux" | "termux" => Self::ExternalTermux,
+            "avf_linux" | "avf" => Self::AvfLinux,
+            "remote_ssh" | "ssh" => Self::RemoteSsh,
+            _ => Self::LocalPack,
         }
     }
 }

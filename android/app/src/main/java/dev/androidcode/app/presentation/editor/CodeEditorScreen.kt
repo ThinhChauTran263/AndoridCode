@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,12 +38,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.WrapText
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
+import androidx.compose.material.icons.rounded.FindReplace
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -200,7 +209,7 @@ fun CodeEditorScreen(
                     // File tree toggle (tinted emerald when open)
                     LiquidGlassSurface(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .semantics { contentDescription = filesToggleDesc },
                         shape = AdeRadii.InnerControl,
                         thickness = if (showFileTree) GlassThickness.Thick else GlassThickness.UltraThin,
@@ -239,7 +248,7 @@ fun CodeEditorScreen(
                                 ) {
                                     Row(
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 34.dp)
+                                            .defaultMinSize(minHeight = 36.dp)
                                             .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -256,7 +265,9 @@ fun CodeEditorScreen(
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                             color = if (selected) colors.textPrimary else colors.textSecondary,
                                             maxLines = 1,
+                                            softWrap = false,
                                             overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.widthIn(max = 160.dp),
                                         )
                                         if (isTabDirty) {
                                             StatusDot(
@@ -267,7 +278,7 @@ fun CodeEditorScreen(
                                         }
                                         Box(
                                             modifier = Modifier
-                                                .size(24.dp)
+                                                .size(28.dp)
                                                 .clip(CircleShape)
                                                 .clickable(role = Role.Button) {
                                                     onCloseTab(tab.relativePath)
@@ -294,7 +305,7 @@ fun CodeEditorScreen(
                             ) {
                                 Row(
                                     modifier = Modifier
-                                        .defaultMinSize(minHeight = 34.dp)
+                                        .defaultMinSize(minHeight = 36.dp)
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -311,7 +322,9 @@ fun CodeEditorScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         color = colors.textPrimary,
                                         maxLines = 1,
+                                        softWrap = false,
                                         overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = 180.dp),
                                     )
                                     if (state.editorDirty) {
                                         StatusDot(color = colors.amber, size = 5.5.dp, glow = true)
@@ -325,6 +338,8 @@ fun CodeEditorScreen(
                                 color = colors.textMuted,
                                 modifier = Modifier.padding(horizontal = 6.dp),
                                 maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
@@ -332,7 +347,7 @@ fun CodeEditorScreen(
                     // Compact New File + button
                     LiquidGlassSurface(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(40.dp)
                             .semantics { contentDescription = newFileDesc },
                         shape = AdeRadii.InnerControl,
                         thickness = GlassThickness.UltraThin,
@@ -350,7 +365,7 @@ fun CodeEditorScreen(
                 }
             }
 
-            // Row 2: Compact single-line glass action rail (horizontally scrollable actions on narrow phones -> ZERO overflow)
+            // Row 2: Compact single-line glass action rail (weight(1f) on scrollable right strip -> ZERO overlap on 360dp)
             LiquidGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = AdeRadii.Chip,
@@ -362,15 +377,14 @@ fun CodeEditorScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Left: Compact status dot + cursor position
-                    Row(
-                        modifier = Modifier.padding(end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        if (state.activeFilePath != null) {
+                    if (state.activeFilePath != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
                             StatusDot(
                                 color = if (state.editorDirty) colors.amber else colors.emerald,
                                 size = 6.dp,
@@ -381,15 +395,18 @@ fun CodeEditorScreen(
                                 style = AdeCodeTextStyles.TabularMetric,
                                 color = colors.textSecondary,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
 
-                    // Right: Compact icon pills (Undo, Redo, Find, Wrap, Git, Save)
+                    // Right: Horizontally scrollable icon pills (Undo, Redo, Find, Wrap, Git, Save)
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.End),
                     ) {
                         EditorActionIconPill(
                             icon = Icons.AutoMirrored.Rounded.Undo,
@@ -423,7 +440,6 @@ fun CodeEditorScreen(
                                 editorRef?.isWordwrap = wordWrap
                             },
                         )
-                        Spacer(modifier = Modifier.width(2.dp))
                         LiquidGlassButton(
                             onClick = { onOpenGitSheet(true) },
                             style = if (state.gitStatus.changes.isNotEmpty()) {
@@ -432,13 +448,20 @@ fun CodeEditorScreen(
                                 GlassButtonStyle.Glass
                             },
                             shape = AdeRadii.Chip,
-                            minHeight = 32.dp,
-                            contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp),
+                            minHeight = 36.dp,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountTree,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${stringResource(R.string.editor_git_button)} (${state.gitStatus.changes.size})",
                                 style = AdeCodeTextStyles.TabularMetric,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                         LiquidGlassButton(
@@ -450,8 +473,8 @@ fun CodeEditorScreen(
                                 GlassButtonStyle.Glass
                             },
                             shape = AdeRadii.Chip,
-                            minHeight = 32.dp,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
+                            minHeight = 36.dp,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Save,
@@ -464,6 +487,7 @@ fun CodeEditorScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -549,6 +573,13 @@ fun CodeEditorScreen(
                             value = replaceQuery,
                             onValueChange = { replaceQuery = it },
                             placeholder = stringResource(R.string.editor_replace_placeholder),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.FindReplace,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
                             singleLine = true,
                             textStyle = AdeCodeTextStyles.InlineCode,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
@@ -562,13 +593,20 @@ fun CodeEditorScreen(
                             },
                             enabled = findQuery.isNotEmpty(),
                             style = GlassButtonStyle.Glass,
-                            minHeight = 36.dp,
+                            minHeight = 40.dp,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.FindReplace,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.editor_replace_one),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                         LiquidGlassButton(
@@ -579,13 +617,20 @@ fun CodeEditorScreen(
                             },
                             enabled = findQuery.isNotEmpty(),
                             style = GlassButtonStyle.Tinted,
-                            minHeight = 36.dp,
+                            minHeight = 40.dp,
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         ) {
+                            Icon(
+                                imageVector = Icons.Rounded.DoneAll,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.editor_replace_all),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
+                                softWrap = false,
                             )
                         }
                     }
@@ -761,7 +806,7 @@ fun CodeEditorScreen(
             ) {
                 for (sym in PROGRAMMING_SYMBOLS) {
                     LiquidGlassSurface(
-                        modifier = Modifier.defaultMinSize(minWidth = 38.dp, minHeight = 36.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 44.dp, minHeight = 42.dp),
                         shape = AdeRadii.InnerControl,
                         thickness = GlassThickness.Thin,
                         refractedSheen = true,
@@ -785,7 +830,9 @@ fun CodeEditorScreen(
                             style = AdeCodeTextStyles.InlineCode,
                             fontWeight = FontWeight.Medium,
                             color = colors.textPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                         )
                     }
                 }
@@ -826,6 +873,10 @@ fun CodeEditorScreen(
                         text = stringResource(R.string.editor_new_file),
                         style = MaterialTheme.typography.titleLarge,
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             },
@@ -834,6 +885,13 @@ fun CodeEditorScreen(
                     value = newPath,
                     onValueChange = { newPath = it },
                     placeholder = stringResource(R.string.editor_new_file_placeholder),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.NoteAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
                     singleLine = true,
                     textStyle = AdeCodeTextStyles.InlineCode,
                     modifier = Modifier.fillMaxWidth(),
@@ -850,11 +908,20 @@ fun CodeEditorScreen(
                     },
                     enabled = newPath.isNotBlank(),
                     style = GlassButtonStyle.Primary,
-                    minHeight = 40.dp,
+                    minHeight = 44.dp,
                 ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.NoteAdd,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.action_create),
                         style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             },
@@ -862,11 +929,20 @@ fun CodeEditorScreen(
                 LiquidGlassButton(
                     onClick = { showNewFileDialog = false },
                     style = GlassButtonStyle.Glass,
-                    minHeight = 40.dp,
+                    minHeight = 44.dp,
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = stringResource(R.string.action_cancel),
                         style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             },
@@ -1028,7 +1104,7 @@ private fun EditorActionIconPill(
     }
     LiquidGlassSurface(
         modifier = Modifier
-            .defaultMinSize(minWidth = 34.dp, minHeight = 32.dp)
+            .defaultMinSize(minWidth = 38.dp, minHeight = 36.dp)
             .semantics { this.contentDescription = contentDescription },
         shape = AdeRadii.Chip,
         thickness = if (active) GlassThickness.Regular else GlassThickness.UltraThin,
@@ -1165,7 +1241,7 @@ private fun FileTreePanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 12.dp, end = 6.dp, top = 8.dp, bottom = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1173,6 +1249,9 @@ private fun FileTreePanel(
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.textSecondary,
                     maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1247,6 +1326,7 @@ private fun FileTreePanel(
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) colors.textPrimary else colors.textSecondary,
                             maxLines = 1,
+                            softWrap = false,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
@@ -1279,14 +1359,21 @@ private fun FileTreePanel(
                     onClick = onImportSaf,
                     style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
-                    minHeight = 34.dp,
+                    minHeight = 44.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1f),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileDownload,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.drawer_import_saf),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1294,14 +1381,21 @@ private fun FileTreePanel(
                     onClick = onExportSaf,
                     style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
-                    minHeight = 34.dp,
+                    minHeight = 44.dp,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1f),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.FileUpload,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = stringResource(R.string.drawer_export_saf),
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1333,21 +1427,24 @@ private fun GitStatusSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
+                .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     AppleIconTile(
-                        icon = Icons.Rounded.Code,
+                        icon = Icons.Rounded.AccountTree,
                         tileColor = colors.tileEmerald,
                         size = 32.dp,
                         iconSize = 17.dp,
@@ -1356,6 +1453,10 @@ private fun GitStatusSheet(
                         text = stringResource(R.string.git_sheet_title),
                         style = MaterialTheme.typography.titleLarge,
                         color = colors.textPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
                 CapabilityBadge(
@@ -1363,6 +1464,7 @@ private fun GitStatusSheet(
                     containerColor = colors.accentSubtle,
                     contentColor = colors.accent,
                     borderColor = colors.accent.copy(alpha = 0.30f),
+                    icon = Icons.Rounded.AccountTree,
                 )
             }
 
@@ -1503,6 +1605,13 @@ private fun GitStatusSheet(
                         value = commitMessage,
                         onValueChange = { commitMessage = it },
                         placeholder = stringResource(R.string.git_commit_placeholder),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.EditNote,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -1515,9 +1624,17 @@ private fun GitStatusSheet(
                         style = GlassButtonStyle.Primary,
                         minHeight = 44.dp,
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = stringResource(R.string.git_commit_action),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                         )
                     }
                 }

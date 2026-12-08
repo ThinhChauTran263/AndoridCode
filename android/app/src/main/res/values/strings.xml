@@ -105,7 +105,7 @@
     <string name="side_chat_clear">Clear</string>
 
     <!-- Provider Settings (ZCode BYOK) -->
-    <string name="settings_providers_title">Model &amp; Provider Settings</string>
+    <string name="settings_providers_title">Providers</string>
     <string name="settings_add_provider">Add provider</string>
     <string name="settings_create_custom_provider">Create custom provider</string>
     <string name="settings_search_presets">Search 37 presets…</string>
@@ -115,9 +115,9 @@
     <string name="settings_provider_api_format">API Format</string>
     <string name="settings_provider_api_key">API Key</string>
     <string name="settings_provider_api_key_placeholder">Paste API key (stored in Android Keystore)</string>
-    <string name="settings_provider_key_stored">Encrypted key stored in Keystore</string>
-    <string name="settings_provider_key_missing">No API key configured</string>
-    <string name="settings_provider_get_key">Get API key</string>
+    <string name="settings_provider_key_stored">Saved</string>
+    <string name="settings_provider_key_missing">No key</string>
+    <string name="settings_provider_get_key">Get key</string>
     <string name="settings_provider_toggle_key_visibility">Toggle API key visibility</string>
     <string name="settings_provider_models">Models</string>
     <string name="settings_provider_add_model">Add model</string>
@@ -328,4 +328,99 @@
     <string name="preview_waiting_subtitle">Start a local dev server in Terminal (for example Vite or Next.js on localhost) and reload to inspect live output.</string>
     <string name="preview_retry_connection">Retry connection</string>
     <string name="preview_local_badge">Loopback sandbox</string>
+
+    <!-- Claude-Code-Grade Chat Quick Tools, Pro Terminal, Preview Vision & 9-Tab Workspace Hub -->
+    <string name="chat_quick_commands">/Commands</string>
+    <string name="chat_quick_files">@Files</string>
+    <string name="chat_quick_skills">Skills</string>
+    <string name="chat_quick_mcp">MCP</string>
+    <string name="chat_quick_plugins">Plugins</string>
+    <string name="chat_quick_subagents">Subagents</string>
+    <string name="chat_quick_checkpoints">Checkpoints</string>
+    <string name="chat_copy_output">Copy output</string>
+    <string name="chat_context_label">Context</string>
+    <string name="chat_mention_action">Mention file or symbol</string>
+    <string name="side_chat_empty_hint">Ask an ephemeral /side question about your workspace without touching the main conversation.</string>
+
+    <string name="terminal_status_ready">Live</string>
+    <string name="terminal_clear_screen">Clear screen (Ctrl+L)</string>
+    <string name="terminal_search_toggle">Search terminal buffer</string>
+    <string name="terminal_search_placeholder">Find in terminal scrollback…</string>
+    <string name="terminal_search_matches">%1$d/%2$d</string>
+    <string name="terminal_search_no_matches">0 matches</string>
+    <string name="terminal_scroll_bottom">Scroll to bottom</string>
+    <string name="terminal_dev_server_banner">Dev server detected</string>
+    <string name="terminal_open_preview">Open Preview</string>
+    <string name="terminal_copied_toast">Terminal output copied</string>
+    <string name="terminal_key_ctrl_c">^C</string>
+    <string name="terminal_key_ctrl_d">^D</string>
+    <string name="terminal_key_ctrl_l">^L</string>
+
+    <string name="preview_capture_vision">Vision Shot</string>
+    <string name="preview_vision_attached">Preview screenshot attached to Agent</string>
+    <string name="preview_console_errors_badge">%1$d err</string>
+
+    <string name="drawer_workspace_hub">Workspace Hub</string>
+    <string name="hub_tab_files">Files</string>
+    <string name="hub_tab_git">Git</string>
+    <string name="hub_tab_checkpoints">Checkpoints</string>
+    <string name="hub_tab_skills">Skills</string>
+    <string name="hub_tab_mcp">MCP</string>
+    <string name="hub_tab_plugins">Plugins &amp; Hooks</string>
+    <string name="hub_tab_subagents">Subagents</string>
+    <string name="hub_tab_memory">Memory</string>
+    <string name="hub_tab_runtime">Runtime / Kiri</string>
+
+    <string name="hub_files_search_placeholder">Filter workspace files…</string>
+    <string name="hub_files_empty">No files found in this workspace yet.</string>
+    <string name="hub_files_count">%1$d items</string>
+    <string name="hub_checkpoints_empty">Turn checkpoints appear automatically before mutating agent edits so you can inspect diffs or restore in one tap.</string>
+    <string name="skills_run_action">Invoke</string>
+
+    <string name="plugins_title">Plugins &amp; Lifecycle Hooks</string>
+    <string name="plugins_subtitle">Safety gates and workspace automation hooks running around PreToolUse, PostToolUse, PrePrompt, PostTurn, and OnCompact.</string>
+    <string name="plugins_builtin_hooks_title">Active Safety Hooks</string>
+    <string name="plugins_hook_credential_gate">Credential Pre-Gate</string>
+    <string name="plugins_hook_credential_gate_desc">Blocks accidental secret exfiltration and unsafe key reads before tool execution.</string>
+    <string name="plugins_hook_bash_policy">Shell Policy Guard</string>
+    <string name="plugins_hook_bash_policy_desc">Enforces read-only shell restrictions in Plan and Explore modes and flags risky commands.</string>
+    <string name="plugins_hook_secret_redact">Secret Redaction Filter</string>
+    <string name="plugins_hook_secret_redact_desc">Scrubs API keys, bearer tokens, and private keys from tool outputs and transcripts.</string>
+    <string name="plugins_discovered_title">Workspace Plugins (.androidcode/plugins)</string>
+    <string name="plugins_empty_custom">Add .androidcode/plugins/&lt;name&gt;/plugin.json or .androidcode/hooks.json to register custom hooks.</string>
+    <string name="plugins_inspect_cmd">Inspect via /hooks</string>
+
+    <string name="subagents_title">Subagents &amp; Delegation</string>
+    <string name="subagents_subtitle">Isolated agent workers with workspace jail and secret redaction. Add custom profiles in .androidcode/agents/*.md.</string>
+    <string name="subagents_builtin_title">Built-in Agent Profiles</string>
+    <string name="subagents_role_explore">Explore</string>
+    <string name="subagents_role_explore_desc">Strictly read-only fast codebase mapping, symbol search, and architecture Q&amp;A.</string>
+    <string name="subagents_role_plan">Plan</string>
+    <string name="subagents_role_plan_desc">Step-by-step design analysis and risk assessment without modifying workspace files.</string>
+    <string name="subagents_role_code">Code</string>
+    <string name="subagents_role_code_desc">Scoped implementation worker with automatic pre-edit checkpoints and verification.</string>
+    <string name="subagents_role_review">Review</string>
+    <string name="subagents_role_review_desc">Read-only diff audit checking edge cases, regressions, and security invariants.</string>
+    <string name="subagents_badge_readonly">Read-only</string>
+    <string name="subagents_badge_readwrite">Read / Write</string>
+    <string name="subagents_active_runs_title">Session Subagent Activity</string>
+    <string name="subagents_empty_runs">No subagent runs recorded in the active session yet.</string>
+    <string name="subagents_launch_action">Use Mode</string>
+
+    <string name="runtime_backends_title">Execution Backends &amp; Kiri</string>
+    <string name="runtime_backends_subtitle">Choose how shells, builds, and tool calls execute for the active workspace.</string>
+    <string name="runtime_backend_active">Active</string>
+    <string name="runtime_backend_select">Use Backend</string>
+    <string name="runtime_backend_ready">Ready</string>
+    <string name="runtime_backend_setup">Setup</string>
+    <string name="runtime_local_pack_title">Local Pack</string>
+    <string name="runtime_local_pack_desc">Ed25519-verified on-device POSIX, Node.js, and Python toolchains in private app storage.</string>
+    <string name="runtime_avf_kiri_title">AVF + Kiri</string>
+    <string name="runtime_avf_kiri_desc">Android Virtualization Framework Debian VM with Kiri OCI micro-container isolation.</string>
+    <string name="runtime_termux_title">Termux</string>
+    <string name="runtime_termux_desc">External Termux prefix toolchain bridge for existing Android Linux packages.</string>
+    <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
+    <string name="runtime_ssh_kiri_desc">Remote Linux workstation over SSH running isolated Kiri container builds.</string>
+    <string name="runtime_packs_section_title">Curated On-Device Packs</string>
+    <string name="runtime_switched_toast">Workspace runtime set to %1$s</string>
 </resources>

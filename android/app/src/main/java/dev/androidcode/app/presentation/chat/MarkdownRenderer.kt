@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -331,7 +332,7 @@ fun StreamingMarkdownBody(
                                 .fillMaxWidth()
                                 .background(colors.elevated)
                                 .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CapabilityBadge(
@@ -339,7 +340,10 @@ fun StreamingMarkdownBody(
                                 containerColor = colors.surface,
                                 contentColor = colors.textSecondary,
                                 style = AdeCodeTextStyles.TabularMetric,
+                                icon = Icons.Rounded.Code,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
+                            Box(modifier = Modifier.weight(1f))
                             TactileIconButton(
                                 icon = Icons.Rounded.ContentCopy,
                                 contentDescription = stringResource(R.string.chat_copy_code),

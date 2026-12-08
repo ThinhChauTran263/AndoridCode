@@ -1,12 +1,14 @@
 //! AndroidCode Agent Harness: SQ/EQ `SessionActor`, durable inbox (`steer`/`queue`/`cancel`),
-//! `ToolCallRecovery`, 2-phase KV-cache-preserving compaction, `SKILL.md` discovery, slash commands,
-//! ZCode Goal Mode, strictly read-only Explore subagent, KiroCrew Memory Store, and Prompt Optimizer.
+//! `ToolCallRecovery`, 2-phase KV-cache-preserving compaction, `SKILL.md` discovery & activation,
+//! Plugin & Lifecycle Hook Engine, slash commands, ZCode Goal Mode, multi-role & custom Subagents,
+//! live MCP discovery/execution/diagnostics, KiroCrew Memory Store, and Prompt Optimizer.
 
 pub mod commands;
 pub mod compaction;
 pub mod goal;
 pub mod memory;
 pub mod optimizer;
+pub mod plugins;
 pub mod ported_engines;
 pub mod project_rules;
 pub mod recovery;
@@ -16,11 +18,13 @@ pub mod tools_dispatch;
 
 use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ac_backend::ExecutionBackend;
 use ac_mcp::McpClientManager;
 use ac_ported_economizer::pricing::{cache_saved_tokens, effective_tokens, TokenUsageBreakdown};
+use ac_ported_economizer::{SpiralState, TurnGuard};
 use ac_ported_zcode::ZCodeApiType;
 use ac_protocol::v1::{
     session_event, ApprovalDecision, AssistantDelta, CompactionOccurred, PromptAttachment,
@@ -45,10 +49,13 @@ pub use commands::{
     SlashCommandRegistry, BUILTIN_COMMANDS,
 };
 pub use compaction::{
-    compact_history, compute_reserve_tokens, estimate_conversation_tokens, estimate_message_tokens,
-    find_recent_tail_split, is_safe_split_boundary, needs_compaction, phase1_prune_tool_results,
-    verify_tool_pairs_intact, CompactionConfig, CompactionOutcome, Phase1Outcome, KEEP_TOKENS,
-    RESERVE_MIN, RESERVE_SHARE, SHRINK_STEPS,
+    classify_conversation_usage, compact_history, compact_history_with_instructions,
+    compute_reserve_tokens, compute_scaled_reserve_tokens, estimate_conversation_tokens,
+    estimate_message_tokens, find_recent_tail_split, format_context_usage_hud,
+    is_safe_split_boundary, needs_compaction, phase1_prune_tool_results, verify_alternating_roles,
+    verify_tool_pairs_intact, zcode_auto_compact_decision, AutoCompactDecision,
+    AutoCompactPolicyConfig, AutoCompactReason, CompactionConfig, CompactionOutcome, Phase1Outcome,
+    KEEP_TOKENS, MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES, RESERVE_MIN, RESERVE_SHARE, SHRINK_STEPS,
 };
 pub use goal::{
     run_goal_loop, run_verification_commands, GoalConfig, GoalFinalStatus, GoalOutcome,
@@ -63,18 +70,28 @@ pub use optimizer::{
     max_output_words, optimize_prompt_local, verify_protected_tokens_preserved, OptimizedPrompt,
     MAX_OPTIMIZED_WORDS,
 };
+pub use plugins::{
+    tool_pattern_matches_with_mode, HookAction, HookAuditEntry, HookContext, HookEvalOutcome,
+    HookEvent, HookMatcher, HookMatcherGroup, HookMatcherMode, HookRule, PluginHookEngine,
+    PluginManifest, PluginSource, WorkspaceHookBundleSnapshot, WorkspaceHookDefinition,
+    WorkspaceHookScriptState, WorkspaceHooksConfig,
+};
 pub use project_rules::{load_project_rules, render_project_rules_block, LoadedRuleFile};
 pub use recovery::{
     InterruptedToolStatus, RecoveryReport, ToolCallRecovery, MARKER_TOOL_NOT_STARTED,
     MARKER_TOOL_OUTCOME_UNKNOWN,
 };
 pub use skills::{
-    load_skill_content, parse_skill_frontmatter, render_available_skills_xml, scan_skills,
-    DiscoveredSkill, ParsedFrontmatter, MAX_DEPTH as SKILLS_MAX_DEPTH,
+    load_skill_content, load_skill_content_with_extra_dirs, parse_skill_frontmatter,
+    render_available_skills_xml, render_skills_list_report, scan_skills,
+    scan_skills_with_extra_dirs, DiscoveredSkill, ParsedFrontmatter, MAX_DEPTH as SKILLS_MAX_DEPTH,
 };
 pub use subagents::{
-    explore_tool_schemas, ExploreOutcome, ExploreSubagent, ExploreSubagentConfig,
-    DEFAULT_EXPLORE_MAX_STEPS, EXPLORE_ALLOWED_TOOLS,
+    builtin_subagent_profiles, discover_subagent_profiles, explore_tool_schemas,
+    parse_custom_agent_markdown, resolve_subagent_profile, tool_schemas_for_profile,
+    ExploreOutcome, ExploreSubagent, ExploreSubagentConfig, SubagentOutcome, SubagentProfile,
+    SubagentRequest, SubagentRunner, CODE_ALLOWED_TOOLS, DEFAULT_EXPLORE_MAX_STEPS,
+    EXPLORE_ALLOWED_TOOLS, MAX_SUBAGENT_DEPTH, PLAN_ALLOWED_TOOLS, REVIEW_ALLOWED_TOOLS,
 };
 pub use tools_dispatch::{
     ApprovalBroker, EventEmitter, PreviewScreenshotRequester, PreviewScreenshotResult,
@@ -399,9 +416,10 @@ pub struct SessionActor {
     dispatcher: ToolDispatcher,
     commands: SlashCommandRegistry,
     history: Vec<CanonicalMessage>,
-    active_skills_context: Vec<String>,
+    active_skills: BTreeMap<String, String>,
     active_mode: String,
     prompts_in_session: u32,
+    consecutive_compact_failures: u64,
 }
 
 impl SessionActor {
@@ -427,6 +445,16 @@ impl SessionActor {
             tx: eq_tx.clone(),
         };
 
+        let subagent_cfg = ExploreSubagentConfig {
+            preset_id: cfg.preset_id.clone(),
+            api_type: cfg.api_type,
+            base_url: cfg.base_url.clone(),
+            model: cfg.model.clone(),
+            auth: cfg.auth.clone(),
+            extra_headers: cfg.extra_headers.clone(),
+            max_steps: DEFAULT_EXPLORE_MAX_STEPS,
+        };
+
         let dispatcher = ToolDispatcher::new(
             cfg.workspace_id.clone(),
             cfg.workspace_root.clone(),
@@ -441,7 +469,8 @@ impl SessionActor {
             deps.sel,
             emitter.clone(),
         )?
-        .with_screenshot_requester(screenshot_requester);
+        .with_screenshot_requester(screenshot_requester)
+        .with_subagent_runtime(Arc::clone(&deps.llm), subagent_cfg);
 
         let handle = SessionHandle {
             session_id: cfg.session_id.clone(),
@@ -462,9 +491,10 @@ impl SessionActor {
             dispatcher,
             commands: SlashCommandRegistry::new(),
             history: Vec::new(),
-            active_skills_context: Vec::new(),
+            active_skills: BTreeMap::new(),
             active_mode: "build".to_string(),
             prompts_in_session: 0,
+            consecutive_compact_failures: 0,
         };
 
         tokio::spawn(async move {
@@ -484,6 +514,10 @@ impl SessionActor {
     }
 
     async fn run(mut self) {
+        if let Some(ref mcp) = self.dispatcher.mcp_manager {
+            let _ = mcp.load_workspace_config(&self.cfg.workspace_root).await;
+        }
+
         loop {
             // Drain any pending durable inbox prompt first before awaiting control channel
             if let Some(item) = self.inbox.pop_next() {
@@ -528,7 +562,7 @@ impl SessionActor {
                         }
                         Some(SubmissionOp::Compact { force }) => {
                             let turn_id = Uuid::now_v7().to_string();
-                            self.run_compaction(&turn_id, force).await;
+                            let _ = self.run_compaction(&turn_id, force).await;
                         }
                         Some(SubmissionOp::StartGoal(goal_cfg)) => {
                             self.handle_goal(goal_cfg).await;
@@ -565,22 +599,67 @@ impl SessionActor {
             Utc::now().timestamp(),
             &self.dispatcher.tool_prune_cfg,
         );
+        self.dispatcher.persist_economizer_state();
+    }
+
+    fn push_user_blocks(&mut self, mut blocks: Vec<CanonicalContentBlock>) {
+        if blocks.is_empty() {
+            return;
+        }
+        if let Some(last) = self.history.last_mut() {
+            if last.role == CanonicalRole::User {
+                last.blocks.append(&mut blocks);
+                last.blocks.sort_by_key(|b| {
+                    if matches!(b, CanonicalContentBlock::ToolResult { .. }) {
+                        0u8
+                    } else {
+                        1u8
+                    }
+                });
+                return;
+            }
+        }
+        self.history.push(CanonicalMessage {
+            role: CanonicalRole::User,
+            blocks,
+        });
+    }
+
+    fn active_skill_names(&self) -> Vec<String> {
+        let mut names = std::collections::BTreeSet::new();
+        for k in self.active_skills.keys() {
+            names.insert(k.clone());
+        }
+        for k in self.dispatcher.activated_skills.keys() {
+            names.insert(k.clone());
+        }
+        names.into_iter().collect()
     }
 
     fn compose_system_prompt(&self, query_hint: &str) -> String {
         let mut parts = vec![self.cfg.base_system_prompt.clone()];
 
-        if self.active_mode == "plan" {
-            parts.push(
-                "Current mode: PLAN (read-only). Analyze the codebase and produce a clear \
+        match self.active_mode.as_str() {
+            "plan" => parts.push(
+                "Current mode: PLAN (strictly read-only). Analyze the codebase and produce a clear \
                  step-by-step plan without modifying files or running shell commands."
                     .to_string(),
-            );
-        } else if self.active_mode == "explore" {
-            parts.push(
+            ),
+            "explore" => parts.push(
                 "Current mode: EXPLORE (strictly read-only). Only inspect files and report findings."
                     .to_string(),
-            );
+            ),
+            "ask" => parts.push(
+                "Current mode: ASK (strictly read-only Q&A). Answer questions accurately by reading \
+                 relevant files without modifying any workspace files or running shell commands."
+                    .to_string(),
+            ),
+            "goal" => parts.push(
+                "Current mode: GOAL (iterative build/verify/fix). Implement changes cleanly, verify \
+                 with tests or build commands, and fix any failures before concluding."
+                    .to_string(),
+            ),
+            _ => {}
         }
 
         let rules_block = render_project_rules_block(&self.cfg.workspace_root);
@@ -593,7 +672,8 @@ impl SessionActor {
             parts.push(repo_map.rendered);
         }
 
-        let skills = scan_skills(&self.cfg.workspace_root);
+        let plugin_skill_dirs = self.dispatcher.plugins.plugin_skill_dirs();
+        let skills = scan_skills_with_extra_dirs(&self.cfg.workspace_root, &plugin_skill_dirs);
         let skills_xml = render_available_skills_xml(&skills);
         if !skills_xml.is_empty() {
             parts.push(skills_xml);
@@ -612,7 +692,11 @@ impl SessionActor {
             parts.push(mem_block);
         }
 
-        for skill_body in &self.active_skills_context {
+        let mut merged_skills = self.active_skills.clone();
+        for (k, v) in &self.dispatcher.activated_skills {
+            merged_skills.insert(k.clone(), v.clone());
+        }
+        for skill_body in merged_skills.values() {
             parts.push(skill_body.clone());
         }
 
@@ -624,6 +708,7 @@ impl SessionActor {
         if let Some(ref model) = item.model_override {
             if !model.trim().is_empty() {
                 self.cfg.model = model.trim().to_string();
+                self.dispatcher.update_subagent_model(&self.cfg.model);
             }
         }
         if !item.agent_mode.trim().is_empty() {
@@ -648,7 +733,8 @@ impl SessionActor {
                     return;
                 }
                 SlashCommandAction::Compact { force } => {
-                    self.run_compaction(&turn_id, force).await;
+                    let msg = self.run_compaction(&turn_id, force).await;
+                    self.emit_final_assistant_text(&turn_id, &msg);
                     self.emitter.emit_state(&turn_id, SessionState::Idle);
                     return;
                 }
@@ -673,6 +759,7 @@ impl SessionActor {
                 }
                 SlashCommandAction::SetModel { model_id } => {
                     self.cfg.model = model_id.clone();
+                    self.dispatcher.update_subagent_model(&self.cfg.model);
                     self.emit_final_assistant_text(
                         &turn_id,
                         &format!("Switched active model to '{model_id}'."),
@@ -691,8 +778,11 @@ impl SessionActor {
                 }
                 SlashCommandAction::NewSession => {
                     self.history.clear();
-                    self.active_skills_context.clear();
+                    self.active_skills.clear();
+                    self.dispatcher.activated_skills.clear();
                     self.dispatcher.repeat_tracker.reset();
+                    self.dispatcher.turn_guard = TurnGuard::new(2);
+                    self.consecutive_compact_failures = 0;
                     self.emit_final_assistant_text(&turn_id, "Cleared active conversation context.");
                     self.emitter.emit_state(&turn_id, SessionState::Idle);
                     return;
@@ -730,8 +820,16 @@ impl SessionActor {
                     self.emitter.emit_state(&turn_id, SessionState::Idle);
                     return;
                 }
+                SlashCommandAction::ListSkills => {
+                    let active = self.active_skill_names();
+                    let report = render_skills_list_report(&self.cfg.workspace_root, &active);
+                    self.emit_final_assistant_text(&turn_id, &report);
+                    self.emitter.emit_state(&turn_id, SessionState::Idle);
+                    return;
+                }
                 SlashCommandAction::LoadSkill { name, content } => {
-                    self.active_skills_context.push(content);
+                    self.active_skills
+                        .insert(name.trim().to_ascii_lowercase(), content);
                     self.emit_final_assistant_text(
                         &turn_id,
                         &format!("Loaded skill '{name}' into active context."),
@@ -739,14 +837,41 @@ impl SessionActor {
                     self.emitter.emit_state(&turn_id, SessionState::Idle);
                     return;
                 }
+                SlashCommandAction::LoadSkillAndPrompt {
+                    name,
+                    content,
+                    prompt,
+                } => {
+                    self.active_skills
+                        .insert(name.trim().to_ascii_lowercase(), content);
+                    let _ = self
+                        .execute_agent_turn(&turn_id, &prompt, &item.attachments)
+                        .await;
+                    return;
+                }
+                SlashCommandAction::ListPlugins => {
+                    self.dispatcher.plugins.reload();
+                    let report = self.dispatcher.plugins.format_plugins_report();
+                    self.emit_final_assistant_text(&turn_id, &report);
+                    self.emitter.emit_state(&turn_id, SessionState::Idle);
+                    return;
+                }
+                SlashCommandAction::ListHooks => {
+                    self.dispatcher.plugins.reload();
+                    let report = self.dispatcher.plugins.format_hooks_report();
+                    self.emit_final_assistant_text(&turn_id, &report);
+                    self.emitter.emit_state(&turn_id, SessionState::Idle);
+                    return;
+                }
                 SlashCommandAction::McpStatus => {
-                    let msg = if let Some(ref mcp) = self.dispatcher.mcp_manager {
-                        let tools = mcp.all_qualified_tools().await;
-                        format!("MCP active tools cached: {}", tools.len())
-                    } else {
-                        "No MCP servers configured.".to_string()
-                    };
-                    self.emit_final_assistant_text(&turn_id, &msg);
+                    if let Some(ref mcp) = self.dispatcher.mcp_manager {
+                        let _ = mcp.refresh_all_tools(&self.cfg.workspace_root).await;
+                    }
+                    let (report, _) = self
+                        .dispatcher
+                        .mcp_health_diagnostics(&self.cfg.session_id)
+                        .await;
+                    self.emit_final_assistant_text(&turn_id, &report);
                     self.emitter.emit_state(&turn_id, SessionState::Idle);
                     return;
                 }
@@ -845,7 +970,8 @@ impl SessionActor {
             return;
         }
         self.active_mode = m.clone();
-        self.dispatcher.policy.read_only_mode = matches!(m.as_str(), "plan" | "explore");
+        self.dispatcher.active_mode = m.clone();
+        self.dispatcher.policy.read_only_mode = matches!(m.as_str(), "plan" | "explore" | "ask");
     }
 
     fn emit_final_assistant_text(&self, turn_id: &str, text: &str) {
@@ -967,6 +1093,7 @@ impl SessionActor {
 
     async fn handle_goal(&mut self, goal_cfg: GoalConfig) {
         let turn_id = Uuid::now_v7().to_string();
+        self.apply_mode("goal");
         let cancel = CancellationToken::new();
         self.set_active_cancel(Some(cancel.clone()));
         self.emitter.emit_state(&turn_id, SessionState::Streaming);
@@ -975,7 +1102,7 @@ impl SessionActor {
         let workspace_root = self.cfg.workspace_root.clone();
         let emitter = self.emitter.clone();
 
-        // Execute Goal Mode loop sequentially reusing `self.execute_agent_turn`
+        // Execute Goal Mode loop sequentially reusing `self.execute_agent_turn_with_cancel`
         let cfg = goal_cfg.normalized();
         let mut tokens_consumed = 0u64;
         let mut last_verification = String::new();
@@ -993,6 +1120,7 @@ impl SessionActor {
                     }),
                 );
                 self.emitter.emit_state(&turn_id, SessionState::Cancelled);
+                self.emitter.emit_state(&turn_id, SessionState::Idle);
                 self.set_active_cancel(None);
                 return;
             }
@@ -1005,7 +1133,9 @@ impl SessionActor {
                         max_iterations: cfg.max_iterations,
                         status: "budget_exceeded".into(),
                         verification_summary: format!(
-                            "Goal token budget exhausted ({tokens_consumed}/{})",
+                            "Goal token budget exhausted ({}/{}; {tokens_consumed}/{})",
+                            ported_engines::format_tokens_hud(Some(tokens_consumed)),
+                            ported_engines::format_tokens_hud(Some(cfg.max_token_budget)),
                             cfg.max_token_budget
                         ),
                     }),
@@ -1043,7 +1173,10 @@ impl SessionActor {
             };
 
             let iter_turn_id = format!("{turn_id}-g{iter}");
-            match self.execute_agent_turn(&iter_turn_id, &prompt, &[]).await {
+            match self
+                .execute_agent_turn_with_cancel(&iter_turn_id, &prompt, &[], Some(cancel.clone()))
+                .await
+            {
                 Ok(used_tokens) => {
                     tokens_consumed = tokens_consumed.saturating_add(used_tokens);
                 }
@@ -1060,6 +1193,23 @@ impl SessionActor {
                     );
                     break;
                 }
+            }
+
+            if cancel.is_cancelled() {
+                emitter.emit(
+                    &turn_id,
+                    "goal_progress",
+                    session_event::Detail::GoalProgress(ac_protocol::v1::GoalProgressEvent {
+                        iteration: iter,
+                        max_iterations: cfg.max_iterations,
+                        status: "cancelled".into(),
+                        verification_summary: last_verification,
+                    }),
+                );
+                self.emitter.emit_state(&turn_id, SessionState::Cancelled);
+                self.emitter.emit_state(&turn_id, SessionState::Idle);
+                self.set_active_cancel(None);
+                return;
             }
 
             let report = run_verification_commands(
@@ -1111,26 +1261,85 @@ impl SessionActor {
         self.emitter.emit_state(&turn_id, SessionState::Idle);
     }
 
-    async fn run_compaction(&mut self, turn_id: &str, force: bool) {
+    async fn run_compaction(&mut self, turn_id: &str, force: bool) -> String {
         let sys_prompt = self.compose_system_prompt("");
         let comp_cfg = CompactionConfig::for_window(self.cfg.context_window);
-        if !force && !needs_compaction(&sys_prompt, &self.history, &comp_cfg) {
-            return;
+        if self.history.is_empty() {
+            return "Conversation history is empty; nothing to compact.".to_string();
         }
+        let zcode_decision = zcode_auto_compact_decision(
+            &self.history,
+            &comp_cfg,
+            self.cfg.max_output_tokens,
+            self.consecutive_compact_failures,
+            None,
+        );
+        if !force {
+            if zcode_decision.reason == AutoCompactReason::CircuitBreaker {
+                return format!(
+                    "Auto-compaction paused by {}-failure circuit breaker; use /compact force to retry.",
+                    MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES
+                );
+            }
+            if !needs_compaction(&sys_prompt, &self.history, &comp_cfg)
+                && !zcode_decision.should_compact
+            {
+                return format!(
+                    "Context window is within threshold ({}); no compaction needed.",
+                    format_context_usage_hud(&sys_prompt, &self.history, self.cfg.context_window)
+                );
+            }
+        }
+
+        // Evaluate OnCompact lifecycle hooks
+        let hook_ctx = HookContext {
+            event: HookEvent::OnCompact,
+            session_id: self.cfg.session_id.clone(),
+            turn_id: turn_id.to_string(),
+            agent_mode: self.active_mode.clone(),
+            tool_name: None,
+            tool_args: None,
+            tool_output: None,
+            prompt_text: None,
+            is_error: false,
+        };
+        let hook_out = self
+            .dispatcher
+            .plugins
+            .evaluate(&hook_ctx, self.dispatcher.sel.as_ref());
+        if !force && !hook_out.allowed {
+            let reason = hook_out
+                .deny_reason
+                .unwrap_or_else(|| "skipped by OnCompact hook".to_string());
+            return format!("Compaction deferred: {reason}");
+        }
+        let extra_instructions = if hook_out.injected_contexts.is_empty() {
+            None
+        } else {
+            Some(hook_out.injected_contexts.join("\n"))
+        };
 
         let llm = Arc::clone(&self.llm);
         let cfg = self.cfg.clone();
         let history_taken = std::mem::take(&mut self.history);
+        let summarizer_called = Arc::new(AtomicBool::new(false));
+        let summarizer_succeeded = Arc::new(AtomicBool::new(false));
+        let called_clone = Arc::clone(&summarizer_called);
+        let ok_clone = Arc::clone(&summarizer_succeeded);
 
-        let outcome = compact_history(
+        let outcome = compact_history_with_instructions(
             &sys_prompt,
             history_taken,
             &comp_cfg,
             force,
+            extra_instructions.as_deref(),
             move |summary_prompt, _level, _factor| {
                 let llm = Arc::clone(&llm);
                 let cfg = cfg.clone();
+                let called_c = Arc::clone(&called_clone);
+                let ok_c = Arc::clone(&ok_clone);
                 async move {
+                    called_c.store(true, Ordering::SeqCst);
                     let req = ProviderRequest {
                         preset_id: cfg.preset_id,
                         api_type: cfg.api_type,
@@ -1159,58 +1368,158 @@ impl SessionActor {
                             _ => {}
                         }
                     }
+                    if !buf.trim().is_empty() {
+                        ok_c.store(true, Ordering::SeqCst);
+                    }
                     Ok(buf)
                 }
             },
         )
         .await;
 
+        if summarizer_called.load(Ordering::SeqCst) {
+            if summarizer_succeeded.load(Ordering::SeqCst) {
+                self.consecutive_compact_failures = 0;
+            } else if !force {
+                self.consecutive_compact_failures =
+                    self.consecutive_compact_failures.saturating_add(1);
+            }
+        } else if force {
+            self.consecutive_compact_failures = 0;
+        }
+
         self.history = outcome.messages;
+        let hud = format_context_usage_hud(&sys_prompt, &self.history, self.cfg.context_window);
         if outcome.compacted {
+            let preview = outcome.summary_preview.clone();
             self.emitter.emit(
                 turn_id,
                 "compaction",
                 session_event::Detail::Compaction(CompactionOccurred {
                     tokens_before: outcome.tokens_before,
                     tokens_after: outcome.tokens_after,
-                    summary_preview: outcome.summary_preview,
+                    summary_preview: preview,
                 }),
             );
+            format!(
+                "Compacted context: {} -> {} tokens ({} -> {}; phase1_pruned={}, shrink_level={}). {}",
+                ported_engines::format_tokens_hud(Some(outcome.tokens_before)),
+                ported_engines::format_tokens_hud(Some(outcome.tokens_after)),
+                outcome.tokens_before,
+                outcome.tokens_after,
+                outcome.phase1_pruned_blocks,
+                outcome.shrink_level_used,
+                hud
+            )
+        } else {
+            format!(
+                "History kept intact ({} / {} estimated tokens; only recent atomic turn present). {}",
+                ported_engines::format_tokens_hud(Some(outcome.tokens_after)),
+                outcome.tokens_after,
+                hud
+            )
         }
     }
 
-    /// Executes one full multi-step prompt turn (streaming LLM -> tools -> checkpoints -> steering).
-    /// Returns total effective tokens consumed during this turn.
     async fn execute_agent_turn(
         &mut self,
         turn_id: &str,
         prompt_text: &str,
         attachments: &[PromptAttachment],
     ) -> Result<u64, String> {
+        self.execute_agent_turn_with_cancel(turn_id, prompt_text, attachments, None)
+            .await
+    }
+
+    /// Executes one full multi-step prompt turn (PrePrompt hooks -> streaming LLM -> tools ->
+    /// checkpoints -> steering -> PostTurn hooks -> TokenEconomizer envelope learning).
+    /// Returns total effective tokens consumed during this turn.
+    async fn execute_agent_turn_with_cancel(
+        &mut self,
+        turn_id: &str,
+        prompt_text: &str,
+        attachments: &[PromptAttachment],
+        parent_cancel: Option<CancellationToken>,
+    ) -> Result<u64, String> {
         self.prompts_in_session = self.prompts_in_session.saturating_add(1);
         self.dispatcher.begin_turn();
 
-        let cancel = CancellationToken::new();
-        self.set_active_cancel(Some(cancel.clone()));
+        let manages_cancel = parent_cancel.is_none();
+        let cancel = parent_cancel.unwrap_or_default();
+        if manages_cancel {
+            self.set_active_cancel(Some(cancel.clone()));
+        }
         self.emitter.emit_state(turn_id, SessionState::Streaming);
 
+        // Evaluate PrePrompt lifecycle hooks
+        let pre_prompt_ctx = HookContext {
+            event: HookEvent::PrePrompt,
+            session_id: self.cfg.session_id.clone(),
+            turn_id: turn_id.to_string(),
+            agent_mode: self.active_mode.clone(),
+            tool_name: None,
+            tool_args: None,
+            tool_output: None,
+            prompt_text: Some(prompt_text.to_string()),
+            is_error: false,
+        };
+        let pre_prompt_out = self
+            .dispatcher
+            .plugins
+            .evaluate(&pre_prompt_ctx, self.dispatcher.sel.as_ref());
+        if !pre_prompt_out.allowed {
+            let reason = pre_prompt_out
+                .deny_reason
+                .unwrap_or_else(|| "denied by PrePrompt hook".to_string());
+            let hook_name = pre_prompt_out
+                .denied_by_hook
+                .unwrap_or_else(|| "hook".to_string());
+            self.emit_final_assistant_text(
+                turn_id,
+                &format!("Prompt blocked by hook '{hook_name}': {reason}"),
+            );
+            if manages_cancel {
+                self.emitter.emit_state(turn_id, SessionState::Idle);
+                self.set_active_cancel(None);
+            }
+            return Ok(0);
+        }
+
+        let effective_prompt = pre_prompt_out
+            .transformed_text
+            .unwrap_or_else(|| prompt_text.to_string());
+
         let mut user_blocks = Vec::new();
-        if !prompt_text.is_empty() {
-            user_blocks.push(CanonicalContentBlock::Text(prompt_text.to_string()));
-            let mention_ctx = self.resolve_context_mentions(prompt_text).await;
+        if !effective_prompt.is_empty() {
+            user_blocks.push(CanonicalContentBlock::Text(effective_prompt.clone()));
+            let mention_ctx = self.resolve_context_mentions(&effective_prompt).await;
             if !mention_ctx.is_empty() {
                 user_blocks.push(CanonicalContentBlock::Text(mention_ctx));
             }
         }
+        for ctx_note in pre_prompt_out.injected_contexts {
+            user_blocks.push(CanonicalContentBlock::Text(format!(
+                "<hook_context>\n{ctx_note}\n</hook_context>"
+            )));
+        }
+
+        // Inject deduplicated MCP health diagnostics notice ONLY when status changes
+        if self.dispatcher.mcp_manager.is_some() {
+            let (_, mcp_change_notice) = self
+                .dispatcher
+                .mcp_health_diagnostics(&self.cfg.session_id)
+                .await;
+            if !mcp_change_notice.is_empty() {
+                user_blocks.push(CanonicalContentBlock::Text(format!(
+                    "<mcp_health_notice>\n{mcp_change_notice}\n</mcp_health_notice>"
+                )));
+            }
+        }
+
         for att in attachments {
             if att.kind == "image_jpeg" || att.kind == "image_png" {
-                let media_type = if att.kind == "image_png" {
-                    "image/png"
-                } else {
-                    "image/jpeg"
-                };
                 user_blocks.push(CanonicalContentBlock::ImageBase64 {
-                    media_type: media_type.to_string(),
+                    media_type: ported_engines::resolve_image_media_type(&att.kind, &att.data),
                     data_b64: base64::engine::general_purpose::STANDARD.encode(&att.data),
                 });
             } else {
@@ -1222,29 +1531,36 @@ impl SessionActor {
             }
         }
         if !user_blocks.is_empty() {
-            self.history.push(CanonicalMessage {
-                role: CanonicalRole::User,
-                blocks: user_blocks,
-            });
+            self.push_user_blocks(user_blocks);
         }
 
         let max_steps = self.cfg.max_tool_steps.max(1);
         let mut turn_tokens_total = 0u64;
+        let mut emitted_final_delta = false;
+        let mut reactive_compacted_once = false;
+        let mut had_steer_in_turn = false;
 
-        for _step in 0..max_steps {
+        let mut step = 0usize;
+        while step < max_steps {
             if cancel.is_cancelled() {
                 self.dispatcher.finalize_turn_checkpoint(turn_id);
-                self.emitter.emit_state(turn_id, SessionState::Cancelled);
-                self.emitter.emit_state(turn_id, SessionState::Idle);
-                self.set_active_cancel(None);
+                if manages_cancel {
+                    self.emitter.emit_state(turn_id, SessionState::Cancelled);
+                    self.emitter.emit_state(turn_id, SessionState::Idle);
+                    self.set_active_cancel(None);
+                }
                 return Ok(turn_tokens_total);
             }
 
             // Check if automatic 2-phase compaction is needed before hitting the model
-            self.run_compaction(turn_id, false).await;
+            let _ = self.run_compaction(turn_id, false).await;
 
             // Inject any pending `Steer` messages right before the next model step
+            // (coalesced safely into trailing User message to keep Anthropic role alternation valid!)
             let steers = self.inbox.drain_steers();
+            if !steers.is_empty() {
+                had_steer_in_turn = true;
+            }
             for st in steers {
                 self.emitter.emit(
                     turn_id,
@@ -1254,16 +1570,13 @@ impl SessionActor {
                         agent_mode: self.active_mode.clone(),
                     }),
                 );
-                self.history.push(CanonicalMessage {
-                    role: CanonicalRole::User,
-                    blocks: vec![CanonicalContentBlock::Text(format!(
-                        "[Steering update from user]\n{}",
-                        st.text
-                    ))],
-                });
+                self.push_user_blocks(vec![CanonicalContentBlock::Text(format!(
+                    "[Steering update from user]\n{}",
+                    st.text
+                ))]);
             }
 
-            let system_prompt = self.compose_system_prompt(prompt_text);
+            let system_prompt = self.compose_system_prompt(&effective_prompt);
             let tools = self.dispatcher.available_tool_schemas().await;
 
             let req = ProviderRequest {
@@ -1285,25 +1598,35 @@ impl SessionActor {
 
             let mut rx = self.llm.spawn_stream(req, cancel.clone());
             let mut text_acc = String::new();
+            let mut steer_filter = ported_engines::SteerAckStreamFilter::default();
             let mut reasoning_acc = String::new();
             let mut reasoning_sig: Option<String> = None;
             let mut tool_accum: BTreeMap<usize, (String, String, String)> = BTreeMap::new();
             let mut finish_reason = FinishReason::Stop;
             let mut step_usage = TokenUsageBreakdown::default();
+            let mut retry_after_reactive_compact = false;
 
             while let Some(item_res) = rx.recv().await {
                 match item_res {
                     Ok(ProviderStreamItem::TextDelta(t)) => {
                         text_acc.push_str(&t);
-                        self.emitter.emit(
-                            turn_id,
-                            "assistant_delta",
-                            session_event::Detail::AssistantDelta(AssistantDelta {
-                                text_chunk: t,
-                                reasoning_chunk: String::new(),
-                                is_final: false,
-                            }),
-                        );
+                        let chunk_out =
+                            if had_steer_in_turn || !steer_filter.is_empty() || t.contains('[') {
+                                steer_filter.push(&t)
+                            } else {
+                                t
+                            };
+                        if !chunk_out.is_empty() {
+                            self.emitter.emit(
+                                turn_id,
+                                "assistant_delta",
+                                session_event::Detail::AssistantDelta(AssistantDelta {
+                                    text_chunk: chunk_out,
+                                    reasoning_chunk: String::new(),
+                                    is_final: false,
+                                }),
+                            );
+                        }
                     }
                     Ok(ProviderStreamItem::ReasoningDelta(r)) => {
                         reasoning_acc.push_str(&r);
@@ -1341,15 +1664,36 @@ impl SessionActor {
                         step_usage = u;
                     }
                     Ok(ProviderStreamItem::Done { finish_reason: fr }) => {
+                        let tail = steer_filter.finish();
+                        if !tail.is_empty() {
+                            self.emitter.emit(
+                                turn_id,
+                                "assistant_delta",
+                                session_event::Detail::AssistantDelta(AssistantDelta {
+                                    text_chunk: tail,
+                                    reasoning_chunk: String::new(),
+                                    is_final: false,
+                                }),
+                            );
+                        }
                         finish_reason = fr;
                         break;
                     }
                     Err(ProviderError::Cancelled) => {
                         self.dispatcher.finalize_turn_checkpoint(turn_id);
-                        self.emitter.emit_state(turn_id, SessionState::Cancelled);
-                        self.emitter.emit_state(turn_id, SessionState::Idle);
-                        self.set_active_cancel(None);
+                        if manages_cancel {
+                            self.emitter.emit_state(turn_id, SessionState::Cancelled);
+                            self.emitter.emit_state(turn_id, SessionState::Idle);
+                            self.set_active_cancel(None);
+                        }
                         return Ok(turn_tokens_total);
+                    }
+                    Err(ProviderError::ContextWindowExceeded(_))
+                        if !reactive_compacted_once && self.history.len() > 1 =>
+                    {
+                        reactive_compacted_once = true;
+                        retry_after_reactive_compact = true;
+                        break;
                     }
                     Err(err) => {
                         self.dispatcher.finalize_turn_checkpoint(turn_id);
@@ -1363,14 +1707,28 @@ impl SessionActor {
                                 retryable: err.is_retryable(),
                             }),
                         );
-                        self.emitter.emit_state(turn_id, SessionState::Error);
-                        self.set_active_cancel(None);
+                        if manages_cancel {
+                            self.emitter.emit_state(turn_id, SessionState::Error);
+                            self.set_active_cancel(None);
+                        }
                         return Err(msg);
                     }
                 }
             }
 
-            // Record assistant message in history
+            if retry_after_reactive_compact {
+                let _ = self.run_compaction(turn_id, true).await;
+                continue;
+            }
+
+            step += 1;
+
+            // Record assistant message in history (stripping any leaked KiroCrew steering acks)
+            let cleaned_text = if text_acc.is_empty() {
+                text_acc
+            } else {
+                ported_engines::strip_steering_acks(&text_acc).unwrap_or(text_acc)
+            };
             let mut assistant_blocks = Vec::new();
             if !reasoning_acc.is_empty() {
                 assistant_blocks.push(CanonicalContentBlock::Reasoning {
@@ -1378,8 +1736,8 @@ impl SessionActor {
                     signature: reasoning_sig,
                 });
             }
-            if !text_acc.is_empty() {
-                assistant_blocks.push(CanonicalContentBlock::Text(text_acc));
+            if !cleaned_text.is_empty() {
+                assistant_blocks.push(CanonicalContentBlock::Text(cleaned_text));
             }
             let tool_calls: Vec<(String, String, String)> = tool_accum
                 .into_values()
@@ -1413,7 +1771,8 @@ impl SessionActor {
                 .fresh_input_tokens
                 .saturating_add(step_usage.cache_read_tokens)
                 .saturating_add(step_usage.cache_write_tokens);
-            turn_tokens_total = turn_tokens_total.saturating_add(eff.max(input_total + step_usage.output_tokens));
+            turn_tokens_total =
+                turn_tokens_total.saturating_add(eff.max(input_total + step_usage.output_tokens));
 
             let context_used = estimate_conversation_tokens(&system_prompt, &self.history);
             let _ = self.emitter.storage.add_session_tokens(
@@ -1446,6 +1805,7 @@ impl SessionActor {
                         is_final: true,
                     }),
                 );
+                emitted_final_delta = true;
                 break;
             }
 
@@ -1484,10 +1844,52 @@ impl SessionActor {
             self.emitter.emit_state(turn_id, SessionState::Streaming);
         }
 
+        if !emitted_final_delta {
+            self.emitter.emit(
+                turn_id,
+                "assistant_delta",
+                session_event::Detail::AssistantDelta(AssistantDelta {
+                    text_chunk: String::new(),
+                    reasoning_chunk: String::new(),
+                    is_final: true,
+                }),
+            );
+        }
+
+        // Feed TokenEconomizer LoopGuard adaptive p90 envelope tracker on clean turn completion
+        // and reset the per-task spiral window so unrelated future prompts don't accumulate false churn.
+        if self.dispatcher.turn_guard.st.turns > 0 {
+            let snap = self.dispatcher.turn_guard.st.snapshot();
+            self.dispatcher
+                .envelope_tracker
+                .record_resolved(self.dispatcher.turn_guard.st.turns, snap);
+            self.dispatcher.turn_guard.st = SpiralState::default();
+        }
+        self.dispatcher.persist_economizer_state();
+
+        // Evaluate PostTurn lifecycle hooks
+        let post_turn_ctx = HookContext {
+            event: HookEvent::PostTurn,
+            session_id: self.cfg.session_id.clone(),
+            turn_id: turn_id.to_string(),
+            agent_mode: self.active_mode.clone(),
+            tool_name: None,
+            tool_args: None,
+            tool_output: None,
+            prompt_text: Some(effective_prompt),
+            is_error: false,
+        };
+        let _ = self
+            .dispatcher
+            .plugins
+            .evaluate(&post_turn_ctx, self.dispatcher.sel.as_ref());
+
         // Finalize shadow checkpoint for this turn (if any mutating tool ran)
         self.dispatcher.finalize_turn_checkpoint(turn_id);
-        self.emitter.emit_state(turn_id, SessionState::Idle);
-        self.set_active_cancel(None);
+        if manages_cancel {
+            self.emitter.emit_state(turn_id, SessionState::Idle);
+            self.set_active_cancel(None);
+        }
 
         Ok(turn_tokens_total)
     }
@@ -1580,7 +1982,9 @@ impl SessionActor {
                         .resolve_in_workspace(std::path::Path::new(rel_path))
                     {
                         if canonical.is_file() {
-                            if let Ok(slice) = self.dispatcher.backend.read_file(&canonical, None).await {
+                            if let Ok(slice) =
+                                self.dispatcher.backend.read_file(&canonical, None).await
+                            {
                                 let clipped: String = slice.content.chars().take(8000).collect();
                                 sections.push(format!(
                                     "<mentioned_file path=\"{rel_path}\" lines=\"{}\">\n{}\n</mentioned_file>",

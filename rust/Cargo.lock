@@ -231,6 +231,8 @@ name = "ac-sandbox"
 version = "0.1.0"
 dependencies = [
  "ac-ported-deepseek",
+ "ac-ported-kirocrew",
+ "ac-ported-opencode",
  "ac-ported-zcode",
  "chrono",
  "hex",

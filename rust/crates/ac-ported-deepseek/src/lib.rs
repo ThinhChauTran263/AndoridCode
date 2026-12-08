@@ -13,9 +13,12 @@
 
 pub mod code_language;
 pub mod escalation;
+pub mod hook_matcher;
 pub mod js;
+pub mod output_retention;
 pub mod partial_json;
 pub mod path_boundary;
+pub mod repeat_guard;
 pub mod sandbox_diagnostics;
 pub mod sandbox_policy;
 pub mod stream_protocol;

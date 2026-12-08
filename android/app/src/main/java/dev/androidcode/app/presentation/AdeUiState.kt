@@ -5,6 +5,7 @@ import dev.androidcode.app.domain.catalog.ZCodeCatalogDefaults
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalPromptData
 import dev.androidcode.app.domain.model.ChatMessageItem
+import dev.androidcode.app.domain.model.CheckpointCardData
 import dev.androidcode.app.domain.model.DevServerEndpoint
 import dev.androidcode.app.domain.model.FileNodeItem
 import dev.androidcode.app.domain.model.GitStatusData
@@ -23,6 +24,7 @@ import dev.androidcode.app.domain.model.SessionSummary
 import dev.androidcode.app.domain.model.SideChatMessage
 import dev.androidcode.app.domain.model.SkillCatalogItem
 import dev.androidcode.app.domain.model.SlashCommandItem
+import dev.androidcode.app.domain.model.SubagentStatusItem
 import dev.androidcode.app.domain.model.SystemHealthSnapshot
 import dev.androidcode.app.domain.model.TerminalTabData
 import dev.androidcode.app.domain.model.WorkspaceItem
@@ -37,6 +39,7 @@ enum class PrimaryTab {
 enum class OverlayPanel {
     NONE,
     PROVIDERS,
+    WORKSPACE_HUB,
     PACKS,
     SKILLS,
     MCP,
@@ -45,15 +48,30 @@ enum class OverlayPanel {
     ONBOARDING,
 }
 
+enum class WorkspaceHubTab {
+    FILES,
+    GIT,
+    CHECKPOINTS,
+    SKILLS,
+    MCP,
+    PLUGINS,
+    SUBAGENTS,
+    MEMORY,
+    RUNTIME,
+}
+
 data class AdeUiState(
     val activeTab: PrimaryTab = PrimaryTab.AGENT,
     val splitSecondaryTab: PrimaryTab = PrimaryTab.CODE,
     val splitPaneEnabled: Boolean = true,
     val overlayPanel: OverlayPanel = OverlayPanel.NONE,
+    val activeWorkspaceHubTab: WorkspaceHubTab = WorkspaceHubTab.FILES,
     val showOnboardingBanner: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
     val languageTag: String = "en",
     val health: SystemHealthSnapshot = SystemHealthSnapshot(),
+    val preferredRuntimeBackend: String = "",
+    val terminalFontSizeSp: Float = 13.5f,
 
     // Workspaces & Sessions
     val workspaces: List<WorkspaceItem> = emptyList(),
@@ -121,6 +139,38 @@ data class AdeUiState(
     val activeModelLabel: String
         get() = activeSession?.modelId?.takeIf { it.isNotBlank() }
             ?: activeProviderProfile?.selectedModelId.orEmpty()
+
+    val effectiveRuntimeBackend: String
+        get() = preferredRuntimeBackend.takeIf { it.isNotBlank() }
+            ?: activeWorkspace?.backendKind?.takeIf { it.isNotBlank() }
+            ?: "local_pack"
+
+    val checkpoints: List<CheckpointCardData>
+        get() = messages
+            .filterIsInstance<ChatMessageItem.AssistantMessage>()
+            .mapNotNull { it.checkpoint }
+            .asReversed()
+
+    val subagentRuns: List<SubagentStatusItem>
+        get() = messages
+            .filterIsInstance<ChatMessageItem.AssistantMessage>()
+            .flatMap { it.subagents }
+            .associateBy { it.subagentId }
+            .values
+            .toList()
+
+    val discoveredPluginFiles: List<FileNodeItem>
+        get() = fileTree.filter { node ->
+            !node.isDir && (
+                node.relativePath.contains(".androidcode/plugins/") ||
+                    node.relativePath.endsWith(".androidcode/hooks.json")
+                )
+        }
+
+    val discoveredSubagentFiles: List<FileNodeItem>
+        get() = fileTree.filter { node ->
+            !node.isDir && node.relativePath.contains(".androidcode/agents/")
+        }
 }
 
 sealed interface AdeEffect {

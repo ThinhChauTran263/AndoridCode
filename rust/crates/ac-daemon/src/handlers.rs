@@ -10,7 +10,8 @@ use ac_agent::{
     SlashCommandRegistry,
 };
 use ac_backend::{
-    BackendKind as CoreBackendKind, ExecutionBackend, LineRange, PackInstaller, PackManifest,
+    build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange, PackInstaller,
+    PackManifest,
 };
 use ac_mcp::{McpServerSpec, McpTransportKind};
 use ac_ported_zcode::{resolve_all_templates, ZCodeApiType};
@@ -81,7 +82,7 @@ fn backend_kind_to_proto(s: &str) -> i32 {
     match s {
         "local_pack" => BackendKind::LocalPack as i32,
         "external_termux" => BackendKind::ExternalTermux as i32,
-        "avf_linux" => BackendKind::AvfLinux as i32,
+        "avf_linux" | "local_kiri" => BackendKind::AvfLinux as i32,
         "remote_ssh" => BackendKind::RemoteSsh as i32,
         _ => BackendKind::LocalPack as i32,
     }
@@ -149,6 +150,22 @@ fn auth_mode_proto_to_str(v: i32) -> &'static str {
         AuthMode::ApiKey | AuthMode::Unspecified => "api_key",
         AuthMode::OauthPkce => "oauth_pkce",
         AuthMode::CustomHeader => "custom_header",
+    }
+}
+
+fn build_auth_strategy(auth_mode: &str, credential_ref: &str) -> AuthStrategy {
+    match auth_mode {
+        "oauth_pkce" => AuthStrategy::OAuthPkce {
+            credential_ref: credential_ref.to_string(),
+            refresh_ref: None,
+        },
+        "custom_header" => AuthStrategy::CustomHeader {
+            header_name: "Authorization".into(),
+            credential_ref: credential_ref.to_string(),
+        },
+        _ => AuthStrategy::ApiKey {
+            credential_ref: credential_ref.to_string(),
+        },
     }
 }
 
@@ -235,6 +252,18 @@ struct StoredModelJson {
 
 fn default_ctx() -> u64 {
     200_000
+}
+
+/// Context window of `model_id` from a profile's stored model list (`models_json`), falling back to
+/// the 200K default for an unknown model. Compaction keys off this, so it must follow the real model.
+pub fn model_context_window(models_json: &str, model_id: &str) -> u64 {
+    serde_json::from_str::<Vec<StoredModelJson>>(models_json)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|m| m.id == model_id.trim())
+        .map(|m| m.context_window)
+        .filter(|&ctx| ctx > 0)
+        .unwrap_or_else(default_ctx)
 }
 fn default_max_out() -> u64 {
     16_384
@@ -341,7 +370,8 @@ impl CoreDaemon {
             .map_err(|e| format!("get session: {e}"))?
             .ok_or_else(|| format!("session '{session_id}' not found"))?;
 
-        let ws_root = self.resolve_workspace_root(&rec.workspace_id)?;
+        let (ws_rec, routed_backend) = self.resolve_workspace_backend(&rec.workspace_id)?;
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         let profiles = self
             .storage
             .list_provider_profiles()
@@ -367,25 +397,15 @@ impl CoreDaemon {
             .remove("x-androidcode-reasoning-effort")
             .filter(|v| !v.trim().is_empty());
 
-        let auth = match profile.auth_mode.as_str() {
-            "oauth_pkce" => AuthStrategy::OAuthPkce {
-                credential_ref: profile.credential_ref.clone(),
-                refresh_ref: None,
-            },
-            "custom_header" => AuthStrategy::CustomHeader {
-                header_name: "Authorization".into(),
-                credential_ref: profile.credential_ref.clone(),
-            },
-            _ => AuthStrategy::ApiKey {
-                credential_ref: profile.credential_ref.clone(),
-            },
-        };
+        let auth = build_auth_strategy(&profile.auth_mode, &profile.credential_ref);
 
         let resolved_model = if rec.model_id.trim().is_empty() {
             profile.default_model.clone()
         } else {
             rec.model_id.clone()
         };
+
+        let context_window = model_context_window(&profile.models_json, &resolved_model).max(16_384);
 
         let cfg = SessionConfig {
             session_id: rec.id.clone(),
@@ -397,7 +417,7 @@ impl CoreDaemon {
             base_url: profile.base_url.clone(),
             model: resolved_model,
             auth,
-            context_window: rec.context_window_limit.max(16_384),
+            context_window,
             max_output_tokens: Some(16_384),
             reasoning_effort,
             prompt_cache_enabled: true,
@@ -416,7 +436,7 @@ impl CoreDaemon {
             cfg,
             SessionActorDeps {
                 storage: self.storage.clone(),
-                backend: self.backend.clone(),
+                backend: routed_backend,
                 checkpoint_store: self.checkpoint_store.clone(),
                 preview_store: self.preview_store.clone(),
                 memory_store: self.memory_store.clone(),
@@ -431,6 +451,23 @@ impl CoreDaemon {
             },
             Some(screenshot_bridge),
         )?;
+
+        // Double-check under write lock so concurrent callers never leak duplicate SessionActors
+        // or spawn duplicate event forwarders; drop lock before any async shutdown.
+        let existing_winner = {
+            let mut guard = self.sessions.write().await;
+            if let Some(existing) = guard.get(session_id).cloned() {
+                Some(existing)
+            } else {
+                guard.insert(session_id.to_string(), handle.clone());
+                None
+            }
+        };
+
+        if let Some(existing) = existing_winner {
+            handle.shutdown().await;
+            return Ok(existing);
+        }
 
         // Pipe this SessionActor's live events into the daemon-wide persistent channel so
         // subscribed clients never lose their stream when actors are evicted/respawned on
@@ -449,10 +486,6 @@ impl CoreDaemon {
             }
         });
 
-        self.sessions
-            .write()
-            .await
-            .insert(session_id.to_string(), handle.clone());
         Ok(handle)
     }
 
@@ -561,7 +594,7 @@ impl CoreDaemon {
                 self.handle_provider_profile_list(req_id)
             }
             client_envelope::Payload::ProviderProfileDelete(req) => {
-                self.handle_provider_profile_delete(req_id, req)
+                self.handle_provider_profile_delete(req_id, req).await
             }
             client_envelope::Payload::ProviderProfileTest(req) => {
                 self.handle_provider_profile_test(req_id, req).await
@@ -705,6 +738,7 @@ impl CoreDaemon {
             )
         };
 
+        let context_window_limit = model_context_window(&profile.models_json, &model_id);
         let rec = SessionRecord {
             id: Storage::new_id(),
             workspace_id: req.workspace_id,
@@ -717,7 +751,7 @@ impl CoreDaemon {
             output_tokens_total: 0,
             cached_tokens_total: 0,
             saved_tokens_total: 0,
-            context_window_limit: 200_000,
+            context_window_limit,
             session_auto_approve_shell: false,
             updated_at_ms: Utc::now().timestamp_millis(),
         };
@@ -874,10 +908,11 @@ impl CoreDaemon {
     }
 
     fn handle_pty_create(&self, req_id: u64, req: PtyCreateRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, routed_backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
 
         let unix_shell = || -> String {
             let bash = self.paths.prefix_dir().join("bin").join("bash");
@@ -890,7 +925,7 @@ impl CoreDaemon {
             }
         };
 
-        let (program, args) = if req.command.trim().is_empty() {
+        let (mut program, mut args) = if req.command.trim().is_empty() {
             if cfg!(windows) {
                 ("cmd".to_string(), vec!["/K".to_string()])
             } else {
@@ -914,9 +949,26 @@ impl CoreDaemon {
             (unix_shell(), vec!["-c".to_string(), req.command.clone()])
         };
 
+        if routed_backend.kind() == CoreBackendKind::LocalKiri {
+            if let Some(kiri_cfg) = self.backend_router.local_kiri_config() {
+                if let Some(bin) = detect_kiri_binary(Some(&kiri_cfg.binary_path)) {
+                    let argv = build_kiri_argv(
+                        &kiri_cfg,
+                        &ws_root.to_string_lossy(),
+                        &program,
+                        &args,
+                    );
+                    program = bin.to_string_lossy().into_owned();
+                    args = argv.into_iter().skip(1).collect();
+                }
+            }
+        }
+
         let mut pty_extra = BTreeMap::new();
         pty_extra.insert("PS1".to_string(), "${PWD##*/} $ ".to_string());
-        let env = self.backend.build_child_env(&pty_extra);
+        pty_extra.insert("TERM".to_string(), "xterm-256color".to_string());
+        pty_extra.insert("COLORTERM".to_string(), "truecolor".to_string());
+        let env = routed_backend.build_child_env(&pty_extra);
         let spec = ac_pty::PtySpawnSpec {
             workspace_id: req.workspace_id,
             title: if req.title.trim().is_empty() {
@@ -928,8 +980,8 @@ impl CoreDaemon {
             args,
             cwd: ws_root,
             env,
-            cols: (req.cols as u16).max(20),
-            rows: (req.rows as u16).max(5),
+            cols: req.cols.clamp(20, 500) as u16,
+            rows: req.rows.clamp(5, 200) as u16,
             helper_binary: self.paths.pty_helper_path(),
         };
 
@@ -965,10 +1017,11 @@ impl CoreDaemon {
     }
 
     fn handle_pty_resize(&self, req_id: u64, req: PtyResizeRequest) -> ServerEnvelope {
-        match self
-            .pty_manager
-            .resize(&req.pty_id, req.cols as u16, req.rows as u16)
-        {
+        match self.pty_manager.resize(
+            &req.pty_id,
+            req.cols.clamp(10, 500) as u16,
+            req.rows.clamp(4, 200) as u16,
+        ) {
             Ok(()) => ack_envelope(req_id, true, "resized"),
             Err(e) => error_envelope(req_id, "PTY_ERROR", e.to_string(), false),
         }
@@ -1156,7 +1209,10 @@ impl CoreDaemon {
                 }
             }
         } else if manifest_src.starts_with("https://") || manifest_src.starts_with("http://") {
-            let client = reqwest::Client::new();
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(60))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new());
             match client.get(&manifest_src).send().await {
                 Ok(resp) if resp.status().is_success() => match resp.text().await {
                     Ok(t) => t,
@@ -1227,6 +1283,22 @@ impl CoreDaemon {
             }
         };
 
+        if manifest.pack_name != req.pack_name {
+            let mismatch_msg = format!(
+                "pack manifest mismatch: requested '{}' but manifest declares '{}'",
+                req.pack_name, manifest.pack_name
+            );
+            let mut env = self.emit_pack_progress(PackInstallProgress {
+                pack_name: req.pack_name,
+                stage: "failed".into(),
+                bytes_done: 0,
+                bytes_total: manifest.size_bytes,
+                error_message: mismatch_msg,
+            });
+            env.request_id = req_id;
+            return env;
+        }
+
         // 2. Obtain archive into cache staging path (never delete caller's source file if local)
         let staging_root = self.paths.cache_dir.join("packs");
         let _ = std::fs::create_dir_all(&staging_root);
@@ -1250,7 +1322,10 @@ impl CoreDaemon {
         } else if manifest.download_url.starts_with("https://")
             || manifest.download_url.starts_with("http://")
         {
-            let client = reqwest::Client::new();
+            let client = reqwest::Client::builder()
+                .timeout(std::time::Duration::from_secs(120))
+                .build()
+                .unwrap_or_else(|_| reqwest::Client::new());
             match client.get(&manifest.download_url).send().await {
                 Ok(resp) if resp.status().is_success() => match resp.bytes().await {
                     Ok(bytes) => {
@@ -1337,8 +1412,15 @@ impl CoreDaemon {
             }
         };
 
-        match installer.install_from_archive(&manifest, &staged_archive) {
-            Ok(outcome) => {
+        let manifest_for_install = manifest.clone();
+        let staged_for_install = staged_archive.clone();
+        let install_res = tokio::task::spawn_blocking(move || {
+            installer.install_from_archive(&manifest_for_install, &staged_for_install)
+        })
+        .await;
+
+        match install_res {
+            Ok(Ok(outcome)) => {
                 let _ = std::fs::remove_file(&staged_archive);
                 let _ = self.storage.upsert_runtime_pack(&RuntimePackRecord {
                     pack_name: outcome.pack_name.clone(),
@@ -1360,13 +1442,24 @@ impl CoreDaemon {
                 env.request_id = req_id;
                 env
             }
-            Err(e) => {
+            Ok(Err(e)) => {
                 let mut env = self.emit_pack_progress(PackInstallProgress {
                     pack_name: req.pack_name,
                     stage: "failed".into(),
                     bytes_done: 0,
                     bytes_total: manifest.size_bytes,
                     error_message: e.to_string(),
+                });
+                env.request_id = req_id;
+                env
+            }
+            Err(join_err) => {
+                let mut env = self.emit_pack_progress(PackInstallProgress {
+                    pack_name: req.pack_name,
+                    stage: "failed".into(),
+                    bytes_done: 0,
+                    bytes_total: manifest.size_bytes,
+                    error_message: format!("pack installer task failed: {join_err}"),
                 });
                 env.request_id = req_id;
                 env
@@ -1576,17 +1669,31 @@ impl CoreDaemon {
         }
     }
 
-    fn handle_provider_profile_delete(
+    async fn handle_provider_profile_delete(
         &self,
         req_id: u64,
         req: ProviderProfileDeleteRequest,
     ) -> ServerEnvelope {
         match self.storage.delete_provider_profile(&req.profile_id) {
-            Ok(deleted) => ack_envelope(
-                req_id,
-                deleted,
-                if deleted { "deleted" } else { "not found" },
-            ),
+            Ok(deleted) => {
+                if deleted {
+                    let evicted: Vec<SessionHandle> = self
+                        .sessions
+                        .write()
+                        .await
+                        .drain()
+                        .map(|(_, h)| h)
+                        .collect();
+                    for h in evicted {
+                        h.shutdown().await;
+                    }
+                }
+                ack_envelope(
+                    req_id,
+                    deleted,
+                    if deleted { "deleted" } else { "not found" },
+                )
+            }
             Err(e) => error_envelope(req_id, "STORAGE_ERROR", e.to_string(), false),
         }
     }
@@ -1627,11 +1734,10 @@ impl CoreDaemon {
                     .unwrap_or_else(|| prof.default_model.clone())
             }
         };
-        let extra_headers: BTreeMap<String, String> =
+        let mut extra_headers: BTreeMap<String, String> =
             serde_json::from_str(&prof.extra_headers_json).unwrap_or_default();
-        let auth = AuthStrategy::ApiKey {
-            credential_ref: prof.credential_ref,
-        };
+        extra_headers.remove("x-androidcode-reasoning-effort");
+        let auth = build_auth_strategy(&prof.auth_mode, &prof.credential_ref);
         let started = std::time::Instant::now();
 
         match self
@@ -1672,11 +1778,12 @@ impl CoreDaemon {
     }
 
     async fn handle_git_status(&self, req_id: u64, req: GitStatusRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
-        match git_status(self.backend.as_ref(), &ws_root).await {
+        let ws_root = PathBuf::from(&ws_rec.root_path);
+        match git_status(backend.as_ref(), &ws_root).await {
             Ok(st) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::GitStatus(GitStatusResponse {
@@ -1698,16 +1805,17 @@ impl CoreDaemon {
     }
 
     async fn handle_git_diff(&self, req_id: u64, req: GitDiffRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         let rel = if req.relative_path.trim().is_empty() {
             None
         } else {
             Some(req.relative_path.as_str())
         };
-        match git_diff(self.backend.as_ref(), &ws_root, rel, req.staged).await {
+        match git_diff(backend.as_ref(), &ws_root, rel, req.staged).await {
             Ok(unified_diff) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::GitDiff(GitDiffResponse {
@@ -1719,14 +1827,15 @@ impl CoreDaemon {
     }
 
     async fn handle_git_commit(&self, req_id: u64, req: GitCommitRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         if req.message.trim().is_empty() {
             return error_envelope(req_id, "INVALID_ARGUMENT", "commit message required", false);
         }
-        match git_commit(self.backend.as_ref(), &ws_root, &req.message, &req.paths).await {
+        match git_commit(backend.as_ref(), &ws_root, &req.message, &req.paths).await {
             Ok((ok, commit_oid, summary)) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::GitCommit(GitCommitResponse {
@@ -1740,10 +1849,11 @@ impl CoreDaemon {
     }
 
     async fn handle_file_tree(&self, req_id: u64, req: FileTreeRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         let jail = match WorkspaceJail::new(ws_root.clone(), self.forbidden_roots()) {
             Ok(j) => j,
             Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
@@ -1763,7 +1873,7 @@ impl CoreDaemon {
             Err(e) => return error_envelope(req_id, "IO_ERROR", e.to_string(), false),
         };
 
-        let git_map: BTreeMap<String, String> = git_status(self.backend.as_ref(), &ws_root)
+        let git_map: BTreeMap<String, String> = git_status(backend.as_ref(), &ws_root)
             .await
             .map(|st| {
                 st.changes
@@ -1806,10 +1916,11 @@ impl CoreDaemon {
     }
 
     async fn handle_file_read(&self, req_id: u64, req: FileReadRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
             Ok(j) => j,
             Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
@@ -1831,7 +1942,7 @@ impl CoreDaemon {
             None
         };
 
-        match self.backend.read_file(&canonical, range).await {
+        match backend.read_file(&canonical, range).await {
             Ok(slice) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::FileRead(FileReadResponse {
@@ -1846,10 +1957,11 @@ impl CoreDaemon {
     }
 
     async fn handle_file_write(&self, req_id: u64, req: FileWriteRequest) -> ServerEnvelope {
-        let ws_root = match self.resolve_workspace_root(&req.workspace_id) {
-            Ok(p) => p,
+        let (ws_rec, backend) = match self.resolve_workspace_backend(&req.workspace_id) {
+            Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        let ws_root = PathBuf::from(&ws_rec.root_path);
         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
             Ok(j) => j,
             Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
@@ -1861,7 +1973,7 @@ impl CoreDaemon {
 
         let bytes = req.content.as_bytes();
         let digest = hex::encode(Sha256::digest(bytes));
-        match self.backend.write_file(&canonical, bytes).await {
+        match backend.write_file(&canonical, bytes).await {
             Ok(()) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::FileWrite(FileWriteResponse {
@@ -1899,6 +2011,9 @@ impl CoreDaemon {
             }
         }
         if let Ok(mut cache) = self.last_screenshots.lock() {
+            if cache.len() >= 4 {
+                cache.clear();
+            }
             cache.insert(req.request_id.clone(), req);
         }
         ack_envelope(req_id, true, "screenshot reply accepted")

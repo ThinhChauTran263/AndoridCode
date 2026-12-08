@@ -4,6 +4,8 @@ import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
+import dev.androidcode.app.domain.model.ChatMessageItem
+import dev.androidcode.app.domain.model.CheckpointCardData
 import dev.androidcode.app.domain.model.FileNodeItem
 import dev.androidcode.app.domain.model.GitStatusData
 import dev.androidcode.app.domain.model.McpServerItem
@@ -16,10 +18,13 @@ import dev.androidcode.app.domain.model.RuntimePackItem
 import dev.androidcode.app.domain.model.SessionSummary
 import dev.androidcode.app.domain.model.SkillCatalogItem
 import dev.androidcode.app.domain.model.SlashCommandItem
+import dev.androidcode.app.domain.model.SubagentStatusItem
 import dev.androidcode.app.domain.model.SystemHealthSnapshot
 import dev.androidcode.app.domain.model.TerminalTabData
 import dev.androidcode.app.domain.model.WorkspaceItem
+import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
+import dev.androidcode.app.presentation.WorkspaceHubTab
 import dev.androidcode.app.presentation.editor.CodeSyntaxHighlighter
 import dev.androidcode.app.presentation.editor.SyntaxTokenType
 import kotlinx.coroutines.Dispatchers
@@ -155,6 +160,39 @@ class UpgradeFeaturesUnitTest {
         advanceUntilIdle()
         assertEquals(48_000L, vm.uiState.value.activeSession?.contextUsed)
         assertEquals(200_000L, vm.uiState.value.activeSession?.contextLimit)
+    }
+
+    @Test
+    fun uiStateExposesAll9WorkspaceHubTabsCheckpointsPluginsAndSubagents() {
+        assertEquals(9, WorkspaceHubTab.entries.size)
+        val state = AdeUiState(
+            fileTree = listOf(
+                FileNodeItem("src/index.ts", "index.ts", false, 100L, ""),
+                FileNodeItem(".androidcode/plugins/lint/plugin.json", "plugin.json", false, 80L, ""),
+                FileNodeItem(".androidcode/hooks.json", "hooks.json", false, 64L, ""),
+                FileNodeItem(".androidcode/agents/security-reviewer.md", "security-reviewer.md", false, 200L, ""),
+            ),
+            messages = listOf(
+                ChatMessageItem.AssistantMessage(
+                    id = "a1",
+                    turnId = "t1",
+                    checkpoint = CheckpointCardData("cp-1", 1, 10, 2),
+                    subagents = listOf(SubagentStatusItem("sub-1", "explore", "running", "Scanning src/")),
+                ),
+                ChatMessageItem.AssistantMessage(
+                    id = "a2",
+                    turnId = "t2",
+                    checkpoint = CheckpointCardData("cp-2", 2, 24, 5),
+                    subagents = listOf(SubagentStatusItem("sub-1", "explore", "done", "Mapped 12 files")),
+                ),
+            ),
+        )
+
+        assertEquals(2, state.discoveredPluginFiles.size)
+        assertEquals(1, state.discoveredSubagentFiles.size)
+        assertEquals(listOf("cp-2", "cp-1"), state.checkpoints.map { it.checkpointId })
+        assertEquals(1, state.subagentRuns.size)
+        assertEquals("done", state.subagentRuns.single().status)
     }
 
     private class FakeCoreGateway : CoreGateway {
