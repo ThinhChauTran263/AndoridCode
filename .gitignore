@@ -9,6 +9,7 @@ target/
 
 # Android / Gradle
 .gradle/
+**/.kotlin/
 **/build/
 android/app/src/main/jniLibs/
 local.properties

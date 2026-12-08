@@ -72,37 +72,43 @@ class AdeViewModel(
     private fun bootstrap() {
         viewModelScope.launch {
             gateway.connect()
-            val catalog = gateway.listProviderCatalog().getOrDefault(_uiState.value.providerPresets)
-            val profiles = gateway.listProviderProfiles().getOrDefault(emptyList())
-            val workspaces = gateway.listWorkspaces().getOrDefault(emptyList())
-            val activeWsId = workspaces.firstOrNull()?.id.orEmpty()
-            val sessions = if (activeWsId.isNotEmpty()) {
-                gateway.listSessions(activeWsId).getOrDefault(emptyList())
-            } else {
-                emptyList()
-            }
-            val activeSessId = sessions.firstOrNull()?.id.orEmpty()
-            val packs = gateway.listRuntimePacks().getOrDefault(emptyList())
+            hydrateFromCore()
+        }
+    }
 
-            _uiState.update { state ->
-                state.copy(
-                    providerPresets = catalog,
-                    providerProfiles = profiles,
-                    selectedProviderId = state.selectedProviderId ?: profiles.firstOrNull()?.id,
-                    workspaces = workspaces,
-                    activeWorkspaceId = activeWsId,
-                    sessions = sessions,
-                    activeSessionId = activeSessId,
-                    runtimePacks = packs,
-                )
-            }
+    private suspend fun hydrateFromCore() {
+        val catalog = gateway.listProviderCatalog().getOrDefault(_uiState.value.providerPresets)
+        val profiles = gateway.listProviderProfiles().getOrDefault(emptyList())
+        val workspaces = gateway.listWorkspaces().getOrDefault(emptyList())
+        val activeWsId = workspaces.firstOrNull()?.id.orEmpty()
+        val sessions = if (activeWsId.isNotEmpty()) {
+            gateway.listSessions(activeWsId).getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        val activeSessId = sessions.firstOrNull()?.id.orEmpty()
+        val packs = gateway.listRuntimePacks().getOrDefault(emptyList())
 
-            if (activeSessId.isNotEmpty()) {
-                gateway.subscribeSession(activeSessId, lastSeqBySession[activeSessId] ?: 0L)
-            }
-            if (activeWsId.isNotEmpty()) {
-                refreshWorkspaceAuxiliaryData(activeWsId)
-            }
+        _uiState.update { state ->
+            state.copy(
+                providerPresets = catalog,
+                providerProfiles = profiles,
+                selectedProviderId = state.selectedProviderId ?: profiles.firstOrNull()?.id,
+                workspaces = workspaces,
+                activeWorkspaceId = state.activeWorkspaceId.ifBlank { activeWsId },
+                sessions = sessions,
+                activeSessionId = state.activeSessionId.ifBlank { activeSessId },
+                runtimePacks = packs,
+            )
+        }
+
+        val resolvedSessionId = _uiState.value.activeSessionId
+        if (resolvedSessionId.isNotEmpty()) {
+            gateway.subscribeSession(resolvedSessionId, lastSeqBySession[resolvedSessionId] ?: 0L)
+        }
+        val resolvedWsId = _uiState.value.activeWorkspaceId
+        if (resolvedWsId.isNotEmpty()) {
+            refreshWorkspaceAuxiliaryData(resolvedWsId)
         }
     }
 
@@ -129,8 +135,15 @@ class AdeViewModel(
 
     private fun observeCoreStreams() {
         viewModelScope.launch {
+            var wasConnected = false
             gateway.health.collect { snap ->
                 _uiState.update { it.copy(health = snap) }
+                if (snap.coreConnected && !wasConnected) {
+                    wasConnected = true
+                    launch { hydrateFromCore() }
+                } else if (!snap.coreConnected) {
+                    wasConnected = false
+                }
             }
         }
         viewModelScope.launch {

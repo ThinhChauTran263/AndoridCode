@@ -1,12 +1,15 @@
 package dev.androidcode.app
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +19,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import dev.androidcode.app.data.ipc.CoreGatewayImpl
 import dev.androidcode.app.data.preferences.AppPreferences
+import dev.androidcode.app.data.preferences.AppThemeMode
 import dev.androidcode.app.data.storage.SafProjectTransfer
 import dev.androidcode.app.designsystem.AndroidCodeTheme
 import dev.androidcode.app.presentation.AdaptiveAdeScaffold
@@ -80,7 +84,10 @@ class MainActivity : AppCompatActivity() {
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
 
         preferences = AppPreferences(applicationContext)
@@ -105,6 +112,20 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val uiState by adeViewModel.uiState.collectAsState()
+            val isDark = when (uiState.themeMode) {
+                AppThemeMode.DARK -> true
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
+
+            LaunchedEffect(isDark) {
+                val barStyle = if (isDark) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = barStyle, navigationBarStyle = barStyle)
+            }
 
             LaunchedEffect(Unit) {
                 adeViewModel.effects.collect { effect ->
