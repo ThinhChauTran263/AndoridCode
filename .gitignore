@@ -1,0 +1,41 @@
+# Local-only reference/extraction staging directory — NEVER link directly or commit!
+RepoPhanTich/
+
+# Rust / Cargo
+/rust/target/
+target/
+**/*.rs.bk
+*.pdb
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+!**/gradle-wrapper.jar
+
+# Runtime packs build artifacts / downloads
+packs/output/
+packs/cache/
+*.tar.zst
+*.tar.gz
+*.deb
+
+# Secrets & local env
+.env
+.env.*
+*.pem
+*.key
+!packs/keys/*.pub
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

@@ -1,0 +1,766 @@
+syntax = "proto3";
+
+package androidcode.v1;
+
+option java_package = "dev.androidcode.app.proto";
+option java_multiple_files = true;
+
+// ============================================================================
+// Handshake & Framing Envelopes (length-prefixed u32 BE over core.sock)
+// ============================================================================
+
+message ClientEnvelope {
+  uint64 request_id = 1;
+  oneof payload {
+    HelloRequest hello = 2;
+    SubscribeRequest subscribe = 3;
+    WorkspaceCreateRequest workspace_create = 4;
+    WorkspaceListRequest workspace_list = 5;
+    SessionCreateRequest session_create = 6;
+    SessionListRequest session_list = 7;
+    PromptSubmitRequest prompt_submit = 8;
+    TurnCancelRequest turn_cancel = 9;
+    ApprovalRespondRequest approval_respond = 10;
+    CheckpointDiffRequest checkpoint_diff = 11;
+    CheckpointRollbackRequest checkpoint_rollback = 12;
+    PtyCreateRequest pty_create = 13;
+    PtyAttachRequest pty_attach = 14;
+    PtyResizeRequest pty_resize = 15;
+    PtySignalRequest pty_signal = 16;
+    PtyCloseRequest pty_close = 17;
+    PackStatusListRequest pack_status_list = 18;
+    PackInstallRequest pack_install = 19;
+    ProviderCatalogRequest provider_catalog = 20;
+    ProviderProfileUpsertRequest provider_profile_upsert = 21;
+    ProviderProfileListRequest provider_profile_list = 22;
+    ProviderProfileDeleteRequest provider_profile_delete = 23;
+    ProviderProfileTestRequest provider_profile_test = 24;
+    GitStatusRequest git_status = 25;
+    GitDiffRequest git_diff = 26;
+    GitCommitRequest git_commit = 27;
+    FileTreeRequest file_tree = 28;
+    FileReadRequest file_read = 29;
+    FileWriteRequest file_write = 30;
+    PreviewConsoleEvent preview_console_event = 31;
+    PreviewScreenshotReply preview_screenshot_reply = 32;
+    SlashCommandListRequest slash_command_list = 33;
+    SkillListRequest skill_list = 34;
+    MemoryQueryRequest memory_query = 35;
+    MemoryUpsertRequest memory_upsert = 36;
+    McpServerListRequest mcp_server_list = 37;
+    McpServerUpsertRequest mcp_server_upsert = 38;
+    SessionCompactRequest session_compact = 39;
+    GoalStartRequest goal_start = 40;
+  }
+}
+
+message ServerEnvelope {
+  uint64 request_id = 1; // 0 for unsolicited / subscribed events
+  oneof payload {
+    HelloAck hello_ack = 2;
+    ErrorResponse error = 3;
+    WorkspaceListResponse workspace_list = 4;
+    WorkspaceInfo workspace_info = 5;
+    SessionListResponse session_list = 6;
+    SessionInfo session_info = 7;
+    SessionEvent session_event = 8;
+    CheckpointDiffResponse checkpoint_diff = 9;
+    CheckpointRollbackResponse checkpoint_rollback = 10;
+    PtyInfo pty_info = 11;
+    PtyAttachedAck pty_attached = 12;
+    PackStatusListResponse pack_status_list = 13;
+    PackInstallProgress pack_install_progress = 14;
+    ProviderCatalogResponse provider_catalog = 15;
+    ProviderProfileListResponse provider_profile_list = 16;
+    ProviderProfileTestResponse provider_profile_test = 17;
+    GitStatusResponse git_status = 18;
+    GitDiffResponse git_diff = 19;
+    GitCommitResponse git_commit = 20;
+    FileTreeResponse file_tree = 21;
+    FileReadResponse file_read = 22;
+    FileWriteResponse file_write = 23;
+    DevServerPortsUpdated dev_server_ports = 24;
+    PreviewScreenshotRequest preview_screenshot_request = 25;
+    SlashCommandListResponse slash_command_list = 26;
+    SkillListResponse skill_list = 27;
+    MemoryQueryResponse memory_query = 28;
+    McpServerListResponse mcp_server_list = 29;
+    SystemHealthEvent system_health = 30;
+    AckResponse ack = 31;
+  }
+}
+
+// ============================================================================
+// Core Handshake & Common Types
+// ============================================================================
+
+message HelloRequest {
+  uint32 protocol_version = 1;
+  string client_build = 2;
+}
+
+message HelloAck {
+  uint32 protocol_version = 1;
+  uint32 core_pid = 2;
+  string core_version = 3;
+  repeated SessionInfo active_sessions = 4;
+}
+
+message ErrorResponse {
+  string code = 1;
+  string message = 2;
+  bool retryable = 3;
+}
+
+message AckResponse {
+  bool ok = 1;
+  string detail = 2;
+}
+
+enum BackendKind {
+  BACKEND_KIND_UNSPECIFIED = 0;
+  BACKEND_KIND_LOCAL_PACK = 1;
+  BACKEND_KIND_EXTERNAL_TERMUX = 2;
+  BACKEND_KIND_AVF_LINUX = 3;
+  BACKEND_KIND_REMOTE_SSH = 4;
+}
+
+enum ApiFormat {
+  API_FORMAT_UNSPECIFIED = 0;
+  API_FORMAT_ANTHROPIC_MESSAGES = 1;
+  API_FORMAT_OPENAI_CHAT = 2;
+  API_FORMAT_OPENAI_RESPONSES = 3;
+  API_FORMAT_GEMINI_GENERATE = 4;
+}
+
+enum AuthMode {
+  AUTH_MODE_UNSPECIFIED = 0;
+  AUTH_MODE_API_KEY = 1;
+  AUTH_MODE_OAUTH_PKCE = 2;
+  AUTH_MODE_CUSTOM_HEADER = 3;
+}
+
+enum SessionState {
+  SESSION_STATE_UNSPECIFIED = 0;
+  SESSION_STATE_IDLE = 1;
+  SESSION_STATE_STREAMING = 2;
+  SESSION_STATE_WAITING_APPROVAL = 3;
+  SESSION_STATE_EXECUTING_TOOL = 4;
+  SESSION_STATE_INTERRUPTED = 5;
+  SESSION_STATE_CANCELLED = 6;
+  SESSION_STATE_ERROR = 7;
+}
+
+enum RiskLevel {
+  RISK_LEVEL_UNSPECIFIED = 0;
+  RISK_LEVEL_LOW = 1;
+  RISK_LEVEL_MEDIUM = 2;
+  RISK_LEVEL_HIGH = 3;
+}
+
+enum ApprovalDecision {
+  APPROVAL_DECISION_UNSPECIFIED = 0;
+  APPROVAL_DECISION_ALLOW_ONCE = 1;
+  APPROVAL_DECISION_ALLOW_SESSION = 2;
+  APPROVAL_DECISION_DENY = 3;
+}
+
+// ============================================================================
+// Workspace & Files
+// ============================================================================
+
+message WorkspaceInfo {
+  string id = 1;
+  string name = 2;
+  string root_path = 3;
+  BackendKind backend_kind = 4;
+  int64 created_at_ms = 5;
+  int64 last_opened_at_ms = 6;
+}
+
+message WorkspaceCreateRequest {
+  string name = 1;
+  string root_path = 2; // optional; auto-created under $HOME/projects/<slug> if empty
+  BackendKind backend_kind = 3;
+}
+
+message WorkspaceListRequest {}
+
+message WorkspaceListResponse {
+  repeated WorkspaceInfo workspaces = 1;
+}
+
+message FileTreeRequest {
+  string workspace_id = 1;
+  string relative_dir = 2;
+  uint32 max_depth = 3;
+}
+
+message FileEntry {
+  string relative_path = 1;
+  string name = 2;
+  bool is_dir = 3;
+  uint64 size_bytes = 4;
+  string git_status = 5; // "", "M", "A", "D", "??"
+}
+
+message FileTreeResponse {
+  string workspace_id = 1;
+  repeated FileEntry entries = 2;
+}
+
+message FileReadRequest {
+  string workspace_id = 1;
+  string relative_path = 2;
+  uint32 start_line = 3;
+  uint32 limit_lines = 4;
+}
+
+message FileReadResponse {
+  string relative_path = 1;
+  string content = 2;
+  uint32 total_lines = 3;
+  string sha256 = 4;
+}
+
+message FileWriteRequest {
+  string workspace_id = 1;
+  string relative_path = 2;
+  string content = 3;
+}
+
+message FileWriteResponse {
+  string relative_path = 1;
+  uint64 bytes_written = 2;
+  string sha256 = 3;
+}
+
+// ============================================================================
+// Provider Catalog & Model Settings (ZCode-compatible + Extensible)
+// ============================================================================
+
+message ModelConfig {
+  string id = 1;
+  string display_name = 2;
+  uint64 context_window = 3;
+  uint64 max_output_tokens = 4;
+  bool supports_vision = 5;
+  bool supports_tools = 6;
+  bool supports_reasoning = 7;
+  bool supports_prompt_cache = 8;
+  bool enabled = 9;
+}
+
+message ProviderPreset {
+  string preset_id = 1;
+  string display_name = 2;
+  string group = 3; // e.g. "Zhipu", "Global", "China", "Custom"
+  string default_base_url = 4;
+  ApiFormat api_format = 5;
+  AuthMode auth_mode = 6;
+  string docs_url = 7;
+  string icon_key = 8;
+  repeated ModelConfig default_models = 9;
+  bool requires_proprietary_server = 10; // always false for included presets
+}
+
+message ProviderProfile {
+  string id = 1;
+  string preset_id = 2;
+  string display_name = 3;
+  string base_url = 4;
+  ApiFormat api_format = 5;
+  AuthMode auth_mode = 6;
+  string credential_ref = 7; // Keystore key only, NEVER raw secret
+  string selected_model_id = 8;
+  bool enabled = 9;
+  bool is_default = 10;
+  repeated ModelConfig models = 11;
+  map<string, string> extra_headers = 12;
+  bool has_secret_stored = 13;
+}
+
+message ProviderCatalogRequest {}
+
+message ProviderCatalogResponse {
+  repeated ProviderPreset presets = 1;
+}
+
+message ProviderProfileUpsertRequest {
+  ProviderProfile profile = 1;
+}
+
+message ProviderProfileListRequest {}
+
+message ProviderProfileListResponse {
+  repeated ProviderProfile profiles = 1;
+}
+
+message ProviderProfileDeleteRequest {
+  string profile_id = 1;
+}
+
+message ProviderProfileTestRequest {
+  string profile_id = 1;
+  string model_id = 2;
+}
+
+message ProviderProfileTestResponse {
+  bool ok = 1;
+  uint64 latency_ms = 2;
+  string resolved_model = 3;
+  string error_message = 4;
+}
+
+// ============================================================================
+// Agent Sessions, SQ/EQ Streaming, Approval & Checkpoints
+// ============================================================================
+
+message SessionInfo {
+  string id = 1;
+  string workspace_id = 2;
+  string provider_profile_id = 3;
+  string model_id = 4;
+  string title = 5;
+  SessionState state = 6;
+  uint64 last_seq_id = 7;
+  uint64 input_tokens_total = 8;
+  uint64 output_tokens_total = 9;
+  uint64 cached_tokens_total = 10;
+  uint64 saved_tokens_total = 11; // From TokenEconomizer
+  uint64 context_window_limit = 12;
+  bool session_auto_approve_shell = 13;
+  int64 updated_at_ms = 14;
+}
+
+message SessionCreateRequest {
+  string workspace_id = 1;
+  string provider_profile_id = 2;
+  string model_id = 3;
+  string title = 4;
+}
+
+message SessionListRequest {
+  string workspace_id = 1;
+}
+
+message SessionListResponse {
+  repeated SessionInfo sessions = 1;
+}
+
+message SubscribeRequest {
+  string session_id = 1;
+  uint64 after_seq_id = 2;
+}
+
+message PromptAttachment {
+  string kind = 1; // "file", "image_jpeg", "console_error", "diff"
+  string label = 2;
+  bytes data = 3;
+}
+
+message PromptSubmitRequest {
+  string session_id = 1;
+  string text = 2;
+  string model_override = 3;
+  string agent_mode = 4; // "build", "plan", "explore", "goal"
+  repeated PromptAttachment attachments = 5;
+}
+
+message TurnCancelRequest {
+  string session_id = 1;
+}
+
+message SessionCompactRequest {
+  string session_id = 1;
+  bool force = 2;
+}
+
+message GoalStartRequest {
+  string session_id = 1;
+  string objective = 2;
+  repeated string verification_commands = 3;
+  uint32 max_iterations = 4;
+  uint64 max_token_budget = 5;
+}
+
+message ApprovalRespondRequest {
+  string request_id = 1;
+  ApprovalDecision decision = 2;
+}
+
+message SessionEvent {
+  uint64 seq_id = 1;
+  string session_id = 2;
+  string turn_id = 3;
+  int64 timestamp_ms = 4;
+  oneof detail {
+    SessionStateChanged state_changed = 10;
+    UserPromptRecorded user_prompt = 11;
+    AssistantDelta assistant_delta = 12;
+    ToolCallStarted tool_started = 13;
+    ToolCallOutputDelta tool_output = 14;
+    ToolCallCompleted tool_completed = 15;
+    ApprovalRequested approval_requested = 16;
+    ApprovalResolved approval_resolved = 17;
+    CheckpointCreated checkpoint_created = 18;
+    TokenUsageUpdated token_usage = 19;
+    CompactionOccurred compaction = 20;
+    GoalProgressEvent goal_progress = 21;
+    SubagentEvent subagent = 22;
+    SessionErrorEvent error = 23;
+  }
+}
+
+message SessionStateChanged {
+  SessionState state = 1;
+}
+
+message UserPromptRecorded {
+  string text = 1;
+  string agent_mode = 2;
+}
+
+message AssistantDelta {
+  string text_chunk = 1;
+  string reasoning_chunk = 2;
+  bool is_final = 3;
+}
+
+message ToolCallStarted {
+  string call_id = 1;
+  string tool_name = 2;
+  string arguments_summary = 3;
+}
+
+message ToolCallOutputDelta {
+  string call_id = 1;
+  string chunk = 2;
+}
+
+message ToolCallCompleted {
+  string call_id = 1;
+  string tool_name = 2;
+  int32 exit_code = 3;
+  bool truncated = 4;
+  uint64 tokens_saved_by_economizer = 5;
+  string output_summary = 6;
+}
+
+message ApprovalRequested {
+  string request_id = 1;
+  string tool_name = 2;
+  string summary = 3;
+  string cwd = 4;
+  RiskLevel risk_level = 5;
+}
+
+message ApprovalResolved {
+  string request_id = 1;
+  ApprovalDecision decision = 2;
+}
+
+message FileDiffStat {
+  string relative_path = 1;
+  string status = 2; // "M", "A", "D"
+  uint32 lines_added = 3;
+  uint32 lines_removed = 4;
+}
+
+message CheckpointCreated {
+  string checkpoint_id = 1;
+  uint32 files_changed = 2;
+  uint32 lines_added = 3;
+  uint32 lines_removed = 4;
+  repeated FileDiffStat files = 5;
+}
+
+message TokenUsageUpdated {
+  uint64 input_tokens = 1;
+  uint64 output_tokens = 2;
+  uint64 cached_tokens = 3;
+  uint64 saved_tokens = 4;
+  uint64 context_used = 5;
+  uint64 context_limit = 6;
+}
+
+message CompactionOccurred {
+  uint64 tokens_before = 1;
+  uint64 tokens_after = 2;
+  string summary_preview = 3;
+}
+
+message GoalProgressEvent {
+  uint32 iteration = 1;
+  uint32 max_iterations = 2;
+  string status = 3;
+  string verification_summary = 4;
+}
+
+message SubagentEvent {
+  string subagent_id = 1;
+  string role = 2;
+  string status = 3;
+  string summary = 4;
+}
+
+message SessionErrorEvent {
+  string code = 1;
+  string message = 2;
+  bool retryable = 3;
+}
+
+message CheckpointDiffRequest {
+  string checkpoint_id = 1;
+}
+
+message CheckpointDiffResponse {
+  string checkpoint_id = 1;
+  string unified_diff = 2;
+  repeated FileDiffStat files = 3;
+}
+
+message CheckpointRollbackRequest {
+  string checkpoint_id = 1;
+}
+
+message CheckpointRollbackResponse {
+  string checkpoint_id = 1;
+  bool restored = 2;
+  uint32 files_restored = 3;
+}
+
+// ============================================================================
+// PTY, Dev Server Ports & WebView Preview Bridge
+// ============================================================================
+
+message PtyCreateRequest {
+  string workspace_id = 1;
+  string title = 2;
+  string command = 3; // optional; defaults to userland login shell
+  uint32 cols = 4;
+  uint32 rows = 5;
+}
+
+message PtyInfo {
+  string pty_id = 1;
+  string workspace_id = 2;
+  string title = 3;
+  string cwd = 4;
+  bool running = 5;
+  int32 exit_code = 6;
+  bool suspected_phantom_kill = 7;
+}
+
+message PtyAttachRequest {
+  string pty_id = 1;
+}
+
+message PtyAttachedAck {
+  string pty_id = 1;
+  bytes history_replay = 2;
+  bool fd_transferred_via_scm_rights = 3;
+}
+
+message PtyResizeRequest {
+  string pty_id = 1;
+  uint32 cols = 2;
+  uint32 rows = 3;
+}
+
+message PtySignalRequest {
+  string pty_id = 1;
+  int32 signal = 2; // e.g., 2 (SIGINT), 15 (SIGTERM), 9 (SIGKILL)
+}
+
+message PtyCloseRequest {
+  string pty_id = 1;
+}
+
+message DevServerPort {
+  uint32 port = 1;
+  string url = 2;
+  string label = 3;
+  bool verified_listening = 4;
+}
+
+message DevServerPortsUpdated {
+  string workspace_id = 1;
+  repeated DevServerPort ports = 2;
+}
+
+message PreviewConsoleEvent {
+  string workspace_id = 1;
+  string level = 2; // "log", "warn", "error", "http_error"
+  string message = 3;
+  string source_url = 4;
+  uint32 line_number = 5;
+  int64 timestamp_ms = 6;
+}
+
+message PreviewScreenshotRequest {
+  string request_id = 1;
+  string workspace_id = 2;
+  uint32 max_width_px = 3;
+}
+
+message PreviewScreenshotReply {
+  string request_id = 1;
+  bytes jpeg_bytes = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  string error_message = 5;
+}
+
+// ============================================================================
+// Runtime Packs, Git, Slash Commands, Skills, Memory & MCP
+// ============================================================================
+
+message RuntimePackStatus {
+  string pack_name = 1;
+  string version = 2;
+  string abi = 3;
+  string install_state = 4;
+  bool signature_verified = 5;
+  uint64 installed_bytes = 6;
+}
+
+message PackStatusListRequest {}
+
+message PackStatusListResponse {
+  repeated RuntimePackStatus packs = 1;
+}
+
+message PackInstallRequest {
+  string pack_name = 1;
+  string manifest_url_override = 2;
+}
+
+message PackInstallProgress {
+  string pack_name = 1;
+  string stage = 2;
+  uint64 bytes_done = 3;
+  uint64 bytes_total = 4;
+  string error_message = 5;
+}
+
+message GitStatusRequest {
+  string workspace_id = 1;
+}
+
+message GitFileChange {
+  string relative_path = 1;
+  string index_status = 2;
+  string worktree_status = 3;
+}
+
+message GitStatusResponse {
+  string branch = 1;
+  bool is_git_repo = 2;
+  repeated GitFileChange changes = 3;
+}
+
+message GitDiffRequest {
+  string workspace_id = 1;
+  string relative_path = 2;
+  bool staged = 3;
+}
+
+message GitDiffResponse {
+  string unified_diff = 1;
+}
+
+message GitCommitRequest {
+  string workspace_id = 1;
+  string message = 2;
+  repeated string paths = 3;
+}
+
+message GitCommitResponse {
+  bool ok = 1;
+  string commit_oid = 2;
+  string summary = 3;
+}
+
+message SlashCommandInfo {
+  string name = 1;
+  string description = 2;
+  string source = 3; // "builtin", "workspace", "skill"
+}
+
+message SlashCommandListRequest {
+  string workspace_id = 1;
+}
+
+message SlashCommandListResponse {
+  repeated SlashCommandInfo commands = 1;
+}
+
+message SkillInfo {
+  string name = 1;
+  string description = 2;
+  string path = 3;
+  bool active = 4;
+}
+
+message SkillListRequest {
+  string workspace_id = 1;
+}
+
+message SkillListResponse {
+  repeated SkillInfo skills = 1;
+}
+
+message MemoryEntry {
+  string id = 1;
+  string workspace_id = 2;
+  string category = 3; // "lesson", "fact", "preference", "pitfall"
+  string title = 4;
+  string content = 5;
+  int64 updated_at_ms = 6;
+}
+
+message MemoryQueryRequest {
+  string workspace_id = 1;
+  string query = 2;
+  uint32 limit = 3;
+}
+
+message MemoryQueryResponse {
+  repeated MemoryEntry entries = 1;
+}
+
+message MemoryUpsertRequest {
+  MemoryEntry entry = 1;
+}
+
+message McpServerConfig {
+  string id = 1;
+  string name = 2;
+  string transport = 3; // "stdio", "streamable_http"
+  string command_or_url = 4;
+  repeated string args = 5;
+  bool enabled = 6;
+  string status = 7;
+}
+
+message McpServerListRequest {
+  string workspace_id = 1;
+}
+
+message McpServerListResponse {
+  repeated McpServerConfig servers = 1;
+}
+
+message McpServerUpsertRequest {
+  string workspace_id = 1;
+  McpServerConfig server = 2;
+}
+
+message SystemHealthEvent {
+  uint32 thermal_status = 1;
+  bool network_available = 2;
+  uint32 available_memory_mb = 3;
+  bool degraded_mode_active = 4;
+  string warning_code = 5;
+}
