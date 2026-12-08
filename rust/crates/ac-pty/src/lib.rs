@@ -1,0 +1,452 @@
+pub mod port_detector;
+
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use thiserror::Error;
+use uuid::Uuid;
+
+pub use port_detector::{DetectedPort, PortDetector};
+
+pub const DEFAULT_RING_BUFFER_BYTES: usize = 512 * 1024;
+pub const DEGRADED_RING_BUFFER_BYTES: usize = 128 * 1024;
+
+#[derive(Debug, Error)]
+pub enum PtyError {
+    #[error("io error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("pty session not found: {0}")]
+    NotFound(String),
+    #[error("pty spawn failed: {0}")]
+    SpawnFailed(String),
+    #[error("lock poisoned")]
+    LockPoisoned,
+}
+
+#[derive(Debug, Clone)]
+pub struct PtySpawnSpec {
+    pub workspace_id: String,
+    pub title: String,
+    pub program: String,
+    pub args: Vec<String>,
+    pub cwd: PathBuf,
+    pub env: BTreeMap<String, String>,
+    pub cols: u16,
+    pub rows: u16,
+    pub helper_binary: PathBuf,
+}
+
+#[derive(Debug, Clone)]
+pub struct PtySnapshot {
+    pub pty_id: String,
+    pub workspace_id: String,
+    pub title: String,
+    pub cwd: PathBuf,
+    pub running: bool,
+    pub exit_code: i32,
+    pub suspected_phantom_kill: bool,
+}
+
+/// Bounded FIFO byte ring buffer holding recent PTY output for Agent inspection & UI reattach.
+#[derive(Debug, Clone)]
+pub struct PtyRingBuffer {
+    buf: VecDeque<u8>,
+    cap: usize,
+}
+
+impl PtyRingBuffer {
+    pub fn new(cap: usize) -> Self {
+        Self {
+            buf: VecDeque::with_capacity(cap.min(64 * 1024)),
+            cap: cap.max(1024),
+        }
+    }
+
+    pub fn push_bytes(&mut self, data: &[u8]) {
+        if data.len() >= self.cap {
+            self.buf.clear();
+            let tail = &data[data.len() - self.cap..];
+            self.buf.extend(tail.iter().copied());
+            return;
+        }
+        let overflow = (self.buf.len() + data.len()).saturating_sub(self.cap);
+        for _ in 0..overflow {
+            self.buf.pop_front();
+        }
+        self.buf.extend(data.iter().copied());
+    }
+
+    pub fn tail_bytes(&self, max_bytes: usize) -> Vec<u8> {
+        let len = self.buf.len();
+        let skip = len.saturating_sub(max_bytes);
+        self.buf.iter().skip(skip).copied().collect()
+    }
+
+    pub fn len(&self) -> usize {
+        self.buf.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.buf.is_empty()
+    }
+}
+
+/// Classifies whether a process exit code/signal indicates an Android Phantom Process Killer kill.
+pub fn is_suspected_phantom_kill(exit_code: i32, signal: Option<i32>, user_cancelled: bool) -> bool {
+    if user_cancelled {
+        return false;
+    }
+    if let Some(sig) = signal {
+        if sig == 9 {
+            return true;
+        }
+    }
+    exit_code == 137
+}
+
+struct ActivePty {
+    snapshot: PtySnapshot,
+    ring: Arc<Mutex<PtyRingBuffer>>,
+    #[cfg(unix)]
+    master_fd: libc::c_int,
+    #[cfg(unix)]
+    child_pid: libc::pid_t,
+    #[cfg(not(unix))]
+    child_handle: Option<std::process::Child>,
+}
+
+pub struct PtyManager {
+    sessions: Arc<Mutex<HashMap<String, ActivePty>>>,
+    ring_capacity: usize,
+}
+
+impl PtyManager {
+    pub fn new(ring_capacity: usize) -> Self {
+        Self {
+            sessions: Arc::new(Mutex::new(HashMap::new())),
+            ring_capacity,
+        }
+    }
+
+    pub fn spawn(&self, spec: PtySpawnSpec) -> Result<PtySnapshot, PtyError> {
+        let pty_id = Uuid::now_v7().to_string();
+        let ring = Arc::new(Mutex::new(PtyRingBuffer::new(self.ring_capacity)));
+
+        #[cfg(unix)]
+        let active = self.spawn_unix_posix_spawn(&pty_id, &spec, Arc::clone(&ring))?;
+
+        #[cfg(not(unix))]
+        let active = self.spawn_host_windows(&pty_id, &spec, Arc::clone(&ring))?;
+
+        let snap = active.snapshot.clone();
+        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        map.insert(pty_id, active);
+        Ok(snap)
+    }
+
+    #[cfg(unix)]
+    fn spawn_unix_posix_spawn(
+        &self,
+        pty_id: &str,
+        spec: &PtySpawnSpec,
+        ring: Arc<Mutex<PtyRingBuffer>>,
+    ) -> Result<ActivePty, PtyError> {
+        use std::ffi::CString;
+        use std::os::unix::ffi::OsStrExt;
+
+        // SAFETY: Direct POSIX PTY allocation via posix_openpt + ptsname_r (thread-safe).
+        // Child spawns strictly via libc::posix_spawn invoking libandroidcode_pty_helper.so -- NEVER fork().
+        unsafe {
+            let master_fd = libc::posix_openpt(libc::O_RDWR | libc::O_NOCTTY | libc::O_CLOEXEC);
+            if master_fd < 0 {
+                return Err(PtyError::Io(std::io::Error::last_os_error()));
+            }
+            if libc::grantpt(master_fd) != 0 || libc::unlockpt(master_fd) != 0 {
+                let err = std::io::Error::last_os_error();
+                libc::close(master_fd);
+                return Err(PtyError::Io(err));
+            }
+
+            let mut name_buf = [0 as libc::c_char; 256];
+            if libc::ptsname_r(master_fd, name_buf.as_mut_ptr(), name_buf.len()) != 0 {
+                let err = std::io::Error::last_os_error();
+                libc::close(master_fd);
+                return Err(PtyError::Io(err));
+            }
+
+            // Open slave FD WITHOUT O_CLOEXEC so posix_spawn passes it to libandroidcode_pty_helper.so.
+            let slave_fd = libc::open(name_buf.as_ptr(), libc::O_RDWR | libc::O_NOCTTY);
+            if slave_fd < 0 {
+                let err = std::io::Error::last_os_error();
+                libc::close(master_fd);
+                return Err(PtyError::Io(err));
+            }
+
+            let ws = libc::winsize {
+                ws_row: spec.rows.max(1),
+                ws_col: spec.cols.max(1),
+                ws_xpixel: 0,
+                ws_ypixel: 0,
+            };
+            let _ = libc::ioctl(master_fd, libc::TIOCSWINSZ as _, &ws);
+
+            let helper_c = CString::new(spec.helper_binary.as_os_str().as_bytes())
+                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+            let slave_str = CString::new(slave_fd.to_string())
+                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+            let cwd_c = CString::new(spec.cwd.as_os_str().as_bytes())
+                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+            let prog_c = CString::new(spec.program.as_bytes())
+                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+
+            let mut argv_storage: Vec<CString> = vec![helper_c.clone(), slave_str, cwd_c, prog_c];
+            for a in &spec.args {
+                argv_storage.push(
+                    CString::new(a.as_bytes()).map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
+                );
+            }
+            let mut argv_ptrs: Vec<*mut libc::c_char> = argv_storage
+                .iter()
+                .map(|s| s.as_ptr() as *mut libc::c_char)
+                .collect();
+            argv_ptrs.push(std::ptr::null_mut());
+
+            let mut env_storage: Vec<CString> = Vec::with_capacity(spec.env.len());
+            for (k, v) in &spec.env {
+                env_storage.push(
+                    CString::new(format!("{k}={v}"))
+                        .map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
+                );
+            }
+            let mut env_ptrs: Vec<*mut libc::c_char> = env_storage
+                .iter()
+                .map(|s| s.as_ptr() as *mut libc::c_char)
+                .collect();
+            env_ptrs.push(std::ptr::null_mut());
+
+            let mut child_pid: libc::pid_t = 0;
+            let rc = libc::posix_spawn(
+                &mut child_pid,
+                helper_c.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                argv_ptrs.as_ptr(),
+                env_ptrs.as_ptr(),
+            );
+            // Close slave in parent regardless of spawn result
+            libc::close(slave_fd);
+
+            if rc != 0 {
+                libc::close(master_fd);
+                return Err(PtyError::SpawnFailed(format!(
+                    "posix_spawn failed with errno {rc}"
+                )));
+            }
+
+            Ok(ActivePty {
+                snapshot: PtySnapshot {
+                    pty_id: pty_id.to_string(),
+                    workspace_id: spec.workspace_id.clone(),
+                    title: spec.title.clone(),
+                    cwd: spec.cwd.clone(),
+                    running: true,
+                    exit_code: 0,
+                    suspected_phantom_kill: false,
+                },
+                ring,
+                master_fd,
+                child_pid,
+            })
+        }
+    }
+
+    #[cfg(not(unix))]
+    fn spawn_host_windows(
+        &self,
+        pty_id: &str,
+        spec: &PtySpawnSpec,
+        ring: Arc<Mutex<PtyRingBuffer>>,
+    ) -> Result<ActivePty, PtyError> {
+        use std::io::Read;
+        use std::process::{Command, Stdio};
+
+        let mut cmd = Command::new(&spec.program);
+        cmd.args(&spec.args)
+            .current_dir(&spec.cwd)
+            .env_clear()
+            .envs(&spec.env)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+
+        let mut child = cmd
+            .spawn()
+            .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+
+        if let Some(mut stdout) = child.stdout.take() {
+            let ring_clone = Arc::clone(&ring);
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 4096];
+                while let Ok(n) = stdout.read(&mut buf) {
+                    if n == 0 {
+                        break;
+                    }
+                    if let Ok(mut guard) = ring_clone.lock() {
+                        guard.push_bytes(&buf[..n]);
+                    }
+                }
+            });
+        }
+
+        Ok(ActivePty {
+            snapshot: PtySnapshot {
+                pty_id: pty_id.to_string(),
+                workspace_id: spec.workspace_id.clone(),
+                title: spec.title.clone(),
+                cwd: spec.cwd.clone(),
+                running: true,
+                exit_code: 0,
+                suspected_phantom_kill: false,
+            },
+            ring,
+            child_handle: Some(child),
+        })
+    }
+
+    pub fn resize(&self, pty_id: &str, cols: u16, rows: u16) -> Result<(), PtyError> {
+        let map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+
+        #[cfg(unix)]
+        unsafe {
+            let ws = libc::winsize {
+                ws_row: rows.max(1),
+                ws_col: cols.max(1),
+                ws_xpixel: 0,
+                ws_ypixel: 0,
+            };
+            let _ = libc::ioctl(active.master_fd, libc::TIOCSWINSZ as _, &ws);
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = (active, cols, rows);
+        }
+        Ok(())
+    }
+
+    pub fn read_history(&self, pty_id: &str, max_bytes: usize) -> Result<Vec<u8>, PtyError> {
+        let map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+        let ring = active.ring.lock().map_err(|_| PtyError::LockPoisoned)?;
+        Ok(ring.tail_bytes(max_bytes))
+    }
+
+    /// Sends an OS signal to the child process group (`-pgid`) on Unix or terminates on Windows.
+    pub fn signal(&self, pty_id: &str, sig: i32) -> Result<(), PtyError> {
+        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get_mut(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+
+        #[cfg(unix)]
+        unsafe {
+            let _ = libc::kill(-active.child_pid, sig);
+        }
+        #[cfg(not(unix))]
+        {
+            if sig == 9 || sig == 15 {
+                if let Some(child) = active.child_handle.as_mut() {
+                    let _ = child.kill();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn close(&self, pty_id: &str) -> Result<(), PtyError> {
+        let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        if let Some(mut active) = map.remove(pty_id) {
+            #[cfg(unix)]
+            unsafe {
+                let _ = libc::kill(-active.child_pid, libc::SIGTERM);
+                let _ = libc::close(active.master_fd);
+                let mut status: libc::c_int = 0;
+                let _ = libc::waitpid(active.child_pid, &mut status, libc::WNOHANG);
+            }
+            #[cfg(not(unix))]
+            {
+                if let Some(mut child) = active.child_handle.take() {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Creates a `socketpair(AF_UNIX, SOCK_STREAM)` and returns `(core_end_fd, ui_end_fd)`
+    /// for zero-copy `SCM_RIGHTS` FD transfer to Android `TerminalView`.
+    #[cfg(unix)]
+    pub fn create_attach_socketpair() -> Result<(libc::c_int, libc::c_int), PtyError> {
+        let mut fds = [0 as libc::c_int; 2];
+        // SAFETY: Standard POSIX socketpair syscall.
+        let rc = unsafe {
+            libc::socketpair(
+                libc::AF_UNIX,
+                libc::SOCK_STREAM | libc::SOCK_CLOEXEC,
+                0,
+                fds.as_mut_ptr(),
+            )
+        };
+        if rc != 0 {
+            return Err(PtyError::Io(std::io::Error::last_os_error()));
+        }
+        Ok((fds[0], fds[1]))
+    }
+}
+
+/// Sends a single file descriptor over a Unix domain socket via `SCM_RIGHTS`.
+#[cfg(unix)]
+pub fn send_fd_scm_rights(socket_fd: libc::c_int, fd_to_send: libc::c_int) -> std::io::Result<()> {
+    use std::mem;
+
+    let mut dummy = [1u8; 1];
+    let mut iov = libc::iovec {
+        iov_base: dummy.as_mut_ptr() as *mut libc::c_void,
+        iov_len: dummy.len(),
+    };
+
+    // SAFETY: Properly aligned ancillary control message buffer for 1 c_int FD.
+    unsafe {
+        let cmsg_space = libc::CMSG_SPACE(mem::size_of::<libc::c_int>() as u32) as usize;
+        let mut cmsg_buf = vec![0u8; cmsg_space];
+
+        let mut msg: libc::msghdr = mem::zeroed();
+        msg.msg_iov = &mut iov;
+        msg.msg_iovlen = 1;
+        msg.msg_control = cmsg_buf.as_mut_ptr() as *mut libc::c_void;
+        msg.msg_controllen = cmsg_space as _;
+
+        let cmsg = libc::CMSG_FIRSTHDR(&msg);
+        if cmsg.is_null() {
+            return Err(std::io::Error::other("CMSG_FIRSTHDR returned null"));
+        }
+        (*cmsg).cmsg_level = libc::SOL_SOCKET;
+        (*cmsg).cmsg_type = libc::SCM_RIGHTS;
+        (*cmsg).cmsg_len = libc::CMSG_LEN(mem::size_of::<libc::c_int>() as u32) as _;
+
+        let data_ptr = libc::CMSG_DATA(cmsg) as *mut libc::c_int;
+        std::ptr::write_unaligned(data_ptr, fd_to_send);
+
+        let sent = libc::sendmsg(socket_fd, &msg, 0);
+        if sent < 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}

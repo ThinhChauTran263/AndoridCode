@@ -1,0 +1,25 @@
+[package]
+name = "ac-providers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ac-ported-economizer = { path = "../ac-ported-economizer" }
+ac-ported-zcode = { path = "../ac-ported-zcode" }
+async-trait.workspace = true
+eventsource-stream.workspace = true
+futures.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+secrecy.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+uuid.workspace = true
+webpki-roots.workspace = true
+zeroize.workspace = true

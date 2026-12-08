@@ -1,0 +1,20 @@
+[package]
+name = "ac-android-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "androidcode"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ac-backend = { path = "../ac-backend" }
+ac-daemon = { path = "../ac-daemon" }
+tokio.workspace = true
+tracing.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+android_logger = "0.14"
