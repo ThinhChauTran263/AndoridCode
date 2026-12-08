@@ -1,0 +1,135 @@
+package dev.androidcode.app
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import dev.androidcode.app.data.ipc.CoreGatewayImpl
+import dev.androidcode.app.data.preferences.AppPreferences
+import dev.androidcode.app.data.storage.SafProjectTransfer
+import dev.androidcode.app.designsystem.AndroidCodeTheme
+import dev.androidcode.app.presentation.AdaptiveAdeScaffold
+import dev.androidcode.app.presentation.AdeEffect
+import dev.androidcode.app.presentation.AdeViewModel
+import kotlinx.coroutines.launch
+import java.io.File
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var preferences: AppPreferences
+    private lateinit var safTransfer: SafProjectTransfer
+    private lateinit var adeViewModel: AdeViewModel
+
+    private val importTreeLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                safTransfer.importFromTreeUri(uri)
+                    .onSuccess { summary ->
+                        adeViewModel.createWorkspace(
+                            name = summary.workspaceDir.name,
+                            rootPath = summary.workspaceDir.absolutePath,
+                        )
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.saf_import_success, summary.filesCopied, summary.workspaceDir.name),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    .onFailure { err ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.saf_transfer_error, err.message.orEmpty()),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+            }
+        }
+
+    private val exportTreeLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val activeWs = adeViewModel.uiState.value.activeWorkspace ?: return@registerForActivityResult
+            lifecycleScope.launch {
+                safTransfer.exportToTreeUri(File(activeWs.rootPath), uri)
+                    .onSuccess { summary ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.saf_export_success, summary.filesCopied),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                    .onFailure { err ->
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.saf_transfer_error, err.message.orEmpty()),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+
+        preferences = AppPreferences(applicationContext)
+        safTransfer = SafProjectTransfer(applicationContext)
+
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                val gateway = CoreGatewayImpl(applicationContext)
+                return AdeViewModel(
+                    gateway = gateway,
+                    initialThemeMode = preferences.getThemeMode(),
+                    initialLanguageTag = preferences.getLanguageTag(),
+                    showInitialOnboarding = !preferences.isOnboardingDismissed(),
+                    onPersistTheme = { preferences.setThemeMode(it) },
+                    onPersistLanguage = { preferences.setLanguageTag(it) },
+                    onPersistOnboardingDismissed = { preferences.setOnboardingDismissed(true) },
+                ) as T
+            }
+        }
+        adeViewModel = ViewModelProvider(this, factory)[AdeViewModel::class.java]
+
+        setContent {
+            val uiState by adeViewModel.uiState.collectAsState()
+
+            LaunchedEffect(Unit) {
+                adeViewModel.effects.collect { effect ->
+                    when (effect) {
+                        is AdeEffect.ApplyLanguage -> {
+                            AppCompatDelegate.setApplicationLocales(
+                                LocaleListCompat.forLanguageTags(effect.languageTag),
+                            )
+                        }
+                        is AdeEffect.ToastMessage -> {
+                            Toast.makeText(this@MainActivity, effect.message, Toast.LENGTH_SHORT).show()
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+
+            AndroidCodeTheme(themeMode = uiState.themeMode) {
+                AdaptiveAdeScaffold(
+                    state = uiState,
+                    viewModel = adeViewModel,
+                    onImportSafFolder = { importTreeLauncher.launch(null) },
+                    onExportSafFolder = { exportTreeLauncher.launch(null) },
+                )
+            }
+        }
+    }
+}

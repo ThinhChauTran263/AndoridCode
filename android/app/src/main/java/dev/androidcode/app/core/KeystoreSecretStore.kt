@@ -1,0 +1,152 @@
+package dev.androidcode.app.core
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.io.File
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Hardware-backed Android Keystore AES/GCM/NoPadding secret store.
+ * Encrypted blobs are stored privately in app files (never SQLite, never logs).
+ * Plaintext [ByteArray]s are zeroed with `fill(0)` immediately after JNI ingestion.
+ */
+class KeystoreSecretStore(context: Context) {
+    private val secretDir: File = File(context.filesDir, SECRET_DIR_NAME).apply {
+        if (!exists()) mkdirs()
+    }
+
+    private fun getOrCreateKey(): SecretKey {
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
+        if (existing != null) return existing
+
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setRandomizedEncryptionRequired(true)
+            .build()
+        generator.init(spec)
+        return generator.generateKey()
+    }
+
+    fun putSecret(credentialRef: String, secretChars: CharArray): Boolean {
+        val sanitizedRef = sanitizeRef(credentialRef)
+        val plainBytes = String(secretChars).toByteArray(Charsets.UTF_8)
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val iv = cipher.iv
+            val ciphertext = cipher.doFinal(plainBytes)
+
+            val payload = ByteArray(1 + iv.size + ciphertext.size)
+            payload[0] = iv.size.toByte()
+            System.arraycopy(iv, 0, payload, 1, iv.size)
+            System.arraycopy(ciphertext, 0, payload, 1 + iv.size, ciphertext.size)
+
+            val target = File(secretDir, "$sanitizedRef.enc")
+            val tmp = File(secretDir, "$sanitizedRef.enc.tmp")
+            tmp.writeBytes(Base64.encode(payload, Base64.NO_WRAP))
+            if (!tmp.renameTo(target)) {
+                target.writeBytes(tmp.readBytes())
+                tmp.delete()
+            }
+            true
+        } catch (_: Exception) {
+            false
+        } finally {
+            plainBytes.fill(0)
+            secretChars.fill('\u0000')
+        }
+    }
+
+    fun hasSecret(credentialRef: String): Boolean {
+        val sanitizedRef = sanitizeRef(credentialRef)
+        return File(secretDir, "$sanitizedRef.enc").exists()
+    }
+
+    fun listCredentialRefs(): List<String> {
+        return secretDir.listFiles { file -> file.isFile && file.name.endsWith(".enc") }
+            ?.map { it.name.removeSuffix(".enc") }
+            ?.sorted()
+            .orEmpty()
+    }
+
+    fun deleteSecret(credentialRef: String): Boolean {
+        val sanitizedRef = sanitizeRef(credentialRef)
+        val target = File(secretDir, "$sanitizedRef.enc")
+        return !target.exists() || target.delete()
+    }
+
+    /**
+     * Decrypts a secret into a freshly allocated [ByteArray] and immediately invokes [consumer],
+     * guaranteeing the plaintext array is zeroed via `fill(0)` in `finally`.
+     */
+    fun withDecryptedSecretBytes(credentialRef: String, consumer: (ByteArray) -> Int): Int {
+        val sanitizedRef = sanitizeRef(credentialRef)
+        val target = File(secretDir, "$sanitizedRef.enc")
+        if (!target.exists()) return -1
+
+        var decrypted: ByteArray? = null
+        return try {
+            val encoded = target.readBytes()
+            val payload = Base64.decode(encoded, Base64.NO_WRAP)
+            if (payload.size < 2) return -1
+            val ivLen = payload[0].toInt() and 0xFF
+            if (ivLen <= 0 || payload.size <= 1 + ivLen) return -1
+
+            val iv = payload.copyOfRange(1, 1 + ivLen)
+            val ciphertext = payload.copyOfRange(1 + ivLen, payload.size)
+
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+            decrypted = cipher.doFinal(ciphertext)
+            consumer(decrypted)
+        } catch (_: Exception) {
+            -1
+        } finally {
+            decrypted?.fill(0)
+        }
+    }
+
+    fun pushSecretToNative(credentialRef: String): Int {
+        return withDecryptedSecretBytes(credentialRef) { plainUtf8 ->
+            CoreNativeBridge.safePutSecret(credentialRef, plainUtf8)
+        }
+    }
+
+    fun pushAllSecretsToNative(): Int {
+        var pushed = 0
+        for (ref in listCredentialRefs()) {
+            val code = pushSecretToNative(ref)
+            if (code == CoreNativeBridge.RESULT_OK) {
+                pushed++
+            }
+        }
+        return pushed
+    }
+
+    companion object {
+        private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+        private const val KEY_ALIAS = "dev.androidcode.app.secrets.aes256gcm"
+        private const val TRANSFORMATION = "AES/GCM/NoPadding"
+        private const val GCM_TAG_BITS = 128
+        private const val SECRET_DIR_NAME = "keystore_secrets"
+
+        fun sanitizeRef(rawRef: String): String {
+            val cleaned = rawRef.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            require(cleaned.isNotBlank()) { "Credential reference must not be blank" }
+            return cleaned
+        }
+    }
+}

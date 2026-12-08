@@ -2,6 +2,8 @@ pub mod port_detector;
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::PathBuf;
+#[cfg(unix)]
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use thiserror::Error;
@@ -112,6 +114,10 @@ struct ActivePty {
     master_fd: libc::c_int,
     #[cfg(unix)]
     child_pid: libc::pid_t,
+    #[cfg(unix)]
+    attached_fds: Arc<Mutex<Vec<libc::c_int>>>,
+    #[cfg(unix)]
+    closed: Arc<AtomicBool>,
     #[cfg(not(unix))]
     child_handle: Option<std::process::Child>,
 }
@@ -226,6 +232,28 @@ impl PtyManager {
             env_ptrs.push(std::ptr::null_mut());
 
             let mut child_pid: libc::pid_t = 0;
+            #[cfg(target_os = "android")]
+            let rc = {
+                extern "C" {
+                    fn posix_spawn(
+                        pid: *mut libc::pid_t,
+                        path: *const libc::c_char,
+                        file_actions: *const libc::c_void,
+                        attrp: *const libc::c_void,
+                        argv: *const *mut libc::c_char,
+                        envp: *const *mut libc::c_char,
+                    ) -> libc::c_int;
+                }
+                posix_spawn(
+                    &mut child_pid,
+                    helper_c.as_ptr(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    argv_ptrs.as_ptr(),
+                    env_ptrs.as_ptr(),
+                )
+            };
+            #[cfg(not(target_os = "android"))]
             let rc = libc::posix_spawn(
                 &mut child_pid,
                 helper_c.as_ptr(),
@@ -244,6 +272,48 @@ impl PtyManager {
                 )));
             }
 
+            let attached_fds: Arc<Mutex<Vec<libc::c_int>>> = Arc::new(Mutex::new(Vec::new()));
+            let closed = Arc::new(AtomicBool::new(false));
+
+            // Background reader thread pumping PTY master output -> ring buffer + attached UI socketpairs.
+            let ring_reader = Arc::clone(&ring);
+            let clients_reader = Arc::clone(&attached_fds);
+            let closed_reader = Arc::clone(&closed);
+            std::thread::spawn(move || {
+                let mut buf = [0u8; 4096];
+                while !closed_reader.load(Ordering::Relaxed) {
+                    let n = libc::read(
+                        master_fd,
+                        buf.as_mut_ptr() as *mut libc::c_void,
+                        buf.len(),
+                    );
+                    if n <= 0 {
+                        if n < 0 {
+                            let err = std::io::Error::last_os_error();
+                            if err.kind() == std::io::ErrorKind::Interrupted {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                    let slice = &buf[..n as usize];
+                    if let Ok(mut guard) = ring_reader.lock() {
+                        guard.push_bytes(slice);
+                    }
+                    if let Ok(mut clients) = clients_reader.lock() {
+                        clients.retain(|&fd| {
+                            let sent = libc::send(
+                                fd,
+                                slice.as_ptr() as *const libc::c_void,
+                                slice.len(),
+                                libc::MSG_NOSIGNAL,
+                            );
+                            sent >= 0
+                        });
+                    }
+                }
+            });
+
             Ok(ActivePty {
                 snapshot: PtySnapshot {
                     pty_id: pty_id.to_string(),
@@ -257,6 +327,8 @@ impl PtyManager {
                 ring,
                 master_fd,
                 child_pid,
+                attached_fds,
+                closed,
             })
         }
     }
@@ -370,9 +442,16 @@ impl PtyManager {
 
     pub fn close(&self, pty_id: &str) -> Result<(), PtyError> {
         let mut map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        #[cfg_attr(unix, allow(unused_mut))]
         if let Some(mut active) = map.remove(pty_id) {
             #[cfg(unix)]
             unsafe {
+                active.closed.store(true, Ordering::SeqCst);
+                if let Ok(mut clients) = active.attached_fds.lock() {
+                    for fd in clients.drain(..) {
+                        let _ = libc::shutdown(fd, libc::SHUT_RDWR);
+                    }
+                }
                 let _ = libc::kill(-active.child_pid, libc::SIGTERM);
                 let _ = libc::close(active.master_fd);
                 let mut status: libc::c_int = 0;
@@ -387,6 +466,83 @@ impl PtyManager {
             }
         }
         Ok(())
+    }
+
+    /// Bridges a `core_end` socketpair FD bidirectionally with the PTY master FD:
+    /// returns the current scrollback history (up to `max_history_bytes`), registers `core_end`
+    /// to receive all live PTY output, and spawns a reader thread forwarding UI keystrokes
+    /// from `core_end` into `master_fd`. Owns and closes `core_end` when UI disconnects.
+    #[cfg(unix)]
+    pub fn attach_bridge(
+        &self,
+        pty_id: &str,
+        core_end: libc::c_int,
+        max_history_bytes: usize,
+    ) -> Result<Vec<u8>, PtyError> {
+        let map = self.sessions.lock().map_err(|_| PtyError::LockPoisoned)?;
+        let active = map
+            .get(pty_id)
+            .ok_or_else(|| PtyError::NotFound(pty_id.to_string()))?;
+
+        let history = active
+            .ring
+            .lock()
+            .map_err(|_| PtyError::LockPoisoned)?
+            .tail_bytes(max_history_bytes);
+
+        let master_fd = active.master_fd;
+        let attached_fds = Arc::clone(&active.attached_fds);
+        let closed = Arc::clone(&active.closed);
+
+        if let Ok(mut clients) = attached_fds.lock() {
+            clients.push(core_end);
+        }
+
+        // Pump keystrokes from UI (`core_end`) -> PTY master (`master_fd`).
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 4096];
+            while !closed.load(Ordering::Relaxed) {
+                let n = unsafe {
+                    libc::read(
+                        core_end,
+                        buf.as_mut_ptr() as *mut libc::c_void,
+                        buf.len(),
+                    )
+                };
+                if n <= 0 {
+                    if n < 0 {
+                        let err = std::io::Error::last_os_error();
+                        if err.kind() == std::io::ErrorKind::Interrupted {
+                            continue;
+                        }
+                    }
+                    break;
+                }
+                let mut written = 0usize;
+                let total = n as usize;
+                while written < total && !closed.load(Ordering::Relaxed) {
+                    let w = unsafe {
+                        libc::write(
+                            master_fd,
+                            buf[written..].as_ptr() as *const libc::c_void,
+                            total - written,
+                        )
+                    };
+                    if w <= 0 {
+                        break;
+                    }
+                    written += w as usize;
+                }
+            }
+            if let Ok(mut clients) = attached_fds.lock() {
+                clients.retain(|&fd| fd != core_end);
+            }
+            unsafe {
+                libc::close(core_end);
+            }
+        });
+
+        Ok(history)
     }
 
     /// Creates a `socketpair(AF_UNIX, SOCK_STREAM)` and returns `(core_end_fd, ui_end_fd)`

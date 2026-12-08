@@ -156,21 +156,22 @@ cargo test --manifest-path rust/Cargo.toml --workspace
 Build `libandroidcode.so` (`cdylib`) and `libandroidcode_pty_helper.so` (`ac-pty-helper` binary packaged in `jniLibs` with `extractNativeLibs="true"`) for `arm64-v8a` and `x86_64`:
 
 ```bash
-export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+cd rust
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-z,common-page-size=16384"
 
 # Core JNI shared library -> android/app/src/main/jniLibs/{arm64-v8a,x86_64}/libandroidcode.so
-cargo ndk -p 28 -t arm64-v8a -t x86_64 \
-  -o android/app/src/main/jniLibs \
-  build --release --manifest-path rust/Cargo.toml -p ac-android-jni
+cargo ndk --platform 28 -t arm64-v8a -t x86_64 \
+  -o ../android/app/src/main/jniLibs \
+  build --release --package ac-android-jni
 
 # PTY spawn helper executable packaged as libandroidcode_pty_helper.so
-cargo ndk -p 28 -t arm64-v8a build --release --manifest-path rust/Cargo.toml -p ac-pty-helper
-cp rust/target/aarch64-linux-android/release/ac-pty-helper \
-  android/app/src/main/jniLibs/arm64-v8a/libandroidcode_pty_helper.so
-
-cargo ndk -p 28 -t x86_64 build --release --manifest-path rust/Cargo.toml -p ac-pty-helper
-cp rust/target/x86_64-linux-android/release/ac-pty-helper \
-  android/app/src/main/jniLibs/x86_64/libandroidcode_pty_helper.so
+cargo ndk --platform 28 -t arm64-v8a -t x86_64 build --release --package ac-pty-helper
+cp target/aarch64-linux-android/release/ac-pty-helper \
+  ../android/app/src/main/jniLibs/arm64-v8a/libandroidcode_pty_helper.so
+cp target/x86_64-linux-android/release/ac-pty-helper \
+  ../android/app/src/main/jniLibs/x86_64/libandroidcode_pty_helper.so
+cd ..
 ```
 
 ### 4. Verify 16 KB ELF Page Alignment

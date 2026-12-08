@@ -15,15 +15,19 @@ dependencies = [
  "ac-sandbox",
  "ac-storage",
  "ac-tools",
+ "async-trait",
+ "base64 0.22.1",
  "chrono",
  "futures",
  "prost",
  "regex",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
+ "tracing",
  "uuid",
 ]
 
@@ -33,9 +37,12 @@ version = "0.1.0"
 dependencies = [
  "ac-backend",
  "ac-daemon",
+ "ac-protocol",
  "android_logger",
  "jni",
+ "tempfile",
  "tokio",
+ "tokio-util",
  "tracing",
  "zeroize",
 ]
@@ -77,15 +84,20 @@ dependencies = [
  "ac-tools",
  "anyhow",
  "chrono",
+ "hex",
  "libc",
  "prost",
+ "reqwest",
  "secrecy",
  "serde",
  "serde_json",
+ "sha2",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tracing",
  "tracing-subscriber",
+ "uuid",
  "zeroize",
 ]
 
@@ -93,12 +105,17 @@ dependencies = [
 name = "ac-mcp"
 version = "0.1.0"
 dependencies = [
- "ac-backend",
+ "ac-sandbox",
+ "chrono",
+ "regex",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "tokio",
+ "tracing",
  "uuid",
 ]
 

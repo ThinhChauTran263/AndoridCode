@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Core Service Notification -->
+    <string name="app_name">AndroidCode</string>
+    <string name="notification_channel_core_name">Workspace Core Runtime</string>
+    <string name="notification_channel_core_desc">Keeps background coding agents, terminal sessions, and local dev servers alive.</string>
+    <string name="notification_core_title">AndroidCode Core Active</string>
+    <string name="notification_core_text">Isolated workspace runtime is running in the background.</string>
+    <string name="notification_core_action_stop">Stop</string>
+
+    <!-- Primary Navigation & Top Bar -->
+    <string name="nav_agent">Agent</string>
+    <string name="nav_code">Code</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_preview">Preview</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_drawer_open">Open workspace drawer</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_close">Close</string>
+
+    <!-- Drawer Sections & Destinations -->
+    <string name="drawer_section_workspace">Workspace</string>
+    <string name="drawer_section_tools">Extensions &amp; Runtime</string>
+    <string name="drawer_section_system">Preferences</string>
+    <string name="drawer_sessions">Sessions</string>
+    <string name="drawer_workspaces">Workspaces</string>
+    <string name="drawer_skills">Skills</string>
+    <string name="drawer_mcp">MCP Servers</string>
+    <string name="drawer_memory">Memory &amp; Lessons</string>
+    <string name="drawer_packs">Runtime Packs</string>
+    <string name="drawer_providers">Models &amp; Providers</string>
+    <string name="drawer_onboarding">Setup Guide</string>
+    <string name="drawer_licenses">Open Source Licenses</string>
+    <string name="drawer_language">Language</string>
+    <string name="drawer_theme">Theme</string>
+    <string name="drawer_new_session">New Session</string>
+    <string name="drawer_new_workspace">New Workspace</string>
+    <string name="drawer_import_saf">Import Folder</string>
+    <string name="drawer_export_saf">Export Workspace</string>
+
+    <!-- Health & Status -->
+    <string name="health_connected">Core connected</string>
+    <string name="health_offline">Core offline</string>
+    <string name="health_degraded">Degraded thermal or memory mode</string>
+    <string name="health_mem_mb">%1$d MB free</string>
+    <string name="health_network_offline">Network offline</string>
+    <string name="topbar_model_unselected">Select model</string>
+    <string name="topbar_toggle_split">Toggle split pane</string>
+
+    <!-- Agent Chat -->
+    <string name="chat_empty_title">Start building on-device</string>
+    <string name="chat_empty_subtitle">Describe a feature, bug fix, or project scaffold. Use / for commands and @ to mention files.</string>
+    <string name="chat_composer_placeholder">Ask the agent, type /command or @file…</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_stop">Stop</string>
+    <string name="chat_steer">Steer</string>
+    <string name="chat_queue">Queue</string>
+    <string name="chat_queued_badge">Queued: %1$d</string>
+    <string name="chat_reasoning_title">Reasoning</string>
+    <string name="chat_reasoning_streaming">Thinking…</string>
+    <string name="chat_tool_running">Running…</string>
+    <string name="chat_tool_exit_code">Exit %1$d</string>
+    <string name="chat_tool_saved_tokens">Saved %1$s tokens</string>
+    <string name="chat_tool_truncated">Output truncated</string>
+    <string name="chat_copy_code">Copy code</string>
+    <string name="chat_copied_toast">Copied to clipboard</string>
+    <string name="chat_compaction_badge">Context compacted: %1$s → %2$s tokens</string>
+    <string name="chat_subagent_badge">Subagent %1$s · %2$s</string>
+    <string name="chat_tokens_counter">%1$s in · %2$s out · %3$s saved</string>
+
+    <!-- Agent Modes -->
+    <string name="mode_build">Build</string>
+    <string name="mode_plan">Plan</string>
+    <string name="mode_explore">Explore</string>
+    <string name="mode_goal">Goal</string>
+
+    <!-- Checkpoint & Diff -->
+    <string name="checkpoint_title">Checkpoint</string>
+    <string name="checkpoint_files_changed">%1$d files changed</string>
+    <string name="checkpoint_view_diff">View diff</string>
+    <string name="checkpoint_hide_diff">Hide diff</string>
+    <string name="checkpoint_undo">Undo Checkpoint</string>
+    <string name="checkpoint_undone">Restored</string>
+    <string name="checkpoint_undo_confirm_title">Restore workspace checkpoint?</string>
+    <string name="checkpoint_undo_confirm_body">All files modified in this turn will revert to the exact pre-turn snapshot without touching your Git history.</string>
+    <string name="checkpoint_undo_confirm_action">Restore files</string>
+
+    <!-- Approval Sheet -->
+    <string name="approval_title">Tool Approval Required</string>
+    <string name="approval_tool_label">Tool</string>
+    <string name="approval_cwd_label">Directory</string>
+    <string name="approval_command_label">Proposed Action</string>
+    <string name="approval_allow_once">Allow Once</string>
+    <string name="approval_allow_session">Allow Session</string>
+    <string name="approval_deny">Deny</string>
+    <string name="risk_low">Low Risk</string>
+    <string name="risk_medium">Medium Risk</string>
+    <string name="risk_high">High Risk</string>
+
+    <!-- Goal Progress & Side Chat -->
+    <string name="goal_banner_title">Goal Loop · Iteration %1$d/%2$d</string>
+    <string name="side_chat_title">Ephemeral Side Chat (/side)</string>
+    <string name="side_chat_subtitle">Ask quick side questions without polluting the main session context.</string>
+    <string name="side_chat_placeholder">Ask a quick question…</string>
+    <string name="side_chat_clear">Clear</string>
+
+    <!-- Provider Settings (ZCode BYOK) -->
+    <string name="settings_providers_title">Model &amp; Provider Settings</string>
+    <string name="settings_add_provider">Add provider</string>
+    <string name="settings_create_custom_provider">Create custom provider</string>
+    <string name="settings_search_presets">Search 37 presets…</string>
+    <string name="settings_provider_name">Provider Name</string>
+    <string name="settings_provider_enabled">Enabled</string>
+    <string name="settings_provider_base_url">Base URL</string>
+    <string name="settings_provider_api_format">API Format</string>
+    <string name="settings_provider_api_key">API Key</string>
+    <string name="settings_provider_api_key_placeholder">Paste API key (stored in Android Keystore)</string>
+    <string name="settings_provider_key_stored">Encrypted key stored in Keystore</string>
+    <string name="settings_provider_key_missing">No API key configured</string>
+    <string name="settings_provider_get_key">Get API key</string>
+    <string name="settings_provider_toggle_key_visibility">Toggle API key visibility</string>
+    <string name="settings_provider_models">Models</string>
+    <string name="settings_provider_add_model">Add model</string>
+    <string name="settings_provider_model_id">Model ID</string>
+    <string name="settings_provider_model_context">Context Window (tokens)</string>
+    <string name="settings_provider_model_vision">Vision</string>
+    <string name="settings_provider_model_tools">Tools</string>
+    <string name="settings_provider_test_connection">Test connection</string>
+    <string name="settings_provider_testing">Testing…</string>
+    <string name="settings_provider_test_ok">Connected · %1$d ms · %2$s</string>
+    <string name="settings_provider_test_fail">Failed · %1$d ms · %2$s</string>
+    <string name="settings_provider_save">Save profile</string>
+    <string name="settings_provider_saved">Provider profile saved</string>
+    <string name="settings_provider_delete">Delete</string>
+    <string name="settings_provider_delete_confirm_title">Delete provider profile?</string>
+    <string name="settings_provider_delete_confirm_body">This removes the provider configuration and deletes its encrypted API key from Android Keystore.</string>
+    <string name="settings_provider_empty">Select or add a provider to configure API credentials and models.</string>
+    <string name="settings_group_zhipu">Zhipu</string>
+    <string name="settings_group_global">Global</string>
+    <string name="settings_group_opencode">OpenCode</string>
+    <string name="settings_group_other">Other</string>
+
+    <!-- 5 API Formats -->
+    <string name="api_format_anthropic_messages">Anthropic messages (/v1/messages)</string>
+    <string name="api_format_openai_chat">OpenAI chat completions</string>
+    <string name="api_format_openai_responses">OpenAI responses</string>
+    <string name="api_format_google_genai">Google Generative AI</string>
+    <string name="api_format_google_interactions">Google Interactions</string>
+
+    <!-- Code Editor & Git -->
+    <string name="editor_files_toggle">Toggle file tree</string>
+    <string name="editor_git_button">Git</string>
+    <string name="editor_save_button">Save</string>
+    <string name="editor_saved_status">Saved</string>
+    <string name="editor_unsaved_status">Modified</string>
+    <string name="editor_empty_title">Select a file to edit</string>
+    <string name="editor_empty_subtitle">Open a file from the workspace tree or import a folder from device storage.</string>
+    <string name="editor_cursor_position">Ln %1$d, Col %2$d</string>
+    <string name="editor_file_tree_title">Files</string>
+    <string name="editor_refresh_tree">Refresh files</string>
+    <string name="git_sheet_title">Source Control</string>
+    <string name="git_branch_label">Branch: %1$s</string>
+    <string name="git_not_repo">This workspace is not yet a Git repository.</string>
+    <string name="git_clean_tree">Working tree clean</string>
+    <string name="git_commit_placeholder">Commit message…</string>
+    <string name="git_commit_action">Commit</string>
+    <string name="git_diff_title">Diff Preview</string>
+
+    <!-- Terminal -->
+    <string name="terminal_new_tab">New terminal tab</string>
+    <string name="terminal_close_tab">Close terminal tab</string>
+    <string name="terminal_copy_screen">Copy screen</string>
+    <string name="terminal_send_sigint">Interrupt (Ctrl+C)</string>
+    <string name="terminal_phantom_banner_title">Process killed by Android (SIGKILL)</string>
+    <string name="terminal_phantom_banner_body">Android Phantom Process Killer terminated a child build process. Disable child process restrictions in Developer Options.</string>
+    <string name="terminal_phantom_open_settings">Open Developer Options</string>
+    <string name="terminal_empty_title">No terminal tabs open</string>
+    <string name="terminal_empty_action">Open Shell</string>
+    <string name="terminal_key_esc">ESC</string>
+    <string name="terminal_key_ctrl">CTRL</string>
+    <string name="terminal_key_alt">ALT</string>
+    <string name="terminal_key_tab">TAB</string>
+    <string name="terminal_key_home">HOME</string>
+    <string name="terminal_key_end">END</string>
+    <string name="terminal_key_pgup">PGUP</string>
+    <string name="terminal_key_pgdn">PGDN</string>
+
+    <!-- Live WebView Preview -->
+    <string name="preview_url_placeholder">http://localhost:5173</string>
+    <string name="preview_go">Load</string>
+    <string name="preview_reload">Reload preview</string>
+    <string name="preview_open_chrome">Open in Chrome</string>
+    <string name="preview_console_toggle">Console (%1$d)</string>
+    <string name="preview_console_empty">No console logs or HTTP errors captured yet.</string>
+    <string name="preview_console_clear">Clear logs</string>
+    <string name="preview_send_error_to_agent">Send error to Agent</string>
+    <string name="preview_loopback_only_error">In-app preview only allows http://localhost or http://127.0.0.1 URLs.</string>
+    <string name="preview_no_ports">Start a local dev server in Terminal to auto-detect ports.</string>
+
+    <!-- Runtime Packs -->
+    <string name="packs_title">On-Device Runtime Packs</string>
+    <string name="packs_subtitle">Cryptographically verified with Ed25519 + SHA-256 and installed atomically into private storage.</string>
+    <string name="packs_play_notice">Play distribution uses remote SSH or Android Virtualization Framework (AVF) Linux backends instead of bundled local binaries.</string>
+    <string name="packs_verified_badge">Ed25519 Verified</string>
+    <string name="packs_install">Install</string>
+    <string name="packs_reinstall">Reinstall</string>
+    <string name="packs_installed">Installed</string>
+    <string name="packs_not_installed">Not installed</string>
+    <string name="packs_desc_base">Core shell, bash, coreutils, Git, OpenSSH, curl, CA certificates, and termux-exec.</string>
+    <string name="packs_desc_node">Node.js LTS, npm, pnpm, and ARM64 esbuild binary for Vite and TypeScript apps.</string>
+    <string name="packs_desc_python">Python 3.12, pip, pytest, and ruff for API services and scripts.</string>
+
+    <!-- Skills, MCP, Memory -->
+    <string name="skills_title">Workspace Skills (SKILL.md)</string>
+    <string name="skills_empty">No SKILL.md modules discovered in this workspace yet.</string>
+    <string name="skills_active">Active</string>
+    <string name="skills_inactive">Available</string>
+    <string name="mcp_title">MCP Servers</string>
+    <string name="mcp_empty">No Model Context Protocol servers configured yet.</string>
+    <string name="mcp_add_server">Add MCP Server</string>
+    <string name="mcp_name_label">Server Name</string>
+    <string name="mcp_transport_label">Transport</string>
+    <string name="mcp_transport_stdio">stdio</string>
+    <string name="mcp_transport_http">streamable_http</string>
+    <string name="mcp_command_label">Command or URL</string>
+    <string name="mcp_args_label">Arguments (space-separated)</string>
+    <string name="memory_title">Memory &amp; Lessons</string>
+    <string name="memory_search_placeholder">Search saved lessons &amp; notes…</string>
+    <string name="memory_empty">No workspace lessons recorded yet.</string>
+    <string name="memory_add">Add Note</string>
+    <string name="memory_category_lesson">Lesson</string>
+    <string name="memory_category_fact">Fact</string>
+    <string name="memory_category_preference">Preference</string>
+    <string name="memory_category_pitfall">Pitfall</string>
+    <string name="memory_title_label">Title</string>
+    <string name="memory_content_label">Details</string>
+
+    <!-- Onboarding & OEM Battery Guidance -->
+    <string name="onboarding_title">Ready to code in 60 seconds</string>
+    <string name="onboarding_subtitle">Explore the sample workspace immediately while configuring credentials and background permissions.</string>
+    <string name="onboarding_step1_title">1. Connect an AI Model Provider</string>
+    <string name="onboarding_step1_body">Choose from 37 ZCode presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
+    <string name="onboarding_step1_action">Open Provider Settings</string>
+    <string name="onboarding_step2_title">2. Install Local Runtime Packs</string>
+    <string name="onboarding_step2_body">Download base tools, Node.js, and Python in the background with Ed25519 signature checks.</string>
+    <string name="onboarding_step2_action">Manage Runtime Packs</string>
+    <string name="onboarding_step3_title">3. Prevent Android Process Kills</string>
+    <string name="onboarding_step3_api33_body">On Android 13+, open Developer Options and enable \"Disable child process restrictions\".</string>
+    <string name="onboarding_step3_api32_body">On Android 12 or earlier, run via ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
+    <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Set Battery Saver to \"No restrictions\" and enable Autostart for AndroidCode.</string>
+    <string name="onboarding_oem_tip_samsung">Samsung One UI: Add AndroidCode to \"Never sleeping apps\" in Device Care → Battery.</string>
+    <string name="onboarding_oem_tip_oppo">Oppo / Vivo / ColorOS: Allow background activity and disable battery optimization for AndroidCode.</string>
+    <string name="onboarding_oem_tip_generic">Tip: Set Battery usage to Unrestricted so local dev servers survive app switching.</string>
+    <string name="onboarding_dismiss">Start Coding</string>
+
+    <!-- Language, Theme & Licenses -->
+    <string name="language_title">Interface Language</string>
+    <string name="language_en">English</string>
+    <string name="language_vi">Tiếng Việt</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_dark">Dark (Default)</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_system">Follow System</string>
+    <string name="licenses_title">Open Source Licenses</string>
+    <string name="licenses_intro">AndroidCode is licensed under the Apache License 2.0 and integrates the following open source libraries:</string>
+    <string name="license_item_androidcode">AndroidCode Core &amp; UI — Apache License 2.0</string>
+    <string name="license_item_sora">Sora Editor (io.github.rosemoe:editor) — LGPL-2.1 (R8 rules preserve dynamic compliance)</string>
+    <string name="license_item_wire">Square Wire Protobuf — Apache License 2.0</string>
+    <string name="license_item_zcode">ZCode BYOK Provider Catalog &amp; Rules — Apache License 2.0 attribution</string>
+    <string name="license_item_termux">Terminal Engine Design &amp; Runtime Packs — Apache License 2.0 (zero GPLv3 UI code copied)</string>
+    <string name="license_item_androidx">AndroidX &amp; Jetpack Compose — Apache License 2.0</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_create">Create</string>
+    <string name="action_save">Save</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="workspace_name_placeholder">my-mobile-app</string>
+    <string name="saf_import_success">Imported %1$d files into %2$s</string>
+    <string name="saf_export_success">Exported %1$d files</string>
+    <string name="saf_transfer_error">Folder transfer failed: %1$s</string>
+</resources>

@@ -10,6 +10,7 @@ target/
 # Android / Gradle
 .gradle/
 **/build/
+android/app/src/main/jniLibs/
 local.properties
 *.apk
 *.aab

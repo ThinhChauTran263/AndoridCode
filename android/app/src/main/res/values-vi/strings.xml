@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Core Service Notification -->
+    <string name="app_name">AndroidCode</string>
+    <string name="notification_channel_core_name">Tiến trình Lõi Workspace</string>
+    <string name="notification_channel_core_desc">Giữ AI Agent, phiên Terminal và máy chủ phát triển cục bộ chạy ổn định ở nền.</string>
+    <string name="notification_core_title">AndroidCode Core đang chạy</string>
+    <string name="notification_core_text">Môi trường thực thi tách biệt đang hoạt động ở nền.</string>
+    <string name="notification_core_action_stop">Dừng</string>
+
+    <!-- Primary Navigation & Top Bar -->
+    <string name="nav_agent">Agent</string>
+    <string name="nav_code">Mã nguồn</string>
+    <string name="nav_terminal">Terminal</string>
+    <string name="nav_preview">Xem trước</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="nav_drawer_open">Mở ngăn điều hướng</string>
+    <string name="nav_back">Quay lại</string>
+    <string name="nav_close">Đóng</string>
+
+    <!-- Drawer Sections & Destinations -->
+    <string name="drawer_section_workspace">Không gian làm việc</string>
+    <string name="drawer_section_tools">Mở rộng &amp; Runtime</string>
+    <string name="drawer_section_system">Tùy chọn</string>
+    <string name="drawer_sessions">Phiên trò chuyện</string>
+    <string name="drawer_workspaces">Dự án</string>
+    <string name="drawer_skills">Kỹ năng (Skills)</string>
+    <string name="drawer_mcp">Máy chủ MCP</string>
+    <string name="drawer_memory">Bộ nhớ &amp; Bài học</string>
+    <string name="drawer_packs">Gói Runtime</string>
+    <string name="drawer_providers">Mô hình &amp; Nhà cung cấp</string>
+    <string name="drawer_onboarding">Hướng dẫn thiết lập</string>
+    <string name="drawer_licenses">Giấy phép Mã nguồn mở</string>
+    <string name="drawer_language">Ngôn ngữ</string>
+    <string name="drawer_theme">Giao diện</string>
+    <string name="drawer_new_session">Phiên mới</string>
+    <string name="drawer_new_workspace">Tạo dự án mới</string>
+    <string name="drawer_import_saf">Nhập thư mục</string>
+    <string name="drawer_export_saf">Xuất dự án</string>
+
+    <!-- Health & Status -->
+    <string name="health_connected">Đã kết nối Core</string>
+    <string name="health_offline">Core ngoại tuyến</string>
+    <string name="health_degraded">Chế độ tiết kiệm nhiệt hoặc RAM</string>
+    <string name="health_mem_mb">Còn %1$d MB RAM</string>
+    <string name="health_network_offline">Mất kết nối mạng</string>
+    <string name="topbar_model_unselected">Chọn mô hình</string>
+    <string name="topbar_toggle_split">Bật/tắt chia đôi màn hình</string>
+
+    <!-- Agent Chat -->
+    <string name="chat_empty_title">Bắt đầu lập trình ngay trên thiết bị</string>
+    <string name="chat_empty_subtitle">Mô tả tính năng, sửa lỗi hoặc khởi tạo dự án. Dùng / cho lệnh nhanh và @ để gắn tệp.</string>
+    <string name="chat_composer_placeholder">Nhập yêu cầu, /lệnh hoặc @tệp…</string>
+    <string name="chat_send">Gửi</string>
+    <string name="chat_stop">Dừng</string>
+    <string name="chat_steer">Điều hướng</string>
+    <string name="chat_queue">Hàng đợi</string>
+    <string name="chat_queued_badge">Đang chờ: %1$d</string>
+    <string name="chat_reasoning_title">Lập luận</string>
+    <string name="chat_reasoning_streaming">Đang suy luận…</string>
+    <string name="chat_tool_running">Đang chạy…</string>
+    <string name="chat_tool_exit_code">Mã thoát %1$d</string>
+    <string name="chat_tool_saved_tokens">Tiết kiệm %1$s token</string>
+    <string name="chat_tool_truncated">Kết quả đã rút gọn</string>
+    <string name="chat_copy_code">Sao chép mã</string>
+    <string name="chat_copied_toast">Đã sao chép vào bộ nhớ tạm</string>
+    <string name="chat_compaction_badge">Đã nén ngữ cảnh: %1$s → %2$s token</string>
+    <string name="chat_subagent_badge">Agent phụ %1$s · %2$s</string>
+    <string name="chat_tokens_counter">%1$s vào · %2$s ra · tiết kiệm %3$s</string>
+
+    <!-- Agent Modes -->
+    <string name="mode_build">Xây dựng</string>
+    <string name="mode_plan">Lập kế hoạch</string>
+    <string name="mode_explore">Khám phá</string>
+    <string name="mode_goal">Mục tiêu</string>
+
+    <!-- Checkpoint & Diff -->
+    <string name="checkpoint_title">Điểm khôi phục</string>
+    <string name="checkpoint_files_changed">%1$d tệp thay đổi</string>
+    <string name="checkpoint_view_diff">Xem diff</string>
+    <string name="checkpoint_hide_diff">Ẩn diff</string>
+    <string name="checkpoint_undo">Hoàn tác Checkpoint</string>
+    <string name="checkpoint_undone">Đã khôi phục</string>
+    <string name="checkpoint_undo_confirm_title">Khôi phục điểm lưu dự án?</string>
+    <string name="checkpoint_undo_confirm_body">Toàn bộ tệp thay đổi trong lượt này sẽ trở về đúng trạng thái trước đó mà không làm hỏng lịch sử Git.</string>
+    <string name="checkpoint_undo_confirm_action">Khôi phục tệp</string>
+
+    <!-- Approval Sheet -->
+    <string name="approval_title">Yêu cầu phê duyệt công cụ</string>
+    <string name="approval_tool_label">Công cụ</string>
+    <string name="approval_cwd_label">Thư mục</string>
+    <string name="approval_command_label">Hành động đề xuất</string>
+    <string name="approval_allow_once">Cho phép 1 lần</string>
+    <string name="approval_allow_session">Cho phép cả phiên</string>
+    <string name="approval_deny">Từ chối</string>
+    <string name="risk_low">Rủi ro thấp</string>
+    <string name="risk_medium">Rủi ro trung bình</string>
+    <string name="risk_high">Rủi ro cao</string>
+
+    <!-- Goal Progress & Side Chat -->
+    <string name="goal_banner_title">Vòng lặp Mục tiêu · Lượt %1$d/%2$d</string>
+    <string name="side_chat_title">Hỏi nhanh (/side)</string>
+    <string name="side_chat_subtitle">Đặt câu hỏi phụ ngắn gọn mà không làm loãng ngữ cảnh phiên chính.</string>
+    <string name="side_chat_placeholder">Nhập câu hỏi nhanh…</string>
+    <string name="side_chat_clear">Xóa</string>
+
+    <!-- Provider Settings (ZCode BYOK) -->
+    <string name="settings_providers_title">Cài đặt Mô hình &amp; Nhà cung cấp</string>
+    <string name="settings_add_provider">Thêm nhà cung cấp</string>
+    <string name="settings_create_custom_provider">Tạo nhà cung cấp tùy chỉnh</string>
+    <string name="settings_search_presets">Tìm trong 37 mẫu sẵn…</string>
+    <string name="settings_provider_name">Tên nhà cung cấp</string>
+    <string name="settings_provider_enabled">Đang bật</string>
+    <string name="settings_provider_base_url">URL gốc (Base URL)</string>
+    <string name="settings_provider_api_format">Định dạng API</string>
+    <string name="settings_provider_api_key">Khóa API</string>
+    <string name="settings_provider_api_key_placeholder">Dán khóa API (lưu trong Android Keystore)</string>
+    <string name="settings_provider_key_stored">Đã mã hóa và lưu trong Keystore</string>
+    <string name="settings_provider_key_missing">Chưa cấu hình khóa API</string>
+    <string name="settings_provider_get_key">Lấy khóa API</string>
+    <string name="settings_provider_toggle_key_visibility">Ẩn/hiện khóa API</string>
+    <string name="settings_provider_models">Danh sách mô hình</string>
+    <string name="settings_provider_add_model">Thêm mô hình</string>
+    <string name="settings_provider_model_id">Mã mô hình (Model ID)</string>
+    <string name="settings_provider_model_context">Cửa sổ ngữ cảnh (token)</string>
+    <string name="settings_provider_model_vision">Thị giác</string>
+    <string name="settings_provider_model_tools">Công cụ</string>
+    <string name="settings_provider_test_connection">Kiểm tra kết nối</string>
+    <string name="settings_provider_testing">Đang kiểm tra…</string>
+    <string name="settings_provider_test_ok">Thành công · %1$d ms · %2$s</string>
+    <string name="settings_provider_test_fail">Thất bại · %1$d ms · %2$s</string>
+    <string name="settings_provider_save">Lưu cấu hình</string>
+    <string name="settings_provider_saved">Đã lưu cấu hình nhà cung cấp</string>
+    <string name="settings_provider_delete">Xóa</string>
+    <string name="settings_provider_delete_confirm_title">Xóa nhà cung cấp này?</string>
+    <string name="settings_provider_delete_confirm_body">Thao tác này xóa cấu hình nhà cung cấp và xóa khóa API đã mã hóa khỏi Android Keystore.</string>
+    <string name="settings_provider_empty">Chọn hoặc thêm nhà cung cấp để thiết lập khóa API và mô hình.</string>
+    <string name="settings_group_zhipu">Zhipu</string>
+    <string name="settings_group_global">Quốc tế</string>
+    <string name="settings_group_opencode">OpenCode</string>
+    <string name="settings_group_other">Khác</string>
+
+    <!-- 5 API Formats -->
+    <string name="api_format_anthropic_messages">Anthropic messages (/v1/messages)</string>
+    <string name="api_format_openai_chat">OpenAI chat completions</string>
+    <string name="api_format_openai_responses">OpenAI responses</string>
+    <string name="api_format_google_genai">Google Generative AI</string>
+    <string name="api_format_google_interactions">Google Interactions</string>
+
+    <!-- Code Editor & Git -->
+    <string name="editor_files_toggle">Ẩn/hiện cây thư mục</string>
+    <string name="editor_git_button">Git</string>
+    <string name="editor_save_button">Lưu</string>
+    <string name="editor_saved_status">Đã lưu</string>
+    <string name="editor_unsaved_status">Chưa lưu</string>
+    <string name="editor_empty_title">Chọn tệp để chỉnh sửa</string>
+    <string name="editor_empty_subtitle">Mở tệp từ cây thư mục dự án hoặc nhập thư mục từ bộ nhớ thiết bị.</string>
+    <string name="editor_cursor_position">Dòng %1$d, Cột %2$d</string>
+    <string name="editor_file_tree_title">Tệp dự án</string>
+    <string name="editor_refresh_tree">Làm mới tệp</string>
+    <string name="git_sheet_title">Quản lý mã nguồn (Git)</string>
+    <string name="git_branch_label">Nhánh: %1$s</string>
+    <string name="git_not_repo">Dự án này chưa được khởi tạo kho Git.</string>
+    <string name="git_clean_tree">Thư mục làm việc sạch</string>
+    <string name="git_commit_placeholder">Nội dung commit…</string>
+    <string name="git_commit_action">Commit</string>
+    <string name="git_diff_title">Xem thay đổi (Diff)</string>
+
+    <!-- Terminal -->
+    <string name="terminal_new_tab">Mở thẻ terminal mới</string>
+    <string name="terminal_close_tab">Đóng thẻ terminal</string>
+    <string name="terminal_copy_screen">Sao chép màn hình</string>
+    <string name="terminal_send_sigint">Ngắt tiến trình (Ctrl+C)</string>
+    <string name="terminal_phantom_banner_title">Tiến trình bị Android buộc dừng (SIGKILL)</string>
+    <string name="terminal_phantom_banner_body">Android Phantom Process Killer đã kết thúc tiến trình con. Hãy tắt giới hạn tiến trình con trong Tùy chọn nhà phát triển.</string>
+    <string name="terminal_phantom_open_settings">Mở Tùy chọn nhà phát triển</string>
+    <string name="terminal_empty_title">Chưa có thẻ terminal nào</string>
+    <string name="terminal_empty_action">Mở Shell</string>
+    <string name="terminal_key_esc">ESC</string>
+    <string name="terminal_key_ctrl">CTRL</string>
+    <string name="terminal_key_alt">ALT</string>
+    <string name="terminal_key_tab">TAB</string>
+    <string name="terminal_key_home">HOME</string>
+    <string name="terminal_key_end">END</string>
+    <string name="terminal_key_pgup">PGUP</string>
+    <string name="terminal_key_pgdn">PGDN</string>
+
+    <!-- Live WebView Preview -->
+    <string name="preview_url_placeholder">http://localhost:5173</string>
+    <string name="preview_go">Tải</string>
+    <string name="preview_reload">Tải lại trang xem trước</string>
+    <string name="preview_open_chrome">Mở bằng Chrome</string>
+    <string name="preview_console_toggle">Console (%1$d)</string>
+    <string name="preview_console_empty">Chưa ghi nhận log console hoặc lỗi HTTP nào.</string>
+    <string name="preview_console_clear">Xóa log</string>
+    <string name="preview_send_error_to_agent">Gửi lỗi cho Agent</string>
+    <string name="preview_loopback_only_error">Trình xem trước chỉ cho phép địa chỉ http://localhost hoặc http://127.0.0.1.</string>
+    <string name="preview_no_ports">Khởi chạy máy chủ dev trong Terminal để tự động phát hiện cổng.</string>
+
+    <!-- Runtime Packs -->
+    <string name="packs_title">Gói Runtime trên thiết bị</string>
+    <string name="packs_subtitle">Được xác thực chữ ký Ed25519 + SHA-256 và cài đặt nguyên tử vào bộ nhớ riêng.</string>
+    <string name="packs_play_notice">Bản phát hành Google Play sử dụng máy chủ SSH từ xa hoặc máy ảo Linux AVF thay vì gói nhị phân cục bộ.</string>
+    <string name="packs_verified_badge">Đã xác thực Ed25519</string>
+    <string name="packs_install">Cài đặt</string>
+    <string name="packs_reinstall">Cài lại</string>
+    <string name="packs_installed">Đã cài đặt</string>
+    <string name="packs_not_installed">Chưa cài đặt</string>
+    <string name="packs_desc_base">Công cụ lõi: bash, coreutils, Git, OpenSSH, curl, chứng chỉ CA và termux-exec.</string>
+    <string name="packs_desc_node">Node.js LTS, npm, pnpm và esbuild ARM64 cho ứng dụng Vite và TypeScript.</string>
+    <string name="packs_desc_python">Python 3.12, pip, pytest và ruff cho dịch vụ API và script.</string>
+
+    <!-- Skills, MCP, Memory -->
+    <string name="skills_title">Kỹ năng dự án (SKILL.md)</string>
+    <string name="skills_empty">Chưa tìm thấy tệp SKILL.md nào trong dự án hiện tại.</string>
+    <string name="skills_active">Đang kích hoạt</string>
+    <string name="skills_inactive">Khả dụng</string>
+    <string name="mcp_title">Máy chủ MCP</string>
+    <string name="mcp_empty">Chưa cấu hình máy chủ Model Context Protocol nào.</string>
+    <string name="mcp_add_server">Thêm máy chủ MCP</string>
+    <string name="mcp_name_label">Tên máy chủ</string>
+    <string name="mcp_transport_label">Giao thức truyền tải</string>
+    <string name="mcp_transport_stdio">stdio</string>
+    <string name="mcp_transport_http">streamable_http</string>
+    <string name="mcp_command_label">Lệnh thực thi hoặc URL</string>
+    <string name="mcp_args_label">Tham số (cách nhau bằng dấu cách)</string>
+    <string name="memory_title">Bộ nhớ &amp; Bài học</string>
+    <string name="memory_search_placeholder">Tìm kiếm ghi chú và bài học…</string>
+    <string name="memory_empty">Chưa có bài học hoặc ghi chú nào được lưu.</string>
+    <string name="memory_add">Thêm ghi chú</string>
+    <string name="memory_category_lesson">Bài học</string>
+    <string name="memory_category_fact">Sự kiện</string>
+    <string name="memory_category_preference">Sở thích</string>
+    <string name="memory_category_pitfall">Lưu ý lỗi</string>
+    <string name="memory_title_label">Tiêu đề</string>
+    <string name="memory_content_label">Nội dung chi tiết</string>
+
+    <!-- Onboarding & OEM Battery Guidance -->
+    <string name="onboarding_title">Sẵn sàng lập trình trong 60 giây</string>
+    <string name="onboarding_subtitle">Khám phá ngay dự án mẫu trong khi thiết lập khóa API và quyền chạy nền.</string>
+    <string name="onboarding_step1_title">1. Kết nối nhà cung cấp AI</string>
+    <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
+    <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
+    <string name="onboarding_step2_title">2. Cài đặt Gói Runtime cục bộ</string>
+    <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
+    <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
+    <string name="onboarding_step3_title">3. Chống hệ điều hành tắt tiến trình con</string>
+    <string name="onboarding_step3_api33_body">Trên Android 13+, mở Tùy chọn nhà phát triển và bật \"Tắt giới hạn tiến trình con\".</string>
+    <string name="onboarding_step3_api32_body">Trên Android 12 trở xuống, chạy qua ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
+    <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Đặt Tiết kiệm pin sang \"Không hạn chế\" và bật Tự khởi chạy cho AndroidCode.</string>
+    <string name="onboarding_oem_tip_samsung">Samsung One UI: Thêm AndroidCode vào \"Ứng dụng không bao giờ ngủ\" trong Chăm sóc thiết bị → Pin.</string>
+    <string name="onboarding_oem_tip_oppo">Oppo / Vivo / ColorOS: Cho phép chạy nền và tắt tối ưu hóa pin cho AndroidCode.</string>
+    <string name="onboarding_oem_tip_generic">Mẹo: Chọn mức sử dụng pin Không hạn chế để máy chủ dev không bị dừng khi chuyển ứng dụng.</string>
+    <string name="onboarding_dismiss">Bắt đầu lập trình</string>
+
+    <!-- Language, Theme & Licenses -->
+    <string name="language_title">Ngôn ngữ giao diện</string>
+    <string name="language_en">English</string>
+    <string name="language_vi">Tiếng Việt</string>
+    <string name="theme_title">Giao diện hiển thị</string>
+    <string name="theme_dark">Tối (Mặc định)</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_system">Theo hệ thống</string>
+    <string name="licenses_title">Giấy phép Mã nguồn mở</string>
+    <string name="licenses_intro">AndroidCode được phát hành theo giấy phép Apache 2.0 và tích hợp các thư viện mã nguồn mở sau:</string>
+    <string name="license_item_androidcode">AndroidCode Core &amp; UI — Giấy phép Apache 2.0</string>
+    <string name="license_item_sora">Sora Editor (io.github.rosemoe:editor) — LGPL-2.1 (quy tắc R8 bảo toàn tuân thủ động)</string>
+    <string name="license_item_wire">Square Wire Protobuf — Giấy phép Apache 2.0</string>
+    <string name="license_item_zcode">Danh mục nhà cung cấp BYOK ZCode — Ghi nhận Apache 2.0</string>
+    <string name="license_item_termux">Thiết kế bộ giả lập Terminal &amp; Gói Runtime — Apache 2.0 (không sao chép mã UI GPLv3)</string>
+    <string name="license_item_androidx">AndroidX &amp; Jetpack Compose — Giấy phép Apache 2.0</string>
+
+    <!-- Common Actions -->
+    <string name="action_cancel">Hủy</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_create">Tạo</string>
+    <string name="action_save">Lưu</string>
+    <string name="action_dismiss">Đóng</string>
+    <string name="workspace_name_placeholder">ung-dung-di-dong</string>
+    <string name="saf_import_success">Đã nhập %1$d tệp vào %2$s</string>
+    <string name="saf_export_success">Đã xuất %1$d tệp</string>
+    <string name="saf_transfer_error">Chuyển thư mục thất bại: %1$s</string>
+</resources>

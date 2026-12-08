@@ -11,9 +11,14 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 ac-backend = { path = "../ac-backend" }
 ac-daemon = { path = "../ac-daemon" }
+ac-protocol = { path = "../ac-protocol" }
 tokio.workspace = true
+tokio-util.workspace = true
 tracing.workspace = true
 zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

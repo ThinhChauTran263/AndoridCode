@@ -1,0 +1,133 @@
+package dev.androidcode.app.core
+
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Thin JNI lifecycle bridge loaded exclusively inside `CoreForegroundService` (`android:process=":core"`).
+ * Exposes the exact 6 native entrypoints defined in `contracts/ipc-protocol.md` while safely
+ * reporting load state when running on JVM unit tests or without compiled `.so` artifacts.
+ */
+object CoreNativeBridge {
+    private val attemptedLoad = AtomicBoolean(false)
+
+    @Volatile
+    var isNativeLoaded: Boolean = false
+        private set
+
+    @Volatile
+    var lastLoadError: String? = null
+        private set
+
+    fun ensureLoaded(): Boolean {
+        if (attemptedLoad.compareAndSet(false, true)) {
+            try {
+                System.loadLibrary("androidcode")
+                isNativeLoaded = true
+                lastLoadError = null
+            } catch (err: UnsatisfiedLinkError) {
+                isNativeLoaded = false
+                lastLoadError = err.message ?: "libandroidcode.so unavailable"
+            } catch (err: SecurityException) {
+                isNativeLoaded = false
+                lastLoadError = err.message ?: "SecurityException loading libandroidcode.so"
+            }
+        }
+        return isNativeLoaded
+    }
+
+    external fun nativeStartCore(
+        filesDir: String,
+        cacheDir: String,
+        nativeLibDir: String,
+        socketPath: String,
+        appId: String,
+    ): Int
+
+    external fun nativeStopCore()
+
+    external fun nativePushCaCertsDer(certsDer: Array<ByteArray>): Int
+
+    external fun nativePutSecret(credentialRef: String, secretUtf8: ByteArray): Int
+
+    external fun nativeDeleteSecret(credentialRef: String): Int
+
+    external fun nativeNotifySystemState(
+        thermalStatus: Int,
+        isNetworkAvailable: Boolean,
+        availMemMb: Int,
+    )
+
+    fun safeStartCore(
+        filesDir: String,
+        cacheDir: String,
+        nativeLibDir: String,
+        socketPath: String,
+        appId: String,
+    ): Int {
+        if (!ensureLoaded()) return RESULT_NATIVE_UNAVAILABLE
+        return try {
+            nativeStartCore(filesDir, cacheDir, nativeLibDir, socketPath, appId)
+        } catch (err: UnsatisfiedLinkError) {
+            lastLoadError = err.message
+            isNativeLoaded = false
+            RESULT_NATIVE_UNAVAILABLE
+        }
+    }
+
+    fun safeStopCore() {
+        if (!isNativeLoaded) return
+        try {
+            nativeStopCore()
+        } catch (_: UnsatisfiedLinkError) {
+            isNativeLoaded = false
+        }
+    }
+
+    fun safePushCaCertsDer(certsDer: Array<ByteArray>): Int {
+        if (!isNativeLoaded) return RESULT_NATIVE_UNAVAILABLE
+        return try {
+            nativePushCaCertsDer(certsDer)
+        } catch (_: UnsatisfiedLinkError) {
+            RESULT_NATIVE_UNAVAILABLE
+        }
+    }
+
+    fun safePutSecret(credentialRef: String, secretUtf8: ByteArray): Int {
+        if (!isNativeLoaded) {
+            secretUtf8.fill(0)
+            return RESULT_NATIVE_UNAVAILABLE
+        }
+        return try {
+            nativePutSecret(credentialRef, secretUtf8)
+        } catch (_: UnsatisfiedLinkError) {
+            RESULT_NATIVE_UNAVAILABLE
+        } finally {
+            secretUtf8.fill(0)
+        }
+    }
+
+    fun safeDeleteSecret(credentialRef: String): Int {
+        if (!isNativeLoaded) return RESULT_NATIVE_UNAVAILABLE
+        return try {
+            nativeDeleteSecret(credentialRef)
+        } catch (_: UnsatisfiedLinkError) {
+            RESULT_NATIVE_UNAVAILABLE
+        }
+    }
+
+    fun safeNotifySystemState(
+        thermalStatus: Int,
+        isNetworkAvailable: Boolean,
+        availMemMb: Int,
+    ) {
+        if (!isNativeLoaded) return
+        try {
+            nativeNotifySystemState(thermalStatus, isNetworkAvailable, availMemMb)
+        } catch (_: UnsatisfiedLinkError) {
+            // Ignored when native bridge is not loaded
+        }
+    }
+
+    const val RESULT_OK: Int = 0
+    const val RESULT_NATIVE_UNAVAILABLE: Int = -100
+}

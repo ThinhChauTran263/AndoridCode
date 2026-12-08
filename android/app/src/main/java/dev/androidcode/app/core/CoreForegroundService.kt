@@ -1,0 +1,303 @@
+package dev.androidcode.app.core
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.system.Os
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import dev.androidcode.app.BuildConfig
+import dev.androidcode.app.MainActivity
+import dev.androidcode.app.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Isolated background runtime service executing in `android:process=":core"`.
+ * Hosts the native Rust runtime (`libandroidcode.so`), manages Keystore secrets + AndroidCAStore
+ * export, enforces thermal/RAM telemetry updates, and keeps user dev servers alive across `:ui` kills.
+ */
+class CoreForegroundService : Service() {
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val runtimeStarted = AtomicBoolean(false)
+
+    private lateinit var secretStore: KeystoreSecretStore
+    private var healthMonitor: SystemHealthMonitor? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var idleWakeLockReleaseJob: Job? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        secretStore = KeystoreSecretStore(this)
+        ensureNotificationChannel()
+        startForegroundInternal()
+        bootCoreRuntime()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                shutdownAndStop()
+                return START_NOT_STICKY
+            }
+            ACTION_PUSH_SECRET -> {
+                val ref = intent.getStringExtra(EXTRA_CREDENTIAL_REF)
+                if (!ref.isNullOrBlank()) {
+                    serviceScope.launch {
+                        secretStore.pushSecretToNative(ref)
+                    }
+                }
+                refreshWakeLockIdleTimer()
+            }
+            ACTION_DELETE_SECRET -> {
+                val ref = intent.getStringExtra(EXTRA_CREDENTIAL_REF)
+                if (!ref.isNullOrBlank()) {
+                    serviceScope.launch {
+                        CoreNativeBridge.safeDeleteSecret(ref)
+                    }
+                }
+                refreshWakeLockIdleTimer()
+            }
+            ACTION_HEARTBEAT -> {
+                refreshWakeLockIdleTimer()
+            }
+            else -> {
+                if (!runtimeStarted.get()) {
+                    bootCoreRuntime()
+                }
+                refreshWakeLockIdleTimer()
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        healthMonitor?.stop()
+        healthMonitor = null
+        releaseWakeLock()
+        CoreNativeBridge.safeStopCore()
+        runtimeStarted.set(false)
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun bootCoreRuntime() {
+        if (!runtimeStarted.compareAndSet(false, true)) return
+        refreshWakeLockIdleTimer()
+
+        serviceScope.launch {
+            val runDir = File(filesDir, RUN_DIR_NAME)
+            if (!runDir.exists()) {
+                runDir.mkdirs()
+            }
+            runCatching { Os.chmod(runDir.absolutePath, 0x1C0) } // 0700
+
+            val socketPath = File(runDir, SOCKET_FILE_NAME).absolutePath
+            CoreNativeBridge.safeStartCore(
+                filesDir = filesDir.absolutePath,
+                cacheDir = cacheDir.absolutePath,
+                nativeLibDir = applicationInfo.nativeLibraryDir,
+                socketPath = socketPath,
+                appId = BuildConfig.APPLICATION_ID,
+            )
+
+            val caCerts = CaCertExporter.exportTrustedDerCertificates()
+            if (caCerts.isNotEmpty()) {
+                CoreNativeBridge.safePushCaCertsDer(caCerts)
+            }
+            secretStore.pushAllSecretsToNative()
+        }
+
+        val monitor = SystemHealthMonitor(
+            context = this,
+            scope = serviceScope,
+            onStateChanged = { thermal, networkAvailable, availMemMb ->
+                CoreNativeBridge.safeNotifySystemState(thermal, networkAvailable, availMemMb)
+            },
+        )
+        healthMonitor = monitor
+        monitor.start()
+    }
+
+    private fun shutdownAndStop() {
+        healthMonitor?.stop()
+        releaseWakeLock()
+        CoreNativeBridge.safeStopCore()
+        runtimeStarted.set(false)
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun refreshWakeLockIdleTimer() {
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+        val lock = wakeLock ?: pm.newWakeLock(
+            PowerManager.PARTIAL_WAKE_LOCK,
+            WAKELOCK_TAG,
+        ).apply {
+            setReferenceCounted(false)
+            wakeLock = this
+        }
+        if (!lock.isHeld) {
+            lock.acquire(IDLE_WAKELOCK_TIMEOUT_MS)
+        }
+        idleWakeLockReleaseJob?.cancel()
+        idleWakeLockReleaseJob = serviceScope.launch {
+            delay(IDLE_WAKELOCK_TIMEOUT_MS)
+            releaseWakeLock()
+        }
+    }
+
+    private fun releaseWakeLock() {
+        idleWakeLockReleaseJob?.cancel()
+        idleWakeLockReleaseJob = null
+        wakeLock?.let { lock ->
+            if (lock.isHeld) {
+                runCatching { lock.release() }
+            }
+        }
+    }
+
+    private fun ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.notification_channel_core_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = getString(R.string.notification_channel_core_desc)
+                setShowBadge(false)
+            }
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    private fun startForegroundInternal() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val openIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val openPending = PendingIntent.getActivity(
+            this,
+            REQ_OPEN,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        val stopIntent = Intent(this, CoreForegroundService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPending = PendingIntent.getService(
+            this,
+            REQ_STOP,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_core_notification)
+            .setContentTitle(getString(R.string.notification_core_title))
+            .setContentText(getString(R.string.notification_core_text))
+            .setOngoing(true)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setContentIntent(openPending)
+            .addAction(
+                0,
+                getString(R.string.notification_core_action_stop),
+                stopPending,
+            )
+            .build()
+    }
+
+    companion object {
+        const val CHANNEL_ID: String = "androidcode_core_runtime"
+        const val NOTIFICATION_ID: Int = 1001
+        const val RUN_DIR_NAME: String = "run"
+        const val SOCKET_FILE_NAME: String = "core.sock"
+
+        const val ACTION_START: String = "dev.androidcode.app.core.ACTION_START"
+        const val ACTION_STOP: String = "dev.androidcode.app.core.ACTION_STOP"
+        const val ACTION_PUSH_SECRET: String = "dev.androidcode.app.core.ACTION_PUSH_SECRET"
+        const val ACTION_DELETE_SECRET: String = "dev.androidcode.app.core.ACTION_DELETE_SECRET"
+        const val ACTION_HEARTBEAT: String = "dev.androidcode.app.core.ACTION_HEARTBEAT"
+        const val EXTRA_CREDENTIAL_REF: String = "credential_ref"
+
+        private const val REQ_OPEN: Int = 10
+        private const val REQ_STOP: Int = 11
+        private const val WAKELOCK_TAG: String = "dev.androidcode.app:CoreRuntimeWakeLock"
+        private const val IDLE_WAKELOCK_TIMEOUT_MS: Long = 15L * 60L * 1000L
+
+        fun start(context: Context) {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_START
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun notifySecretUpdated(context: Context, credentialRef: String) {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_PUSH_SECRET
+                putExtra(EXTRA_CREDENTIAL_REF, credentialRef)
+            }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
+        }
+
+        fun notifySecretDeleted(context: Context, credentialRef: String) {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_DELETE_SECRET
+                putExtra(EXTRA_CREDENTIAL_REF, credentialRef)
+            }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
+        }
+
+        fun socketFile(context: Context): File =
+            File(File(context.filesDir, RUN_DIR_NAME), SOCKET_FILE_NAME)
+    }
+}
