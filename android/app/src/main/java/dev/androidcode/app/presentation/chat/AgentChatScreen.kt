@@ -1,12 +1,12 @@
 package dev.androidcode.app.presentation.chat
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,45 +16,45 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,9 +65,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.androidcode.app.R
@@ -75,8 +81,18 @@ import dev.androidcode.app.designsystem.AdeCodeTextStyles
 import dev.androidcode.app.designsystem.AdeMotion
 import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
+import dev.androidcode.app.designsystem.AppleIconTile
 import dev.androidcode.app.designsystem.CapabilityBadge
+import dev.androidcode.app.designsystem.DoubleBezelCard
+import dev.androidcode.app.designsystem.GlassButtonStyle
+import dev.androidcode.app.designsystem.GlassHairlineDivider
+import dev.androidcode.app.designsystem.GlassThickness
+import dev.androidcode.app.designsystem.GlassTone
 import dev.androidcode.app.designsystem.HairlineCard
+import dev.androidcode.app.designsystem.LiquidGlassButton
+import dev.androidcode.app.designsystem.LiquidGlassChip
+import dev.androidcode.app.designsystem.LiquidGlassSurface
+import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.designsystem.TactileIconButton
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
@@ -104,6 +120,7 @@ fun AgentChatScreen(
     onRemoveAttachment: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val colors = AdeTheme.colors
     var draft by rememberSaveable { mutableStateOf("") }
     var undoConfirmCheckpointId by rememberSaveable { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
@@ -142,13 +159,14 @@ fun AgentChatScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AdeTheme.colors.canvas)
             .imePadding(),
     ) {
+        // Goal loop progress frosted banner
         state.goalProgress?.let { goal ->
             GoalProgressBanner(goal = goal)
         }
 
+        // Sleek frosted Context Window HUD + Compact button
         state.activeSession?.let { session ->
             val usedTokens = session.contextUsed.takeIf { it > 0L } ?: (session.inputTokens + session.outputTokens)
             val limitTokens = session.contextLimit.coerceAtLeast(16_384L)
@@ -156,158 +174,176 @@ fun AgentChatScreen(
             val usagePct = (usageRatio * 100f).toInt().coerceIn(0, 100)
             if (session.inputTokens > 0L || session.outputTokens > 0L || session.savedTokens > 0L || state.queuedPrompts.isNotEmpty()) {
                 val meterColor = when {
-                    usageRatio >= 0.88f -> AdeTheme.colors.coral
-                    usageRatio >= 0.70f -> AdeTheme.colors.amber
-                    else -> AdeTheme.colors.emerald
+                    usageRatio >= 0.88f -> colors.coral
+                    usageRatio >= 0.70f -> colors.amber
+                    else -> colors.emerald
                 }
-                Column(
+                val animatedRatio by animateFloatAsState(
+                    targetValue = usageRatio,
+                    animationSpec = AdeMotion.defaultSpatial(),
+                    label = "context_meter_ratio",
+                )
+                LiquidGlassSurface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(AdeTheme.colors.surface)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    shape = AdeRadii.InnerControl,
+                    thickness = GlassThickness.Thin,
+                    refractedSheen = false,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Text(
-                            text = stringResource(
-                                R.string.chat_tokens_counter,
-                                formatCompactTokens(session.inputTokens),
-                                formatCompactTokens(session.outputTokens),
-                                formatCompactTokens(session.savedTokens),
-                            ),
-                            style = AdeCodeTextStyles.TabularMetric,
-                            color = AdeTheme.colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = stringResource(
-                                    R.string.chat_context_meter,
-                                    formatCompactTokens(usedTokens),
-                                    formatCompactTokens(limitTokens),
-                                    usagePct,
+                                    R.string.chat_tokens_counter,
+                                    formatCompactTokens(session.inputTokens),
+                                    formatCompactTokens(session.outputTokens),
+                                    formatCompactTokens(session.savedTokens),
                                 ),
                                 style = AdeCodeTextStyles.TabularMetric,
-                                color = meterColor,
+                                color = colors.textMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
-                            if (state.queuedPrompts.isNotEmpty()) {
-                                CapabilityBadge(
-                                    label = stringResource(R.string.chat_queued_badge, state.queuedPrompts.size),
-                                    containerColor = AdeTheme.colors.amberContainer,
-                                    contentColor = AdeTheme.colors.amber,
-                                    borderColor = AdeTheme.colors.amber.copy(alpha = 0.4f),
-                                    style = AdeCodeTextStyles.TabularMetric,
-                                )
-                            }
                             Row(
-                                modifier = Modifier
-                                    .clip(AdeRadii.Chip)
-                                    .background(AdeTheme.colors.elevated)
-                                    .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.Chip)
-                                    .clickable(onClick = onCompactSession)
-                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Compress,
-                                    contentDescription = stringResource(R.string.chat_compact_action),
-                                    tint = AdeTheme.colors.accentBlue,
-                                    modifier = Modifier.size(13.dp),
-                                )
                                 Text(
-                                    text = stringResource(R.string.chat_compact_action),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = AdeTheme.colors.accentBlue,
+                                    text = stringResource(
+                                        R.string.chat_context_meter,
+                                        formatCompactTokens(usedTokens),
+                                        formatCompactTokens(limitTokens),
+                                        usagePct,
+                                    ),
+                                    style = AdeCodeTextStyles.TabularMetric,
+                                    color = meterColor,
+                                )
+                                if (state.queuedPrompts.isNotEmpty()) {
+                                    CapabilityBadge(
+                                        label = stringResource(R.string.chat_queued_badge, state.queuedPrompts.size),
+                                        containerColor = colors.amberContainer,
+                                        contentColor = colors.warnText,
+                                        borderColor = colors.amber.copy(alpha = 0.4f),
+                                        style = AdeCodeTextStyles.TabularMetric,
+                                    )
+                                }
+                                LiquidGlassChip(
+                                    label = stringResource(R.string.chat_compact_action),
+                                    selected = false,
+                                    leadingIcon = Icons.Rounded.Compress,
+                                    tone = GlassTone.Info,
+                                    compact = true,
+                                    onClick = onCompactSession,
                                 )
                             }
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.5.dp)
+                                .clip(AdeRadii.Chip)
+                                .background(colors.elevated),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(animatedRatio)
+                                    .fillMaxHeight()
+                                    .clip(AdeRadii.Chip)
+                                    .background(meterColor),
+                            )
+                        }
                     }
-                    LinearProgressIndicator(
-                        progress = { usageRatio },
-                        color = meterColor,
-                        trackColor = AdeTheme.colors.elevated,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 3.dp, max = 3.dp),
-                    )
                 }
-                HorizontalDivider(color = AdeTheme.colors.subtleBorder)
             }
         }
 
+        // Empty State Command Center OR Editorial Transcript
         if (state.messages.isEmpty()) {
-            Box(
+            ChatEmptyCommandCenter(
+                state = state,
+                onPickStarterPrompt = { starterPrompt -> draft = starterPrompt },
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                HairlineCard(
-                    containerColor = AdeTheme.colors.surface,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.chat_empty_title),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.chat_empty_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = AdeTheme.colors.textMuted,
-                        )
-                    }
-                }
-            }
+                    .fillMaxWidth(),
+            )
         } else {
+            val activeSession = state.activeSession
+            val lastAssistantIndex = remember(state.messages) {
+                state.messages.indexOfLast { it is ChatMessageItem.AssistantMessage }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(state.messages, key = { it.id }) { item ->
+                itemsIndexed(state.messages, key = { _, it -> it.id }) { index, item ->
                     when (item) {
                         is ChatMessageItem.UserMessage -> UserMessageCard(
                             msg = item,
                             onRetry = { prompt -> onSubmitPrompt(prompt, BusySendAction.STEER) },
                         )
-                        is ChatMessageItem.AssistantMessage -> AssistantMessageCard(
-                            message = item,
-                            onLoadCheckpointDiff = onLoadCheckpointDiff,
-                            onRequestUndoCheckpoint = { cid -> undoConfirmCheckpointId = cid },
-                        )
+                        is ChatMessageItem.AssistantMessage -> {
+                            val precedingPrompt = remember(state.messages, index) {
+                                (index - 1 downTo 0).firstNotNullOfOrNull { idx ->
+                                    (state.messages[idx] as? ChatMessageItem.UserMessage)?.text
+                                }
+                            }
+                            val tokenBadgeText = if (
+                                index == lastAssistantIndex &&
+                                activeSession != null &&
+                                (activeSession.inputTokens > 0L || activeSession.outputTokens > 0L)
+                            ) {
+                                stringResource(
+                                    R.string.chat_tokens_counter,
+                                    formatCompactTokens(activeSession.inputTokens),
+                                    formatCompactTokens(activeSession.outputTokens),
+                                    formatCompactTokens(activeSession.savedTokens),
+                                )
+                            } else {
+                                null
+                            }
+                            AssistantMessageBlock(
+                                message = item,
+                                tokenBadgeText = tokenBadgeText,
+                                onRetry = precedingPrompt?.let { prompt ->
+                                    { onSubmitPrompt(prompt, BusySendAction.STEER) }
+                                },
+                                onLoadCheckpointDiff = onLoadCheckpointDiff,
+                                onRequestUndoCheckpoint = { cid -> undoConfirmCheckpointId = cid },
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Autocomplete popups above composer
+        // Floating frosted `/` slash autocomplete popover above composer
         AnimatedVisibility(
             visible = matchingSlashCommands.isNotEmpty(),
             enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
             exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
         ) {
-            HairlineCard(
-                containerColor = AdeTheme.colors.elevated,
+            LiquidGlassSurface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.UltraThick,
+                shadowElevation = 10.dp,
             ) {
                 Column(modifier = Modifier.padding(6.dp)) {
                     for (cmd in matchingSlashCommands.take(6)) {
@@ -315,22 +351,20 @@ fun AgentChatScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(AdeRadii.InnerControl)
-                                .clickable {
-                                    draft = "${cmd.name} "
-                                }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .clickable { draft = "${cmd.name} " }
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = cmd.name,
                                 style = AdeCodeTextStyles.InlineCode,
-                                color = AdeTheme.colors.accentBlue,
+                                color = colors.accent,
                             )
                             Text(
                                 text = cmd.description,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AdeTheme.colors.textMuted,
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 12.dp),
@@ -350,16 +384,19 @@ fun AgentChatScreen(
             ).filter { (key, _) -> key.contains(atQuery, ignoreCase = true) }
         }
 
+        // Floating frosted `@` mention autocomplete popover above composer
         AnimatedVisibility(
             visible = specialMentions.isNotEmpty() || matchingFiles.isNotEmpty(),
             enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
             exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
         ) {
-            HairlineCard(
-                containerColor = AdeTheme.colors.elevated,
+            LiquidGlassSurface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.UltraThick,
+                shadowElevation = 10.dp,
             ) {
                 Column(modifier = Modifier.padding(6.dp)) {
                     for ((key, descRes) in specialMentions) {
@@ -373,19 +410,19 @@ fun AgentChatScreen(
                                         draft = draft.substring(0, lastAt) + "@$key "
                                     }
                                 }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = "@$key",
                                 style = AdeCodeTextStyles.InlineCode,
-                                color = AdeTheme.colors.accentBlue,
+                                color = colors.accent,
                             )
                             Text(
                                 text = stringResource(descRes),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = AdeTheme.colors.textMuted,
+                                color = colors.textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 10.dp),
@@ -403,14 +440,14 @@ fun AgentChatScreen(
                                         draft = draft.substring(0, lastAt) + "@${file.relativePath} "
                                     }
                                 }
-                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                .padding(horizontal = 10.dp, vertical = 9.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = "@${file.relativePath}",
                                 style = AdeCodeTextStyles.InlineCode,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = colors.textPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -420,20 +457,22 @@ fun AgentChatScreen(
             }
         }
 
-        // Composer Dock
-        Surface(
-            color = AdeTheme.colors.surface,
-            tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
+        // Floating KiroCrew Liquid Glass Composer Dock
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp),
+            shape = AdeRadii.Composer,
+            thickness = GlassThickness.Thick,
+            shadowElevation = 10.dp,
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(width = 1.dp, color = AdeTheme.colors.subtleBorder)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                // Mode selector row
+                // 1. Top integrated compact strip: 4 agent mode pills + /side quick pill
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -448,67 +487,24 @@ fun AgentChatScreen(
                             AgentMode.EXPLORE -> stringResource(R.string.mode_explore)
                             AgentMode.GOAL -> stringResource(R.string.mode_goal)
                         }
-                        FilterChip(
+                        LiquidGlassChip(
+                            label = label,
                             selected = state.agentMode == mode,
+                            compact = true,
                             onClick = { onSelectMode(mode) },
-                            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
                         )
                     }
+                    LiquidGlassChip(
+                        label = "/side",
+                        selected = state.sideChatOpen,
+                        leadingIcon = Icons.Rounded.Forum,
+                        tone = if (state.sideChatOpen) GlassTone.Info else GlassTone.Neutral,
+                        compact = true,
+                        onClick = { onOpenSideChat(!state.sideChatOpen) },
+                    )
                 }
 
-                // Busy-Send controls while streaming
-                if (state.sessionStatus.isBusy) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedButton(
-                            onClick = {
-                                if (draft.isNotBlank()) {
-                                    onSubmitPrompt(draft, BusySendAction.STEER)
-                                    draft = ""
-                                }
-                            },
-                            enabled = draft.isNotBlank(),
-                            shape = AdeRadii.InnerControl,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.chat_steer))
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                if (draft.isNotBlank()) {
-                                    onSubmitPrompt(draft, BusySendAction.QUEUE)
-                                    draft = ""
-                                }
-                            },
-                            enabled = draft.isNotBlank(),
-                            shape = AdeRadii.InnerControl,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(stringResource(R.string.chat_queue))
-                        }
-                        Button(
-                            onClick = onCancelTurn,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = AdeTheme.colors.coral,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                            shape = AdeRadii.InnerControl,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Stop,
-                                contentDescription = stringResource(R.string.chat_stop),
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.size(4.dp))
-                            Text(stringResource(R.string.chat_stop))
-                        }
-                    }
-                }
-
-                // Pending Vision image attachments preview strip
+                // 2. Attached Vision image chips (if any)
                 if (state.pendingAttachments.isNotEmpty()) {
                     Row(
                         modifier = Modifier
@@ -518,81 +514,215 @@ fun AgentChatScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         for (att in state.pendingAttachments) {
-                            Row(
-                                modifier = Modifier
-                                    .clip(AdeRadii.Chip)
-                                    .background(AdeTheme.colors.accentBlueContainer)
-                                    .border(1.dp, AdeTheme.colors.accentBlue.copy(alpha = 0.4f), AdeRadii.Chip)
-                                    .padding(start = 8.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                            LiquidGlassSurface(
+                                shape = AdeRadii.Chip,
+                                thickness = GlassThickness.Thin,
+                                tone = GlassTone.Info,
+                                refractedSheen = false,
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Image,
-                                    contentDescription = null,
-                                    tint = AdeTheme.colors.accentBlue,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Text(
-                                    text = "${att.label} (${(att.jpegBytes.size / 1024).coerceAtLeast(1)} KB)",
-                                    style = AdeCodeTextStyles.TabularMetric,
-                                    color = AdeTheme.colors.accentBlue,
-                                    maxLines = 1,
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(AdeRadii.Chip)
-                                        .clickable { onRemoveAttachment(att.id) },
-                                    contentAlignment = Alignment.Center,
+                                Row(
+                                    modifier = Modifier.padding(
+                                        start = 9.dp,
+                                        end = 4.dp,
+                                        top = 4.dp,
+                                        bottom = 4.dp,
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.chat_remove_attachment),
-                                        tint = AdeTheme.colors.accentBlue,
-                                        modifier = Modifier.size(13.dp),
+                                        imageVector = Icons.Rounded.Image,
+                                        contentDescription = null,
+                                        tint = colors.accentBlue,
+                                        modifier = Modifier.size(14.dp),
                                     )
+                                    Text(
+                                        text = "${att.label} (${(att.jpegBytes.size / 1024).coerceAtLeast(1)} KB)",
+                                        style = AdeCodeTextStyles.TabularMetric,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(22.dp)
+                                            .clip(CircleShape)
+                                            .clickable { onRemoveAttachment(att.id) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.chat_remove_attachment),
+                                            tint = colors.textSecondary,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    TactileIconButton(
-                        icon = Icons.Rounded.Image,
-                        contentDescription = stringResource(R.string.chat_attach_image),
-                        tint = if (state.pendingAttachments.isNotEmpty()) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
-                        onClick = onPickImageAttachment,
-                    )
-                    OutlinedTextField(
-                        value = draft,
-                        onValueChange = { draft = it },
-                        placeholder = {
+                // 3. Borderless BasicTextField
+                BasicTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    minLines = 1,
+                    maxLines = 4,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.accent),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 36.dp),
+                    decorationBox = { innerTextField ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.chat_composer_placeholder),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = colors.textMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+
+                // Busy Steer / Queue controls while streaming
+                if (state.sessionStatus.isBusy) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiquidGlassButton(
+                            onClick = {
+                                if (draft.isNotBlank()) {
+                                    onSubmitPrompt(draft, BusySendAction.STEER)
+                                    draft = ""
+                                }
+                            },
+                            style = GlassButtonStyle.Tinted,
+                            enabled = draft.isNotBlank(),
+                            minHeight = 34.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
                             Text(
-                                text = stringResource(R.string.chat_composer_placeholder),
+                                text = stringResource(R.string.chat_steer),
+                                style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        },
-                        maxLines = 4,
-                        shape = AdeRadii.Card,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TactileIconButton(
-                        icon = Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = stringResource(R.string.chat_send),
-                        tint = AdeTheme.colors.accentBlue,
-                        enabled = draft.isNotBlank() || state.pendingAttachments.isNotEmpty(),
-                        onClick = {
-                            onSubmitPrompt(draft, BusySendAction.STEER)
-                            draft = ""
-                        },
-                    )
+                        }
+                        LiquidGlassButton(
+                            onClick = {
+                                if (draft.isNotBlank()) {
+                                    onSubmitPrompt(draft, BusySendAction.QUEUE)
+                                    draft = ""
+                                }
+                            },
+                            style = GlassButtonStyle.Glass,
+                            enabled = draft.isNotBlank(),
+                            minHeight = 34.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.chat_queue),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+
+                // 4. Bottom integrated action bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        TactileIconButton(
+                            icon = Icons.Rounded.Image,
+                            contentDescription = stringResource(R.string.chat_attach_image),
+                            tint = if (state.pendingAttachments.isNotEmpty()) colors.accent else colors.textSecondary,
+                            glassCircle = state.pendingAttachments.isNotEmpty(),
+                            iconSize = 19.dp,
+                            onClick = onPickImageAttachment,
+                        )
+                        LiquidGlassChip(
+                            label = "/",
+                            selected = slashQuery != null,
+                            compact = true,
+                            onClick = {
+                                draft = if (draft.isBlank()) "/" else "${draft.trimEnd()} /"
+                            },
+                        )
+                        LiquidGlassChip(
+                            label = "@",
+                            selected = atQuery != null,
+                            compact = true,
+                            onClick = {
+                                draft = if (draft.isBlank()) "@" else "${draft.trimEnd()} @"
+                            },
+                        )
+                    }
+
+                    if (state.sessionStatus.isBusy) {
+                        LiquidGlassButton(
+                            onClick = onCancelTurn,
+                            style = GlassButtonStyle.Danger,
+                            minHeight = 38.dp,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Stop,
+                                contentDescription = stringResource(R.string.chat_stop),
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.size(5.dp))
+                            Text(
+                                text = stringResource(R.string.chat_stop),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                            )
+                        }
+                    } else {
+                        val sendDesc = stringResource(R.string.chat_send)
+                        val canSend = draft.isNotBlank() || state.pendingAttachments.isNotEmpty()
+                        LiquidGlassButton(
+                            onClick = {
+                                onSubmitPrompt(draft, BusySendAction.STEER)
+                                draft = ""
+                            },
+                            style = GlassButtonStyle.Primary,
+                            shape = CircleShape,
+                            enabled = canSend,
+                            minHeight = 40.dp,
+                            contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier
+                                .size(40.dp)
+                                .semantics { contentDescription = sendDesc },
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.Send,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -621,23 +751,48 @@ fun AgentChatScreen(
         AlertDialog(
             onDismissRequest = { undoConfirmCheckpointId = null },
             shape = AdeRadii.Dialog,
-            containerColor = AdeTheme.colors.surface,
-            title = { Text(stringResource(R.string.checkpoint_undo_confirm_title)) },
-            text = { Text(stringResource(R.string.checkpoint_undo_confirm_body)) },
+            containerColor = colors.canvasElevated,
+            title = {
+                Text(
+                    text = stringResource(R.string.checkpoint_undo_confirm_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.checkpoint_undo_confirm_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            },
             confirmButton = {
-                Button(
+                LiquidGlassButton(
                     onClick = {
                         onRollbackCheckpoint(checkpointId)
                         undoConfirmCheckpointId = null
                     },
-                    shape = AdeRadii.InnerControl,
+                    style = GlassButtonStyle.Primary,
+                    minHeight = 40.dp,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    Text(stringResource(R.string.checkpoint_undo_confirm_action))
+                    Text(
+                        text = stringResource(R.string.checkpoint_undo_confirm_action),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { undoConfirmCheckpointId = null }) {
-                    Text(stringResource(R.string.action_cancel))
+                LiquidGlassButton(
+                    onClick = { undoConfirmCheckpointId = null },
+                    style = GlassButtonStyle.Glass,
+                    minHeight = 40.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             },
         )
@@ -645,47 +800,267 @@ fun AgentChatScreen(
 }
 
 @Composable
-private fun GoalProgressBanner(goal: GoalProgressData) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(AdeTheme.colors.accentBlueContainer)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+private fun ChatEmptyCommandCenter(
+    state: AdeUiState,
+    onPickStarterPrompt: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AdeTheme.colors
+    val workspaceName = state.activeWorkspace?.name ?: stringResource(R.string.app_name)
+    val modelLabel = state.activeModelLabel.ifBlank { stringResource(R.string.topbar_model_unselected) }
+    val statusColor = when {
+        state.health.degradedModeActive -> colors.amber
+        state.health.coreConnected -> colors.emerald
+        else -> colors.textMuted
+    }
+
+    val explorePrompt = stringResource(R.string.chat_starter_explore_prompt)
+    val buildPrompt = stringResource(R.string.chat_starter_build_prompt)
+    val fixPrompt = stringResource(R.string.chat_starter_fix_prompt)
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 540.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // Luminous concentric glass brand emblem
+            LiquidGlassSurface(
+                modifier = Modifier.size(64.dp),
+                shape = CircleShape,
+                thickness = GlassThickness.Regular,
+                tone = GlassTone.Accent,
+                shadowElevation = 10.dp,
+                contentAlignment = Alignment.Center,
+            ) {
+                AppleIconTile(
+                    icon = Icons.Rounded.AutoAwesome,
+                    tileColor = colors.tileEmerald,
+                    size = 38.dp,
+                    iconSize = 22.dp,
+                )
+            }
+
+            // Editorial Title & Subtitle
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_empty_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = colors.textPrimary,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.chat_empty_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                )
+            }
+
+            // Live workspace / model status pill strip
+            LiquidGlassSurface(
+                shape = AdeRadii.Chip,
+                thickness = GlassThickness.UltraThin,
+                refractedSheen = false,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    StatusDot(color = statusColor, size = 6.5.dp, glow = true)
+                    Text(
+                        text = workspaceName,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 150.dp),
+                    )
+                    Text(
+                        text = "·",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textMuted,
+                    )
+                    Text(
+                        text = modelLabel,
+                        style = AdeCodeTextStyles.TabularMetric,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 160.dp),
+                    )
+                }
+            }
+
+            // 3 Tactile Quick-Starter Glass Cards
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                QuickStarterGlassCard(
+                    title = stringResource(R.string.chat_starter_explore_title),
+                    promptPreview = explorePrompt,
+                    icon = Icons.Rounded.Explore,
+                    tileColor = colors.tileTeal,
+                    onClick = { onPickStarterPrompt(explorePrompt) },
+                )
+                QuickStarterGlassCard(
+                    title = stringResource(R.string.chat_starter_build_title),
+                    promptPreview = buildPrompt,
+                    icon = Icons.Rounded.Build,
+                    tileColor = colors.tileEmerald,
+                    onClick = { onPickStarterPrompt(buildPrompt) },
+                )
+                QuickStarterGlassCard(
+                    title = stringResource(R.string.chat_starter_fix_title),
+                    promptPreview = fixPrompt,
+                    icon = Icons.Rounded.BugReport,
+                    tileColor = colors.tileAmber,
+                    onClick = { onPickStarterPrompt(fixPrompt) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickStarterGlassCard(
+    title: String,
+    promptPreview: String,
+    icon: ImageVector,
+    tileColor: Color,
+    onClick: () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    LiquidGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AdeRadii.Card,
+        thickness = GlassThickness.Thin,
+        shadowElevation = 2.dp,
+        onClick = onClick,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = stringResource(R.string.goal_banner_title, goal.iteration, goal.maxIterations),
-                style = AdeCodeTextStyles.TabularCounter,
-                color = AdeTheme.colors.accentBlue,
+            AppleIconTile(
+                icon = icon,
+                tileColor = tileColor,
+                size = 32.dp,
+                iconSize = 17.dp,
             )
-            Text(
-                text = goal.status,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = promptPreview,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                tint = colors.textMuted,
+                modifier = Modifier.size(16.dp),
             )
         }
-        val progress = if (goal.maxIterations > 0) {
-            (goal.iteration.toFloat() / goal.maxIterations.toFloat()).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (goal.verificationSummary.isNotBlank()) {
-            Text(
-                text = goal.verificationSummary,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+    }
+}
+
+@Composable
+private fun GoalProgressBanner(goal: GoalProgressData) {
+    val colors = AdeTheme.colors
+    val progress = if (goal.maxIterations > 0) {
+        (goal.iteration.toFloat() / goal.maxIterations.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress,
+        animationSpec = AdeMotion.defaultSpatial(),
+        label = "goal_progress",
+    )
+
+    LiquidGlassSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = AdeRadii.Card,
+        thickness = GlassThickness.Regular,
+        tone = GlassTone.Info,
+        shadowElevation = 4.dp,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.goal_banner_title, goal.iteration, goal.maxIterations),
+                    style = AdeCodeTextStyles.TabularCounter,
+                    color = colors.accentBlue,
+                )
+                CapabilityBadge(
+                    label = goal.status,
+                    containerColor = colors.surface,
+                    contentColor = colors.textPrimary,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(AdeRadii.Chip)
+                    .background(colors.elevated),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(animatedProgress)
+                        .fillMaxHeight()
+                        .clip(AdeRadii.Chip)
+                        .background(colors.accentBlue),
+                )
+            }
+            if (goal.verificationSummary.isNotBlank()) {
+                Text(
+                    text = goal.verificationSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -695,18 +1070,25 @@ private fun UserMessageCard(
     msg: ChatMessageItem.UserMessage,
     onRetry: (String) -> Unit,
 ) {
+    val colors = AdeTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
     ) {
         HairlineCard(
-            containerColor = AdeTheme.colors.accentBlueContainer,
-            borderColor = AdeTheme.colors.accentBlue.copy(alpha = 0.35f),
-            modifier = Modifier.fillMaxWidth(0.9f),
+            containerColor = if (colors.isDark) colors.elevated else colors.surface,
+            borderColor = colors.accent.copy(alpha = if (colors.isDark) 0.30f else 0.24f),
+            shape = AdeRadii.Card,
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(0.88f),
         ) {
             Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.accentSubtle.copy(alpha = if (colors.isDark) 0.45f else 0.35f))
+                    .padding(start = 13.dp, end = 6.dp, top = 8.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -720,20 +1102,23 @@ private fun UserMessageCard(
                             AgentMode.EXPLORE -> stringResource(R.string.mode_explore)
                             AgentMode.GOAL -> stringResource(R.string.mode_goal)
                         },
-                        containerColor = AdeTheme.colors.surface,
-                        contentColor = AdeTheme.colors.accentBlue,
+                        containerColor = colors.accentSubtle,
+                        contentColor = colors.accent,
+                        borderColor = colors.accent.copy(alpha = 0.32f),
                     )
                     TactileIconButton(
                         icon = Icons.Rounded.Replay,
                         contentDescription = stringResource(R.string.chat_retry_prompt),
-                        tint = AdeTheme.colors.accentBlue,
+                        tint = colors.textSecondary,
+                        iconSize = 16.dp,
                         onClick = { onRetry(msg.text) },
                     )
                 }
                 Text(
                     text = msg.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.textPrimary,
+                    modifier = Modifier.padding(end = 8.dp),
                 )
             }
         }
@@ -741,107 +1126,145 @@ private fun UserMessageCard(
 }
 
 @Composable
-private fun AssistantMessageCard(
+private fun AssistantMessageBlock(
     message: ChatMessageItem.AssistantMessage,
+    tokenBadgeText: String?,
+    onRetry: (() -> Unit)?,
     onLoadCheckpointDiff: (String) -> Unit,
     onRequestUndoCheckpoint: (String) -> Unit,
 ) {
+    val colors = AdeTheme.colors
     val clipboard = LocalClipboardManager.current
-    HairlineCard(
-        containerColor = AdeTheme.colors.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (message.reasoning.isNotBlank()) {
-                ReasoningCollapsibleBlock(
-                    reasoning = message.reasoning,
-                    isStreaming = message.isStreaming && message.text.isBlank(),
-                )
-            }
 
-            if (message.toolCalls.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (tool in message.toolCalls) {
-                        TurnToolBlock(tool = tool)
-                    }
+    // Editorial prose directly on the canvas (zero heavy outer grey box)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (message.reasoning.isNotBlank()) {
+            ReasoningCollapsibleBlock(
+                reasoning = message.reasoning,
+                isStreaming = message.isStreaming && message.text.isBlank(),
+            )
+        }
+
+        if (message.toolCalls.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (tool in message.toolCalls) {
+                    TurnToolBlock(tool = tool)
                 }
             }
+        }
 
-            if (message.text.isNotBlank()) {
-                StreamingMarkdownBody(markdown = message.text)
-                if (!message.isStreaming) {
+        if (message.text.isNotBlank()) {
+            StreamingMarkdownBody(markdown = message.text)
+            if (!message.isStreaming) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    GlassHairlineDivider()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        TactileIconButton(
-                            icon = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.chat_copy_message),
-                            tint = AdeTheme.colors.textMuted,
-                            onClick = { clipboard.setText(AnnotatedString(message.text)) },
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TactileIconButton(
+                                icon = Icons.Rounded.ContentCopy,
+                                contentDescription = stringResource(R.string.chat_copy_message),
+                                tint = colors.textMuted,
+                                iconSize = 16.dp,
+                                onClick = { clipboard.setText(AnnotatedString(message.text)) },
+                            )
+                            if (onRetry != null) {
+                                TactileIconButton(
+                                    icon = Icons.Rounded.Replay,
+                                    contentDescription = stringResource(R.string.chat_retry_prompt),
+                                    tint = colors.textMuted,
+                                    iconSize = 16.dp,
+                                    onClick = onRetry,
+                                )
+                            }
+                        }
+                        if (!tokenBadgeText.isNullOrBlank()) {
+                            CapabilityBadge(
+                                label = tokenBadgeText,
+                                containerColor = colors.elevated,
+                                contentColor = colors.textMuted,
+                                style = AdeCodeTextStyles.TabularMetric,
+                            )
+                        }
                     }
                 }
             }
+        }
 
-            if (message.subagents.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    for (sub in message.subagents) {
-                        CapabilityBadge(
-                            label = stringResource(R.string.chat_subagent_badge, sub.role, sub.status),
-                            containerColor = AdeTheme.colors.elevated,
-                            contentColor = AdeTheme.colors.accentBlue,
-                        )
-                    }
+        if (message.subagents.isNotEmpty()) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (sub in message.subagents) {
+                    CapabilityBadge(
+                        label = stringResource(R.string.chat_subagent_badge, sub.role, sub.status),
+                        containerColor = colors.accentBlueContainer,
+                        contentColor = colors.accentBlue,
+                        borderColor = colors.accentBlue.copy(alpha = 0.35f),
+                    )
                 }
             }
+        }
 
-            message.compaction?.let { comp ->
-                CapabilityBadge(
-                    label = stringResource(
-                        R.string.chat_compaction_badge,
-                        formatCompactTokens(comp.tokensBefore),
-                        formatCompactTokens(comp.tokensAfter),
-                    ),
-                    containerColor = AdeTheme.colors.amberContainer,
-                    contentColor = AdeTheme.colors.amber,
-                    style = AdeCodeTextStyles.TabularMetric,
-                )
-            }
+        message.compaction?.let { comp ->
+            CapabilityBadge(
+                label = stringResource(
+                    R.string.chat_compaction_badge,
+                    formatCompactTokens(comp.tokensBefore),
+                    formatCompactTokens(comp.tokensAfter),
+                ),
+                containerColor = colors.amberContainer,
+                contentColor = colors.warnText,
+                borderColor = colors.amber.copy(alpha = 0.38f),
+                style = AdeCodeTextStyles.TabularMetric,
+            )
+        }
 
-            message.checkpoint?.let { cp ->
-                CheckpointDiffCard(
-                    checkpoint = cp,
-                    onRequestDiff = { onLoadCheckpointDiff(cp.checkpointId) },
-                    onRequestUndo = { onRequestUndoCheckpoint(cp.checkpointId) },
-                )
-            }
+        message.checkpoint?.let { cp ->
+            CheckpointDiffCard(
+                checkpoint = cp,
+                onRequestDiff = { onLoadCheckpointDiff(cp.checkpointId) },
+                onRequestUndo = { onRequestUndoCheckpoint(cp.checkpointId) },
+            )
+        }
 
-            if (message.errorMessage != null) {
+        if (message.errorMessage != null) {
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AdeRadii.InnerControl,
+                thickness = GlassThickness.Thin,
+                tone = GlassTone.Danger,
+                refractedSheen = false,
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(AdeRadii.InnerControl)
-                        .background(AdeTheme.colors.coralContainer)
-                        .padding(10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.ErrorOutline,
                         contentDescription = null,
-                        tint = AdeTheme.colors.coral,
+                        tint = colors.coral,
+                        modifier = Modifier.size(18.dp),
                     )
                     Text(
                         text = message.errorMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = AdeTheme.colors.coral,
+                        color = colors.dangerText,
                     )
                 }
             }
@@ -854,110 +1277,109 @@ private fun ReasoningCollapsibleBlock(
     reasoning: String,
     isStreaming: Boolean,
 ) {
+    val colors = AdeTheme.colors
     var expanded by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AdeRadii.InnerControl)
-            .background(AdeTheme.colors.elevated)
-            .border(1.dp, AdeTheme.colors.subtleBorder, AdeRadii.InnerControl),
+    LiquidGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AdeRadii.InnerControl,
+        thickness = GlassThickness.UltraThin,
+        tone = GlassTone.Info,
+        refractedSheen = false,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
-                .clickable { expanded = !expanded }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 44.dp)
+                    .clickable { expanded = !expanded }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Psychology,
+                        contentDescription = null,
+                        tint = colors.accentBlue,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        text = if (isStreaming) {
+                            stringResource(R.string.chat_reasoning_streaming)
+                        } else {
+                            stringResource(R.string.chat_reasoning_title)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.textSecondary,
+                    )
+                }
                 Icon(
-                    imageVector = Icons.Rounded.Psychology,
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
-                    tint = AdeTheme.colors.textMuted,
+                    tint = colors.textMuted,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(
-                    text = if (isStreaming) {
-                        stringResource(R.string.chat_reasoning_streaming)
-                    } else {
-                        stringResource(R.string.chat_reasoning_title)
-                    },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = AdeTheme.colors.textMuted,
-                )
             }
-            Icon(
-                imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                contentDescription = null,
-                tint = AdeTheme.colors.textMuted,
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
-            exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
-        ) {
-            Text(
-                text = reasoning,
-                style = MaterialTheme.typography.bodySmall,
-                color = AdeTheme.colors.textMuted,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
+                exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    GlassHairlineDivider()
+                    Text(
+                        text = reasoning,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
 private fun TurnToolBlock(tool: ToolExecutionCard) {
+    val colors = AdeTheme.colors
     var expanded by rememberSaveable(tool.callId) { mutableStateOf(false) }
     val succeeded = tool.completed && (tool.exitCode ?: 0) == 0
+    val statusDotColor = when {
+        !tool.completed -> colors.amber
+        succeeded -> colors.emerald
+        else -> colors.coral
+    }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AdeRadii.InnerControl)
-            .background(AdeTheme.colors.elevated)
-            .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.InnerControl),
+    HairlineCard(
+        containerColor = colors.surface,
+        borderColor = colors.hairlineBorder,
+        shape = AdeRadii.InnerControl,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 48.dp)
+                .defaultMinSize(minHeight = 46.dp)
                 .clickable { expanded = !expanded }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = when {
-                        !tool.completed -> Icons.Rounded.Terminal
-                        succeeded -> Icons.Rounded.CheckCircle
-                        else -> Icons.Rounded.ErrorOutline
-                    },
-                    contentDescription = null,
-                    tint = when {
-                        !tool.completed -> AdeTheme.colors.accentBlue
-                        succeeded -> AdeTheme.colors.emerald
-                        else -> AdeTheme.colors.coral
-                    },
-                    modifier = Modifier.size(18.dp),
-                )
+                StatusDot(color = statusDotColor, size = 8.dp, glow = true)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = tool.toolName,
                         style = AdeCodeTextStyles.InlineCode,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -965,7 +1387,7 @@ private fun TurnToolBlock(tool: ToolExecutionCard) {
                         Text(
                             text = tool.argumentsSummary,
                             style = MaterialTheme.typography.bodySmall,
-                            color = AdeTheme.colors.textMuted,
+                            color = colors.textMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -983,29 +1405,33 @@ private fun TurnToolBlock(tool: ToolExecutionCard) {
                             R.string.chat_tool_saved_tokens,
                             formatCompactTokens(tool.tokensSavedByEconomizer),
                         ),
-                        containerColor = AdeTheme.colors.emeraldContainer,
-                        contentColor = AdeTheme.colors.emerald,
+                        containerColor = colors.emeraldContainer,
+                        contentColor = colors.okText,
+                        borderColor = colors.emerald.copy(alpha = 0.32f),
                         style = AdeCodeTextStyles.TabularMetric,
                     )
                 }
                 if (!tool.completed) {
                     CapabilityBadge(
                         label = stringResource(R.string.chat_tool_running),
-                        containerColor = AdeTheme.colors.accentBlueContainer,
-                        contentColor = AdeTheme.colors.accentBlue,
+                        containerColor = colors.amberContainer,
+                        contentColor = colors.warnText,
+                        borderColor = colors.amber.copy(alpha = 0.35f),
                     )
                 } else {
                     CapabilityBadge(
                         label = stringResource(R.string.chat_tool_exit_code, tool.exitCode ?: 0),
-                        containerColor = if (succeeded) AdeTheme.colors.emeraldContainer else AdeTheme.colors.coralContainer,
-                        contentColor = if (succeeded) AdeTheme.colors.emerald else AdeTheme.colors.coral,
+                        containerColor = if (succeeded) colors.emeraldContainer else colors.coralContainer,
+                        contentColor = if (succeeded) colors.okText else colors.dangerText,
+                        borderColor = (if (succeeded) colors.emerald else colors.coral).copy(alpha = 0.32f),
                         style = AdeCodeTextStyles.TabularMetric,
                     )
                 }
                 Icon(
                     imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
-                    tint = AdeTheme.colors.textMuted,
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -1018,28 +1444,34 @@ private fun TurnToolBlock(tool: ToolExecutionCard) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(AdeTheme.colors.codeBackground)
-                    .padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                    .background(colors.codeBackground),
             ) {
-                val body = tool.outputText.ifBlank { tool.outputSummary }
-                if (body.isNotBlank()) {
-                    Text(
-                        text = body,
-                        style = AdeCodeTextStyles.CodeBlock,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 220.dp)
-                            .horizontalScroll(rememberScrollState()),
-                    )
-                }
-                if (tool.truncated) {
-                    Text(
-                        text = stringResource(R.string.chat_tool_truncated),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AdeTheme.colors.amber,
-                    )
+                GlassHairlineDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val body = tool.outputText.ifBlank { tool.outputSummary }
+                    if (body.isNotBlank()) {
+                        Text(
+                            text = body,
+                            style = AdeCodeTextStyles.CodeBlock,
+                            color = colors.textPrimary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp)
+                                .horizontalScroll(rememberScrollState()),
+                        )
+                    }
+                    if (tool.truncated) {
+                        Text(
+                            text = stringResource(R.string.chat_tool_truncated),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.warnText,
+                        )
+                    }
                 }
             }
         }
@@ -1052,130 +1484,161 @@ private fun CheckpointDiffCard(
     onRequestDiff: () -> Unit,
     onRequestUndo: () -> Unit,
 ) {
+    val colors = AdeTheme.colors
     var diffExpanded by rememberSaveable(checkpoint.checkpointId) { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AdeRadii.InnerControl)
-            .background(AdeTheme.colors.elevated)
-            .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.InnerControl)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    HairlineCard(
+        containerColor = colors.surface,
+        borderColor = colors.hairlineBorder,
+        shape = AdeRadii.Card,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.History,
-                    contentDescription = null,
-                    tint = AdeTheme.colors.accentBlue,
-                    modifier = Modifier.size(18.dp),
-                )
-                Column {
-                    Text(
-                        text = stringResource(R.string.checkpoint_title),
-                        style = MaterialTheme.typography.labelLarge,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppleIconTile(
+                        icon = Icons.Rounded.History,
+                        tileColor = colors.tileBlue,
+                        size = 28.dp,
+                        iconSize = 16.dp,
                     )
-                    Text(
-                        text = stringResource(R.string.checkpoint_files_changed, checkpoint.filesChanged),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AdeTheme.colors.textMuted,
+                    Column {
+                        Text(
+                            text = stringResource(R.string.checkpoint_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = stringResource(R.string.checkpoint_files_changed, checkpoint.filesChanged),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted,
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CapabilityBadge(
+                        label = "+${checkpoint.linesAdded}",
+                        containerColor = colors.emeraldContainer,
+                        contentColor = colors.okText,
+                        borderColor = colors.emerald.copy(alpha = 0.32f),
+                        style = AdeCodeTextStyles.TabularMetric,
+                    )
+                    CapabilityBadge(
+                        label = "-${checkpoint.linesRemoved}",
+                        containerColor = colors.coralContainer,
+                        contentColor = colors.dangerText,
+                        borderColor = colors.coral.copy(alpha = 0.32f),
+                        style = AdeCodeTextStyles.TabularMetric,
                     )
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                CapabilityBadge(
-                    label = "+${checkpoint.linesAdded}",
-                    containerColor = AdeTheme.colors.emeraldContainer,
-                    contentColor = AdeTheme.colors.emerald,
-                    style = AdeCodeTextStyles.TabularMetric,
-                )
-                CapabilityBadge(
-                    label = "-${checkpoint.linesRemoved}",
-                    containerColor = AdeTheme.colors.coralContainer,
-                    contentColor = AdeTheme.colors.coral,
-                    style = AdeCodeTextStyles.TabularMetric,
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedButton(
-                onClick = {
-                    diffExpanded = !diffExpanded
-                    if (diffExpanded && checkpoint.unifiedDiff == null) {
-                        onRequestDiff()
-                    }
-                },
-                shape = AdeRadii.InnerControl,
-                modifier = Modifier.weight(1f),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    if (diffExpanded) stringResource(R.string.checkpoint_hide_diff)
-                    else stringResource(R.string.checkpoint_view_diff),
-                )
-            }
-
-            Button(
-                onClick = onRequestUndo,
-                enabled = !checkpoint.rolledBack,
-                shape = AdeRadii.InnerControl,
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    if (checkpoint.rolledBack) stringResource(R.string.checkpoint_undone)
-                    else stringResource(R.string.checkpoint_undo),
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = diffExpanded,
-            enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
-            exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AdeRadii.CodeBlock)
-                    .background(AdeTheme.colors.codeBackground)
-                    .padding(8.dp),
-            ) {
-                val diffLines = (checkpoint.unifiedDiff ?: checkpoint.files.joinToString("\n") {
-                    "${it.status} ${it.relativePath} (+${it.linesAdded}/-${it.linesRemoved})"
-                }).lines()
-                for (line in diffLines.take(160)) {
-                    val lineBg = when {
-                        line.startsWith("+") && !line.startsWith("+++") -> AdeTheme.colors.diffAddedBg
-                        line.startsWith("-") && !line.startsWith("---") -> AdeTheme.colors.diffRemovedBg
-                        else -> AdeTheme.colors.codeBackground
-                    }
-                    val lineColor = when {
-                        line.startsWith("+") && !line.startsWith("+++") -> AdeTheme.colors.emerald
-                        line.startsWith("-") && !line.startsWith("---") -> AdeTheme.colors.coral
-                        line.startsWith("@@") -> AdeTheme.colors.accentBlue
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
+                LiquidGlassButton(
+                    onClick = {
+                        diffExpanded = !diffExpanded
+                        if (diffExpanded && checkpoint.unifiedDiff == null) {
+                            onRequestDiff()
+                        }
+                    },
+                    style = GlassButtonStyle.Glass,
+                    shape = AdeRadii.InnerControl,
+                    minHeight = 38.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
                     Text(
-                        text = line,
-                        style = AdeCodeTextStyles.CodeBlock,
-                        color = lineColor,
+                        text = if (diffExpanded) {
+                            stringResource(R.string.checkpoint_hide_diff)
+                        } else {
+                            stringResource(R.string.checkpoint_view_diff)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                LiquidGlassButton(
+                    onClick = onRequestUndo,
+                    style = if (checkpoint.rolledBack) GlassButtonStyle.Glass else GlassButtonStyle.Tinted,
+                    enabled = !checkpoint.rolledBack,
+                    shape = AdeRadii.InnerControl,
+                    minHeight = 38.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = if (checkpoint.rolledBack) {
+                            stringResource(R.string.checkpoint_undone)
+                        } else {
+                            stringResource(R.string.checkpoint_undo)
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = diffExpanded,
+                enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
+                exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
+            ) {
+                DoubleBezelCard(
+                    innerColor = colors.codeBackground,
+                    shadowElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(lineBg)
-                            .padding(horizontal = 4.dp),
-                    )
+                            .horizontalScroll(rememberScrollState())
+                            .padding(10.dp),
+                    ) {
+                        val diffLines = (checkpoint.unifiedDiff ?: checkpoint.files.joinToString("\n") {
+                            "${it.status} ${it.relativePath} (+${it.linesAdded}/-${it.linesRemoved})"
+                        }).lines()
+                        for (line in diffLines.take(160)) {
+                            val lineBg = when {
+                                line.startsWith("+") && !line.startsWith("+++") -> colors.diffAddedBg
+                                line.startsWith("-") && !line.startsWith("---") -> colors.diffRemovedBg
+                                else -> Color.Transparent
+                            }
+                            val lineColor = when {
+                                line.startsWith("+") && !line.startsWith("+++") -> colors.okText
+                                line.startsWith("-") && !line.startsWith("---") -> colors.dangerText
+                                line.startsWith("@@") -> colors.accentBlue
+                                else -> colors.textPrimary
+                            }
+                            Text(
+                                text = line,
+                                style = AdeCodeTextStyles.CodeBlock,
+                                color = lineColor,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(lineBg)
+                                    .padding(horizontal = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

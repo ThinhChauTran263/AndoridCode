@@ -1,23 +1,31 @@
 package dev.androidcode.app.presentation.chat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,13 +34,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.androidcode.app.R
 import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
-import dev.androidcode.app.designsystem.TactileIconButton
+import dev.androidcode.app.designsystem.AppleIconTile
+import dev.androidcode.app.designsystem.GlassButtonStyle
+import dev.androidcode.app.designsystem.GlassHairlineDivider
+import dev.androidcode.app.designsystem.GlassThickness
+import dev.androidcode.app.designsystem.HairlineCard
+import dev.androidcode.app.designsystem.LiquidGlassButton
+import dev.androidcode.app.designsystem.LiquidGlassChip
+import dev.androidcode.app.designsystem.LiquidGlassSurface
 import dev.androidcode.app.domain.model.SideChatMessage
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +62,7 @@ fun SideChatSheet(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val colors = AdeTheme.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var draft by rememberSaveable { mutableStateOf("") }
 
@@ -50,84 +70,184 @@ fun SideChatSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = AdeRadii.Sheet,
-        containerColor = AdeTheme.colors.surface,
+        containerColor = colors.canvasElevated,
+        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.hairlineBorder) },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.side_chat_title),
-                        style = MaterialTheme.typography.titleMedium,
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppleIconTile(
+                        icon = Icons.Rounded.Forum,
+                        tileColor = colors.tileTeal,
+                        size = 32.dp,
+                        iconSize = 17.dp,
                     )
-                    Text(
-                        text = stringResource(R.string.side_chat_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AdeTheme.colors.textMuted,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.side_chat_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(R.string.side_chat_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textMuted,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
-                TextButton(onClick = onClear) {
-                    Text(stringResource(R.string.side_chat_clear))
-                }
+                LiquidGlassChip(
+                    label = stringResource(R.string.side_chat_clear),
+                    selected = false,
+                    compact = true,
+                    onClick = onClear,
+                )
             }
 
+            GlassHairlineDivider()
+
+            // Linear message cards
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 140.dp, max = 300.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                    .heightIn(min = 140.dp, max = 320.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(messages, key = { it.id }) { item ->
-                    val bg = if (item.isUser) AdeTheme.colors.accentBlueContainer else AdeTheme.colors.elevated
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AdeRadii.Card)
-                            .background(bg)
-                            .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.Card)
-                            .padding(10.dp),
-                    ) {
-                        Text(
-                            text = item.text,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
+                    if (item.isUser) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            HairlineCard(
+                                containerColor = if (colors.isDark) colors.elevated else colors.surface,
+                                borderColor = colors.accent.copy(alpha = 0.28f),
+                                shape = AdeRadii.Card,
+                                modifier = Modifier.fillMaxWidth(0.88f),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(colors.accentSubtle.copy(alpha = 0.35f))
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                ) {
+                                    Text(
+                                        text = item.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textPrimary,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        HairlineCard(
+                            containerColor = colors.surface,
+                            borderColor = colors.hairlineBorder,
+                            shape = AdeRadii.Card,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                StreamingMarkdownBody(markdown = item.text)
+                            }
+                        }
                     }
                 }
             }
 
-            Row(
+            // Liquid Glass Composer
+            LiquidGlassSurface(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                shape = AdeRadii.Composer,
+                thickness = GlassThickness.Thick,
+                shadowElevation = 6.dp,
             ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it },
-                    placeholder = { Text(stringResource(R.string.side_chat_placeholder)) },
-                    singleLine = true,
-                    shape = AdeRadii.Card,
-                    modifier = Modifier.weight(1f),
-                )
-                TactileIconButton(
-                    icon = Icons.AutoMirrored.Rounded.Send,
-                    contentDescription = stringResource(R.string.chat_send),
-                    tint = AdeTheme.colors.accentBlue,
-                    enabled = draft.isNotBlank(),
-                    onClick = {
-                        onSend(draft)
-                        draft = ""
-                    },
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    BasicTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+                        cursorBrush = SolidColor(colors.accent),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(
+                            onSend = {
+                                if (draft.isNotBlank()) {
+                                    onSend(draft)
+                                    draft = ""
+                                }
+                            },
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 36.dp),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                modifier = Modifier.fillMaxWidth(),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                if (draft.isEmpty()) {
+                                    Text(
+                                        text = stringResource(R.string.side_chat_placeholder),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.textMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        },
+                    )
+                    val sendDesc = stringResource(R.string.chat_send)
+                    LiquidGlassButton(
+                        onClick = {
+                            onSend(draft)
+                            draft = ""
+                        },
+                        style = GlassButtonStyle.Primary,
+                        shape = CircleShape,
+                        enabled = draft.isNotBlank(),
+                        minHeight = 38.dp,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier
+                            .size(38.dp)
+                            .semantics { contentDescription = sendDesc },
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Send,
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                        )
+                    }
+                }
             }
         }
     }

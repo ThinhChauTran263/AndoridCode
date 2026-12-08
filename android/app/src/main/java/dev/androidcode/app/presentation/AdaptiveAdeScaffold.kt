@@ -1,30 +1,41 @@
 package dev.androidcode.app.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Folder
@@ -37,24 +48,13 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,17 +66,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.androidcode.app.R
 import dev.androidcode.app.data.preferences.AppThemeMode
 import dev.androidcode.app.designsystem.AdeCodeTextStyles
+import dev.androidcode.app.designsystem.AdeMotion
 import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
+import dev.androidcode.app.designsystem.AppleIconTile
+import dev.androidcode.app.designsystem.CapabilityBadge
+import dev.androidcode.app.designsystem.GlassButtonStyle
+import dev.androidcode.app.designsystem.GlassHairlineDivider
+import dev.androidcode.app.designsystem.GlassThickness
+import dev.androidcode.app.designsystem.GlassTone
+import dev.androidcode.app.designsystem.HairlineCard
+import dev.androidcode.app.designsystem.LiquidGlassBackdrop
+import dev.androidcode.app.designsystem.LiquidGlassButton
+import dev.androidcode.app.designsystem.LiquidGlassChip
+import dev.androidcode.app.designsystem.LiquidGlassSurface
+import dev.androidcode.app.designsystem.LiquidGlassTextField
 import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.designsystem.TactileIconButton
+import dev.androidcode.app.designsystem.tactilePressScale
 import dev.androidcode.app.presentation.chat.AgentChatScreen
 import dev.androidcode.app.presentation.editor.CodeEditorScreen
 import dev.androidcode.app.presentation.panels.LicensesOverlay
@@ -92,9 +113,11 @@ import kotlinx.coroutines.launch
 
 /**
  * Adaptive Mobile + Tablet/iPad/Foldable ADE Shell gated by `BoxWithConstraints` down to 320dp:
- * - Phone (`< 600dp`): `topbar-single` + unified `ModalNavigationDrawer` + 4-tab `NavigationBar`
- * - Tablet/Foldable (`>= 600dp` / `>= 840dp`): persistent `72dp` `NavigationRail` + Split Pane
- *   (Agent Chat alongside Code Editor / Terminal / Preview) without resetting active streams on resize.
+ * - Atmospheric [LiquidGlassBackdrop] beneath all floating chrome in Dark Obsidian & Light Porcelain.
+ * - Phone (`< 600dp`): Floating Liquid Glass top capsule + unified `ModalNavigationDrawer` +
+ *   floating iOS 26 Liquid Glass bottom dock.
+ * - Tablet/Foldable (`>= 600dp` / `>= 840dp`): floating `74dp` Liquid Glass navigation rail +
+ *   concentric rounded split panes without resetting active streams on resize.
  */
 @Composable
 fun AdaptiveAdeScaffold(
@@ -156,17 +179,24 @@ fun AdaptiveAdeScaffold(
         },
         modifier = modifier.fillMaxSize(),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        LiquidGlassBackdrop(modifier = Modifier.fillMaxSize()) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val paneWidth = maxWidth
                 val isTablet = paneWidth >= 600.dp
                 val isExpanded = paneWidth >= 840.dp
                 val showSplit = isTablet && state.splitPaneEnabled
+                val colors = AdeTheme.colors
 
                 Scaffold(
-                    containerColor = AdeTheme.colors.canvas,
+                    containerColor = Color.Transparent,
                     topBar = {
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .padding(bottom = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
                             AdeTopBar(
                                 state = state,
                                 isTablet = isTablet,
@@ -176,34 +206,10 @@ fun AdaptiveAdeScaffold(
                                 onToggleSplit = { viewModel.toggleSplitPane() },
                             )
                             if (state.showOnboardingBanner) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(AdeTheme.colors.accentBlueContainer)
-                                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.onboarding_title),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = AdeTheme.colors.accentBlue,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        TextButton(
-                                            onClick = { viewModel.openOverlay(OverlayPanel.ONBOARDING) },
-                                        ) {
-                                            Text(stringResource(R.string.drawer_onboarding))
-                                        }
-                                        TextButton(onClick = viewModel::dismissOnboardingBanner) {
-                                            Text(stringResource(R.string.action_dismiss))
-                                        }
-                                    }
-                                }
-                                HorizontalDivider(color = AdeTheme.colors.hairlineBorder)
+                                OnboardingGlassPill(
+                                    onOpenOnboarding = { viewModel.openOverlay(OverlayPanel.ONBOARDING) },
+                                    onDismiss = viewModel::dismissOnboardingBanner,
+                                )
                             }
                         }
                     },
@@ -235,43 +241,55 @@ fun AdaptiveAdeScaffold(
                                 },
                                 onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
                             )
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .fillMaxHeight()
-                                    .background(AdeTheme.colors.hairlineBorder),
-                            )
                         }
 
                         if (showSplit) {
                             val chatWeight = if (isExpanded) 0.44f else 0.48f
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .weight(chatWeight)
-                                    .fillMaxHeight(),
-                            ) {
-                                RenderPrimaryPane(
-                                    tab = PrimaryTab.AGENT,
-                                    state = state,
-                                    viewModel = viewModel,
-                                    onImportSafFolder = onImportSafFolder,
-                                    onExportSafFolder = onExportSafFolder,
-                                    onPickImageAttachment = onPickImageAttachment,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
+                                    .weight(1f)
                                     .fillMaxHeight()
-                                    .background(AdeTheme.colors.hairlineBorder),
-                            )
-                            Box(
+                                    .padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                ConcentricPaneFrame(
+                                    modifier = Modifier
+                                        .weight(chatWeight)
+                                        .fillMaxHeight(),
+                                ) {
+                                    RenderPrimaryPane(
+                                        tab = PrimaryTab.AGENT,
+                                        state = state,
+                                        viewModel = viewModel,
+                                        onImportSafFolder = onImportSafFolder,
+                                        onExportSafFolder = onExportSafFolder,
+                                        onPickImageAttachment = onPickImageAttachment,
+                                    )
+                                }
+                                ConcentricPaneFrame(
+                                    modifier = Modifier
+                                        .weight(1f - chatWeight)
+                                        .fillMaxHeight(),
+                                ) {
+                                    RenderPrimaryPane(
+                                        tab = state.splitSecondaryTab,
+                                        state = state,
+                                        viewModel = viewModel,
+                                        onImportSafFolder = onImportSafFolder,
+                                        onExportSafFolder = onExportSafFolder,
+                                        onPickImageAttachment = onPickImageAttachment,
+                                    )
+                                }
+                            }
+                        } else if (isTablet) {
+                            ConcentricPaneFrame(
                                 modifier = Modifier
-                                    .weight(1f - chatWeight)
-                                    .fillMaxHeight(),
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .padding(start = 8.dp, end = 10.dp, top = 4.dp, bottom = 10.dp),
                             ) {
                                 RenderPrimaryPane(
-                                    tab = state.splitSecondaryTab,
+                                    tab = state.activeTab,
                                     state = state,
                                     viewModel = viewModel,
                                     onImportSafFolder = onImportSafFolder,
@@ -280,7 +298,11 @@ fun AdaptiveAdeScaffold(
                                 )
                             }
                         } else {
-                            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            ) {
                                 RenderPrimaryPane(
                                     tab = state.activeTab,
                                     state = state,
@@ -293,59 +315,67 @@ fun AdaptiveAdeScaffold(
                         }
                     }
                 }
-            }
 
-            // Full-screen Overlays (Providers, Packs, Skills, MCP, Memory, Licenses, Onboarding)
-            when (state.overlayPanel) {
-                OverlayPanel.NONE -> Unit
-                OverlayPanel.PROVIDERS -> ProviderSettingsScreen(
-                    state = state,
-                    onClose = viewModel::closeOverlay,
-                    onSelectProvider = viewModel::selectProviderForEditing,
-                    onAddFromPreset = viewModel::addProviderFromPreset,
-                    onAddCustomProvider = viewModel::addCustomProvider,
-                    onSaveProfile = viewModel::saveProviderProfile,
-                    onDeleteProfile = viewModel::deleteProviderProfile,
-                    onTestConnection = viewModel::testProviderConnection,
-                    modifier = Modifier.statusBarsPadding(),
-                )
-                OverlayPanel.PACKS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    RuntimePacksOverlay(
-                        packs = state.runtimePacks,
-                        onInstallPack = viewModel::installRuntimePack,
-                        onClose = viewModel::closeOverlay,
-                    )
-                }
-                OverlayPanel.SKILLS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    SkillsOverlay(
-                        skills = state.skills,
-                        onClose = viewModel::closeOverlay,
-                    )
-                }
-                OverlayPanel.MCP -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    McpServersOverlay(
-                        servers = state.mcpServers,
-                        onSaveServer = viewModel::saveMcpServer,
-                        onClose = viewModel::closeOverlay,
-                    )
-                }
-                OverlayPanel.MEMORY -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    MemoryBrowserOverlay(
-                        notes = state.memoryNotes,
-                        onSearch = viewModel::searchMemory,
-                        onSaveNote = viewModel::saveMemoryNote,
-                        onClose = viewModel::closeOverlay,
-                    )
-                }
-                OverlayPanel.LICENSES -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    LicensesOverlay(onClose = viewModel::closeOverlay)
-                }
-                OverlayPanel.ONBOARDING -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                    OnboardingOverlay(
-                        onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
-                        onOpenPacks = { viewModel.openOverlay(OverlayPanel.PACKS) },
-                        onDismiss = viewModel::closeOverlay,
-                    )
+                // Full-screen Overlays (Providers, Packs, Skills, MCP, Memory, Licenses, Onboarding)
+                if (state.overlayPanel != OverlayPanel.NONE) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(colors.canvas),
+                    ) {
+                        when (state.overlayPanel) {
+                            OverlayPanel.NONE -> Unit
+                            OverlayPanel.PROVIDERS -> ProviderSettingsScreen(
+                                state = state,
+                                onClose = viewModel::closeOverlay,
+                                onSelectProvider = viewModel::selectProviderForEditing,
+                                onAddFromPreset = viewModel::addProviderFromPreset,
+                                onAddCustomProvider = viewModel::addCustomProvider,
+                                onSaveProfile = viewModel::saveProviderProfile,
+                                onDeleteProfile = viewModel::deleteProviderProfile,
+                                onTestConnection = viewModel::testProviderConnection,
+                                modifier = Modifier.statusBarsPadding(),
+                            )
+                            OverlayPanel.PACKS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                RuntimePacksOverlay(
+                                    packs = state.runtimePacks,
+                                    onInstallPack = viewModel::installRuntimePack,
+                                    onClose = viewModel::closeOverlay,
+                                )
+                            }
+                            OverlayPanel.SKILLS -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                SkillsOverlay(
+                                    skills = state.skills,
+                                    onClose = viewModel::closeOverlay,
+                                )
+                            }
+                            OverlayPanel.MCP -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                McpServersOverlay(
+                                    servers = state.mcpServers,
+                                    onSaveServer = viewModel::saveMcpServer,
+                                    onClose = viewModel::closeOverlay,
+                                )
+                            }
+                            OverlayPanel.MEMORY -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                MemoryBrowserOverlay(
+                                    notes = state.memoryNotes,
+                                    onSearch = viewModel::searchMemory,
+                                    onSaveNote = viewModel::saveMemoryNote,
+                                    onClose = viewModel::closeOverlay,
+                                )
+                            }
+                            OverlayPanel.LICENSES -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                LicensesOverlay(onClose = viewModel::closeOverlay)
+                            }
+                            OverlayPanel.ONBOARDING -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                                OnboardingOverlay(
+                                    onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
+                                    onOpenPacks = { viewModel.openOverlay(OverlayPanel.PACKS) },
+                                    onDismiss = viewModel::closeOverlay,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -359,6 +389,82 @@ fun AdaptiveAdeScaffold(
                 showNewWorkspaceDialog = false
             },
         )
+    }
+}
+
+@Composable
+private fun ConcentricPaneFrame(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    Box(
+        modifier = modifier
+            .clip(AdeRadii.OuterBezel)
+            .background(colors.canvas.copy(alpha = if (colors.isDark) 0.52f else 0.62f))
+            .border(1.dp, colors.hairlineBorder, AdeRadii.OuterBezel),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun OnboardingGlassPill(
+    onOpenOnboarding: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    LiquidGlassSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        shape = AdeRadii.Chip,
+        thickness = GlassThickness.Regular,
+        tone = GlassTone.Accent,
+        shadowElevation = 4.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppleIconTile(
+                icon = Icons.Rounded.AutoAwesome,
+                tileColor = colors.tileEmerald,
+                size = 24.dp,
+                iconSize = 14.dp,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_title),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            LiquidGlassButton(
+                onClick = onOpenOnboarding,
+                style = GlassButtonStyle.Tinted,
+                minHeight = 32.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.drawer_onboarding),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TactileIconButton(
+                icon = Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.action_dismiss),
+                tint = colors.textSecondary,
+                iconSize = 16.dp,
+                onClick = onDismiss,
+            )
+        }
     }
 }
 
@@ -429,17 +535,20 @@ private fun AdeTopBar(
     onOpenProviders: () -> Unit,
     onToggleSplit: () -> Unit,
 ) {
+    val colors = AdeTheme.colors
     val healthColor = when {
-        state.health.degradedModeActive -> AdeTheme.colors.amber
-        state.health.coreConnected -> AdeTheme.colors.emerald
-        else -> AdeTheme.colors.textMuted
+        state.health.degradedModeActive -> colors.amber
+        state.health.coreConnected -> colors.emerald
+        else -> colors.textMuted
     }
 
-    Column(
+    LiquidGlassSurface(
         modifier = Modifier
             .fillMaxWidth()
-            .background(AdeTheme.colors.surface)
-            .statusBarsPadding(),
+            .padding(start = 12.dp, end = 12.dp, top = 6.dp),
+        shape = AdeRadii.FloatingDock,
+        thickness = GlassThickness.Thick,
+        shadowElevation = 6.dp,
     ) {
         Row(
             modifier = Modifier
@@ -455,25 +564,27 @@ private fun AdeTopBar(
                 TactileIconButton(
                     icon = Icons.Rounded.Menu,
                     contentDescription = stringResource(R.string.nav_drawer_open),
+                    tint = colors.textPrimary,
                     onClick = onOpenDrawer,
                 )
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .clip(AdeRadii.InnerControl)
                         .clickable(onClick = onOpenDrawer)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = state.activeWorkspace?.name ?: stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = state.activeSession?.title ?: stringResource(R.string.drawer_sessions),
                         style = MaterialTheme.typography.labelSmall,
-                        color = AdeTheme.colors.textMuted,
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -485,36 +596,43 @@ private fun AdeTopBar(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (showCompactModelPill) {
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 36.dp)
-                            .clip(AdeRadii.Chip)
-                            .background(AdeTheme.colors.elevated)
-                            .border(1.dp, AdeTheme.colors.hairlineBorder, AdeRadii.Chip)
-                            .clickable(onClick = onOpenProviders)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    LiquidGlassSurface(
+                        shape = AdeRadii.Chip,
+                        thickness = GlassThickness.Thin,
+                        tone = if (state.health.degradedModeActive) GlassTone.Warn else GlassTone.Neutral,
+                        refractedSheen = false,
+                        onClick = onOpenProviders,
                     ) {
-                        StatusDot(color = healthColor, size = 7.dp)
-                        Text(
-                            text = state.activeModelLabel.ifBlank { stringResource(R.string.topbar_model_unselected) },
-                            style = AdeCodeTextStyles.TabularMetric,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.width(if (isTablet) 140.dp else 96.dp),
-                        )
+                        Row(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 34.dp)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            StatusDot(color = healthColor, size = 7.dp, glow = true)
+                            Text(
+                                text = state.activeModelLabel.ifBlank {
+                                    stringResource(R.string.topbar_model_unselected)
+                                },
+                                style = AdeCodeTextStyles.TabularMetric,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = if (isTablet) 148.dp else 94.dp),
+                            )
+                        }
                     }
                 } else {
-                    StatusDot(color = healthColor, size = 8.dp)
+                    StatusDot(color = healthColor, size = 8.dp, glow = true)
                 }
 
                 if (isTablet) {
                     TactileIconButton(
                         icon = Icons.AutoMirrored.Rounded.ViewSidebar,
                         contentDescription = stringResource(R.string.topbar_toggle_split),
-                        tint = if (state.splitPaneEnabled) AdeTheme.colors.accentBlue else AdeTheme.colors.textMuted,
+                        tint = if (state.splitPaneEnabled) colors.accent else colors.textMuted,
+                        glassCircle = state.splitPaneEnabled,
                         onClick = onToggleSplit,
                     )
                 }
@@ -522,11 +640,11 @@ private fun AdeTopBar(
                 TactileIconButton(
                     icon = Icons.Rounded.Settings,
                     contentDescription = stringResource(R.string.nav_settings),
+                    tint = colors.textPrimary,
                     onClick = onOpenProviders,
                 )
             }
         }
-        HorizontalDivider(color = AdeTheme.colors.hairlineBorder)
     }
 }
 
@@ -544,30 +662,92 @@ private fun AdeBottomNavBar(
     activeTab: PrimaryTab,
     onSelectTab: (PrimaryTab) -> Unit,
 ) {
-    Column {
-        HorizontalDivider(color = AdeTheme.colors.hairlineBorder)
-        NavigationBar(
-            containerColor = AdeTheme.colors.surface,
-            tonalElevation = 0.dp,
+    val colors = AdeTheme.colors
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp),
+            shape = AdeRadii.FloatingDock,
+            thickness = GlassThickness.Thick,
+            shadowElevation = 12.dp,
         ) {
-            for (spec in NAV_TABS) {
-                NavigationBarItem(
-                    selected = activeTab == spec.tab,
-                    onClick = { onSelectTab(spec.tab) },
-                    icon = {
-                        Icon(
-                            imageVector = spec.icon,
-                            contentDescription = stringResource(spec.labelRes),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(spec.labelRes),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (spec in NAV_TABS) {
+                    val isSelected = activeTab == spec.tab
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val itemColor by animateColorAsState(
+                        targetValue = if (isSelected) colors.accent else colors.textMuted,
+                        animationSpec = AdeMotion.effects(),
+                        label = "dock_tab_color",
+                    )
+                    val activePillAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = AdeMotion.effects(),
+                        label = "dock_pill_alpha",
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .tactilePressScale(interactionSource, pressedScale = 0.94f)
+                            .clip(AdeRadii.Chip)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                                role = Role.Tab
+                            }
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelectTab(spec.tab) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (activePillAlpha > 0.01f) {
+                            LiquidGlassSurface(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = activePillAlpha },
+                                shape = AdeRadii.Chip,
+                                thickness = GlassThickness.Thin,
+                                tone = GlassTone.Accent,
+                                refractedSheen = true,
+                            ) {}
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(
+                                imageVector = spec.icon,
+                                contentDescription = null,
+                                tint = itemColor,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(spec.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = itemColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -581,44 +761,105 @@ private fun AdeNavigationRail(
     onSelectTab: (PrimaryTab) -> Unit,
     onOpenProviders: () -> Unit,
 ) {
-    NavigationRail(
-        containerColor = AdeTheme.colors.surface,
+    val colors = AdeTheme.colors
+    Box(
         modifier = Modifier
-            .width(72.dp)
-            .fillMaxHeight(),
+            .fillMaxHeight()
+            .padding(start = 10.dp, top = 4.dp, bottom = 10.dp),
     ) {
-        Spacer(modifier = Modifier.size(8.dp))
-        for (spec in NAV_TABS) {
-            val selected = if (splitActive) {
-                spec.tab == PrimaryTab.AGENT || spec.tab == splitSecondaryTab
-            } else {
-                activeTab == spec.tab
+        LiquidGlassSurface(
+            modifier = Modifier
+                .width(74.dp)
+                .fillMaxHeight(),
+            shape = AdeRadii.FloatingRail,
+            thickness = GlassThickness.Thick,
+            shadowElevation = 8.dp,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (spec in NAV_TABS) {
+                    val isSelected = if (splitActive) {
+                        spec.tab == PrimaryTab.AGENT || spec.tab == splitSecondaryTab
+                    } else {
+                        activeTab == spec.tab
+                    }
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val itemColor by animateColorAsState(
+                        targetValue = if (isSelected) colors.accent else colors.textMuted,
+                        animationSpec = AdeMotion.effects(),
+                        label = "rail_tab_color",
+                    )
+                    val activePillAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = AdeMotion.effects(),
+                        label = "rail_pill_alpha",
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .tactilePressScale(interactionSource, pressedScale = 0.94f)
+                            .clip(AdeRadii.InnerControl)
+                            .semantics(mergeDescendants = true) {
+                                selected = isSelected
+                                role = Role.Tab
+                            }
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onSelectTab(spec.tab) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (activePillAlpha > 0.01f) {
+                            LiquidGlassSurface(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = activePillAlpha },
+                                shape = AdeRadii.InnerControl,
+                                thickness = GlassThickness.Thin,
+                                tone = GlassTone.Accent,
+                                refractedSheen = true,
+                            ) {}
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Icon(
+                                imageVector = spec.icon,
+                                contentDescription = null,
+                                tint = itemColor,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(spec.labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = itemColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                GlassHairlineDivider(modifier = Modifier.padding(horizontal = 6.dp))
+                TactileIconButton(
+                    icon = Icons.Rounded.Settings,
+                    contentDescription = stringResource(R.string.drawer_providers),
+                    tint = colors.textSecondary,
+                    glassCircle = true,
+                    onClick = onOpenProviders,
+                )
             }
-            NavigationRailItem(
-                selected = selected,
-                onClick = { onSelectTab(spec.tab) },
-                icon = {
-                    Icon(
-                        imageVector = spec.icon,
-                        contentDescription = stringResource(spec.labelRes),
-                    )
-                },
-                label = {
-                    Text(
-                        text = stringResource(spec.labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                    )
-                },
-            )
         }
-        Spacer(modifier = Modifier.weight(1f))
-        TactileIconButton(
-            icon = Icons.Rounded.Settings,
-            contentDescription = stringResource(R.string.nav_settings),
-            onClick = onOpenProviders,
-        )
-        Spacer(modifier = Modifier.size(8.dp))
     }
 }
 
@@ -635,231 +876,450 @@ private fun AdeNavigationDrawerContent(
     onSetLanguage: (String) -> Unit,
     onSetTheme: (AppThemeMode) -> Unit,
 ) {
+    val colors = AdeTheme.colors
+
     ModalDrawerSheet(
-        drawerContainerColor = AdeTheme.colors.surface,
-        modifier = Modifier.width(300.dp),
+        drawerContainerColor = colors.canvasElevated,
+        drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp),
+        modifier = Modifier.width(308.dp),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(horizontal = 14.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-
-            // Health summary row
+            // Brand header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(AdeRadii.InnerControl)
-                    .background(AdeTheme.colors.elevated)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    StatusDot(
-                        color = if (state.health.coreConnected) AdeTheme.colors.emerald else AdeTheme.colors.amber,
-                    )
-                    Text(
-                        text = if (state.health.coreConnected) {
-                            stringResource(R.string.health_connected)
-                        } else {
-                            stringResource(R.string.health_offline)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
+                AppleIconTile(
+                    icon = Icons.Rounded.AutoAwesome,
+                    tileColor = colors.tileEmerald,
+                    size = 34.dp,
+                    iconSize = 19.dp,
+                )
                 Text(
-                    text = stringResource(R.string.health_mem_mb, state.health.availableMemoryMb),
-                    style = AdeCodeTextStyles.TabularMetric,
-                    color = AdeTheme.colors.textMuted,
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
-            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+            // System health glass pill
+            LiquidGlassSurface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.Regular,
+                tone = if (state.health.coreConnected) GlassTone.Accent else GlassTone.Warn,
+                refractedSheen = false,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        StatusDot(
+                            color = if (state.health.coreConnected) colors.emerald else colors.amber,
+                            size = 7.5.dp,
+                            glow = true,
+                        )
+                        Text(
+                            text = if (state.health.coreConnected) {
+                                stringResource(R.string.health_connected)
+                            } else {
+                                stringResource(R.string.health_offline)
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    CapabilityBadge(
+                        label = stringResource(R.string.health_mem_mb, state.health.availableMemoryMb),
+                        containerColor = colors.surface,
+                        contentColor = colors.textSecondary,
+                        style = AdeCodeTextStyles.TabularMetric,
+                    )
+                }
+            }
+
+            GlassHairlineDivider()
 
             // Workspaces
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.drawer_workspaces),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = AdeTheme.colors.textMuted,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textSecondary,
                 )
-                TextButton(onClick = onNewWorkspace) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(stringResource(R.string.action_create))
-                }
+                LiquidGlassChip(
+                    label = stringResource(R.string.action_create),
+                    selected = false,
+                    leadingIcon = Icons.Rounded.Add,
+                    compact = true,
+                    onClick = onNewWorkspace,
+                )
             }
-            for (ws in state.workspaces) {
-                NavigationDrawerItem(
-                    label = { Text(ws.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    selected = ws.id == state.activeWorkspaceId,
-                    onClick = { onSelectWorkspace(ws.id) },
-                    icon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (ws in state.workspaces) {
+                    DrawerLinearRow(
+                        label = ws.name,
+                        icon = Icons.Rounded.Folder,
+                        selected = ws.id == state.activeWorkspaceId,
+                        onClick = { onSelectWorkspace(ws.id) },
+                    )
+                }
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedButton(
+                LiquidGlassButton(
                     onClick = onImportSaf,
+                    style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
+                    minHeight = 38.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.drawer_import_saf), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(R.string.drawer_import_saf),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                OutlinedButton(
+                LiquidGlassButton(
                     onClick = onExportSaf,
+                    style = GlassButtonStyle.Glass,
                     shape = AdeRadii.InnerControl,
+                    minHeight = 38.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(stringResource(R.string.drawer_export_saf), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(R.string.drawer_export_saf),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 
-            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+            GlassHairlineDivider()
 
             // Sessions
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.drawer_sessions),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = AdeTheme.colors.textMuted,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textSecondary,
                 )
-                TextButton(onClick = onNewSession) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text(stringResource(R.string.drawer_new_session))
+                LiquidGlassChip(
+                    label = stringResource(R.string.drawer_new_session),
+                    selected = false,
+                    leadingIcon = Icons.Rounded.Add,
+                    compact = true,
+                    onClick = onNewSession,
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (sess in state.sessions.take(6)) {
+                    DrawerLinearRow(
+                        label = sess.title,
+                        icon = Icons.Rounded.AutoAwesome,
+                        selected = sess.id == state.activeSessionId,
+                        onClick = { onSelectSession(sess.id) },
+                    )
                 }
             }
-            for (sess in state.sessions.take(6)) {
-                NavigationDrawerItem(
-                    label = { Text(sess.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    selected = sess.id == state.activeSessionId,
-                    onClick = { onSelectSession(sess.id) },
-                    icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
-                )
-            }
 
-            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+            GlassHairlineDivider()
 
-            // Extensions & Runtime
+            // Extensions & Runtime (Apple Settings grouped icon tiles)
             Text(
                 text = stringResource(R.string.drawer_section_tools),
-                style = MaterialTheme.typography.labelLarge,
-                color = AdeTheme.colors.textMuted,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_providers)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.PROVIDERS) },
-                icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_packs)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.PACKS) },
-                icon = { Icon(Icons.Rounded.Inventory2, contentDescription = null) },
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_skills)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.SKILLS) },
-                icon = { Icon(Icons.Rounded.Extension, contentDescription = null) },
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_mcp)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.MCP) },
-                icon = { Icon(Icons.Rounded.Hub, contentDescription = null) },
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_memory)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.MEMORY) },
-                icon = { Icon(Icons.Rounded.Psychology, contentDescription = null) },
-            )
-
-            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
-
-            // Language & Theme Switchers
-            Text(
-                text = stringResource(R.string.language_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = AdeTheme.colors.textMuted,
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            HairlineCard(
+                containerColor = colors.surface,
+                shape = AdeRadii.Card,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                FilterChip(
-                    selected = state.languageTag.startsWith("en"),
-                    onClick = { onSetLanguage("en") },
-                    label = { Text(stringResource(R.string.language_en)) },
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_providers),
+                    icon = Icons.Rounded.Settings,
+                    tileColor = colors.tileBlue,
+                    onClick = { onOpenOverlay(OverlayPanel.PROVIDERS) },
                 )
-                FilterChip(
-                    selected = state.languageTag.startsWith("vi"),
-                    onClick = { onSetLanguage("vi") },
-                    label = { Text(stringResource(R.string.language_vi)) },
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_packs),
+                    icon = Icons.Rounded.Inventory2,
+                    tileColor = colors.tileEmerald,
+                    onClick = { onOpenOverlay(OverlayPanel.PACKS) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_skills),
+                    icon = Icons.Rounded.Extension,
+                    tileColor = colors.tileIndigo,
+                    onClick = { onOpenOverlay(OverlayPanel.SKILLS) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_mcp),
+                    icon = Icons.Rounded.Hub,
+                    tileColor = colors.tileTeal,
+                    onClick = { onOpenOverlay(OverlayPanel.MCP) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_memory),
+                    icon = Icons.Rounded.Psychology,
+                    tileColor = colors.tileAmber,
+                    onClick = { onOpenOverlay(OverlayPanel.MEMORY) },
                 )
             }
 
+            GlassHairlineDivider()
+
+            // Preferences (Language + Appearance)
             Text(
-                text = stringResource(R.string.theme_title),
-                style = MaterialTheme.typography.labelLarge,
-                color = AdeTheme.colors.textMuted,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                text = stringResource(R.string.drawer_section_system),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            Column(
+                modifier = Modifier.padding(horizontal = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilterChip(
-                    selected = state.themeMode == AppThemeMode.DARK,
-                    onClick = { onSetTheme(AppThemeMode.DARK) },
-                    label = { Text(stringResource(R.string.theme_dark), style = MaterialTheme.typography.labelSmall) },
+                Text(
+                    text = stringResource(R.string.language_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp),
                 )
-                FilterChip(
-                    selected = state.themeMode == AppThemeMode.LIGHT,
-                    onClick = { onSetTheme(AppThemeMode.LIGHT) },
-                    label = { Text(stringResource(R.string.theme_light), style = MaterialTheme.typography.labelSmall) },
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LiquidGlassChip(
+                        label = stringResource(R.string.language_en),
+                        selected = state.languageTag.startsWith("en"),
+                        compact = true,
+                        onClick = { onSetLanguage("en") },
+                    )
+                    LiquidGlassChip(
+                        label = stringResource(R.string.language_vi),
+                        selected = state.languageTag.startsWith("vi"),
+                        compact = true,
+                        onClick = { onSetLanguage("vi") },
+                    )
+                }
+
+                Text(
+                    text = stringResource(R.string.theme_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp),
                 )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LiquidGlassChip(
+                        label = stringResource(R.string.theme_dark),
+                        selected = state.themeMode == AppThemeMode.DARK,
+                        compact = true,
+                        onClick = { onSetTheme(AppThemeMode.DARK) },
+                    )
+                    LiquidGlassChip(
+                        label = stringResource(R.string.theme_light),
+                        selected = state.themeMode == AppThemeMode.LIGHT,
+                        compact = true,
+                        onClick = { onSetTheme(AppThemeMode.LIGHT) },
+                    )
+                    LiquidGlassChip(
+                        label = stringResource(R.string.theme_system),
+                        selected = state.themeMode == AppThemeMode.SYSTEM,
+                        compact = true,
+                        onClick = { onSetTheme(AppThemeMode.SYSTEM) },
+                    )
+                }
             }
 
-            HorizontalDivider(color = AdeTheme.colors.subtleBorder)
+            GlassHairlineDivider()
 
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_onboarding)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.ONBOARDING) },
-                icon = { Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = null) },
-            )
-            NavigationDrawerItem(
-                label = { Text(stringResource(R.string.drawer_licenses)) },
-                selected = false,
-                onClick = { onOpenOverlay(OverlayPanel.LICENSES) },
-                icon = { Icon(Icons.Rounded.Gavel, contentDescription = null) },
-            )
+            // Setup Guide & Licenses
+            HairlineCard(
+                containerColor = colors.surface,
+                shape = AdeRadii.Card,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_onboarding),
+                    icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                    tileColor = colors.tileSlate,
+                    onClick = { onOpenOverlay(OverlayPanel.ONBOARDING) },
+                )
+                GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                DrawerSettingsTileRow(
+                    label = stringResource(R.string.drawer_licenses),
+                    icon = Icons.Rounded.Gavel,
+                    tileColor = colors.tileSlate,
+                    onClick = { onOpenOverlay(OverlayPanel.LICENSES) },
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun DrawerLinearRow(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) colors.accentSubtle else Color.Transparent,
+        animationSpec = AdeMotion.effects(),
+        label = "drawer_row_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.accent.copy(alpha = 0.28f) else Color.Transparent,
+        animationSpec = AdeMotion.effects(),
+        label = "drawer_row_border",
+    )
+    val fgColor by animateColorAsState(
+        targetValue = if (selected) colors.accent else colors.textPrimary,
+        animationSpec = AdeMotion.effects(),
+        label = "drawer_row_fg",
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 42.dp)
+            .tactilePressScale(interactionSource, pressedScale = 0.98f)
+            .clip(AdeRadii.InnerControl)
+            .background(bgColor, AdeRadii.InnerControl)
+            .border(0.75.dp, borderColor, AdeRadii.InnerControl)
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(18.dp)
+                .clip(AdeRadii.Chip)
+                .background(if (selected) colors.accent else Color.Transparent),
+        )
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (selected) colors.accent else colors.textMuted,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = fgColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun DrawerSettingsTileRow(
+    label: String,
+    icon: ImageVector,
+    tileColor: Color,
+    onClick: () -> Unit,
+) {
+    val colors = AdeTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 46.dp)
+            .tactilePressScale(interactionSource, pressedScale = 0.98f)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            )
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AppleIconTile(
+            icon = icon,
+            tileColor = tileColor,
+            size = 28.dp,
+            iconSize = 16.dp,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = colors.textMuted,
+            modifier = Modifier.size(18.dp),
+        )
     }
 }
 
@@ -868,34 +1328,53 @@ private fun NewWorkspaceDialog(
     onDismiss: () -> Unit,
     onCreate: (String) -> Unit,
 ) {
+    val colors = AdeTheme.colors
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = AdeRadii.Dialog,
-        containerColor = AdeTheme.colors.surface,
-        title = { Text(stringResource(R.string.drawer_new_workspace)) },
+        containerColor = colors.canvasElevated,
+        title = {
+            Text(
+                text = stringResource(R.string.drawer_new_workspace),
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+        },
         text = {
-            OutlinedTextField(
+            LiquidGlassTextField(
                 value = name,
                 onValueChange = { name = it },
-                placeholder = { Text(stringResource(R.string.workspace_name_placeholder)) },
+                placeholder = stringResource(R.string.workspace_name_placeholder),
                 singleLine = true,
-                shape = AdeRadii.Card,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
-            Button(
+            LiquidGlassButton(
                 onClick = { onCreate(name.trim()) },
+                style = GlassButtonStyle.Primary,
                 enabled = name.isNotBlank(),
-                shape = AdeRadii.InnerControl,
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                Text(stringResource(R.string.action_create))
+                Text(
+                    text = stringResource(R.string.action_create),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
+            LiquidGlassButton(
+                onClick = onDismiss,
+                style = GlassButtonStyle.Glass,
+                minHeight = 40.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.action_cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         },
     )

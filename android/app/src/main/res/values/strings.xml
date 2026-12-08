@@ -316,4 +316,16 @@
     <string name="settings_reasoning_max">Max</string>
     <string name="terminal_font_smaller">Decrease font size</string>
     <string name="terminal_font_larger">Increase font size</string>
+
+    <!-- Liquid Glass & Linear UX Redesign Copy -->
+    <string name="chat_starter_explore_title">Inspect workspace architecture</string>
+    <string name="chat_starter_explore_prompt">Map the files in @repo and summarize how this workspace is structured.</string>
+    <string name="chat_starter_build_title">Build a new module</string>
+    <string name="chat_starter_build_prompt">Add a clean TypeScript utility with unit tests and verify it passes.</string>
+    <string name="chat_starter_fix_title">Review Git &amp; live errors</string>
+    <string name="chat_starter_fix_prompt">Check @git status and @errors, then propose minimal fixes.</string>
+    <string name="preview_waiting_title">Local preview ready</string>
+    <string name="preview_waiting_subtitle">Start a local dev server in Terminal (for example Vite or Next.js on localhost) and reload to inspect live output.</string>
+    <string name="preview_retry_connection">Retry connection</string>
+    <string name="preview_local_badge">Loopback sandbox</string>
 </resources>

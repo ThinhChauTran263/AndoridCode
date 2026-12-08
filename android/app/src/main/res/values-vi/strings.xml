@@ -316,4 +316,16 @@
     <string name="settings_reasoning_max">Tối đa</string>
     <string name="terminal_font_smaller">Giảm cỡ chữ</string>
     <string name="terminal_font_larger">Tăng cỡ chữ</string>
+
+    <!-- Liquid Glass & Linear UX Redesign Copy -->
+    <string name="chat_starter_explore_title">Khám phá kiến trúc dự án</string>
+    <string name="chat_starter_explore_prompt">Lập bản đồ tệp trong @repo và tóm tắt cấu trúc dự án này.</string>
+    <string name="chat_starter_build_title">Tạo mô-đun mới có kiểm thử</string>
+    <string name="chat_starter_build_prompt">Tạo một tiện ích TypeScript sạch kèm unit test và chạy kiểm tra đạt.</string>
+    <string name="chat_starter_fix_title">Kiểm tra Git &amp; lỗi trực tiếp</string>
+    <string name="chat_starter_fix_prompt">Kiểm tra trạng thái @git và @errors rồi đề xuất cách sửa gọn nhất.</string>
+    <string name="preview_waiting_title">Sẵn sàng xem trước cục bộ</string>
+    <string name="preview_waiting_subtitle">Khởi chạy máy chủ dev trong Terminal (ví dụ Vite hoặc Next.js trên localhost) rồi tải lại để xem trực tiếp.</string>
+    <string name="preview_retry_connection">Thử kết nối lại</string>
+    <string name="preview_local_badge">Hộp cát cục bộ</string>
 </resources>
