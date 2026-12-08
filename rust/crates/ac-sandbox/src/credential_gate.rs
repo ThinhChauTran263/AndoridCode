@@ -48,12 +48,25 @@ pub fn contains_potential_secret(data: &[u8]) -> bool {
 
 /// Redacts detected credentials/secrets from text prior to logging, memory writes, or SEL hashing.
 pub fn redact_secrets(text: &str) -> String {
-    if !contains_potential_secret(text.as_bytes()) {
-        return text.to_string();
-    }
-    redaction_regex()
-        .replace_all(text, "[REDACTED_SECRET]")
-        .into_owned()
+    let base = if contains_potential_secret(text.as_bytes()) {
+        redaction_regex()
+            .replace_all(text, "[REDACTED_SECRET]")
+            .into_owned()
+    } else {
+        text.to_string()
+    };
+    ac_ported_zcode::gated::log_redaction::redact_private_key_blocks(
+        base.clone(),
+        "[REDACTED_SECRET]".to_string(),
+    )
+    .unwrap_or(base)
+}
+
+/// Deep diagnostic log redaction powered by the `rust-anything`-gated ZCode log redaction engine
+/// (JSON-aware sensitive-key scrubbing, Bearer/connection-string/header/private-key/user-path redaction).
+pub fn redact_diagnostic_log(text: &str) -> String {
+    ac_ported_zcode::gated::log_redaction::redact_diagnostic_log_text(text.to_string())
+        .unwrap_or_else(|_| redact_secrets(text))
 }
 
 /// Neutralizes forged structural prompt-injection markers in untrusted memory/skill/external text.

@@ -238,3 +238,98 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
         },
     ]
 }
+
+/// Runs the `rust-anything`-gated ZCode 8-strategy edit matcher (exact, quote-normalized,
+/// line-number-prefix-stripped, escape-normalized, unicode-escape, line-trimmed,
+/// indentation-flexible, block-anchor with Levenshtein) on `content` and `old_str`.
+pub fn gated_find_edit_match(
+    content: &str,
+    old_str: &str,
+    replace_all: bool,
+) -> Result<Value, String> {
+    ac_ported_zcode::gated::edit_matchers::find_edit_match(json!({
+        "content": content,
+        "search": old_str,
+        "replaceAll": replace_all,
+    }))
+}
+
+/// Scores and filters workspace file search candidates using the `rust-anything`-gated
+/// ZCode fuzzy workspace file search engine.
+pub fn gated_rank_workspace_files(
+    paths: &[String],
+    query: &str,
+    limit: usize,
+) -> Result<Vec<Value>, String> {
+    let entries: Vec<Value> = paths
+        .iter()
+        .map(|p| {
+            json!({
+                "path": p,
+                "relativePath": p,
+                "name": p.rsplit('/').next().unwrap_or(p),
+                "isDirectory": false
+            })
+        })
+        .collect();
+    let candidates =
+        ac_ported_zcode::gated::workspace_file_search::map_workspace_file_entries_to_search_candidates(
+            entries,
+        )?;
+    ac_ported_zcode::gated::workspace_file_search::filter_workspace_file_search_candidates(
+        candidates,
+        query.to_string(),
+        Some(json!(limit)),
+    )
+}
+
+/// Classifies a workspace artifact path into its OpenCode MIME type and artifact kind
+/// via the `rust-anything`-gated `ac-ported-opencode::artifact` engine.
+pub fn gated_classify_artifact(path: &str) -> Result<(Option<String>, String), String> {
+    let mime = ac_ported_opencode::artifact::artifact_mime(path.to_string())?
+        .as_str()
+        .map(str::to_string);
+    let kind = ac_ported_opencode::artifact::artifact_kind(path.to_string())?;
+    Ok((mime, kind))
+}
+
+/// Normalizes a path into its canonical comparable key via the `rust-anything`-gated
+/// `ac-ported-opencode::path` engine.
+pub fn gated_comparable_path(path: &str) -> Result<String, String> {
+    let v = ac_ported_opencode::path::comparable_path(path.to_string())?;
+    Ok(v.as_str().unwrap_or(path).to_string())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod ported_integration_tests {
+    use super::*;
+
+    #[test]
+    fn zcode_edit_matcher_and_file_search_work_through_ac_tools() {
+        let m = gated_find_edit_match("fn main() {\n    println!(\"hi\");\n}\n", "println!(\"hi\");", false)
+            .unwrap();
+        assert_eq!(m["strategy"], json!("exact"));
+
+        let ranked = gated_rank_workspace_files(
+            &[
+                "src/main.rs".into(),
+                "src/agent/session.rs".into(),
+                "README.md".into(),
+            ],
+            "sess",
+            5,
+        )
+        .unwrap();
+        assert_eq!(ranked.len(), 1);
+        assert_eq!(ranked[0]["relativePath"], json!("src/agent/session.rs"));
+    }
+
+    #[test]
+    fn opencode_artifact_and_path_work_through_ac_tools() {
+        let (mime, kind) = gated_classify_artifact("diagram.svg").unwrap();
+        assert_eq!(mime.as_deref(), Some("image/svg+xml"));
+        assert_eq!(kind, "svg");
+        assert_eq!(gated_comparable_path("src/app/").unwrap(), "src/app");
+    }
+}

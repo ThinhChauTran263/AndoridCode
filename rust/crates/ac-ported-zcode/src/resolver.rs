@@ -306,14 +306,13 @@ pub fn resolve_model_config(
     }
 
     // Layer 4: templateModelRules (exact indexed templateId + modelId)
-    if let Some(tid) = template_id {
-        if let Some(indices) = compiled
+    if let Some(tid) = template_id
+        && let Some(indices) = compiled
             .template_model_index
             .get(&(tid.to_string(), model_id.to_string()))
-        {
-            for &idx in indices {
-                deep_overlay(&mut acc, &rules.template_model_rules[idx].config);
-            }
+    {
+        for &idx in indices {
+            deep_overlay(&mut acc, &rules.template_model_rules[idx].config);
         }
     }
 

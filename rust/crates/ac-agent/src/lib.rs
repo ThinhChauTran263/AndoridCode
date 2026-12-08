@@ -7,6 +7,7 @@ pub mod compaction;
 pub mod goal;
 pub mod memory;
 pub mod optimizer;
+pub mod ported_engines;
 pub mod project_rules;
 pub mod recovery;
 pub mod skills;

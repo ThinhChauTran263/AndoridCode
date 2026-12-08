@@ -7,7 +7,10 @@ license.workspace = true
 [dependencies]
 ac-backend = { path = "../ac-backend" }
 ac-mcp = { path = "../ac-mcp" }
+ac-ported-deepseek = { path = "../ac-ported-deepseek" }
 ac-ported-economizer = { path = "../ac-ported-economizer" }
+ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
+ac-ported-opencode = { path = "../ac-ported-opencode" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 ac-protocol = { path = "../ac-protocol" }
 ac-providers = { path = "../ac-providers" }

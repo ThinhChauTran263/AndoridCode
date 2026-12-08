@@ -56,11 +56,12 @@ pub fn error_envelope(
     message: impl Into<String>,
     retryable: bool,
 ) -> ServerEnvelope {
+    let safe_message = ac_sandbox::redact_secrets(&message.into());
     ServerEnvelope {
         request_id,
         payload: Some(server_envelope::Payload::Error(ErrorResponse {
             code: code.to_string(),
-            message: message.into(),
+            message: safe_message,
             retryable,
         })),
     }
@@ -671,7 +672,11 @@ impl CoreDaemon {
         let title = if req.title.trim().is_empty() {
             "New Session".to_string()
         } else {
-            req.title.trim().chars().take(200).collect()
+            ac_agent::ported_engines::normalize_session_title_with_fallback(
+                &req.title,
+                200,
+                Utc::now().timestamp_millis(),
+            )
         };
 
         let rec = SessionRecord {

@@ -111,10 +111,9 @@ pub fn build_request_headers(
     }
     if lower_url.contains("opencode.ai")
         && (lower_url.contains("/zen/go/v1") || lower_url.contains("/inference/go/"))
+        && let Some(sid) = session_id
     {
-        if let Some(sid) = session_id {
-            headers.insert("x-opencode-session".to_string(), sid.to_string());
-        }
+        headers.insert("x-opencode-session".to_string(), sid.to_string());
     }
 
     // Apply user custom headers last with case-insensitive deduplication

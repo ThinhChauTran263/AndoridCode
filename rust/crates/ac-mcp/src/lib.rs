@@ -188,7 +188,7 @@ impl McpToolCallResult {
 }
 
 enum ActiveTransport {
-    Stdio(StdioTransport),
+    Stdio(Box<StdioTransport>),
     StreamableHttp(StreamableHttpTransport),
 }
 
@@ -240,7 +240,7 @@ impl McpClient {
                     &resolved.env,
                     timeout,
                 )?;
-                ActiveTransport::Stdio(t)
+                ActiveTransport::Stdio(Box::new(t))
             }
             McpTransportKind::StreamableHttp => {
                 let t = StreamableHttpTransport::new(

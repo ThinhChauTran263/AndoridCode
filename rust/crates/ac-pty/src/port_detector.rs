@@ -64,8 +64,8 @@ impl PortDetector {
                 label: format!("127.0.0.1:{port}"),
                 verified_listening: true,
             };
-            if !self.discovered.contains_key(&port) {
-                self.discovered.insert(port, entry.clone());
+            if let std::collections::btree_map::Entry::Vacant(e) = self.discovered.entry(port) {
+                e.insert(entry.clone());
                 newly.push(entry);
             }
         }

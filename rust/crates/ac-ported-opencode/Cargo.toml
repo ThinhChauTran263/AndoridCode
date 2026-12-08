@@ -1,0 +1,14 @@
+[package]
+name = "ac-ported-opencode"
+version.workspace = true
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+base64.workspace = true
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

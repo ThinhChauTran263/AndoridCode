@@ -8,6 +8,9 @@ members = [
     "crates/ac-pty",
     "crates/ac-ported-zcode",
     "crates/ac-ported-economizer",
+    "crates/ac-ported-deepseek",
+    "crates/ac-ported-opencode",
+    "crates/ac-ported-kirocrew",
     "crates/ac-providers",
     "crates/ac-sandbox",
     "crates/ac-tools",
@@ -30,6 +33,7 @@ bytes = "1.9"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 ed25519-dalek = { version = "2.1", default-features = false, features = ["std", "rand_core"] }
 eventsource-stream = "0.2"
+fancy-regex = "0.19"
 futures = "0.3"
 globset = "0.4"
 grep-regex = "0.1"
@@ -45,7 +49,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-
 rusqlite = { version = "0.32", features = ["bundled"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0", features = ["preserve_order", "float_roundtrip", "unbounded_depth"] }
 sha2 = "0.10"
 tar = "0.4"
 tempfile = "3.14"

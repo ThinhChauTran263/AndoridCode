@@ -389,15 +389,16 @@ impl TurnGuard {
         thr.gate_min_turns = thr.gate_min_turns.max(thr.min_turns);
 
         let cum_turns = f64::from(self.whole.turns);
-        if let Some(bt) = backstop {
-            if cum_turns >= bt && is_stuck(&self.st, &thr) {
-                return self.emit_intervention(format!(
-                    "cum-backstop: turns={} errors={} churn={}",
-                    self.whole.turns,
-                    self.st.error_outputs,
-                    self.st.edit_churn()
-                ));
-            }
+        if let Some(bt) = backstop
+            && cum_turns >= bt
+            && is_stuck(&self.st, &thr)
+        {
+            return self.emit_intervention(format!(
+                "cum-backstop: turns={} errors={} churn={}",
+                self.whole.turns,
+                self.st.error_outputs,
+                self.st.edit_churn()
+            ));
         }
 
         if let Some(env) = envelope {

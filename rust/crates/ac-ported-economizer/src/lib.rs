@@ -6,6 +6,7 @@
 //! - Evidence-based tool pruning with prompt-cache quiet-window deferral (`toolprune`)
 //! - LLM-free Micro-Skills environment fact lifecycle & learning (`microskills`)
 
+pub mod gated;
 pub mod loopguard;
 pub mod microskills;
 pub mod pricing;

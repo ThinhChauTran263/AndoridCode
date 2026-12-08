@@ -2,6 +2,7 @@
 //! Restricted CEL `model-option-map`, and API Wire Compatibility helpers.
 
 pub mod cel;
+pub mod gated;
 pub mod resolver;
 pub mod wire;
 

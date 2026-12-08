@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub use credential_gate::{
-    contains_potential_secret, neutralize_prompt_injection_markers, redact_secrets,
+    contains_potential_secret, neutralize_prompt_injection_markers, redact_diagnostic_log,
+    redact_secrets,
 };
 pub use sel::{SecurityEventEntry, SecurityEventLog};
 
@@ -139,19 +140,10 @@ fn resolve_existing_ancestor(path: &Path) -> Result<PathBuf, SandboxError> {
     Ok(base)
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ApprovalPolicy {
     pub session_auto_approve_shell: bool,
     pub read_only_mode: bool,
-}
-
-impl Default for ApprovalPolicy {
-    fn default() -> Self {
-        Self {
-            session_auto_approve_shell: false,
-            read_only_mode: false,
-        }
-    }
 }
 
 const READ_ONLY_TOOLS: &[&str] = &[
@@ -185,6 +177,59 @@ const HIGH_RISK_SHELL_PATTERNS: &[&str] = &[
     "git reset --hard",
 ];
 
+/// Evaluates shell command safety via the `rust-anything`-gated ZCode read-only bash
+/// policy callbacks (`sed -i`, `tar`, `docker`, `xargs`, `unzip`, `jq`, `gh`, etc.).
+pub fn is_dangerous_shell_argv(command: &str) -> bool {
+    let tokens: Vec<String> = command.split_whitespace().map(str::to_string).collect();
+    let Some(first) = tokens.first() else {
+        return false;
+    };
+    let bin = first
+        .rsplit('/')
+        .next()
+        .unwrap_or(first)
+        .rsplit('\\')
+        .next()
+        .unwrap_or(first)
+        .to_ascii_lowercase();
+    let args: Vec<String> = tokens.into_iter().skip(1).collect();
+    let cmd = command.to_string();
+    use ac_ported_zcode::gated::bash_readonly_policy as bp;
+    let check = match bin.as_str() {
+        "sed" => bp::sed_command_is_dangerous(cmd, args),
+        "jq" => bp::jq_command_is_dangerous(cmd, args),
+        "date" => bp::date_command_is_dangerous(cmd, args),
+        "ps" => bp::ps_command_is_dangerous(cmd, args),
+        "pyright" => bp::pyright_command_is_dangerous(cmd, args),
+        "man" => bp::man_command_is_dangerous(cmd, args),
+        "lsof" => bp::lsof_command_is_dangerous(cmd, args),
+        "tput" => bp::tput_command_is_dangerous(cmd, args),
+        "ss" => bp::ss_command_is_dangerous(cmd, args),
+        "test" | "[" => bp::test_command_is_dangerous(cmd, args),
+        "xargs" => bp::xargs_command_is_dangerous(cmd, args),
+        "gh" => bp::gh_command_is_dangerous(cmd, args),
+        "docker" => bp::docker_command_is_dangerous(cmd, args),
+        "zipinfo" => bp::zipinfo_command_is_dangerous(cmd, args),
+        "unzip" => bp::unzip_command_is_dangerous(cmd, args),
+        "findstr" => bp::findstr_command_is_dangerous(cmd, args),
+        "where" => bp::where_command_is_dangerous(cmd, args),
+        "xxd" => bp::xxd_command_is_dangerous(cmd, args),
+        "uniq" => bp::uniq_command_is_dangerous(cmd, args),
+        "tar" => bp::tar_command_is_dangerous(cmd, args),
+        _ => return false,
+    };
+    check.unwrap_or(true)
+}
+
+/// Checks whether a candidate temporary directory lies inside a workspace root using
+/// the `rust-anything`-gated DeepSeek canonical path-boundary engine.
+pub fn is_temp_root_inside_workspace(workspace_root: &str, temp_root: &str) -> Result<bool, String> {
+    ac_ported_deepseek::path_boundary::is_temp_root_inside_workspace(
+        workspace_root.to_string(),
+        temp_root.to_string(),
+    )
+}
+
 impl ApprovalPolicy {
     pub fn evaluate_tool(
         &self,
@@ -213,7 +258,8 @@ impl ApprovalPolicy {
             let lower = command_or_path.to_ascii_lowercase();
             let high_risk = HIGH_RISK_SHELL_PATTERNS
                 .iter()
-                .any(|pat| lower.contains(pat));
+                .any(|pat| lower.contains(pat))
+                || is_dangerous_shell_argv(command_or_path);
 
             if high_risk {
                 return ApprovalRequirement::NeedsApproval {
@@ -234,5 +280,41 @@ impl ApprovalPolicy {
 
         // In-workspace file edits (write_file, apply_patch, git_commit) auto-approve when protected by Checkpoint
         ApprovalRequirement::AutoApprove
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod gated_policy_tests {
+    use super::*;
+
+    #[test]
+    fn zcode_bash_policy_flags_dangerous_in_place_and_archive_commands() {
+        assert!(is_dangerous_shell_argv("sed -i s/a/b/ file.txt"));
+        assert!(!is_dangerous_shell_argv("sed -n 1,5p file.txt"));
+        assert!(is_dangerous_shell_argv("docker --host tcp://1.2.3.4:2375 ps"));
+        assert!(is_dangerous_shell_argv("tar -xf archive.tar"));
+        let policy = ApprovalPolicy {
+            session_auto_approve_shell: true,
+            read_only_mode: false,
+        };
+        assert!(matches!(
+            policy.evaluate_tool("shell_exec", "sed -i s/foo/bar/ src/lib.rs", false),
+            ApprovalRequirement::NeedsApproval { risk: RiskLevel::High, .. }
+        ));
+    }
+
+    #[test]
+    fn deepseek_path_boundary_detects_nested_temp_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let nested = dir.path().join("tmp");
+        std::fs::create_dir_all(&nested).unwrap();
+        assert!(
+            is_temp_root_inside_workspace(
+                dir.path().to_str().unwrap(),
+                nested.to_str().unwrap()
+            )
+            .unwrap()
+        );
     }
 }

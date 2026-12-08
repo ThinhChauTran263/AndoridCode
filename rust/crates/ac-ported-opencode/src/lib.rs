@@ -1,0 +1,16 @@
+//! Differential-test gated (`rust-anything gate` PASS) pure-Rust ports of
+//! OpenCode core utilities and protocol modules (6 crates, 1,567/1,567 exact cases),
+//! plus pure-Rust safe utility modules (`native_path`, `text_boundary`).
+
+#![forbid(unsafe_code)]
+
+pub mod artifact;
+pub mod encode;
+pub mod js;
+pub mod native_path;
+pub mod path;
+pub mod pty_protocol;
+pub mod session_mention;
+pub mod session_title_fallback;
+pub mod text_boundary;
+pub mod utf16;

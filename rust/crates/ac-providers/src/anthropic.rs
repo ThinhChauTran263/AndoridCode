@@ -90,16 +90,15 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
                 let mut blocks = Vec::new();
                 for b in &msg.blocks {
                     match b {
-                        CanonicalContentBlock::Reasoning { text, signature } => {
-                            if let Some(sig) = signature {
-                                if !sig.is_empty() {
-                                    blocks.push(json!({
-                                        "type": "thinking",
-                                        "thinking": text,
-                                        "signature": sig
-                                    }));
-                                }
-                            }
+                        CanonicalContentBlock::Reasoning {
+                            text,
+                            signature: Some(sig),
+                        } if !sig.is_empty() => {
+                            blocks.push(json!({
+                                "type": "thinking",
+                                "thinking": text,
+                                "signature": sig
+                            }));
                         }
                         CanonicalContentBlock::Text(t) => {
                             if !t.is_empty() {

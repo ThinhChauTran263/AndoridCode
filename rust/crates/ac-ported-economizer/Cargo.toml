@@ -1,12 +1,14 @@
 [package]
 name = "ac-ported-economizer"
 version.workspace = true
-edition.workspace = true
+edition = "2024"
 license.workspace = true
 
 [dependencies]
+fancy-regex.workspace = true
 regex.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 sha2.workspace = true
 hex.workspace = true
 

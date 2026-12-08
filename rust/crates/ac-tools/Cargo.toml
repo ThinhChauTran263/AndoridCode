@@ -6,6 +6,8 @@ license.workspace = true
 
 [dependencies]
 ac-backend = { path = "../ac-backend" }
+ac-ported-opencode = { path = "../ac-ported-opencode" }
+ac-ported-zcode = { path = "../ac-ported-zcode" }
 globset.workspace = true
 grep-regex.workspace = true
 grep-searcher.workspace = true
