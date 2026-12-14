@@ -24,6 +24,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
@@ -42,14 +43,18 @@ class CoreForegroundService : Service() {
     private val runtimeStarted = AtomicBoolean(false)
 
     private lateinit var secretStore: KeystoreSecretStore
+    private lateinit var notificationCenter: AgentNotificationCenter
     private var healthMonitor: SystemHealthMonitor? = null
+    private var notificationPollJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var idleWakeLockReleaseJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
         secretStore = KeystoreSecretStore(this)
+        notificationCenter = AgentNotificationCenter(this)
         ensureNotificationChannel()
+        notificationCenter.ensureChannels()
         if (!startForegroundInternal()) {
             stopSelf()
             return
@@ -90,6 +95,41 @@ class CoreForegroundService : Service() {
                 }
                 refreshWakeLockIdleTimer()
             }
+            ACTION_UI_VISIBILITY_CHANGED -> {
+                val visible = intent.getBooleanExtra(EXTRA_UI_VISIBLE, false)
+                notificationCenter.setUiVisible(visible)
+                if (visible) {
+                    refreshWakeLockIdleTimer()
+                }
+            }
+            ACTION_SYNC_NOTIFICATION_PREFS -> {
+                val next = CrossProcessNotificationPrefs(
+                    taskNotificationsEnabled = intent.getBooleanExtra(EXTRA_TASK_NOTIFICATIONS_ENABLED, true),
+                    notificationSoundEnabled = intent.getBooleanExtra(EXTRA_NOTIFICATION_SOUND_ENABLED, true),
+                    floatingPopupEnabled = intent.getBooleanExtra(EXTRA_FLOATING_POPUP_ENABLED, false),
+                    floatingPopupOnlyWhenActive = intent.getBooleanExtra(EXTRA_FLOATING_POPUP_ONLY_WHEN_ACTIVE, false),
+                )
+                notificationCenter.updatePrefs(next)
+            }
+            ACTION_RESPOND_INTERACTION -> {
+                val sid = intent.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID).orEmpty()
+                val iid = intent.getStringExtra(AgentNotificationCenter.EXTRA_INTERACTION_ID).orEmpty()
+                val kind = intent.getStringExtra(AgentNotificationCenter.EXTRA_INTERACTION_KIND).orEmpty()
+                val optionId = intent.getStringExtra(AgentNotificationCenter.EXTRA_OPTION_ID).orEmpty()
+                val freeText = intent.getStringExtra(AgentNotificationCenter.EXTRA_FREE_TEXT).orEmpty()
+                if (iid.isNotBlank()) {
+                    serviceScope.launch {
+                        CoreNativeBridge.safeRespondInteraction(
+                            sessionId = sid,
+                            interactionId = iid,
+                            kind = kind,
+                            optionId = optionId,
+                            freeText = freeText,
+                        )
+                    }
+                }
+                refreshWakeLockIdleTimer()
+            }
             else -> {
                 if (!runtimeStarted.get()) {
                     bootCoreRuntime()
@@ -112,6 +152,8 @@ class CoreForegroundService : Service() {
     }
 
     override fun onDestroy() {
+        notificationPollJob?.cancel()
+        notificationPollJob = null
         healthMonitor?.stop()
         healthMonitor = null
         releaseWakeLock()
@@ -143,6 +185,7 @@ class CoreForegroundService : Service() {
                 CoreNativeBridge.safePushCaCertsDer(caCerts)
             }
             secretStore.pushAllSecretsToNative()
+            startNotificationEventLoop()
         }
 
         val monitor = SystemHealthMonitor(
@@ -156,7 +199,29 @@ class CoreForegroundService : Service() {
         monitor.start()
     }
 
+    private fun startNotificationEventLoop() {
+        notificationPollJob?.cancel()
+        notificationPollJob = serviceScope.launch {
+            while (isActive && runtimeStarted.get()) {
+                val raw = CoreNativeBridge.safePollNotificationEvent(1_000)
+                if (raw.isNotBlank()) {
+                    val parsed = AgentNotificationPlanner.parseEventJson(raw)
+                    if (parsed != null) {
+                        notificationCenter.handleEvent(parsed)
+                        if (parsed is CoreNotificationEventPayload.InteractionRequested ||
+                            (parsed is CoreNotificationEventPayload.ActiveSessionsChanged && parsed.activeCount > 0)
+                        ) {
+                            refreshWakeLockIdleTimer()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun shutdownAndStop() {
+        notificationPollJob?.cancel()
+        notificationPollJob = null
         healthMonitor?.stop()
         releaseWakeLock()
         CoreProcessManager.stopCore(this)
@@ -285,8 +350,16 @@ class CoreForegroundService : Service() {
         const val ACTION_DELETE_SECRET: String = "dev.androidcode.app.core.ACTION_DELETE_SECRET"
         const val ACTION_HEARTBEAT: String = "dev.androidcode.app.core.ACTION_HEARTBEAT"
         const val ACTION_AUTOMATION_TICK: String = "dev.androidcode.app.core.ACTION_AUTOMATION_TICK"
+        const val ACTION_UI_VISIBILITY_CHANGED: String = "dev.androidcode.app.core.ACTION_UI_VISIBILITY_CHANGED"
+        const val ACTION_SYNC_NOTIFICATION_PREFS: String = "dev.androidcode.app.core.ACTION_SYNC_NOTIFICATION_PREFS"
+        const val ACTION_RESPOND_INTERACTION: String = "dev.androidcode.app.core.ACTION_RESPOND_INTERACTION"
         const val EXTRA_CREDENTIAL_REF: String = "credential_ref"
         const val EXTRA_AUTOMATION_JOB_ID: String = AutomationWorkScheduler.EXTRA_AUTOMATION_JOB_ID
+        const val EXTRA_UI_VISIBLE: String = "ui_visible"
+        const val EXTRA_TASK_NOTIFICATIONS_ENABLED: String = "task_notifications_enabled"
+        const val EXTRA_NOTIFICATION_SOUND_ENABLED: String = "notification_sound_enabled"
+        const val EXTRA_FLOATING_POPUP_ENABLED: String = "floating_popup_enabled"
+        const val EXTRA_FLOATING_POPUP_ONLY_WHEN_ACTIVE: String = "floating_popup_only_when_active"
 
         private const val LOG_TAG: String = "CoreForegroundService"
         private const val REQ_OPEN: Int = 10
@@ -353,6 +426,51 @@ class CoreForegroundService : Service() {
                 }
                 true
             }.getOrDefault(false)
+        }
+
+        fun notifyUiVisibility(context: Context, visible: Boolean) {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_UI_VISIBILITY_CHANGED
+                putExtra(EXTRA_UI_VISIBLE, visible)
+            }
+            runCatching { context.startService(intent) }
+        }
+
+        fun syncNotificationPrefs(context: Context, prefs: CrossProcessNotificationPrefs) {
+            AgentNotificationCenter.writePersistedPrefs(context, prefs)
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_SYNC_NOTIFICATION_PREFS
+                putExtra(EXTRA_TASK_NOTIFICATIONS_ENABLED, prefs.taskNotificationsEnabled)
+                putExtra(EXTRA_NOTIFICATION_SOUND_ENABLED, prefs.notificationSoundEnabled)
+                putExtra(EXTRA_FLOATING_POPUP_ENABLED, prefs.floatingPopupEnabled)
+                putExtra(EXTRA_FLOATING_POPUP_ONLY_WHEN_ACTIVE, prefs.floatingPopupOnlyWhenActive)
+            }
+            runCatching { context.startService(intent) }
+        }
+
+        fun respondInteraction(
+            context: Context,
+            sessionId: String,
+            interactionId: String,
+            kind: String,
+            optionId: String,
+            freeText: String,
+        ) {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_RESPOND_INTERACTION
+                putExtra(AgentNotificationCenter.EXTRA_SESSION_ID, sessionId)
+                putExtra(AgentNotificationCenter.EXTRA_INTERACTION_ID, interactionId)
+                putExtra(AgentNotificationCenter.EXTRA_INTERACTION_KIND, kind)
+                putExtra(AgentNotificationCenter.EXTRA_OPTION_ID, optionId)
+                putExtra(AgentNotificationCenter.EXTRA_FREE_TEXT, freeText)
+            }
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            }
         }
 
         fun socketFile(context: Context): File =

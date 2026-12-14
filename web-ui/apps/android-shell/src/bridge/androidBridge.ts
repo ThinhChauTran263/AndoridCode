@@ -81,6 +81,16 @@ export interface AndroidCodeNativeBridge {
   putCredentialSecret?(credentialRef: string, secret: string): boolean;
   /** Delete a BYOK API key secret from Android hardware-backed Keystore and sync to Rust daemon. */
   deleteCredentialSecret?(credentialRef: string): boolean;
+  /** Read Android floating mini popup & overlay permission status as JSON. */
+  getFloatingPopupConfig?(): string;
+  /** Toggle Android floating mini popup; opens overlay settings if permission is missing. */
+  setFloatingPopupEnabled?(enabled: boolean): string;
+  /** Toggle whether floating icon appears only when an Agent task is active. */
+  setFloatingPopupOnlyWhenActive?(onlyWhenActive: boolean): string;
+  /** Open Android system "Display over other apps" permission screen. */
+  requestOverlayPermission?(): boolean;
+  /** Sync ZCode task notification toggles into `:core` CoreForegroundService. */
+  syncTaskNotificationPrefs?(enabled: boolean, soundEnabled: boolean): void;
 }
 
 declare global {
@@ -105,6 +115,8 @@ declare global {
       bottomPx?: number;
       imeBottomPx?: number;
     }) => void;
+    /** Called by Kotlin (notification tap / mini popup) to focus a specific session ID. */
+    __androidCodeOpenSession?: (sessionId: string) => void;
   }
 }
 

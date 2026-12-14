@@ -552,4 +552,25 @@
     <string name="open_file_unavailable">No app available to open this file</string>
     <string name="open_file_manager_unavailable">Unable to open folder in File Manager</string>
     <string name="saf_link_and_open_hint">Select a phone folder to save files and open in File Manager</string>
+
+    <!-- Dynamic Agent Notifications & Floating Mini Popup -->
+    <string name="notification_channel_interactions_name">Agent Approvals &amp; Questions</string>
+    <string name="notification_channel_interactions_desc">Interactive heads-up alerts when an agent asks a question or requests permission.</string>
+    <string name="notification_channel_updates_name">Agent Task Updates</string>
+    <string name="notification_channel_updates_desc">Alerts when a background agent task completes or encounters an error.</string>
+    <string name="notification_agent_completed_title">Task completed</string>
+    <string name="notification_agent_completed_body">Agent finished your request.</string>
+    <string name="notification_agent_failed_title">Task failed</string>
+    <string name="notification_agent_failed_body">Agent encountered an error.</string>
+    <string name="notification_action_reply">Reply</string>
+    <string name="notification_action_reply_other">Reply…</string>
+    <string name="notification_action_reply_hint">Type your answer…</string>
+    <string name="notification_action_open_popup">Open popup</string>
+    <string name="notification_action_open_popup_answer">Open popup to answer</string>
+    <string name="floating_bubble_content_desc">Open AndroidCode mini popup</string>
+    <string name="floating_popup_expand">Open full screen</string>
+    <string name="floating_popup_minimize">Minimize to floating icon</string>
+    <string name="floating_popup_close">Hide floating popup</string>
+    <string name="floating_popup_open_full_for_picker">Opening full app to choose files</string>
+    <string name="floating_popup_open_full_for_voice">Opening full app for voice input</string>
 </resources>

@@ -2017,7 +2017,7 @@ fn deep_merge_json(target: &mut Value, patch: &Value) {
     }
 }
 
-fn canonical_v4_tool_name(raw: &str) -> String {
+pub(crate) fn canonical_v4_tool_name(raw: &str) -> String {
     match raw {
         "read_file" => "Read".to_string(),
         "write_file" => "Write".to_string(),
@@ -3076,7 +3076,7 @@ impl CoreDaemon {
                             turn_id.clone(),
                             ts,
                             seq,
-                            tc_ev.call_id,
+                            tc_ev.call_id.clone(),
                             canonical_v4_tool_name(&tc_ev.tool_name),
                             status,
                             json!({}),
@@ -3131,6 +3131,25 @@ impl CoreDaemon {
                             }
                         }
                     }
+                    let lower_tool = tc_ev.tool_name.to_ascii_lowercase();
+                    pending_interactions.retain(|pi| {
+                        let matches_call = matches!(
+                            &pi.payload,
+                            PendingInteractionPayload::UserInput(u)
+                                if u.tool_call_id.as_deref() == Some(tc_ev.call_id.as_str())
+                        );
+                        if matches_call {
+                            return false;
+                        }
+                        if (lower_tool == "ask_user"
+                            || lower_tool == "askuserquestion"
+                            || lower_tool == "exitplanmode")
+                            && pi.kind == "userInput"
+                        {
+                            return false;
+                        }
+                        true
+                    });
                 }
                 session_event::Detail::ApprovalRequested(ar) => {
                     let anchor = rows.last().map(|r| match r {
@@ -3361,6 +3380,12 @@ impl CoreDaemon {
                             ProtoSessionState::Error => TurnState::Failed,
                             _ => TurnState::CompletedSuccess,
                         };
+                        if matches!(
+                            next_turn_state,
+                            TurnState::CompletedInterrupted | TurnState::Failed
+                        ) {
+                            pending_interactions.retain(|pi| pi.kind == "workspaceHookReview");
+                        }
                         if next_turn_state != TurnState::Running {
                             if let Some((r_idx, started)) = turn_reasoning_idx.remove(&turn_id) {
                                 if let Some(ConversationRow::Reasoning {
@@ -5364,6 +5389,50 @@ impl CoreDaemon {
             is_repo,
         )
     }
+
+    pub(crate) fn prune_pending_interaction_and_emit(&self, session_id: &str, interaction_id: &str) {
+        let patch_info = self
+            .zcode_state
+            .session_projections
+            .lock()
+            .ok()
+            .and_then(|mut projs| {
+                projs.get_mut(session_id).and_then(|p| {
+                    let before = p.pending_interactions.len();
+                    p.pending_interactions
+                        .retain(|pi| pi.interaction_id != interaction_id);
+                    if p.pending_interactions.len() == before {
+                        return None;
+                    }
+                    let prev = p.last_seq;
+                    p.last_seq = prev + 1;
+                    p.revision += 1;
+                    Some((
+                        p.workspace_key.clone(),
+                        prev,
+                        p.last_seq,
+                        p.revision,
+                        p.pending_interactions.clone(),
+                    ))
+                })
+            });
+        if let Some((patch_ws, from_seq, to_seq, next_rev, updated)) = patch_info {
+            emit_deltas_for_session(
+                &self.zcode_state,
+                session_id,
+                &patch_ws,
+                from_seq,
+                to_seq,
+                vec![ConversationDelta::StateUpdated {
+                    patch: Box::new(StatePatch {
+                        revision: Some(next_rev),
+                        pending_interactions: Some(updated),
+                        ..Default::default()
+                    }),
+                }],
+            );
+        }
+    }
 }
 
 // ============================================================================
@@ -5833,6 +5902,35 @@ fn project_live_session_event(
                         });
                     }
                 }
+                let lower_tool = raw_name.to_ascii_lowercase();
+                let before_pi = proj.pending_interactions.len();
+                proj.pending_interactions.retain(|pi| {
+                    let matches_call = matches!(
+                        &pi.payload,
+                        PendingInteractionPayload::UserInput(u)
+                            if u.tool_call_id.as_deref() == Some(tc_ev.call_id.as_str())
+                    );
+                    if matches_call {
+                        return false;
+                    }
+                    if (lower_tool == "ask_user"
+                        || lower_tool == "askuserquestion"
+                        || lower_tool == "exitplanmode")
+                        && pi.kind == "userInput"
+                    {
+                        return false;
+                    }
+                    true
+                });
+                if proj.pending_interactions.len() != before_pi {
+                    deltas.push(ConversationDelta::StateUpdated {
+                        patch: Box::new(StatePatch {
+                            revision: Some(proj.revision),
+                            pending_interactions: Some(proj.pending_interactions.clone()),
+                            ..Default::default()
+                        }),
+                    });
+                }
                 deltas.push(ConversationDelta::RowUpserted {
                     row: Box::new(V4Builders::tool_call(
                         row_id,
@@ -5999,6 +6097,16 @@ fn project_live_session_event(
                         SessionControl::idle(phase)
                     };
                     let mut final_file_changes_hdr: Option<ac_zcode_bridge::TurnHeaderRow> = None;
+                    let mut cleared_interactions = false;
+                    if matches!(
+                        phase,
+                        SessionPhase::CompletedInterrupted | SessionPhase::Error
+                    ) {
+                        let before = proj.pending_interactions.len();
+                        proj.pending_interactions
+                            .retain(|pi| pi.kind == "workspaceHookReview");
+                        cleared_interactions = proj.pending_interactions.len() != before;
+                    }
                     if phase != SessionPhase::Running {
                         if let Some(mut turn) = proj.active_turn.take() {
                             if let Some(r_row_id) = turn.reasoning_row_id.take() {
@@ -6064,6 +6172,8 @@ fn project_live_session_event(
                             revision: Some(proj.revision),
                             control: Some(control),
                             latest_file_changes: final_file_changes_hdr.map(Some),
+                            pending_interactions: cleared_interactions
+                                .then(|| proj.pending_interactions.clone()),
                             ..Default::default()
                         }),
                     });
@@ -7539,6 +7649,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .approval_broker
                         .answer_question(interaction_id, answers);
                 }
+                if let Some(ref sid) = session_id_opt {
+                    self.prune_pending_interaction_and_emit(sid, interaction_id);
+                }
+                self.notification_hub
+                    .mark_interaction_resolved(interaction_id, session_id_opt.as_deref());
                 CommandAck::accepted(
                     command_id,
                     0,
@@ -10146,6 +10261,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     Some(Vec::new())
                 };
                 let ok = self.approval_broker.answer_question(req_id, answers);
+                let sid_opt = arg_str(&param, &["sessionId", "taskId"]);
+                if let Some(sid) = sid_opt {
+                    self.prune_pending_interaction_and_emit(sid, req_id);
+                }
+                self.notification_hub
+                    .mark_interaction_resolved(req_id, sid_opt);
                 Ok(RpcValue::from_json(json!({ "ok": ok })))
             }
             "respondPermission" => {
@@ -10160,6 +10281,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     _ => ApprovalDecision::Deny,
                 };
                 let ok = self.approval_broker.resolve(req_id, decision);
+                let sid_opt = arg_str(&param, &["sessionId", "taskId"]);
+                if let Some(sid) = sid_opt {
+                    self.prune_pending_interaction_and_emit(sid, req_id);
+                }
+                self.notification_hub
+                    .mark_interaction_resolved(req_id, sid_opt);
                 Ok(RpcValue::from_json(json!(ok)))
             }
             "commands" => self.call_commands("list", args).await,

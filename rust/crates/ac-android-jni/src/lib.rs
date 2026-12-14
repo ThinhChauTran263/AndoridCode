@@ -218,6 +218,7 @@ impl CoreRuntimeHandle {
     pub fn stop_core(&self) {
         let running = self.state.lock().ok().and_then(|mut g| g.take());
         if let Some(core) = running {
+            core.daemon.notification_hub.close();
             if let Some(ref bridge) = core.ws_bridge {
                 bridge.stop();
             }
@@ -226,6 +227,42 @@ impl CoreRuntimeHandle {
             core.runtime
                 .shutdown_timeout(std::time::Duration::from_secs(2));
         }
+    }
+
+    pub fn poll_notification_event(&self, timeout_ms: u64) -> String {
+        let Some(daemon) = self.daemon() else {
+            return String::new();
+        };
+        daemon
+            .notification_hub
+            .poll_json(std::time::Duration::from_millis(timeout_ms.clamp(10, 5_000)))
+            .unwrap_or_default()
+    }
+
+    pub fn respond_notification_interaction(
+        &self,
+        session_id: &str,
+        interaction_id: &str,
+        kind: &str,
+        option_id: &str,
+        free_text: &str,
+    ) -> bool {
+        let Some(daemon) = self.daemon() else {
+            return false;
+        };
+        daemon.resolve_notification_interaction(
+            session_id,
+            interaction_id,
+            kind,
+            option_id,
+            free_text,
+        )
+    }
+
+    pub fn active_agent_count(&self) -> usize {
+        self.daemon()
+            .map(|d| d.notification_hub.active_count())
+            .unwrap_or(0)
     }
 
     pub fn push_ca_certs_der(&self, certs_der: Vec<Vec<u8>>) -> Result<usize, i32> {
@@ -486,6 +523,63 @@ mod android_jni_exports {
                 .unwrap_or(std::ptr::null_mut())
         }));
         res.unwrap_or(std::ptr::null_mut())
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativePollNotificationEvent<
+        'local,
+    >(
+        env: JNIEnv<'local>,
+        _this: JObject<'local>,
+        timeout_ms: jint,
+    ) -> jstring {
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let payload = global_runtime().poll_notification_event(timeout_ms.max(10) as u64);
+            env.new_string(payload)
+                .map(|s| s.into_raw())
+                .unwrap_or(std::ptr::null_mut())
+        }));
+        res.unwrap_or(std::ptr::null_mut())
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeRespondInteraction<
+        'local,
+    >(
+        mut env: JNIEnv<'local>,
+        _this: JObject<'local>,
+        session_id: JString<'local>,
+        interaction_id: JString<'local>,
+        kind: JString<'local>,
+        option_id: JString<'local>,
+        free_text: JString<'local>,
+    ) -> jboolean {
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let sid = extract_jstring(&mut env, &session_id).unwrap_or_default();
+            let Some(iid) = extract_jstring(&mut env, &interaction_id) else {
+                return 0;
+            };
+            let k = extract_jstring(&mut env, &kind).unwrap_or_default();
+            let opt = extract_jstring(&mut env, &option_id).unwrap_or_default();
+            let txt = extract_jstring(&mut env, &free_text).unwrap_or_default();
+            if global_runtime().respond_notification_interaction(&sid, &iid, &k, &opt, &txt) {
+                1
+            } else {
+                0
+            }
+        }));
+        res.unwrap_or(0)
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeGetActiveAgentCount<
+        'local,
+    >(
+        _env: JNIEnv<'local>,
+        _this: JObject<'local>,
+    ) -> jint {
+        let res = std::panic::catch_unwind(|| global_runtime().active_agent_count() as jint);
+        res.unwrap_or(0)
     }
 }
 

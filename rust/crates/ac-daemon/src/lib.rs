@@ -2,6 +2,7 @@
 //! and desktop/host binary `androidcode-cored`.
 
 pub mod handlers;
+pub mod notifications;
 pub mod plugin_marketplace;
 pub mod resource_guard;
 pub mod security;
@@ -31,6 +32,7 @@ use chrono::Utc;
 use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
 
+pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
     THERMAL_STATUS_LIGHT, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE, THERMAL_STATUS_SEVERE,
@@ -61,6 +63,7 @@ pub struct CoreDaemon {
     pub session_events_tx: broadcast::Sender<SessionEvent>,
     pub agent_events_tx: broadcast::Sender<(String, AgentEvent)>,
     pub zcode_state: Arc<ZCodeBridgeState>,
+    pub notification_hub: Arc<NotificationHub>,
 }
 
 impl CoreDaemon {
@@ -81,6 +84,7 @@ impl CoreDaemon {
         let (session_events_tx, _) = broadcast::channel::<SessionEvent>(2048);
         let (agent_events_tx, _) = broadcast::channel::<(String, AgentEvent)>(512);
         let zcode_state = Arc::new(ZCodeBridgeState::new(&paths.files_dir));
+        let notification_hub = Arc::new(NotificationHub::new());
         {
             let btx = broadcast_tx.clone();
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
@@ -147,6 +151,7 @@ impl CoreDaemon {
             session_events_tx,
             agent_events_tx,
             zcode_state,
+            notification_hub,
         }))
     }
 
@@ -162,6 +167,7 @@ impl CoreDaemon {
         self: &Arc<Self>,
         config: BridgeServerConfig,
     ) -> anyhow::Result<BridgeHandle> {
+        self.ensure_notification_listener();
         self.sync_persisted_mcp_servers(None).await;
         let daemon: Arc<Self> = Arc::clone(self);
         ZCodeBridgeServer::start_with_config(daemon, config).await

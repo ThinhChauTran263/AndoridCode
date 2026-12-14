@@ -126,6 +126,72 @@ class AppPreferences internal constructor(
         prefs.edit().putLong(KEY_AUTOMATION_INTERVAL_MINUTES, clamped).apply()
     }
 
+    fun isFloatingPopupEnabled(): Boolean = prefs.getBoolean(KEY_FLOATING_POPUP_ENABLED, false)
+
+    fun setFloatingPopupEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_POPUP_ENABLED, enabled).apply()
+    }
+
+    fun isFloatingPopupOnlyWhenActive(): Boolean =
+        prefs.getBoolean(KEY_FLOATING_POPUP_ONLY_WHEN_ACTIVE, false)
+
+    fun setFloatingPopupOnlyWhenActive(onlyWhenActive: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_POPUP_ONLY_WHEN_ACTIVE, onlyWhenActive).apply()
+    }
+
+    fun isTaskNotificationsEnabled(): Boolean =
+        prefs.getBoolean(KEY_TASK_NOTIFICATIONS_ENABLED, true)
+
+    fun setTaskNotificationsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TASK_NOTIFICATIONS_ENABLED, enabled).apply()
+    }
+
+    fun isNotificationSoundEnabled(): Boolean =
+        prefs.getBoolean(KEY_NOTIFICATION_SOUND_ENABLED, true)
+
+    fun setNotificationSoundEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIFICATION_SOUND_ENABLED, enabled).apply()
+    }
+
+    fun getFloatingBubbleYFraction(): Float =
+        prefs.getFloat(KEY_FLOATING_BUBBLE_Y_FRACTION, 0.28f).coerceIn(0.08f, 0.85f)
+
+    fun setFloatingBubbleYFraction(fraction: Float) {
+        prefs.edit().putFloat(KEY_FLOATING_BUBBLE_Y_FRACTION, fraction.coerceIn(0.08f, 0.85f)).apply()
+    }
+
+    fun isFloatingBubbleOnRight(): Boolean = prefs.getBoolean(KEY_FLOATING_BUBBLE_ON_RIGHT, true)
+
+    fun setFloatingBubbleOnRight(onRight: Boolean) {
+        prefs.edit().putBoolean(KEY_FLOATING_BUBBLE_ON_RIGHT, onRight).apply()
+    }
+
+    fun getFloatingPopupWidthFraction(): Float? =
+        if (prefs.contains(KEY_FLOATING_POPUP_W_FRAC)) prefs.getFloat(KEY_FLOATING_POPUP_W_FRAC, 0f).takeIf { it > 0.1f } else null
+
+    fun getFloatingPopupHeightFraction(): Float? =
+        if (prefs.contains(KEY_FLOATING_POPUP_H_FRAC)) prefs.getFloat(KEY_FLOATING_POPUP_H_FRAC, 0f).takeIf { it > 0.1f } else null
+
+    fun getFloatingPopupXFraction(): Float? =
+        if (prefs.contains(KEY_FLOATING_POPUP_X_FRAC)) prefs.getFloat(KEY_FLOATING_POPUP_X_FRAC, 0f).coerceIn(0f, 0.95f) else null
+
+    fun getFloatingPopupYFraction(): Float? =
+        if (prefs.contains(KEY_FLOATING_POPUP_Y_FRAC)) prefs.getFloat(KEY_FLOATING_POPUP_Y_FRAC, 0f).coerceIn(0f, 0.95f) else null
+
+    fun setFloatingPopupBoundsFractions(
+        widthFraction: Float,
+        heightFraction: Float,
+        xFraction: Float,
+        yFraction: Float,
+    ) {
+        prefs.edit()
+            .putFloat(KEY_FLOATING_POPUP_W_FRAC, widthFraction.coerceIn(0.35f, 1.0f))
+            .putFloat(KEY_FLOATING_POPUP_H_FRAC, heightFraction.coerceIn(0.20f, 1.0f))
+            .putFloat(KEY_FLOATING_POPUP_X_FRAC, xFraction.coerceIn(0f, 0.95f))
+            .putFloat(KEY_FLOATING_POPUP_Y_FRAC, yFraction.coerceIn(0f, 0.95f))
+            .apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "androidcode_ui_prefs"
         private const val KEY_THEME = "theme_mode"
@@ -139,5 +205,15 @@ class AppPreferences internal constructor(
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_AUTOMATIONS_ENABLED = "automations_enabled"
         private const val KEY_AUTOMATION_INTERVAL_MINUTES = "automation_interval_minutes"
+        private const val KEY_FLOATING_POPUP_ENABLED = "floating_popup_enabled"
+        private const val KEY_FLOATING_POPUP_ONLY_WHEN_ACTIVE = "floating_popup_only_when_active"
+        private const val KEY_TASK_NOTIFICATIONS_ENABLED = "task_notifications_enabled"
+        private const val KEY_NOTIFICATION_SOUND_ENABLED = "notification_sound_enabled"
+        private const val KEY_FLOATING_BUBBLE_Y_FRACTION = "floating_bubble_y_fraction"
+        private const val KEY_FLOATING_BUBBLE_ON_RIGHT = "floating_bubble_on_right"
+        private const val KEY_FLOATING_POPUP_W_FRAC = "floating_popup_w_frac"
+        private const val KEY_FLOATING_POPUP_H_FRAC = "floating_popup_h_frac"
+        private const val KEY_FLOATING_POPUP_X_FRAC = "floating_popup_x_frac"
+        private const val KEY_FLOATING_POPUP_Y_FRAC = "floating_popup_y_frac"
     }
 }

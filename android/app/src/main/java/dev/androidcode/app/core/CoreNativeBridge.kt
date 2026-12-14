@@ -61,6 +61,18 @@ object CoreNativeBridge {
 
     external fun nativeGetWsBridgeToken(): String
 
+    external fun nativePollNotificationEvent(timeoutMs: Int): String
+
+    external fun nativeRespondInteraction(
+        sessionId: String,
+        interactionId: String,
+        kind: String,
+        optionId: String,
+        freeText: String,
+    ): Boolean
+
+    external fun nativeGetActiveAgentCount(): Int
+
     fun safeStartCore(
         filesDir: String,
         cacheDir: String,
@@ -147,6 +159,39 @@ object CoreNativeBridge {
             nativeGetWsBridgeToken().orEmpty()
         } catch (_: UnsatisfiedLinkError) {
             ""
+        }
+    }
+
+    fun safePollNotificationEvent(timeoutMs: Int = 1_000): String {
+        if (!isNativeLoaded) return ""
+        return try {
+            nativePollNotificationEvent(timeoutMs).orEmpty()
+        } catch (_: UnsatisfiedLinkError) {
+            ""
+        }
+    }
+
+    fun safeRespondInteraction(
+        sessionId: String,
+        interactionId: String,
+        kind: String,
+        optionId: String,
+        freeText: String = "",
+    ): Boolean {
+        if (!isNativeLoaded) return false
+        return try {
+            nativeRespondInteraction(sessionId, interactionId, kind, optionId, freeText)
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        }
+    }
+
+    fun safeGetActiveAgentCount(): Int {
+        if (!isNativeLoaded) return 0
+        return try {
+            nativeGetActiveAgentCount().coerceAtLeast(0)
+        } catch (_: UnsatisfiedLinkError) {
+            0
         }
     }
 

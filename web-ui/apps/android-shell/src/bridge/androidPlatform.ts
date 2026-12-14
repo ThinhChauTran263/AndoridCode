@@ -10,7 +10,10 @@ import type {
   WebRemoteControlStatus,
 } from "@zcode/shared";
 import type { IMcpSyncService } from "@zcode/services";
-import { playTaskNotificationSound } from "@zcode/ui";
+import {
+  isTaskNotificationEnabled,
+  isTaskNotificationSoundPreferenceEnabled,
+} from "@/lib/taskNotificationPreferences.js";
 import { getDefaultFileDisplayBasePath } from "@/lib/fileDisplay.js";
 import {
   buildLoopbackLocalPreviewUrl,
@@ -195,6 +198,35 @@ export function createAndroidPlatform(
 } {
   const deviceId = readOrCreateStableDeviceId(boot);
   const noopDisposer = () => () => {};
+  const notificationClickListeners = new Set<(taskId: string) => void>();
+  let pendingNotificationTaskId: string | null = null;
+
+  try {
+    getNativeBridge()?.syncTaskNotificationPrefs?.(
+      isTaskNotificationEnabled(),
+      isTaskNotificationSoundPreferenceEnabled(),
+    );
+  } catch {
+    // non-fatal outside Android WebView
+  }
+
+  if (typeof window !== "undefined") {
+    window.__androidCodeOpenSession = (sessionId: string) => {
+      const cleaned = String(sessionId ?? "").trim();
+      if (!cleaned) return;
+      if (notificationClickListeners.size === 0) {
+        pendingNotificationTaskId = cleaned;
+        return;
+      }
+      for (const listener of notificationClickListeners) {
+        try {
+          listener(cleaned);
+        } catch {
+          // non-fatal listener error
+        }
+      }
+    };
+  }
 
   return {
     canSelectFilePath: Boolean(
@@ -422,16 +454,15 @@ export function createAndroidPlatform(
     reportArmsCustomEvent: () => Promise.resolve(),
 
     showTaskNotification(payload): void {
+      // Background heads-up notifications (with dynamic actions & Direct Reply) are delivered
+      // directly from `:core` (`CoreForegroundService`), even when WebView JS is frozen.
+      // Avoid duplicate Toasts or double-sounds when backgrounded.
+      if (!document.hasFocus()) {
+        return;
+      }
       const bridge = getNativeBridge();
       if (bridge?.showToast) {
         bridge.showToast(payload.body ? `${payload.title}: ${payload.body}` : payload.title);
-      }
-      if (!document.hasFocus()) {
-        try {
-          void playTaskNotificationSound();
-        } catch {
-          // ignore audio policy failures on WebView
-        }
       }
     },
 
@@ -456,7 +487,23 @@ export function createAndroidPlatform(
     onNewTask: noopDisposer,
     onOpenWorkspace: noopDisposer,
     onWindowFullscreenChanged: noopDisposer,
-    onTaskNotificationClick: noopDisposer,
+    onTaskNotificationClick: (listener: (taskId: string) => void) => {
+      notificationClickListeners.add(listener);
+      if (pendingNotificationTaskId) {
+        const queued = pendingNotificationTaskId;
+        pendingNotificationTaskId = null;
+        window.setTimeout(() => {
+          try {
+            listener(queued);
+          } catch {
+            // non-fatal
+          }
+        }, 0);
+      }
+      return () => {
+        notificationClickListeners.delete(listener);
+      };
+    },
 
     exportLogs: () => Promise.resolve({ success: false, error: "Use AndroidCode Diagnostics export" }),
     captureWindowScreenshot: () => Promise.resolve(null),

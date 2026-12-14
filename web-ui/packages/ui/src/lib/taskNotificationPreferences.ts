@@ -38,10 +38,27 @@ export function isTaskNotificationSoundEnabled(): boolean {
   return isTaskNotificationEnabled() && isTaskNotificationSoundPreferenceEnabled();
 }
 
+function syncAndroidNativeNotificationPrefs(enabled: boolean, soundEnabled: boolean): void {
+  try {
+    const bridge = (
+      window as Window & {
+        AndroidCodeBridge?: {
+          syncTaskNotificationPrefs?: (enabled: boolean, soundEnabled: boolean) => void;
+        };
+      }
+    ).AndroidCodeBridge;
+    bridge?.syncTaskNotificationPrefs?.(enabled, soundEnabled);
+  } catch {
+    // non-fatal outside Android WebView
+  }
+}
+
 export function persistTaskNotificationEnabled(enabled: boolean): void {
   persistStoredBoolean(TASK_NOTIFICATION_ENABLED_STORAGE_KEY, enabled);
+  syncAndroidNativeNotificationPrefs(enabled, isTaskNotificationSoundPreferenceEnabled());
 }
 
 export function persistTaskNotificationSoundEnabled(enabled: boolean): void {
   persistStoredBoolean(TASK_NOTIFICATION_SOUND_ENABLED_STORAGE_KEY, enabled);
+  syncAndroidNativeNotificationPrefs(isTaskNotificationEnabled(), enabled);
 }

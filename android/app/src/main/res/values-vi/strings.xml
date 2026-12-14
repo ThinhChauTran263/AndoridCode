@@ -552,4 +552,25 @@
     <string name="open_file_unavailable">Không có ứng dụng hỗ trợ mở tệp này</string>
     <string name="open_file_manager_unavailable">Không thể mở thư mục trong Trình quản lý tệp</string>
     <string name="saf_link_and_open_hint">Chọn thư mục trên máy để đồng bộ và mở trong Trình quản lý tệp</string>
+
+    <!-- Dynamic Agent Notifications & Floating Mini Popup -->
+    <string name="notification_channel_interactions_name">Duyệt quyền &amp; Câu hỏi từ Agent</string>
+    <string name="notification_channel_interactions_desc">Thông báo nổi tương tác khi Agent cần bạn xác nhận hoặc trả lời câu hỏi.</string>
+    <string name="notification_channel_updates_name">Tiến độ tác vụ Agent</string>
+    <string name="notification_channel_updates_desc">Thông báo khi tác vụ Agent chạy nền hoàn tất hoặc gặp lỗi.</string>
+    <string name="notification_agent_completed_title">Đã hoàn tất tác vụ</string>
+    <string name="notification_agent_completed_body">Agent đã xử lý xong yêu cầu của bạn.</string>
+    <string name="notification_agent_failed_title">Tác vụ gặp lỗi</string>
+    <string name="notification_agent_failed_body">Agent gặp lỗi khi đang chạy.</string>
+    <string name="notification_action_reply">Trả lời</string>
+    <string name="notification_action_reply_other">Trả lời khác…</string>
+    <string name="notification_action_reply_hint">Nhập câu trả lời của bạn…</string>
+    <string name="notification_action_open_popup">Mở popup</string>
+    <string name="notification_action_open_popup_answer">Mở popup để trả lời</string>
+    <string name="floating_bubble_content_desc">Mở popup mini AndroidCode</string>
+    <string name="floating_popup_expand">Mở toàn màn hình</string>
+    <string name="floating_popup_minimize">Thu gọn về icon nổi</string>
+    <string name="floating_popup_close">Ẩn popup nổi</string>
+    <string name="floating_popup_open_full_for_picker">Đang mở ứng dụng để chọn tệp</string>
+    <string name="floating_popup_open_full_for_voice">Đang mở ứng dụng để nhập giọng nói</string>
 </resources>

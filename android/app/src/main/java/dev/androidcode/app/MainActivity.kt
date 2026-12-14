@@ -44,10 +44,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dev.androidcode.app.core.AgentNotificationCenter
 import dev.androidcode.app.core.AutomationWorkScheduler
 import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.core.CoreProcessManager
 import dev.androidcode.app.core.KeystoreSecretStore
+import dev.androidcode.app.overlay.FloatingPopupService
 import dev.androidcode.app.data.ipc.CoreGatewayImpl
 import dev.androidcode.app.data.preferences.AppPreferences
 import dev.androidcode.app.data.preferences.AppThemeMode
@@ -1179,6 +1181,35 @@ class MainActivity : AppCompatActivity() {
                 CoreForegroundService.notifySecretDeleted(applicationContext, credentialRef)
                 return deleted
             }
+
+            override fun onGetFloatingPopupConfigJson(): String =
+                FloatingPopupService.buildFloatingConfigJson(applicationContext, preferences)
+
+            override fun onSetFloatingPopupEnabled(enabled: Boolean): String {
+                preferences.setFloatingPopupEnabled(enabled)
+                FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
+                if (enabled && !AgentNotificationCenter.canDrawOverlays(applicationContext)) {
+                    FloatingPopupService.openOverlayPermissionSettings(this@MainActivity)
+                } else if (!enabled) {
+                    FloatingPopupService.hideAll(applicationContext)
+                }
+                return FloatingPopupService.buildFloatingConfigJson(applicationContext, preferences)
+            }
+
+            override fun onSetFloatingPopupOnlyWhenActive(onlyWhenActive: Boolean): String {
+                preferences.setFloatingPopupOnlyWhenActive(onlyWhenActive)
+                FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
+                return FloatingPopupService.buildFloatingConfigJson(applicationContext, preferences)
+            }
+
+            override fun onRequestOverlayPermission(): Boolean =
+                FloatingPopupService.openOverlayPermissionSettings(this@MainActivity)
+
+            override fun onSyncTaskNotificationPrefs(enabled: Boolean, soundEnabled: Boolean) {
+                preferences.setTaskNotificationsEnabled(enabled)
+                preferences.setNotificationSoundEnabled(soundEnabled)
+                FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
+            }
         }
         return AndroidCodeJsBridge(host)
     }
@@ -1335,8 +1366,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val sid = intent.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
+        if (!sid.isNullOrBlank()) {
+            webCallbackDispatcher.openSession(sid)
+        }
+    }
+
     override fun onResume() {
         super.onResume()
+        if (::preferences.isInitialized) {
+            FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:floating-config-changed")
+        }
+        val deepSessionId = intent?.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
+        if (!deepSessionId.isNullOrBlank()) {
+            intent?.removeExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
+            webCallbackDispatcher.openSession(deepSessionId)
+        }
         if (::safAutoSync.isInitialized) {
             safAutoSync.refreshWatchers()
             safAutoSync.syncAllLinkedAsync()

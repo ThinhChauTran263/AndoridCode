@@ -353,6 +353,12 @@ interface AndroidCodeBridgeHost {
     fun onCancelAllAutomations(): Boolean = false
     fun onPutCredentialSecret(credentialRef: String, secret: String): Boolean = false
     fun onDeleteCredentialSecret(credentialRef: String): Boolean = false
+    fun onGetFloatingPopupConfigJson(): String =
+        "{\"enabled\":false,\"onlyWhenActive\":false,\"hasOverlayPermission\":false,\"hasNotificationPermission\":true}"
+    fun onSetFloatingPopupEnabled(enabled: Boolean): String = onGetFloatingPopupConfigJson()
+    fun onSetFloatingPopupOnlyWhenActive(onlyWhenActive: Boolean): String = onGetFloatingPopupConfigJson()
+    fun onRequestOverlayPermission(): Boolean = false
+    fun onSyncTaskNotificationPrefs(enabled: Boolean, soundEnabled: Boolean) {}
 }
 
 /**
@@ -718,6 +724,38 @@ class AndroidCodeJsBridge(
         return runCatching {
             host.onDeleteCredentialSecret(normalizedRef)
         }.getOrDefault(false)
+    }
+
+    @JavascriptInterface
+    fun getFloatingPopupConfig(): String {
+        return runCatching { host.onGetFloatingPopupConfigJson() }
+            .getOrDefault("{\"enabled\":false,\"onlyWhenActive\":false,\"hasOverlayPermission\":false,\"hasNotificationPermission\":true}")
+    }
+
+    @JavascriptInterface
+    fun setFloatingPopupEnabled(enabled: Boolean): String {
+        return runSyncOnMain(defaultValue = getFloatingPopupConfig()) {
+            host.onSetFloatingPopupEnabled(enabled)
+        }
+    }
+
+    @JavascriptInterface
+    fun setFloatingPopupOnlyWhenActive(onlyWhenActive: Boolean): String {
+        return runSyncOnMain(defaultValue = getFloatingPopupConfig()) {
+            host.onSetFloatingPopupOnlyWhenActive(onlyWhenActive)
+        }
+    }
+
+    @JavascriptInterface
+    fun requestOverlayPermission(): Boolean {
+        return runSyncOnMain(defaultValue = false) {
+            host.onRequestOverlayPermission()
+        }
+    }
+
+    @JavascriptInterface
+    fun syncTaskNotificationPrefs(enabled: Boolean, soundEnabled: Boolean) {
+        runOnMain { host.onSyncTaskNotificationPrefs(enabled, soundEnabled) }
     }
 
     private fun <T> runSyncOnMain(defaultValue: T, block: () -> T): T {

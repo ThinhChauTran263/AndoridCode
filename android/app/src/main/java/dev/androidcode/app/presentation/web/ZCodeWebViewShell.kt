@@ -613,6 +613,24 @@ class WebViewCallbackDispatcher {
         return wv.hasFocus()
     }
 
+    fun dispatchWindowEvent(eventName: String) {
+        val safeName = eventName.replace("'", "")
+        val script = "(function(){try{window.dispatchEvent(new CustomEvent('$safeName'));}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    fun openSession(sessionId: String) {
+        val trimmed = sessionId.trim()
+        if (trimmed.isEmpty()) return
+        val quoted = org.json.JSONObject.quote(trimmed)
+        val script = "(function(){try{if(typeof window.__androidCodeOpenSession==='function'){window.__androidCodeOpenSession($quoted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
     fun dispatchHardwareKeyEvent(event: KeyEvent): Boolean {
         if (!ZCodeWebShellContract.shouldRouteKeyToWebView(event.keyCode)) return false
         val wv = activeWebView ?: return false

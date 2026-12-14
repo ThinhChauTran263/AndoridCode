@@ -42,6 +42,7 @@ import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
+import { FloatingPopupSettingsRows } from "@/settings/FloatingPopupSettingsControl.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -708,6 +709,7 @@ export function GeneralSectionContent({
             />
           }
         />
+        <FloatingPopupSettingsRows />
         {isDesktop ? (
           <SettingsRow
             searchId="settings.mobilePush"
