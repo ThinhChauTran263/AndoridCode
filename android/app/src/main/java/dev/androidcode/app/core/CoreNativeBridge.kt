@@ -57,6 +57,10 @@ object CoreNativeBridge {
         availMemMb: Int,
     )
 
+    external fun nativeGetWsBridgePort(): Int
+
+    external fun nativeGetWsBridgeToken(): String
+
     fun safeStartCore(
         filesDir: String,
         cacheDir: String,
@@ -128,6 +132,25 @@ object CoreNativeBridge {
         }
     }
 
+    fun safeGetWsBridgePort(): Int {
+        if (!isNativeLoaded) return 0
+        return try {
+            nativeGetWsBridgePort()
+        } catch (_: UnsatisfiedLinkError) {
+            0
+        }
+    }
+
+    fun safeGetWsBridgeToken(): String {
+        if (!isNativeLoaded) return ""
+        return try {
+            nativeGetWsBridgeToken().orEmpty()
+        } catch (_: UnsatisfiedLinkError) {
+            ""
+        }
+    }
+
     const val RESULT_OK: Int = 0
+    const val RESULT_ALREADY_RUNNING: Int = -1
     const val RESULT_NATIVE_UNAVAILABLE: Int = -100
 }

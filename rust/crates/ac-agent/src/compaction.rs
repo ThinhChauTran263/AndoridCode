@@ -33,6 +33,7 @@ pub const KEEP_TOKENS: u64 = 15_000;
 pub const RESERVE_SHARE: f64 = 0.15;
 pub const RESERVE_MIN: u64 = 16_000;
 pub const SHRINK_STEPS: [f64; 4] = [0.85, 0.7, 0.5, 0.35];
+pub const DEFAULT_KEEP_RECENT_IMAGES: usize = 2;
 
 #[derive(Debug, Clone)]
 pub struct CompactionConfig {
@@ -508,7 +509,143 @@ pub struct Phase1Outcome {
     pub tokens_after: u64,
 }
 
-/// Phase 1 (model-free): prunes large historical `ToolResult` payloads older than `keep_tokens`.
+/// Offloads oldest `CanonicalContentBlock::ImageBase64` blocks in multi-image sessions
+/// via `ac_ported_deepseek::image_offload` (`select_oldest_offload_targets` + `project_image_offload`),
+/// retaining at most `keep_recent_images` newest image blocks in full resolution.
+/// Returns the number of image blocks offloaded.
+pub fn offload_oldest_images_in_history(
+    messages: &mut [CanonicalMessage],
+    keep_recent_images: usize,
+) -> usize {
+    let mut total_images = 0usize;
+    let mut events = Vec::with_capacity(messages.len());
+    let mut nodes = Vec::with_capacity(messages.len());
+    let mut source_seqs = Vec::new();
+
+    for (idx, msg) in messages.iter().enumerate() {
+        let mut content_blocks = Vec::new();
+        let mut msg_images = 0usize;
+        for blk in &msg.blocks {
+            match blk {
+                CanonicalContentBlock::ImageBase64 { media_type, .. } => {
+                    msg_images += 1;
+                    total_images += 1;
+                    content_blocks.push(serde_json::json!({
+                        "type": "image",
+                        "mediaType": media_type
+                    }));
+                }
+                CanonicalContentBlock::Text(t) => {
+                    content_blocks.push(serde_json::json!({
+                        "type": "text",
+                        "text": t
+                    }));
+                }
+                _ => {}
+            }
+        }
+        nodes.push(serde_json::json!(idx));
+        let is_user_or_tool = msg.role == CanonicalRole::User;
+        if is_user_or_tool {
+            let etype = if has_tool_results(msg) {
+                "tool/result"
+            } else {
+                "user/message"
+            };
+            let data = if etype == "user/message" {
+                serde_json::json!({ "id": format!("m-{idx}"), "content": content_blocks })
+            } else {
+                serde_json::json!({ "message": { "id": format!("m-{idx}"), "content": content_blocks } })
+            };
+            events.push(serde_json::json!({
+                "type": etype,
+                "seq": idx,
+                "data": data,
+            }));
+            if msg_images > 0 {
+                source_seqs.push(idx as f64);
+            }
+        } else {
+            events.push(serde_json::json!({
+                "type": "assistant/message",
+                "seq": idx,
+                "data": { "message": { "id": format!("m-{idx}"), "content": content_blocks } }
+            }));
+        }
+    }
+
+    if total_images <= keep_recent_images {
+        return 0;
+    }
+    let to_offload = total_images - keep_recent_images;
+    let ctx = serde_json::json!({
+        "nodes": nodes,
+        "baseSeq": 0,
+        "events": events,
+        "messages": [],
+    });
+    let Ok(targets) = ac_ported_deepseek::image_offload::select_oldest_offload_targets(
+        ctx.clone(),
+        source_seqs,
+        to_offload as f64,
+    ) else {
+        return 0;
+    };
+    if targets.is_empty() {
+        return 0;
+    }
+    let Ok(projected) = ac_ported_deepseek::image_offload::project_image_offload(
+        serde_json::json!({ "targets": targets }),
+        ctx,
+    ) else {
+        return 0;
+    };
+
+    let mut offloaded_count = 0usize;
+    for entry in projected {
+        let Some(seq) = entry.get("seq").and_then(serde_json::Value::as_u64) else {
+            continue;
+        };
+        let Some(proj_blocks) = entry
+            .pointer("/message/content")
+            .and_then(serde_json::Value::as_array)
+        else {
+            continue;
+        };
+        let offloaded_img_indices: HashSet<usize> = proj_blocks
+            .iter()
+            .filter(|b| b.get("type").and_then(serde_json::Value::as_str) == Some("image"))
+            .enumerate()
+            .filter_map(|(img_i, b)| {
+                (b.get("offloaded") == Some(&serde_json::Value::Bool(true))).then_some(img_i)
+            })
+            .collect();
+        if let Some(msg) = messages.get_mut(seq as usize) {
+            let mut img_cursor = 0usize;
+            for blk in &mut msg.blocks {
+                if let CanonicalContentBlock::ImageBase64 {
+                    media_type,
+                    data_b64,
+                } = blk
+                {
+                    if offloaded_img_indices.contains(&img_cursor) {
+                        let summary = format!(
+                            "[image offloaded during compaction: {media_type}, {} b64 chars]",
+                            data_b64.len()
+                        );
+                        *blk = CanonicalContentBlock::Text(summary);
+                        offloaded_count += 1;
+                    }
+                    img_cursor += 1;
+                }
+            }
+        }
+    }
+    offloaded_count
+}
+
+/// Phase 1 (model-free): prunes large historical `ToolResult` payloads older than `keep_tokens`
+/// and offloads oldest `ImageBase64` blocks in multi-image sessions via `ac_ported_deepseek::image_offload`.
 pub fn phase1_prune_tool_results(
     system_prompt: &str,
     messages: &mut [CanonicalMessage],
@@ -531,6 +668,9 @@ pub fn phase1_prune_tool_results(
             }
         }
     }
+
+    let offloaded_images = offload_oldest_images_in_history(messages, DEFAULT_KEEP_RECENT_IMAGES);
+    pruned_blocks = pruned_blocks.saturating_add(offloaded_images);
 
     let tokens_after = estimate_conversation_tokens(system_prompt, messages);
     Phase1Outcome {

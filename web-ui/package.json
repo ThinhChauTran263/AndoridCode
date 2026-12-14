@@ -1,0 +1,42 @@
+{
+  "name": "androidcode-web-ui",
+  "version": "4.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @androidcode/android-shell dev",
+    "build": "pnpm --filter @androidcode/android-shell build",
+    "typecheck": "pnpm --filter @androidcode/android-shell typecheck"
+  },
+  "dependencies": {
+    "border-beam": "^1.0.1",
+    "d3-path": "^3.1.0",
+    "tailwind-scrollbar-hide": "^4.0.0"
+  },
+  "devDependencies": {
+    "@tanstack/react-virtual": "^3.13.23",
+    "@types/node": "^25.5.0",
+    "typescript": "^6.0.2"
+  },
+  "peerDependencies": {
+    "@tanstack/react-virtual": "^3.13.23"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "react": "19.2.7",
+      "react-dom": "19.2.7",
+      "@extend-ai/react-xlsx": "0.16.0",
+      "@radix-ui/react-collapsible": "1.1.12",
+      "@radix-ui/react-menu": "2.1.16"
+    },
+    "patchedDependencies": {
+      "@aiden0z/pptx-renderer@1.2.4": "patches/@aiden0z__pptx-renderer@1.2.4.patch",
+      "@extend-ai/react-xlsx@0.16.0": "patches/@extend-ai__react-xlsx@0.16.0.patch",
+      "@radix-ui/react-collapsible@1.1.12": "patches/@radix-ui__react-collapsible@1.1.12.patch",
+      "@radix-ui/react-menu@2.1.16": "patches/@radix-ui__react-menu@2.1.16.patch"
+    }
+  }
+}

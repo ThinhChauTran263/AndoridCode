@@ -198,6 +198,8 @@ fn base_session_config(h: &TestHarness) -> SessionConfig {
         extra_headers: BTreeMap::new(),
         max_tool_steps: 12,
         base_system_prompt: SessionConfig::default_system_prompt(),
+        extra_skill_dirs: Vec::new(),
+        disabled_skills: std::collections::BTreeSet::new(),
     }
 }
 

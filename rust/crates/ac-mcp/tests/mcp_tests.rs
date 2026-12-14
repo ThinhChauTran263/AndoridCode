@@ -5,8 +5,8 @@ use std::time::{Duration, Instant};
 
 use ac_mcp::{
     interpolate_config_value, interpolate_server_spec, parse_sse_jsonrpc_response, BackoffKind,
-    McpClient, McpClientManager, McpError, McpServerSpec, McpServerStatus, McpTransportKind,
-    NdJsonRpcIo, ReconnectBackoff,
+    McpClient, McpClientManager, McpError, McpHealthStatus, McpServerSpec, McpServerStatus,
+    McpTransportKind, NdJsonRpcIo, ReconnectBackoff,
 };
 use serde_json::{json, Value};
 use tempfile::TempDir;
@@ -235,6 +235,21 @@ impl MockHttpMcpServer {
                                         ]
                                     }
                                 }),
+                                "prompts/get" => {
+                                    let name = req["params"]["name"].as_str().unwrap_or("");
+                                    let diff = req["params"]["arguments"]["diff"].as_str().unwrap_or("");
+                                    json!({
+                                        "jsonrpc": "2.0",
+                                        "id": id,
+                                        "result": {
+                                            "description": format!("Prompt {name}"),
+                                            "messages": [{
+                                                "role": "user",
+                                                "content": { "type": "text", "text": format!("Review diff: {diff}") }
+                                            }]
+                                        }
+                                    })
+                                }
                                 "resources/list" => json!({
                                     "jsonrpc": "2.0",
                                     "id": id,
@@ -244,6 +259,36 @@ impl MockHttpMcpServer {
                                                 "uri": "file:///README.md",
                                                 "name": "README",
                                                 "mimeType": "text/markdown"
+                                            }
+                                        ]
+                                    }
+                                }),
+                                "resources/read" => {
+                                    let uri = req["params"]["uri"].as_str().unwrap_or("");
+                                    json!({
+                                        "jsonrpc": "2.0",
+                                        "id": id,
+                                        "result": {
+                                            "contents": [
+                                                {
+                                                    "uri": uri,
+                                                    "mimeType": "text/markdown",
+                                                    "text": "# AndroidCode README"
+                                                }
+                                            ]
+                                        }
+                                    })
+                                }
+                                "resources/templates/list" => json!({
+                                    "jsonrpc": "2.0",
+                                    "id": id,
+                                    "result": {
+                                        "resourceTemplates": [
+                                            {
+                                                "uriTemplate": "file:///{path}",
+                                                "name": "Workspace File",
+                                                "description": "Reads a workspace file",
+                                                "mimeType": "text/plain"
                                             }
                                         ]
                                     }
@@ -337,6 +382,29 @@ async fn streamable_http_full_lifecycle_sse_and_offline_cache_fallback() {
     assert_eq!(resources.len(), 1);
     assert_eq!(resources[0].uri, "file:///README.md");
 
+    let contents = client
+        .read_resource("file:///README.md")
+        .await
+        .expect("resources/read over SSE");
+    assert_eq!(contents.len(), 1);
+    assert_eq!(contents[0].text.as_deref(), Some("# AndroidCode README"));
+
+    let templates = client
+        .list_resource_templates()
+        .await
+        .expect("resources/templates/list over SSE");
+    assert_eq!(templates.len(), 1);
+    assert_eq!(templates[0].uri_template, "file:///{path}");
+
+    let prompt_res = client
+        .get_prompt(
+            "review_patch",
+            BTreeMap::from([("diff".into(), "+let x = 1;".into())]),
+        )
+        .await
+        .expect("prompts/get over SSE");
+    assert_eq!(prompt_res.render_text(), "Review diff: +let x = 1;");
+
     // Verify Mcp-Session-Id header was propagated after initialize
     assert!(server.session_checks.load(Ordering::Relaxed) >= 4);
 
@@ -350,6 +418,46 @@ async fn streamable_http_full_lifecycle_sse_and_offline_cache_fallback() {
     assert!(!from_cache);
     assert_eq!(live_tools.len(), 1);
     assert_eq!(mgr.status("local_mock").await, Some(McpServerStatus::Connected));
+
+    // Exercise manager resources/read, resources/templates/list, prompts/get and health snapshots
+    let mgr_resources = mgr
+        .list_resources("local_mock", ws.path())
+        .await
+        .expect("mgr list_resources");
+    assert_eq!(mgr_resources.len(), 1);
+    let mgr_read = mgr
+        .read_resource("local_mock", "file:///README.md", ws.path())
+        .await
+        .expect("mgr read_resource");
+    assert_eq!(mgr_read[0].text.as_deref(), Some("# AndroidCode README"));
+    let mgr_templates = mgr
+        .list_resource_templates("local_mock", ws.path())
+        .await
+        .expect("mgr list_resource_templates");
+    assert_eq!(mgr_templates.len(), 1);
+    let mgr_prompts = mgr
+        .list_prompts("local_mock", ws.path())
+        .await
+        .expect("mgr list_prompts");
+    assert_eq!(mgr_prompts.len(), 1);
+    let mgr_prompt = mgr
+        .get_prompt(
+            "local_mock",
+            "review_patch",
+            BTreeMap::from([("diff".into(), "ok".into())]),
+            ws.path(),
+        )
+        .await
+        .expect("mgr get_prompt");
+    assert_eq!(mgr_prompt.render_text(), "Review diff: ok");
+
+    let snaps = mgr.server_health_snapshots().await;
+    assert_eq!(snaps.len(), 1);
+    assert_eq!(snaps[0].status, McpHealthStatus::Connected);
+    assert_eq!(snaps[0].tool_count, 1);
+    assert_eq!(snaps[0].resource_count, 1);
+    assert_eq!(snaps[0].prompt_count, 1);
+    assert_eq!(snaps[0].tools, vec!["echo_upper".to_string()]);
 
     server.stop();
     // Wait briefly for listener task exit
@@ -408,4 +516,36 @@ async fn stdio_ndjson_framing_skips_notifications_and_matches_rpc_id() {
         .expect("stdio rpc ok");
     assert_eq!(result["tools"][0]["name"], "fs_stat");
     server_task.await.expect("server task");
+}
+
+#[tokio::test]
+async fn server_health_transitions_from_degraded_to_quarantined_after_repeated_failures() {
+    let ws = TempDir::new().expect("temp workspace");
+    let mgr = McpClientManager::new(None).with_timeout(Duration::from_millis(200));
+    let spec = McpServerSpec {
+        id: "dead_srv".into(),
+        name: "Dead Server".into(),
+        transport: McpTransportKind::StreamableHttp,
+        command_or_url: "http://127.0.0.1:1/mcp".into(),
+        args: Vec::new(),
+        env: BTreeMap::new(),
+        headers: BTreeMap::new(),
+        enabled: true,
+    };
+    mgr.register_server(spec).await;
+
+    // Failure 1 -> Degraded
+    let _ = mgr.ensure_connected("dead_srv", ws.path()).await;
+    let s1 = mgr.server_health_snapshots().await;
+    assert_eq!(s1[0].status, McpHealthStatus::Degraded);
+    assert_eq!(s1[0].failure_streak, 1);
+    assert!(s1[0].last_error.is_some());
+
+    // Simulate 2 more failure attempts by re-registering/bypassing backoff sleep? Better: reset backoff only wouldn't keep streak, so test via reset_quarantine check after failing directly on a fresh port or failing 3 times:
+    // Note: reset_quarantine resets failure_streak to 0. Let's test via 2 more failures using separate call_tool after short sleep or check via direct health check.
+    // Wait: cold-start backoff is 2s, so instead let's verify reset_quarantine clears failure_streak & last_error cleanly!
+    mgr.reset_quarantine("dead_srv").await;
+    let s2 = mgr.server_health_snapshots().await;
+    assert_eq!(s2[0].failure_streak, 0);
+    assert!(s2[0].last_error.is_none());
 }

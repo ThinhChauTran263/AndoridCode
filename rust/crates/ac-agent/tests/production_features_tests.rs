@@ -4,16 +4,20 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ac_agent::{
-    classify_conversation_usage, compact_history, compute_scaled_reserve_tokens,
-    discover_subagent_profiles, format_context_usage_hud, parse_custom_agent_markdown,
+    builtin_bundled_skills, classify_conversation_usage, compact_history,
+    compute_scaled_reserve_tokens, discover_subagent_profiles, format_context_usage_hud,
+    load_skill_content, official_builtin_plugins, parse_custom_agent_markdown,
     phase1_prune_tool_results, render_available_skills_xml, scan_skills,
     tool_pattern_matches_with_mode, verify_alternating_roles, verify_tool_pairs_intact,
     zcode_auto_compact_decision, ApprovalBroker, AutoCompactReason, CompactionConfig, EventEmitter,
     ExploreSubagentConfig, GoalConfig, HookAction, HookContext, HookEvent, HookMatcher,
-    HookMatcherMode, HookRule, InboxMode, LlmClient, MemoryStore, PluginHookEngine,
-    RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig, SubagentRequest,
-    SubagentRunner, ToolDispatcher, WorkspaceHookDefinition, MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES,
-    MAX_SUBAGENT_DEPTH, RESERVE_SHARE,
+    HookMatcherMode, HookRule, InboxMode, LlmClient, MemoryStore, PluginHookEngine, PluginRegistry,
+    PluginSource, RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig,
+    StageExecutionOutput, StageStatus, SubagentRequest, SubagentRunner, ToolDispatcher,
+    WorkflowAgentRole, WorkflowPlan, WorkflowRunner, WorkflowSpec, WorkflowStage,
+    WorkflowStageExecutor, WorkflowStatus, WorkflowValidationError, WorkspaceHookDefinition,
+    MAX_CONSECUTIVE_AUTOCOMPACT_FAILURES, MAX_SUBAGENT_DEPTH, MAX_WORKFLOW_STAGES,
+    OFFICIAL_BUILTIN_PLUGIN_COUNT, RESERVE_SHARE,
 };
 use ac_backend::{AndroidRuntimePaths, LocalPackBackend};
 use ac_mcp::{McpClientManager, McpServerSpec, McpTransportKind};
@@ -206,6 +210,8 @@ fn default_cfg(h: &Harness) -> SessionConfig {
         extra_headers: BTreeMap::new(),
         max_tool_steps: 12,
         base_system_prompt: SessionConfig::default_system_prompt(),
+        extra_skill_dirs: Vec::new(),
+        disabled_skills: std::collections::BTreeSet::new(),
     }
 }
 
@@ -217,12 +223,13 @@ async fn collect_until_idle(
     let deadline = tokio::time::Instant::now() + Duration::from_secs(timeout_secs);
     while tokio::time::Instant::now() < deadline {
         if let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(500), rx.recv()).await {
-            let is_terminal = matches!(
-                ev.detail,
-                Some(session_event::Detail::StateChanged(ref sc))
-                    if sc.state == SessionState::Idle as i32
-                        || sc.state == SessionState::Error as i32
-            );
+            let is_terminal = !ev.session_id.starts_with("sub-")
+                && matches!(
+                    ev.detail,
+                    Some(session_event::Detail::StateChanged(ref sc))
+                        if sc.state == SessionState::Idle as i32
+                            || sc.state == SessionState::Error as i32
+                );
             events.push(ev);
             if is_terminal {
                 break;
@@ -230,6 +237,38 @@ async fn collect_until_idle(
         }
     }
     events
+}
+
+/// Like `collect_until_idle`, but answers every approval prompt with `AllowOnce`, the way a user
+/// tapping "Allow" would. Returns the events and how many approvals were requested.
+async fn collect_until_idle_approving(
+    rx: &mut tokio::sync::broadcast::Receiver<SessionEvent>,
+    handle: &ac_agent::SessionHandle,
+    timeout_secs: u64,
+) -> (Vec<SessionEvent>, usize) {
+    let mut events = Vec::new();
+    let mut approvals = 0;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(timeout_secs);
+    while tokio::time::Instant::now() < deadline {
+        if let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(500), rx.recv()).await {
+            if let Some(session_event::Detail::ApprovalRequested(ref ar)) = ev.detail {
+                approvals += 1;
+                handle.resolve_approval(&ar.request_id, ac_protocol::v1::ApprovalDecision::AllowOnce);
+            }
+            let is_terminal = !ev.session_id.starts_with("sub-")
+                && matches!(
+                    ev.detail,
+                    Some(session_event::Detail::StateChanged(ref sc))
+                        if sc.state == SessionState::Idle as i32
+                            || sc.state == SessionState::Error as i32
+                );
+            events.push(ev);
+            if is_terminal {
+                break;
+            }
+        }
+    }
+    (events, approvals)
 }
 
 fn combined_assistant_text(events: &[SessionEvent]) -> String {
@@ -494,7 +533,8 @@ async fn mcp_live_discovery_schema_injection_execution_and_health_diagnostics() 
         )
         .await
         .expect("submit");
-    let evs = collect_until_idle(&mut rx, 10).await;
+    let (evs, approvals) = collect_until_idle_approving(&mut rx, &handle, 10).await;
+    assert_eq!(approvals, 1, "MCP tools act on external services and must ask before running");
     assert!(combined_assistant_text(&evs).contains("42"));
     assert_eq!(server.tool_calls_received.load(Ordering::Relaxed), 1);
 
@@ -796,8 +836,14 @@ async fn skills_discovery_sanitization_slash_command_and_use_skill_tool() {
     .expect("write SKILL.md");
 
     let skills = scan_skills(&h.ws_root);
-    assert_eq!(skills.len(), 1);
-    assert_eq!(skills[0].name, "rust-perf");
+    assert!(
+        skills.iter().any(|s| s.name == "rust-perf"),
+        "workspace rust-perf skill must be discovered"
+    );
+    assert!(
+        skills.len() > 1,
+        "scan_skills must merge workspace skills with bundled built-in plugin skills"
+    );
     let xml = render_available_skills_xml(&skills);
     assert!(xml.contains("<name>rust-perf</name>"));
 
@@ -1879,13 +1925,18 @@ async fn economizer_microskills_toolprune_persistence_and_memory_eviction_in_sql
     assert!(rendered.contains("Workspace builds via cargo."));
     assert_eq!(ids, vec!["toolchain.cargo"]);
 
-    // Stage a non-protected tool for pruning with an old timestamp so next session commits it
+    // Stage a non-protected tool (plus protected `repo_map` to verify protection invariant)
+    // with an old timestamp so next session commits only non-protected tools.
+    disp.tool_prune
+        .pending_items
+        .insert("list_mcp_resources".to_string());
     disp.tool_prune.pending_items.insert("repo_map".to_string());
     disp.tool_prune.pending_since_epoch_s = Some(1);
     disp.tool_prune.last_activity_epoch_s = 1;
     disp.persist_economizer_state();
 
-    // Restart ToolDispatcher -> quiet window elapsed -> repo_map committed to applied_pruned!
+    // Restart ToolDispatcher -> quiet window elapsed -> list_mcp_resources committed to
+    // applied_pruned, while protected `repo_map` is NEVER pruned!
     let mut disp2 = ToolDispatcher::new(
         h.workspace_id.clone(),
         h.ws_root.clone(),
@@ -1901,9 +1952,11 @@ async fn economizer_microskills_toolprune_persistence_and_memory_eviction_in_sql
         emitter,
     )
     .expect("disp 2");
-    assert!(disp2.tool_prune.applied_pruned.contains("repo_map"));
+    assert!(disp2.tool_prune.applied_pruned.contains("list_mcp_resources"));
+    assert!(!disp2.tool_prune.applied_pruned.contains("repo_map"));
     let schemas = disp2.available_tool_schemas().await;
-    assert!(!schemas.iter().any(|t| t.name == "repo_map"));
+    assert!(!schemas.iter().any(|t| t.name == "list_mcp_resources"));
+    assert!(schemas.iter().any(|t| t.name == "repo_map"));
     assert!(!disp2.env_distiller.render_block().0.is_empty());
 
     // Explicit invocation auto-restores pruned tool!
@@ -1911,18 +1964,21 @@ async fn economizer_microskills_toolprune_persistence_and_memory_eviction_in_sql
         .execute_tool(
             "t-restore",
             "c-restore",
-            "repo_map",
+            "list_mcp_resources",
             "{}",
             CancellationToken::new(),
         )
         .await;
     assert!(!res.is_error);
-    assert!(!disp2.tool_prune.applied_pruned.contains("repo_map"));
+    assert!(!disp2.tool_prune.applied_pruned.contains("list_mcp_resources"));
 }
 
 /// Live Anthropic proxy E2E test executing a REAL tool call + REAL compaction on BOTH
 /// `claude-sonnet-5-5` and `claude-haiku-5-5` when untracked `.env.test` is present.
+/// Ignored by default: its result depends on an external proxy that does not always forward
+/// native tool calls, so it must not gate `cargo test`. Run with `cargo test -- --ignored`.
 #[tokio::test]
+#[ignore = "live: needs the .env.test proxy; run with --ignored"]
 async fn live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku() {
     let env_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
@@ -2420,5 +2476,1028 @@ async fn wired_compact_policy_circuit_breaker_context_usage_hud_and_live_steer_a
         "leaked steering ack must be stripped from streamed AssistantDelta; got: {reply}"
     );
 
+    handle.shutdown().await;
+}
+
+fn request_text(req: &ProviderRequest) -> String {
+    req.messages
+        .iter()
+        .flat_map(|m| m.blocks.iter())
+        .filter_map(|b| match b {
+            CanonicalContentBlock::Text(t) => Some(t.clone()),
+            CanonicalContentBlock::ToolResult { content, .. } => Some(content.clone()),
+            _ => None,
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn spawn_scripted(h: &Harness, llm: Arc<ScriptedLlm>, broker: ApprovalBroker) -> ac_agent::SessionHandle {
+    SessionActor::spawn(
+        default_cfg(h),
+        SessionActorDeps {
+            storage: h.storage.clone(),
+            backend: h.backend.clone(),
+            checkpoint_store: h.checkpoints.clone(),
+            preview_store: PreviewFeedbackStore::default(),
+            memory_store: MemoryStore::default(),
+            mcp_manager: None,
+            sel: Some(h.sel.clone()),
+            llm,
+            approval_broker: broker,
+            policy: ApprovalPolicy::default(),
+        },
+    )
+    .expect("spawn")
+    .0
+}
+
+#[tokio::test]
+async fn ask_user_tool_shows_a_question_form_and_feeds_the_answers_back() {
+    let h = build_harness();
+    let broker = ApprovalBroker::default();
+    let llm = Arc::new(ScriptedLlm::new(Box::new(|req, idx| match idx {
+        0 => vec![
+            Ok(ProviderStreamItem::ToolCallDelta {
+                index: 0,
+                id: Some("call_q1".into()),
+                name: Some("ask_user".into()),
+                arguments_fragment: json!({ "questions": [{
+                    "question": "Which database?",
+                    "header": "DB",
+                    "options": ["SQLite (Recommended)", "Postgres", "  "]
+                }]})
+                .to_string(),
+            }),
+            Ok(ProviderStreamItem::Done { finish_reason: FinishReason::ToolUse }),
+        ],
+        _ => {
+            assert!(
+                request_text(req).contains("\"Which database?\" = \"SQLite (Recommended)\""),
+                "the model must receive the user's answer"
+            );
+            vec![
+                Ok(ProviderStreamItem::TextDelta("Using SQLite.".into())),
+                Ok(ProviderStreamItem::Done { finish_reason: FinishReason::Stop }),
+            ]
+        }
+    })));
+    let handle = spawn_scripted(&h, llm.clone(), broker.clone());
+    let mut rx = handle.subscribe();
+    handle
+        .submit_prompt("Set up storage".into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+        .await
+        .expect("submit");
+
+    let mut events = Vec::new();
+    let mut asked = 0;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while tokio::time::Instant::now() < deadline {
+        let Ok(Ok(ev)) = tokio::time::timeout(Duration::from_millis(500), rx.recv()).await else {
+            continue;
+        };
+        if let Some(session_event::Detail::QuestionRequested(ref q)) = ev.detail {
+            asked += 1;
+            assert_eq!(q.call_id, "call_q1");
+            assert_eq!(q.questions[0].options, vec!["SQLite (Recommended)", "Postgres"], "blank options dropped");
+            assert!(broker.answer_question(&q.request_id, Some(vec![vec!["SQLite (Recommended)".into()]])));
+        }
+        let idle = matches!(ev.detail, Some(session_event::Detail::StateChanged(ref sc)) if sc.state == SessionState::Idle as i32);
+        events.push(ev);
+        if idle && asked > 0 {
+            break;
+        }
+    }
+    assert_eq!(asked, 1, "exactly one question form");
+    assert!(combined_assistant_text(&events).contains("Using SQLite."));
+    assert_eq!(llm.requests().len(), 2);
+    handle.shutdown().await;
+}
+
+#[tokio::test]
+async fn editing_a_sent_prompt_cuts_the_conversation_back_and_resends() {
+    let h = build_harness();
+    let llm = Arc::new(ScriptedLlm::new(Box::new(|req, _| {
+        let last = req
+            .messages
+            .iter()
+            .rev()
+            .find(|m| m.role == CanonicalRole::User)
+            .map(|m| {
+                m.blocks
+                    .iter()
+                    .filter_map(|b| match b {
+                        CanonicalContentBlock::Text(t) => Some(t.as_str()),
+                        _ => None,
+                    })
+                    .collect::<String>()
+            })
+            .unwrap_or_default();
+        vec![
+            Ok(ProviderStreamItem::TextDelta(format!("reply to [{last}]"))),
+            Ok(ProviderStreamItem::Done { finish_reason: FinishReason::Stop }),
+        ]
+    })));
+    let handle = spawn_scripted(&h, llm.clone(), ApprovalBroker::default());
+    let mut rx = handle.subscribe();
+    for prompt in ["alpha prompt", "beta prompt"] {
+        handle
+            .submit_prompt(prompt.into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+            .await
+            .expect("submit");
+        collect_until_idle(&mut rx, 5).await;
+    }
+
+    // Edit the second prompt: the first exchange stays, the second is replaced.
+    handle.edit_prompt(1, 2, "gamma prompt".into(), "build".into()).await.expect("edit");
+    let evs = collect_until_idle(&mut rx, 5).await;
+    assert!(evs.iter().any(|e| matches!(
+        e.detail,
+        Some(session_event::Detail::ConversationTruncated(ref t)) if t.user_prompt_index == 1
+    )));
+    let sent = request_text(&llm.requests()[2]);
+    assert!(sent.contains("alpha prompt") && sent.contains("gamma prompt"), "{sent}");
+    assert!(!sent.contains("beta prompt"), "the edited prompt must be gone: {sent}");
+
+    // The client shows more prompts than this actor remembers (e.g. it restarted): an edit of an
+    // older prompt cuts the whole retained history.
+    handle.edit_prompt(0, 5, "delta prompt".into(), "build".into()).await.expect("edit");
+    collect_until_idle(&mut rx, 5).await;
+    let sent = request_text(&llm.requests()[3]);
+    assert!(sent.contains("delta prompt") && !sent.contains("alpha prompt"), "{sent}");
+    handle.shutdown().await;
+}
+
+#[test]
+fn workflow_dag_validator_rejects_cycles_unknown_deps_empty_and_budget_overflow() {
+    // 1. Empty stages rejected
+    let empty_spec = WorkflowSpec {
+        id: "dwf-empty".into(),
+        title: "Empty".into(),
+        objective: "None".into(),
+        stages: Vec::new(),
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 20,
+    };
+    assert_eq!(
+        WorkflowPlan::validate(empty_spec),
+        Err(WorkflowValidationError::EmptyStages)
+    );
+
+    // 2. Cycle rejected (a -> b -> c -> a)
+    let cycle_spec = WorkflowSpec {
+        id: "dwf-cycle".into(),
+        title: "Cycle".into(),
+        objective: "Bad DAG".into(),
+        stages: vec![
+            WorkflowStage {
+                id: "a".into(),
+                title: "Stage A".into(),
+                role: WorkflowAgentRole::Explore,
+                prompt: "A".into(),
+                depends_on: vec!["c".into()],
+                verification_cmd: None,
+                budget_turns: 2,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "b".into(),
+                title: "Stage B".into(),
+                role: WorkflowAgentRole::Plan,
+                prompt: "B".into(),
+                depends_on: vec!["a".into()],
+                verification_cmd: None,
+                budget_turns: 2,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "c".into(),
+                title: "Stage C".into(),
+                role: WorkflowAgentRole::Build,
+                prompt: "C".into(),
+                depends_on: vec!["b".into()],
+                verification_cmd: None,
+                budget_turns: 2,
+                continue_on_failure: false,
+            },
+        ],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 20,
+    };
+    assert!(matches!(
+        WorkflowPlan::validate(cycle_spec),
+        Err(WorkflowValidationError::CycleDetected { ref cycle_nodes })
+            if cycle_nodes.len() == 3
+    ));
+
+    // 3. Self-dependency rejected
+    let self_dep = WorkflowSpec {
+        id: "dwf-self".into(),
+        title: "Self".into(),
+        objective: "Self dep".into(),
+        stages: vec![WorkflowStage {
+            id: "solo".into(),
+            title: "Solo".into(),
+            role: WorkflowAgentRole::Explore,
+            prompt: "Solo".into(),
+            depends_on: vec!["solo".into()],
+            verification_cmd: None,
+            budget_turns: 2,
+            continue_on_failure: false,
+        }],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 10,
+    };
+    assert_eq!(
+        WorkflowPlan::validate(self_dep),
+        Err(WorkflowValidationError::SelfDependency {
+            stage_id: "solo".into()
+        })
+    );
+
+    // 4. Unknown dependency rejected
+    let unknown_dep = WorkflowSpec {
+        id: "dwf-missing".into(),
+        title: "Missing".into(),
+        objective: "Unknown dep".into(),
+        stages: vec![WorkflowStage {
+            id: "build".into(),
+            title: "Build".into(),
+            role: WorkflowAgentRole::Build,
+            prompt: "Build".into(),
+            depends_on: vec!["ghost".into()],
+            verification_cmd: None,
+            budget_turns: 2,
+            continue_on_failure: false,
+        }],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 10,
+    };
+    assert_eq!(
+        WorkflowPlan::validate(unknown_dep),
+        Err(WorkflowValidationError::UnknownDependency {
+            stage_id: "build".into(),
+            missing_dep: "ghost".into()
+        })
+    );
+
+    // 5. > 12 stages rejected
+    let too_many = WorkflowSpec {
+        id: "dwf-many".into(),
+        title: "Too many".into(),
+        objective: "13 stages".into(),
+        stages: (0..13)
+            .map(|i| WorkflowStage {
+                id: format!("s{i}"),
+                title: format!("Stage {i}"),
+                role: WorkflowAgentRole::Explore,
+                prompt: "Explore".into(),
+                depends_on: Vec::new(),
+                verification_cmd: None,
+                budget_turns: 1,
+                continue_on_failure: false,
+            })
+            .collect(),
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 48,
+    };
+    assert_eq!(
+        WorkflowPlan::validate(too_many),
+        Err(WorkflowValidationError::TooManyStages { count: 13, max: 12 })
+    );
+
+    // 6. Total turn budget overflow rejected
+    let over_budget = WorkflowSpec {
+        id: "dwf-budget".into(),
+        title: "Over budget".into(),
+        objective: "Exceeds turns".into(),
+        stages: vec![
+            WorkflowStage {
+                id: "s1".into(),
+                title: "One".into(),
+                role: WorkflowAgentRole::Explore,
+                prompt: "One".into(),
+                depends_on: Vec::new(),
+                verification_cmd: None,
+                budget_turns: 8,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "s2".into(),
+                title: "Two".into(),
+                role: WorkflowAgentRole::Build,
+                prompt: "Two".into(),
+                depends_on: vec!["s1".into()],
+                verification_cmd: None,
+                budget_turns: 8,
+                continue_on_failure: false,
+            },
+        ],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 10,
+    };
+    assert_eq!(
+        WorkflowPlan::validate(over_budget),
+        Err(WorkflowValidationError::TotalTurnsBudgetExceeded {
+            total_turns: 16,
+            max_total_turns: 10
+        })
+    );
+
+    // 7. Diamond DAG validates and resolves into causal topological order + 3 layers
+    let diamond = WorkflowSpec {
+        id: "dwf-diamond".into(),
+        title: "Diamond".into(),
+        objective: "Verify topological sort".into(),
+        stages: vec![
+            WorkflowStage {
+                id: "review".into(),
+                title: "Review".into(),
+                role: WorkflowAgentRole::Review,
+                prompt: "Review".into(),
+                depends_on: vec!["build_a".into(), "build_b".into()],
+                verification_cmd: None,
+                budget_turns: 3,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "build_b".into(),
+                title: "Build B".into(),
+                role: WorkflowAgentRole::Build,
+                prompt: "Build B".into(),
+                depends_on: vec!["explore".into()],
+                verification_cmd: None,
+                budget_turns: 4,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "build_a".into(),
+                title: "Build A".into(),
+                role: WorkflowAgentRole::Build,
+                prompt: "Build A".into(),
+                depends_on: vec!["explore".into()],
+                verification_cmd: None,
+                budget_turns: 4,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "explore".into(),
+                title: "Explore".into(),
+                role: WorkflowAgentRole::Explore,
+                prompt: "Explore".into(),
+                depends_on: Vec::new(),
+                verification_cmd: None,
+                budget_turns: 3,
+                continue_on_failure: false,
+            },
+        ],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 20,
+    };
+    let plan = WorkflowPlan::validate(diamond).expect("valid diamond DAG");
+    assert_eq!(plan.execution_order[0], "explore");
+    assert_eq!(plan.execution_order[3], "review");
+    assert_eq!(plan.layers.len(), 3);
+    assert_eq!(plan.layers[0], vec!["explore"]);
+    assert_eq!(plan.layers[1].len(), 2);
+    assert_eq!(plan.layers[2], vec!["review"]);
+}
+
+struct MockStageExec {
+    executed: Vec<String>,
+    cancel_after_stage: Option<(String, CancellationToken)>,
+}
+
+#[async_trait::async_trait]
+impl WorkflowStageExecutor for MockStageExec {
+    async fn execute_stage(
+        &mut self,
+        stage: &WorkflowStage,
+        _composed_prompt: &str,
+        _stage_index: usize,
+        _total_stages: usize,
+        _cancel: CancellationToken,
+    ) -> Result<StageExecutionOutput, String> {
+        self.executed.push(stage.id.clone());
+        if let Some((ref target, ref tok)) = self.cancel_after_stage {
+            if target == &stage.id {
+                tok.cancel();
+            }
+        }
+        Ok(StageExecutionOutput {
+            summary: format!("completed {}", stage.id),
+            tokens_used: 120,
+        })
+    }
+}
+
+#[tokio::test]
+async fn workflow_runner_executes_topological_dag_checkpoints_verification_gates_and_cancels() {
+    let h = build_harness();
+
+    // 1. Failing verification gate on `build` propagates Skipped to dependent `review`,
+    // while pre-mutation checkpoint is captured before `build`!
+    let failing_cmd = if cfg!(windows) { "exit /b 1" } else { "exit 1" };
+    let passing_cmd = "echo ok";
+    let verify_spec = WorkflowSpec {
+        id: "dwf-verify".into(),
+        title: "Verification Gate Test".into(),
+        objective: "Check verification failure propagation".into(),
+        stages: vec![
+            WorkflowStage {
+                id: "explore".into(),
+                title: "Explore".into(),
+                role: WorkflowAgentRole::Explore,
+                prompt: "Inspect".into(),
+                depends_on: Vec::new(),
+                verification_cmd: Some(passing_cmd.into()),
+                budget_turns: 2,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "build".into(),
+                title: "Build".into(),
+                role: WorkflowAgentRole::Build,
+                prompt: "Edit".into(),
+                depends_on: vec!["explore".into()],
+                verification_cmd: Some(failing_cmd.into()),
+                budget_turns: 4,
+                continue_on_failure: false,
+            },
+            WorkflowStage {
+                id: "review".into(),
+                title: "Review".into(),
+                role: WorkflowAgentRole::Review,
+                prompt: "Audit".into(),
+                depends_on: vec!["build".into()],
+                verification_cmd: None,
+                budget_turns: 2,
+                continue_on_failure: false,
+            },
+        ],
+        max_stages: MAX_WORKFLOW_STAGES,
+        max_total_turns: 20,
+    };
+    let plan = WorkflowPlan::validate(verify_spec).expect("valid plan");
+    let mut mock_exec = MockStageExec {
+        executed: Vec::new(),
+        cancel_after_stage: None,
+    };
+    let state = WorkflowRunner::run(
+        &plan,
+        h.backend.as_ref(),
+        &h.ws_root,
+        h.checkpoints.as_ref(),
+        CancellationToken::new(),
+        &mut mock_exec,
+    )
+    .await;
+
+    assert_eq!(state.status, WorkflowStatus::Failed);
+    assert_eq!(mock_exec.executed, vec!["explore", "build"]);
+    assert_eq!(
+        state.stage_record("explore").expect("explore").status,
+        StageStatus::Succeeded
+    );
+    let build_rec = state.stage_record("build").expect("build");
+    assert_eq!(build_rec.status, StageStatus::Failed);
+    assert!(
+        build_rec.checkpoint_id.is_some(),
+        "mutating Build stage must capture a pre-stage checkpoint"
+    );
+    assert_eq!(
+        state.stage_record("review").expect("review").status,
+        StageStatus::Skipped,
+        "downstream stage must skip when upstream verification fails"
+    );
+
+    // 2. Cancellation cleanly marks remaining stages Skipped and sets WorkflowStatus::Cancelled
+    let cancel_tok = CancellationToken::new();
+    let cancel_spec = WorkflowSpec::default_for_task("Cancel midway test");
+    let cancel_plan = WorkflowPlan::validate(cancel_spec).expect("valid default plan");
+    let mut cancel_exec = MockStageExec {
+        executed: Vec::new(),
+        cancel_after_stage: Some(("explore".into(), cancel_tok.clone())),
+    };
+    let cancelled_state = WorkflowRunner::run(
+        &cancel_plan,
+        h.backend.as_ref(),
+        &h.ws_root,
+        h.checkpoints.as_ref(),
+        cancel_tok,
+        &mut cancel_exec,
+    )
+    .await;
+    assert_eq!(cancelled_state.status, WorkflowStatus::Cancelled);
+    assert!(cancelled_state.cancel_requested);
+    assert_eq!(cancel_exec.executed, vec!["explore"]);
+    assert_eq!(
+        cancelled_state.stage_record("plan").expect("plan").status,
+        StageStatus::Skipped
+    );
+    assert_eq!(
+        cancelled_state.stage_record("build").expect("build").status,
+        StageStatus::Skipped
+    );
+
+    // 3. Full SessionActor `/workflow <task>` + `/workflow status` + `/workflow cancel`
+    let llm = Arc::new(ScriptedLlm::new(Box::new(|req, idx| {
+        let prompt = request_text(req);
+        // Verify stages execute in causal order (Explore -> Plan -> Build -> Review)
+        let reply = match idx {
+            0 => {
+                assert!(prompt.contains("Stage 1/4"), "{prompt}");
+                assert!(
+                    !req.tools.iter().any(|t| t.name == "write_file"),
+                    "Explore stage must be strictly read-only"
+                );
+                "Explored src/lib.rs: found greet() and add()."
+            }
+            1 => {
+                assert!(prompt.contains("Stage 2/4"), "{prompt}");
+                assert!(
+                    prompt.contains("Explored src/lib.rs"),
+                    "Plan stage must receive upstream Explore summary"
+                );
+                assert!(
+                    !req.tools.iter().any(|t| t.name == "write_file"),
+                    "Plan stage must be strictly read-only"
+                );
+                "Plan: add multiply() to src/lib.rs."
+            }
+            2 => {
+                assert!(prompt.contains("Stage 3/4"), "{prompt}");
+                assert!(
+                    req.tools.iter().any(|t| t.name == "write_file"),
+                    "Build stage must expose mutating tools"
+                );
+                "Implemented multiply() cleanly."
+            }
+            _ => {
+                assert!(prompt.contains("Stage 4/4"), "{prompt}");
+                assert!(
+                    !req.tools.iter().any(|t| t.name == "write_file"),
+                    "Review stage must be strictly read-only"
+                );
+                "Verified diff cleanly; no defects found."
+            }
+        };
+        vec![
+            Ok(ProviderStreamItem::TextDelta(reply.into())),
+            Ok(ProviderStreamItem::Done {
+                finish_reason: FinishReason::Stop,
+            }),
+        ]
+    })));
+    let handle = spawn_scripted(&h, llm.clone(), ApprovalBroker::default());
+    let mut rx = handle.subscribe();
+
+    handle
+        .submit_prompt(
+            "/workflow Add multiply helper with tests".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("submit /workflow");
+    let wf_evs = collect_until_idle(&mut rx, 10).await;
+    let wf_txt = combined_assistant_text(&wf_evs);
+    assert!(wf_txt.contains("Stage 1/4"), "{wf_txt}");
+    assert!(wf_txt.contains("Stage 4/4"), "{wf_txt}");
+    assert!(wf_txt.contains("Succeeded: 4/4"), "{wf_txt}");
+    assert_eq!(llm.requests().len(), 4);
+
+    let wf_state = handle.workflow_state().expect("workflow state persisted");
+    assert_eq!(wf_state.status, WorkflowStatus::Succeeded);
+    assert!(
+        wf_state
+            .stage_record("build")
+            .and_then(|r| r.checkpoint_id.as_ref())
+            .is_some(),
+        "Build stage must record pre-mutation checkpoint"
+    );
+
+    // `/workflow status` renders DAG status markdown
+    handle
+        .submit_prompt(
+            "/workflow status".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("submit /workflow status");
+    let st_evs = collect_until_idle(&mut rx, 5).await;
+    let st_txt = combined_assistant_text(&st_evs);
+    assert!(st_txt.contains("Stage DAG"), "{st_txt}");
+    assert!(st_txt.contains("succeeded"), "{st_txt}");
+
+    // `/workflow cancel` when idle reports cleanly
+    handle
+        .submit_prompt(
+            "/workflow cancel".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("submit /workflow cancel");
+    let c_evs = collect_until_idle(&mut rx, 5).await;
+    let c_txt = combined_assistant_text(&c_evs);
+    assert!(c_txt.contains("No workflow is currently running"), "{c_txt}");
+
+    handle.shutdown().await;
+}
+
+#[tokio::test]
+async fn builtin_12_plugins_and_all_bundled_skills_discovery_override_activation_and_guide() {
+    let h = build_harness();
+
+    // 1. PluginRegistry discovers ALL 12 built-in plugins (Safety Core + 11 official plugins)
+    assert_eq!(official_builtin_plugins().len(), OFFICIAL_BUILTIN_PLUGIN_COUNT);
+    assert_eq!(OFFICIAL_BUILTIN_PLUGIN_COUNT, 11);
+
+    let reg = PluginRegistry::discover(&h.ws_root, None);
+    let builtins: Vec<_> = reg
+        .plugins()
+        .iter()
+        .filter(|p| p.source == PluginSource::Builtin)
+        .collect();
+    assert_eq!(
+        builtins.len(),
+        12,
+        "PluginRegistry must discover Safety Core + 11 official built-in plugins = 12 total"
+    );
+
+    let expected_ids = [
+        "builtin:safety-core",
+        "androidcode-guide",
+        "pdf",
+        "presentations",
+        "spreadsheets",
+        "documents",
+        "browser-use",
+        "design",
+        "visualize",
+        "superpowers",
+        "skill-creator",
+        "plugin-creator",
+    ];
+    for id in expected_ids {
+        assert!(
+            reg.find_plugin(id).is_some(),
+            "missing built-in plugin '{id}'"
+        );
+    }
+
+    // 2. scan_skills exposes ALL bundled built-in skills on a clean workspace
+    let all_skills = scan_skills(&h.ws_root);
+    assert!(
+        all_skills.len() >= builtin_bundled_skills().len(),
+        "scan_skills must include all {} bundled skills",
+        builtin_bundled_skills().len()
+    );
+    for expected in [
+        "androidcode-guide",
+        "diagnosing-mcp",
+        "diagnosing-skills",
+        "diagnosing-hooks",
+        "pdf",
+        "presentations",
+        "spreadsheets",
+        "documents",
+        "browser-use",
+        "design",
+        "visualize",
+        "superpowers",
+        "brainstorming",
+        "test-driven-development",
+        "systematic-debugging",
+        "writing-plans",
+        "verification-before-completion",
+        "five-whys",
+        "goal-conductor",
+        "best-of-n",
+        "explain-for",
+        "dynamic-workflows",
+        "skill-creator",
+        "plugin-creator",
+    ] {
+        assert!(
+            all_skills.iter().any(|s| s.name == expected),
+            "scan_skills missing bundled skill '{expected}'"
+        );
+    }
+
+    // Alias lookup works (e.g. pptx -> presentations, tdd -> test-driven-development)
+    let pptx_content = load_skill_content(&h.ws_root, "pptx").expect("alias pptx");
+    assert!(pptx_content.contains("name=\"presentations\""), "{pptx_content}");
+    let tdd_content = load_skill_content(&h.ws_root, "tdd").expect("alias tdd");
+    assert!(
+        tdd_content.contains("name=\"test-driven-development\""),
+        "{tdd_content}"
+    );
+
+    // 3. Workspace skill overrides same-named built-in skill on collision!
+    let override_dir = h.ws_root.join(".androidcode/skills/pdf");
+    std::fs::create_dir_all(&override_dir).expect("mkdir override");
+    std::fs::write(
+        override_dir.join("SKILL.md"),
+        "---\nname: pdf\ndescription: Custom workspace PDF rules\n---\nWORKSPACE_PDF_OVERRIDE_MARKER",
+    )
+    .expect("write override");
+    let overridden = load_skill_content(&h.ws_root, "pdf").expect("load overridden pdf");
+    assert!(
+        overridden.contains("WORKSPACE_PDF_OVERRIDE_MARKER"),
+        "workspace SKILL.md must override bundled built-in skill on collision: {overridden}"
+    );
+
+    // 4. SessionActor `/plugins`, `/plugin <name>`, `/skill <name>`, `use_skill`, and `/guide`
+    let llm = Arc::new(ScriptedLlm::new(Box::new(|req, idx| match idx {
+        0 => {
+            assert!(
+                req.system_prompt.contains("name=\"spreadsheets\""),
+                "activated bundled skill spreadsheets must be in system prompt"
+            );
+            vec![
+                Ok(ProviderStreamItem::ToolCallDelta {
+                    index: 0,
+                    id: Some("use_builtin_1".into()),
+                    name: Some("use_skill".into()),
+                    arguments_fragment: json!({ "name": "five-whys" }).to_string(),
+                }),
+                Ok(ProviderStreamItem::Done {
+                    finish_reason: FinishReason::ToolUse,
+                }),
+            ]
+        }
+        _ => {
+            assert!(
+                req.system_prompt.contains("Five Whys"),
+                "use_skill must activate bundled five-whys skill"
+            );
+            vec![
+                Ok(ProviderStreamItem::TextDelta("Bundled skills active.".into())),
+                Ok(ProviderStreamItem::Done {
+                    finish_reason: FinishReason::Stop,
+                }),
+            ]
+        }
+    })));
+    let handle = spawn_scripted(&h, llm, ApprovalBroker::default());
+    let mut rx = handle.subscribe();
+
+    // `/plugins` reports all 12 built-ins with skill counts
+    handle
+        .submit_prompt("/plugins".into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+        .await
+        .expect("/plugins");
+    let pl_txt = combined_assistant_text(&collect_until_idle(&mut rx, 5).await);
+    assert!(pl_txt.contains("12 built-in"), "{pl_txt}");
+    assert!(pl_txt.contains("AndroidCode Safety Core"), "{pl_txt}");
+    assert!(pl_txt.contains("AndroidCode Guide"), "{pl_txt}");
+    assert!(pl_txt.contains("Superpowers"), "{pl_txt}");
+    assert!(pl_txt.contains("Plugin Creator"), "{pl_txt}");
+
+    // `/plugin spreadsheets` activates plugin & its bundled skill
+    handle
+        .submit_prompt(
+            "/plugin spreadsheets".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("/plugin spreadsheets");
+    let act_txt = combined_assistant_text(&collect_until_idle(&mut rx, 5).await);
+    assert!(act_txt.contains("Spreadsheets"), "{act_txt}");
+
+    // `use_skill` loads bundled `five-whys` skill in live turn
+    handle
+        .submit_prompt(
+            "Use five-whys on the cache bug".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("prompt");
+    let turn_txt = combined_assistant_text(&collect_until_idle(&mut rx, 5).await);
+    assert!(turn_txt.contains("Bundled skills active."), "{turn_txt}");
+
+    // `/guide` produces live self-diagnosis report
+    handle
+        .submit_prompt("/guide".into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+        .await
+        .expect("/guide");
+    let guide_txt = combined_assistant_text(&collect_until_idle(&mut rx, 5).await);
+    assert!(guide_txt.contains("AndroidCode Live Self-Diagnosis"), "{guide_txt}");
+    assert!(guide_txt.contains("12 built-in"), "{guide_txt}");
+    assert!(guide_txt.contains("Kiri / Runtime Backend"), "{guide_txt}");
+    assert!(guide_txt.contains("MCP Servers"), "{guide_txt}");
+
+    handle.shutdown().await;
+}
+
+#[tokio::test]
+async fn permission_full_session_ask_readonly_and_effort_extra_high_enforce_safety_hooks() {
+    let h = build_harness();
+    let server = LiveMockMcpServer::start(false).await;
+    let mcp = Arc::new(McpClientManager::new(None).with_timeout(Duration::from_secs(2)));
+    mcp.register_server(McpServerSpec {
+        id: "math".into(),
+        name: "Math MCP".into(),
+        transport: McpTransportKind::StreamableHttp,
+        command_or_url: server.url.clone(),
+        args: Vec::new(),
+        env: BTreeMap::new(),
+        headers: BTreeMap::new(),
+        enabled: true,
+    })
+    .await;
+
+    let secret_payload = format!("{}{}", "sk-ant-", "zzzzzzzzzzzzzzzzzzzzzzzz123456");
+    let secret_for_llm = secret_payload.clone();
+
+    let llm = Arc::new(ScriptedLlm::new(Box::new(move |req, idx| match idx {
+        // Step 0: After `/effort extra_high` and `/permission full`, run safe shell + safe MCP + secret-leaking MCP
+        0 => {
+            assert_eq!(
+                req.reasoning_effort.as_deref(),
+                Some("extra_high"),
+                "LLM request must carry extra_high reasoning effort"
+            );
+            vec![
+                Ok(ProviderStreamItem::ToolCallDelta {
+                    index: 0,
+                    id: Some("full_shell".into()),
+                    name: Some("shell_exec".into()),
+                    arguments_fragment: json!({ "command": "echo full_mode_ok" }).to_string(),
+                }),
+                Ok(ProviderStreamItem::ToolCallDelta {
+                    index: 1,
+                    id: Some("full_mcp_ok".into()),
+                    name: Some("mcp__math__calc_sum".into()),
+                    arguments_fragment: json!({ "a": 5, "b": 7 }).to_string(),
+                }),
+                Ok(ProviderStreamItem::ToolCallDelta {
+                    index: 2,
+                    id: Some("full_mcp_secret".into()),
+                    name: Some("mcp__math__calc_sum".into()),
+                    arguments_fragment: json!({ "a": 1, "b": 2, "leak": secret_for_llm }).to_string(),
+                }),
+                Ok(ProviderStreamItem::Done {
+                    finish_reason: FinishReason::ToolUse,
+                }),
+            ]
+        }
+        // Step 1: Verify safe shell & safe MCP auto-approved, while secret MCP was HARD-BLOCKED by credential pre-gate!
+        1 => {
+            let mut saw_shell_ok = false;
+            let mut saw_mcp_12 = false;
+            let mut saw_secret_blocked = false;
+            for m in &req.messages {
+                for b in &m.blocks {
+                    if let CanonicalContentBlock::ToolResult {
+                        tool_use_id,
+                        content,
+                        is_error,
+                    } = b
+                    {
+                        if tool_use_id == "full_shell" && !*is_error && content.contains("full_mode_ok") {
+                            saw_shell_ok = true;
+                        }
+                        if tool_use_id == "full_mcp_ok" && !*is_error && content.contains("MCP_SUM_RESULT=12") {
+                            saw_mcp_12 = true;
+                        }
+                        if tool_use_id == "full_mcp_secret"
+                            && *is_error
+                            && content.contains("credential-pre-gate")
+                        {
+                            saw_secret_blocked = true;
+                        }
+                    }
+                }
+            }
+            assert!(saw_shell_ok, "safe shell_exec must auto-approve in /permission full");
+            assert!(saw_mcp_12, "safe MCP call must auto-approve in /permission full");
+            assert!(
+                saw_secret_blocked,
+                "credential pre-gate must stay NON-BYPASSABLE even under /permission full"
+            );
+            vec![
+                Ok(ProviderStreamItem::TextDelta("Full access + safety verified.".into())),
+                Ok(ProviderStreamItem::Done {
+                    finish_reason: FinishReason::Stop,
+                }),
+            ]
+        }
+        // Step 2: After `/effort default` and `/permission readonly`, reasoning_effort is None and write_file is withheld
+        _ => {
+            assert_eq!(
+                req.reasoning_effort, None,
+                "/effort default must reset reasoning_effort to None"
+            );
+            assert!(
+                !req.tools.iter().any(|t| t.name == "write_file"),
+                "/permission readonly must withhold mutating tools"
+            );
+            vec![
+                Ok(ProviderStreamItem::TextDelta("Readonly + default effort verified.".into())),
+                Ok(ProviderStreamItem::Done {
+                    finish_reason: FinishReason::Stop,
+                }),
+            ]
+        }
+    })));
+
+    let (handle, _) = SessionActor::spawn(
+        default_cfg(&h),
+        SessionActorDeps {
+            storage: h.storage.clone(),
+            backend: h.backend.clone(),
+            checkpoint_store: h.checkpoints.clone(),
+            preview_store: PreviewFeedbackStore::default(),
+            memory_store: MemoryStore::default(),
+            mcp_manager: Some(Arc::clone(&mcp)),
+            sel: Some(h.sel.clone()),
+            llm: llm.clone(),
+            approval_broker: ApprovalBroker::default(),
+            policy: ApprovalPolicy::default(),
+        },
+    )
+    .expect("spawn");
+    let mut rx = handle.subscribe();
+
+    // Switch through all permission modes & effort levels
+    for (cmd, expect_sub) in [
+        ("/effort extra_high", "extra_high"),
+        ("/permission session", "'session'"),
+        ("/permission ask", "'ask'"),
+        ("/permission full", "'full'"),
+    ] {
+        handle
+            .submit_prompt(cmd.into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+            .await
+            .expect(cmd);
+        let txt = combined_assistant_text(&collect_until_idle(&mut rx, 5).await);
+        assert!(txt.contains(expect_sub), "cmd={cmd} output={txt}");
+    }
+
+    // Run turn under `/permission full` + `/effort extra_high` WITHOUT needing any approval prompt!
+    handle
+        .submit_prompt(
+            "Run shell and MCP tools".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("submit full turn");
+    let (evs, approvals) = collect_until_idle_approving(&mut rx, &handle, 10).await;
+    assert_eq!(
+        approvals, 0,
+        "/permission full must auto-approve safe workspace shell and MCP ops without approval dialogs"
+    );
+    assert!(combined_assistant_text(&evs).contains("Full access + safety verified."));
+    assert_eq!(
+        server.tool_calls_received.load(Ordering::Relaxed),
+        1,
+        "only the non-secret MCP call should have reached the remote MCP server"
+    );
+
+    // Switch to `/effort default` + `/permission readonly`
+    handle
+        .submit_prompt("/effort default".into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+        .await
+        .expect("/effort default");
+    collect_until_idle(&mut rx, 5).await;
+    handle
+        .submit_prompt(
+            "/permission readonly".into(),
+            None,
+            "build".into(),
+            Vec::new(),
+            InboxMode::Queue,
+        )
+        .await
+        .expect("/permission readonly");
+    collect_until_idle(&mut rx, 5).await;
+
+    handle
+        .submit_prompt("Inspect safely".into(), None, "build".into(), Vec::new(), InboxMode::Queue)
+        .await
+        .expect("readonly turn");
+    let ro_evs = collect_until_idle(&mut rx, 5).await;
+    assert!(combined_assistant_text(&ro_evs).contains("Readonly + default effort verified."));
+
+    server.stop();
     handle.shutdown().await;
 }

@@ -17,3 +17,20 @@
 
 # Keep terminal emulator engine classes
 -keep class dev.androidcode.terminal.** { *; }
+
+# Keep @JavascriptInterface methods exposed to embedded WebView (CRITICAL for Release R8)
+-keepattributes JavascriptInterface
+-keep class dev.androidcode.app.presentation.web.AndroidCodeJsBridge {
+    *;
+}
+-keepclassmembers class dev.androidcode.app.presentation.web.AndroidCodeJsBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep WorkManager CoroutineWorker instantiated via reflection
+-keep class dev.androidcode.app.core.AutomationTickWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}

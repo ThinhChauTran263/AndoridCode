@@ -749,10 +749,20 @@ mod tests {
             },
         );
 
-        let b1 = build_workspace_hook_bundle_snapshot("ws-1", std::slice::from_ref(&source), &root, &s1, false)
-            .expect("snapshot 1");
-        let b2 = build_workspace_hook_bundle_snapshot("ws-1", &[source], &root, &s2, false)
-            .expect("snapshot 2");
+        let Some(b1) = build_workspace_hook_bundle_snapshot(
+            "ws-1",
+            std::slice::from_ref(&source),
+            &root,
+            &s1,
+            false,
+        ) else {
+            panic!("snapshot 1");
+        };
+        let Some(b2) =
+            build_workspace_hook_bundle_snapshot("ws-1", &[source], &root, &s2, false)
+        else {
+            panic!("snapshot 2");
+        };
 
         assert_eq!(b1.bundle_digest.len(), 64);
         assert_ne!(b1.bundle_digest, b2.bundle_digest);

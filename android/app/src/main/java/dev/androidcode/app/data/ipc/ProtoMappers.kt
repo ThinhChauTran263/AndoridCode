@@ -2,6 +2,8 @@ package dev.androidcode.app.data.ipc
 
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.model.AgentMode
+import dev.androidcode.app.domain.model.QuestionFormData
+import dev.androidcode.app.domain.model.QuestionPromptItem
 import dev.androidcode.app.domain.model.ApiFormatOption
 import dev.androidcode.app.domain.model.ApprovalChoice
 import dev.androidcode.app.domain.model.ApprovalPromptData
@@ -268,7 +270,7 @@ fun RuntimePackStatus.toDomain(): RuntimePackItem = RuntimePackItem(
 )
 
 fun SlashCommandInfo.toDomain(): SlashCommandItem = SlashCommandItem(
-    name = name,
+    name = if (name.startsWith("/")) name else "/$name",
     description = description,
     source = source,
 )
@@ -366,6 +368,28 @@ fun SessionEvent.toDomainEvent(): CoreDomainEvent? = when {
         truncated = tool_completed.truncated,
         tokensSaved = tool_completed.tokens_saved_by_economizer,
         outputSummary = tool_completed.output_summary,
+    )
+    question_requested != null -> CoreDomainEvent.QuestionAsked(
+        sessionId = session_id,
+        turnId = turn_id,
+        seqId = seq_id,
+        form = QuestionFormData(
+            requestId = question_requested.request_id,
+            callId = question_requested.call_id,
+            questions = question_requested.questions.map { q ->
+                QuestionPromptItem(
+                    question = q.question,
+                    header = q.header_,
+                    options = q.options,
+                    multiple = q.multiple,
+                )
+            },
+        ),
+    )
+    conversation_truncated != null -> CoreDomainEvent.ConversationTruncated(
+        sessionId = session_id,
+        seqId = seq_id,
+        userPromptIndex = conversation_truncated.user_prompt_index,
     )
     approval_requested != null -> CoreDomainEvent.ApprovalRequested(
         seqId = seq_id,

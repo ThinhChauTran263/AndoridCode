@@ -2,14 +2,16 @@
 //! and desktop/host binary `androidcode-cored`.
 
 pub mod handlers;
+pub mod plugin_marketplace;
 pub mod resource_guard;
 pub mod security;
 pub mod server;
+pub mod zcode_bridge_adapter;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use ac_agent::{ApprovalBroker, MemoryStore, SessionHandle};
+use ac_agent::{AgentEvent, ApprovalBroker, MemoryStore, SessionHandle};
 use ac_backend::{
     AndroidRuntimePaths, AvfLinuxBackend, BackendKind, BackendRouter, BackendStatus,
     ExecutionBackend, ExternalTermuxBackend, LocalKiriBackend, LocalPackBackend, RemoteSshBackend,
@@ -22,8 +24,9 @@ use ac_protocol::v1::{
 use ac_providers::{ProviderError, ProviderRouter, SecretStore};
 use ac_pty::{PtyManager, DEFAULT_RING_BUFFER_BYTES};
 use ac_sandbox::SecurityEventLog;
-use ac_storage::{SessionRecord, Storage, WorkspaceRecord};
+use ac_storage::{Storage, WorkspaceRecord};
 use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+use ac_zcode_bridge::{BridgeHandle, BridgeServerConfig, ZCodeBridgeServer};
 use chrono::Utc;
 use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
@@ -33,6 +36,7 @@ pub use resource_guard::{
     THERMAL_STATUS_LIGHT, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE, THERMAL_STATUS_SEVERE,
 };
 pub use security::TlsCertBundle;
+pub use zcode_bridge_adapter::ZCodeBridgeState;
 
 pub struct CoreDaemon {
     pub paths: AndroidRuntimePaths,
@@ -55,6 +59,8 @@ pub struct CoreDaemon {
     pub last_screenshots: Arc<Mutex<HashMap<String, PreviewScreenshotReply>>>,
     pub broadcast_tx: broadcast::Sender<ServerEnvelope>,
     pub session_events_tx: broadcast::Sender<SessionEvent>,
+    pub agent_events_tx: broadcast::Sender<(String, AgentEvent)>,
+    pub zcode_state: Arc<ZCodeBridgeState>,
 }
 
 impl CoreDaemon {
@@ -73,6 +79,8 @@ impl CoreDaemon {
         let pty_manager = Arc::new(PtyManager::new(DEFAULT_RING_BUFFER_BYTES));
         let (broadcast_tx, _) = broadcast::channel::<ServerEnvelope>(256);
         let (session_events_tx, _) = broadcast::channel::<SessionEvent>(2048);
+        let (agent_events_tx, _) = broadcast::channel::<(String, AgentEvent)>(512);
+        let zcode_state = Arc::new(ZCodeBridgeState::new(&paths.files_dir));
         {
             let btx = broadcast_tx.clone();
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
@@ -137,7 +145,26 @@ impl CoreDaemon {
             last_screenshots: Arc::new(Mutex::new(HashMap::new())),
             broadcast_tx,
             session_events_tx,
+            agent_events_tx,
+            zcode_state,
         }))
+    }
+
+    /// Starts the authenticated loopback `@zcode/rpc` WebSocket bridge server backed directly
+    /// by this `CoreDaemon` on an ephemeral `127.0.0.1:0` port with a 256-bit random token.
+    pub async fn start_zcode_bridge(self: &Arc<Self>) -> anyhow::Result<BridgeHandle> {
+        self.start_zcode_bridge_with_config(BridgeServerConfig::default())
+            .await
+    }
+
+    /// Starts the authenticated loopback `@zcode/rpc` WebSocket bridge server with custom config.
+    pub async fn start_zcode_bridge_with_config(
+        self: &Arc<Self>,
+        config: BridgeServerConfig,
+    ) -> anyhow::Result<BridgeHandle> {
+        self.sync_persisted_mcp_servers(None).await;
+        let daemon: Arc<Self> = Arc::clone(self);
+        ZCodeBridgeServer::start_with_config(daemon, config).await
     }
 
     /// Resolves a workspace's stored record together with a dynamically routed `ExecutionBackend`
@@ -235,36 +262,6 @@ impl CoreDaemon {
             created_at_ms: now,
             last_opened_at_ms: now,
         })?;
-
-        // Auto-create initial session only if a provider profile is already configured (respects FK constraint).
-        if let Ok(profiles) = self.storage.list_provider_profiles() {
-            if let Some(prof) = profiles
-                .iter()
-                .find(|p| p.is_default && p.enabled)
-                .or_else(|| profiles.iter().find(|p| p.enabled))
-            {
-                let sess_id = Storage::new_id();
-                let _ = self.storage.create_session(&SessionRecord {
-                    id: sess_id,
-                    workspace_id: ws_id.clone(),
-                    provider_profile_id: prof.id.clone(),
-                    model_id: prof.default_model.clone(),
-                    title: "Session 1".to_string(),
-                    state: "idle".to_string(),
-                    last_seq_id: 0,
-                    input_tokens_total: 0,
-                    output_tokens_total: 0,
-                    cached_tokens_total: 0,
-                    saved_tokens_total: 0,
-                    context_window_limit: handlers::model_context_window(
-                        &prof.models_json,
-                        &prof.default_model,
-                    ),
-                    session_auto_approve_shell: false,
-                    updated_at_ms: now,
-                });
-            }
-        }
 
         Ok(Some(ws_id))
     }

@@ -1,6 +1,6 @@
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 const MIGRATION_V1: &str = r#"
 PRAGMA foreign_keys = ON;
@@ -138,12 +138,197 @@ CREATE TABLE IF NOT EXISTS mcp_servers (
 );
 "#;
 
+const MIGRATION_V2_TABLES: &str = r#"
+CREATE TABLE IF NOT EXISTS session_todos (
+    session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    todo_id TEXT NOT NULL,
+    content TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending','in_progress','completed','cancelled')),
+    priority TEXT NOT NULL DEFAULT 'medium' CHECK (priority IN ('low','medium','high')),
+    position INTEGER NOT NULL DEFAULT 0,
+    updated_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (session_id, todo_id)
+);
+CREATE INDEX IF NOT EXISTS idx_session_todos_session ON session_todos(session_id, position ASC);
+
+CREATE TABLE IF NOT EXISTS saved_permission_rules (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL,
+    permission TEXT NOT NULL,
+    pattern TEXT NOT NULL,
+    effect TEXT NOT NULL CHECK (effect IN ('allow','ask','deny')),
+    source TEXT NOT NULL DEFAULT 'user',
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_saved_perm_workspace ON saved_permission_rules(workspace_id, updated_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS economizer_ledger (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'session',
+    model_id TEXT NOT NULL,
+    effective_tokens REAL NOT NULL DEFAULT 0.0,
+    raw_input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+    saved_tokens INTEGER NOT NULL DEFAULT 0,
+    requests INTEGER NOT NULL DEFAULT 0,
+    turns INTEGER NOT NULL DEFAULT 0,
+    nudges INTEGER NOT NULL DEFAULT 0,
+    injected_chars INTEGER NOT NULL DEFAULT 0,
+    priced_by TEXT NOT NULL DEFAULT 'model',
+    imported INTEGER NOT NULL DEFAULT 0 CHECK (imported IN (0,1)),
+    payload_json TEXT NOT NULL DEFAULT '{}',
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_econ_ledger_workspace ON economizer_ledger(workspace_id, created_at_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_econ_ledger_session ON economizer_ledger(session_id, created_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS usage_events (
+    id TEXT PRIMARY KEY,
+    session_id TEXT NOT NULL,
+    workspace_id TEXT NOT NULL,
+    provider_profile_id TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL,
+    fresh_input_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_read_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_tokens INTEGER NOT NULL DEFAULT 0,
+    cache_write_1h_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    effective_tokens REAL NOT NULL DEFAULT 0.0,
+    saved_tokens INTEGER NOT NULL DEFAULT 0,
+    estimated_cost_usd REAL NOT NULL DEFAULT 0.0,
+    created_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_usage_events_time ON usage_events(workspace_id, created_at_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_usage_events_session ON usage_events(session_id, created_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS task_groups (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    goal TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','completed','cancelled')),
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_task_groups_workspace ON task_groups(workspace_id, updated_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS task_group_members (
+    group_id TEXT NOT NULL REFERENCES task_groups(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+    role TEXT NOT NULL DEFAULT 'worker',
+    status TEXT NOT NULL DEFAULT 'idle',
+    added_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (group_id, session_id)
+);
+CREATE INDEX IF NOT EXISTS idx_task_group_members_session ON task_group_members(session_id);
+
+CREATE TABLE IF NOT EXISTS worktrees (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    session_id TEXT NULL REFERENCES agent_sessions(id) ON DELETE SET NULL,
+    branch_name TEXT NOT NULL,
+    worktree_path TEXT NOT NULL UNIQUE,
+    base_ref TEXT NOT NULL DEFAULT 'HEAD',
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','merged','removed','dirty')),
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_worktrees_workspace ON worktrees(workspace_id, updated_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS automations (
+    id TEXT PRIMARY KEY,
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    cron_expr TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    provider_profile_id TEXT NOT NULL DEFAULT '',
+    model_id TEXT NOT NULL DEFAULT '',
+    enabled INTEGER NOT NULL DEFAULT 1 CHECK (enabled IN (0,1)),
+    last_run_at_ms INTEGER NULL,
+    next_run_at_ms INTEGER NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_automations_workspace ON automations(workspace_id, updated_at_ms DESC);
+
+CREATE TABLE IF NOT EXISTS automation_runs (
+    id TEXT PRIMARY KEY,
+    automation_id TEXT NOT NULL REFERENCES automations(id) ON DELETE CASCADE,
+    session_id TEXT NULL,
+    status TEXT NOT NULL CHECK (status IN ('running','succeeded','failed','cancelled')),
+    summary TEXT NOT NULL DEFAULT '',
+    error_message TEXT NULL,
+    started_at_ms INTEGER NOT NULL,
+    finished_at_ms INTEGER NULL
+);
+CREATE INDEX IF NOT EXISTS idx_automation_runs_auto ON automation_runs(automation_id, started_at_ms DESC);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS session_events_fts USING fts5(
+    session_id UNINDEXED,
+    turn_id UNINDEXED,
+    event_kind UNINDEXED,
+    content,
+    tokenize = 'unicode61'
+);
+"#;
+
+fn table_has_column(
+    conn: &Connection,
+    table_name: &str,
+    column_name: &str,
+) -> Result<bool, rusqlite::Error> {
+    let pragma = format!("PRAGMA table_info({table_name})");
+    let mut stmt = conn.prepare(&pragma)?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let name: String = row.get(1)?;
+        if name.eq_ignore_ascii_case(column_name) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn ensure_column(
+    conn: &Connection,
+    table_name: &str,
+    column_name: &str,
+    column_def: &str,
+) -> Result<(), rusqlite::Error> {
+    if !table_has_column(conn, table_name, column_name)? {
+        let sql = format!("ALTER TABLE {table_name} ADD COLUMN {column_name} {column_def}");
+        conn.execute(&sql, [])?;
+    }
+    Ok(())
+}
+
 pub fn apply_migrations(conn: &Connection) -> Result<(), rusqlite::Error> {
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "synchronous", "NORMAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     conn.busy_timeout(std::time::Duration::from_secs(5))?;
     conn.execute_batch(MIGRATION_V1)?;
+
+    // Idempotent V2 column additions on agent_sessions
+    ensure_column(conn, "agent_sessions", "pinned", "INTEGER NOT NULL DEFAULT 0")?;
+    ensure_column(conn, "agent_sessions", "archived_at_ms", "INTEGER")?;
+    ensure_column(conn, "agent_sessions", "parent_session_id", "TEXT")?;
+    ensure_column(conn, "agent_sessions", "fork_turn_id", "TEXT")?;
+    ensure_column(
+        conn,
+        "agent_sessions",
+        "memory_mode",
+        "TEXT NOT NULL DEFAULT 'persistent'",
+    )?;
+
+    // Idempotent V2 tables + FTS5 index
+    conn.execute_batch(MIGRATION_V2_TABLES)?;
+
     conn.execute(
         "INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', ?1)",
         [SCHEMA_VERSION.to_string()],

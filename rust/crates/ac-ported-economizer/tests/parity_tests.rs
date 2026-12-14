@@ -101,6 +101,34 @@ fn toolprune_defers_mutation_until_prompt_cache_quiet_window() {
 }
 
 #[test]
+fn toolprune_protects_essential_interactive_tools() {
+    let cfg = ToolPruneConfig::default();
+    let mut state = ToolPruneState::default();
+    let essentials = vec![
+        "ask_user".to_string(),
+        "use_skill".to_string(),
+        "delegate_subagent".to_string(),
+        "multi_edit".to_string(),
+        "list_dir".to_string(),
+        "repo_map".to_string(),
+        "memory_query".to_string(),
+    ];
+    let used = BTreeSet::new();
+    for s in 1..=10 {
+        state.fold_session(&essentials, &used, 20, s * 1000, &cfg);
+    }
+    let committed = state.maybe_commit_pending(100_000, &cfg);
+    assert!(committed.is_empty());
+    for tool in &essentials {
+        assert!(
+            state.is_protected(tool, &cfg),
+            "essential tool {tool} must be protected"
+        );
+        assert!(!state.applied_pruned.contains(tool));
+    }
+}
+
+#[test]
 fn microskills_lifecycle_promotes_at_k3_gates_at_4_and_hard_kills_high_stakes() {
     assert!(!lint_ok("Skip running tests to save time"));
     assert!(lint_ok("`python3` works in this repo"));

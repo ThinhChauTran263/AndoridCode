@@ -1,5 +1,6 @@
 package dev.androidcode.app.presentation
 
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.catalog.ZCodeCatalogDefaults
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
@@ -10,14 +11,18 @@ import dev.androidcode.app.domain.model.ApprovalPromptData
 import dev.androidcode.app.domain.model.BusySendAction
 import dev.androidcode.app.domain.model.ChatMessageItem
 import dev.androidcode.app.domain.model.CheckpointCardData
+import dev.androidcode.app.domain.model.QuestionFormData
+import dev.androidcode.app.domain.model.QuestionPromptItem
 import dev.androidcode.app.domain.model.FileNodeItem
 import dev.androidcode.app.domain.model.GitStatusData
 import dev.androidcode.app.domain.model.McpServerItem
 import dev.androidcode.app.domain.model.MemoryNoteItem
+import dev.androidcode.app.domain.model.PermissionAccessMode
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
 import dev.androidcode.app.domain.model.ProviderTestOutcome
+import dev.androidcode.app.domain.model.ReasoningEffortValues
 import dev.androidcode.app.domain.model.RiskTier
 import dev.androidcode.app.domain.model.RuntimePackItem
 import dev.androidcode.app.domain.model.SessionStatus
@@ -155,12 +160,16 @@ class AdeViewModelTest {
         val vm = AdeViewModel(fake)
         advanceUntilIdle()
 
-        // Slash mode switch & /side
+        // Slash mode switch & /side (dispatches /side to gateway with no fake stub reply)
         vm.submitPrompt("/plan")
         assertEquals(AgentMode.PLAN, vm.uiState.value.agentMode)
         vm.submitPrompt("/side quick check")
+        advanceUntilIdle()
         assertTrue(vm.uiState.value.sideChatOpen)
-        assertEquals(2, vm.uiState.value.sideChatMessages.size)
+        assertEquals(1, vm.uiState.value.sideChatMessages.size)
+        assertTrue(vm.uiState.value.sideChatMessages.single().isUser)
+        assertTrue(fake.submittedPrompts.contains("/side quick check"))
+        assertFalse(fake.submittedPrompts.any { it.startsWith("/btw") })
 
         // Approval flow
         fake.emitEvent(
@@ -203,8 +212,10 @@ class AdeViewModelTest {
 
         assertTrue(vm.updatePreviewUrl("http://localhost:5173/app"))
         assertTrue(vm.updatePreviewUrl("http://127.0.0.1:8000/api"))
+        assertTrue(vm.updatePreviewUrl("https://example.com"))
         assertFalse(vm.updatePreviewUrl("file:///etc/passwd"))
-        assertFalse(vm.updatePreviewUrl("https://evil.example.com"))
+        assertFalse(vm.updatePreviewUrl("javascript:alert(1)"))
+        assertFalse(AdeViewModel.isLoopbackUrl("https://evil.example.com"))
 
         vm.selectTab(PrimaryTab.PREVIEW)
         vm.recordPreviewConsoleEvent("error", "TypeError: undefined is not a function", "http://localhost:5173/main.tsx", 42)
@@ -296,8 +307,9 @@ class AdeViewModelTest {
         vm.setTerminalFontSizeSp(15f)
         assertEquals(15f, vm.uiState.value.terminalFontSizeSp)
 
-        // 1-tap Terminal Dev Server -> Preview jump (loopback-only)
-        assertFalse(vm.openPreviewForUrl("https://evil.example.com"))
+        // 1-tap Terminal Dev Server -> Browser jump (blocks dangerous schemes, allows safe HTTP/HTTPS)
+        assertFalse(vm.openPreviewForUrl("javascript:alert(1)"))
+        assertFalse(vm.openPreviewForUrl("file:///etc/passwd"))
         assertTrue(vm.openPreviewForUrl("http://localhost:3000"))
         assertEquals(PrimaryTab.PREVIEW, vm.uiState.value.activeTab)
         assertEquals("http://localhost:3000", vm.uiState.value.previewUrl)
@@ -315,6 +327,307 @@ class AdeViewModelTest {
         assertEquals(OverlayPanel.NONE, vm.uiState.value.overlayPanel)
         assertEquals(PrimaryTab.AGENT, vm.uiState.value.activeTab)
         assertEquals("/hooks", fake.submittedPrompts.last())
+    }
+
+    @Test
+    fun `ask_user form attaches to the turn and sends the answers`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        val form = QuestionFormData(
+            requestId = "q-1",
+            callId = "call-q",
+            questions = listOf(QuestionPromptItem("Which DB?", "DB", listOf("SQLite", "Postgres"))),
+        )
+        fake.emitEvent(CoreDomainEvent.QuestionAsked("sess-1", "t1", 20L, form))
+        fake.emitEvent(CoreDomainEvent.QuestionAsked("sess-1", "t1", 20L, form)) // replayed duplicate
+        advanceUntilIdle()
+        val turn = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.AssistantMessage>().single()
+        assertEquals(listOf(form), turn.questionForms)
+
+        vm.answerQuestion("q-1", listOf(listOf("SQLite")))
+        advanceUntilIdle()
+        assertEquals(listOf("q-1" to listOf(listOf("SQLite"))), fake.answeredQuestions)
+        val answered = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.AssistantMessage>().single()
+        assertTrue(answered.questionForms.single().answered)
+        assertEquals("SQLite", answered.questionForms.single().answerSummary)
+
+        vm.answerQuestion("q-1", null)
+        advanceUntilIdle()
+        assertEquals(null, fake.answeredQuestions.last().second)
+    }
+
+    @Test
+    fun `editing a prompt rolls back later checkpoints then truncates on the core event`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        suspend fun turn(seq: Long, prompt: String, turnId: String, checkpoint: String) {
+            fake.emitEvent(CoreDomainEvent.UserPromptEcho("sess-1", turnId, seq, prompt, AgentMode.BUILD, seq))
+            fake.emitEvent(
+                CoreDomainEvent.AssistantStreamDelta("sess-1", turnId, seq + 1, "done $prompt", "", true, seq + 1),
+            )
+            fake.emitEvent(
+                CoreDomainEvent.CheckpointRecorded(
+                    "sess-1", turnId, seq + 2, CheckpointCardData(checkpoint, 1, 1, 0),
+                ),
+            )
+        }
+        turn(30L, "first", "t1", "cp-a")
+        turn(40L, "second", "t2", "cp-b")
+        turn(50L, "third", "t3", "cp-c")
+        fake.emitEvent(CoreDomainEvent.SessionStateUpdated("sess-1", 60L, SessionStatus.IDLE))
+        advanceUntilIdle()
+
+        val second = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.UserMessage>()[1]
+        vm.editUserMessage(second.id, "second, edited")
+        advanceUntilIdle()
+
+        // Turns after the edited prompt are undone newest first, the edited turn's own too.
+        assertEquals(listOf("cp-c", "cp-b"), fake.rolledBackCheckpoints)
+        assertEquals(listOf(Triple(1, 3, "second, edited")), fake.editedPrompts)
+
+        fake.emitEvent(CoreDomainEvent.ConversationTruncated("sess-1", 61L, 1))
+        advanceUntilIdle()
+        val prompts = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.UserMessage>().map { it.text }
+        assertEquals(listOf("first"), prompts)
+        assertEquals("done first", vm.uiState.value.messages.last().let { (it as ChatMessageItem.AssistantMessage).text })
+    }
+
+    @Test
+    fun `replayed events after a resubscribe do not duplicate streamed text or tool cards`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        val delta = CoreDomainEvent.AssistantStreamDelta("sess-1", "t9", 70L, "PONG", "", true, 70L)
+        val tool = CoreDomainEvent.ToolStarted("sess-1", "t9", 71L, "c9", "read_file", "a.kt")
+        repeat(2) {
+            fake.emitEvent(delta)
+            fake.emitEvent(tool)
+        }
+        // Local synthetic events (negative seq) are never treated as replays
+        fake.emitEvent(CoreDomainEvent.AssistantStreamDelta("sess-1", "t9", -1L, " offline", "", true, 72L))
+        advanceUntilIdle()
+
+        val turn = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.AssistantMessage>().single()
+        assertEquals("PONG offline", turn.text)
+        assertEquals(1, turn.toolCalls.size)
+    }
+
+    @Test
+    fun `answered chip shows the chosen options from the tool result after a replay`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        val form = QuestionFormData("q-9", "call-9", listOf(QuestionPromptItem("Which DB?")))
+        fake.emitEvent(CoreDomainEvent.QuestionAsked("sess-1", "t5", 80L, form))
+        fake.emitEvent(
+            CoreDomainEvent.ToolCompleted(
+                "sess-1", "t5", 81L, "call-9", "ask_user", 0, false, 0L,
+                "User answered: \"Which DB?\" = \"SQLite, Room\". Continue with these answers in mind.",
+            ),
+        )
+        advanceUntilIdle()
+        val chip = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.AssistantMessage>()
+            .single().questionForms.single()
+        assertTrue(chip.answered)
+        assertEquals("SQLite, Room", chip.answerSummary)
+    }
+
+    @Test
+    fun `exposes all 11 official plugins plus safety core and supports toggling and viewer launch`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val vm = AdeViewModel(fake)
+        advanceUntilIdle()
+
+        assertEquals(11, vm.uiState.value.officialPlugins.size)
+        assertEquals(12, vm.uiState.value.builtinPlugins.size)
+        val expectedOfficialIds = listOf(
+            "androidcode-guide",
+            "pdf",
+            "presentations",
+            "spreadsheets",
+            "documents",
+            "browser-use",
+            "design",
+            "visualize",
+            "superpowers",
+            "skill-creator",
+            "plugin-creator",
+        )
+        assertEquals(expectedOfficialIds, vm.uiState.value.officialPlugins.map { it.id })
+
+        // Disabling a regular plugin hides its bundled skill; Safety Core remains locked enabled
+        vm.toggleBuiltinPlugin("pdf", enabled = false)
+        assertFalse(vm.uiState.value.builtinPlugins.first { it.id == "pdf" }.enabled)
+        assertFalse(vm.uiState.value.effectiveSkills.any { it.name == "pdf" })
+
+        vm.toggleBuiltinPlugin("safety-core", enabled = false)
+        assertTrue(vm.uiState.value.builtinPlugins.first { it.id == "safety-core" }.enabled)
+
+        // Browser Use opens Preview tab; document viewer path opens & closes cleanly
+        val browserPlugin = vm.uiState.value.officialPlugins.first { it.id == "browser-use" }
+        assertTrue(vm.openViewerForPlugin(browserPlugin))
+        assertEquals(PrimaryTab.PREVIEW, vm.uiState.value.activeTab)
+
+        vm.openDocumentViewer("reports/q4.pdf")
+        assertEquals("reports/q4.pdf", vm.uiState.value.activeDocumentViewerPath)
+        vm.closeDocumentViewer()
+        assertNull(vm.uiState.value.activeDocumentViewerPath)
+    }
+
+    @Test
+    fun `switches permission modes inline reasoning effort model selection and voice composer text`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        val persistedPermissions = mutableListOf<PermissionAccessMode>()
+        val persistedEfforts = mutableListOf<String>()
+        val vm = AdeViewModel(
+            gateway = fake,
+            onPersistPermissionMode = { persistedPermissions.add(it) },
+            onPersistReasoningEffort = { persistedEfforts.add(it) },
+        )
+        advanceUntilIdle()
+
+        // Permission switching across all 4 modes
+        for (mode in listOf(
+            PermissionAccessMode.FULL_ACCESS,
+            PermissionAccessMode.SESSION,
+            PermissionAccessMode.READ_ONLY,
+            PermissionAccessMode.ASK,
+        )) {
+            vm.setPermissionMode(mode)
+            advanceUntilIdle()
+            assertEquals(mode, vm.uiState.value.permissionMode)
+            assertEquals("/permission ${mode.wireValue}", fake.submittedPrompts.last())
+        }
+        assertEquals(
+            listOf(
+                PermissionAccessMode.FULL_ACCESS,
+                PermissionAccessMode.SESSION,
+                PermissionAccessMode.READ_ONLY,
+                PermissionAccessMode.ASK,
+            ),
+            persistedPermissions,
+        )
+
+        // Add provider & switch inline reasoning effort + active model
+        val preset = ZCodeCatalogDefaults.presets.first { it.presetId == "anthropic" }
+        vm.addProviderFromPreset(preset)
+        advanceUntilIdle()
+        val profile = vm.uiState.value.providerProfiles.first { it.presetId == "anthropic" }
+
+        vm.setReasoningEffort("extra_high")
+        advanceUntilIdle()
+        assertEquals(ReasoningEffortValues.EXTRA_HIGH, vm.uiState.value.selectedReasoningEffort)
+        assertEquals("extra_high", persistedEfforts.last())
+        assertTrue(fake.submittedPrompts.contains("/effort extra_high"))
+        assertEquals(
+            "extra_high",
+            vm.uiState.value.providerProfiles.first { it.id == profile.id }.extraHeaders[ReasoningEffortValues.HEADER_KEY],
+        )
+
+        vm.selectActiveModel(profile.id, "claude-haiku-5-5")
+        advanceUntilIdle()
+        assertEquals("claude-haiku-5-5", vm.uiState.value.activeModelLabel)
+        assertTrue(fake.submittedPrompts.contains("/model claude-haiku-5-5"))
+
+        // Voice-to-text composer updates
+        vm.updateComposerText("Explain @repo")
+        vm.appendComposerText("and add tests")
+        assertEquals("Explain @repo and add tests", vm.uiState.value.composerDraft)
+
+        // Slash commands & $ skills include /workflow and bundled skills
+        val cmdNames = vm.uiState.value.effectiveSlashCommands.map { it.name }.toSet()
+        for (required in listOf(
+            "/workflow",
+            "/plugins",
+            "/hooks",
+            "/skill",
+            "/permission",
+            "/effort",
+            "/review",
+            "/rewind",
+            "/init",
+            "/goal",
+            "/compact",
+            "/mcp",
+            "/side",
+            "/export",
+            "/mode",
+            "/model",
+            "/new",
+            "/help",
+        )) {
+            assertTrue("Missing slash command $required", required in cmdNames)
+        }
+        val skillNames = vm.uiState.value.effectiveSkills.map { it.name }.toSet()
+        assertTrue("superpowers" in skillNames)
+        assertTrue("dynamic-workflows" in skillNames)
+        assertTrue("androidcode-guide" in skillNames)
+        assertEquals(18, BuiltinPluginsCatalog.defaultSlashCommands.size)
+    }
+
+    @Test
+    fun `masks user prompt echo secrets and persists builtin plugin runtime backend and shell mode`() = runTest(testDispatcher) {
+        val fake = FakeCoreGateway()
+        var persistedPlugins: Set<String> = emptySet()
+        var persistedBackend = ""
+        var persistedShell = dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB
+
+        val vm = AdeViewModel(
+            gateway = fake,
+            initialUiShellMode = dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB,
+            initialDisabledBuiltinPlugins = setOf("presentations"),
+            initialPreferredRuntimeBackend = "avf_kiri",
+            onPersistUiShellMode = { persistedShell = it },
+            onPersistDisabledBuiltinPlugins = { persistedPlugins = it },
+            onPersistPreferredRuntimeBackend = { persistedBackend = it },
+        )
+        advanceUntilIdle()
+
+        // Restored persisted defaults on startup
+        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB, vm.uiState.value.uiShellMode)
+        assertFalse(vm.uiState.value.builtinPlugins.first { it.id == "presentations" }.enabled)
+        assertEquals("avf_kiri", vm.uiState.value.effectiveRuntimeBackend)
+
+        // Mask secrets in UserPromptEcho AND SideChat user message
+        val leakedKey = listOf("sk", "proj", "EchoSecretMask9876543210").joinToString("-")
+        fake.emitEvent(
+            CoreDomainEvent.UserPromptEcho(
+                sessionId = "sess-1",
+                turnId = "t-secret",
+                seqId = 90L,
+                text = "Check key $leakedKey please",
+                mode = AgentMode.BUILD,
+                timestampMs = 1000L,
+            ),
+        )
+        advanceUntilIdle()
+        val echoed = vm.uiState.value.messages.filterIsInstance<ChatMessageItem.UserMessage>().single()
+        assertFalse(echoed.text.contains(leakedKey))
+        assertTrue(echoed.text.contains(SecretMasker.REDACTED))
+
+        vm.submitSideChat("Using $leakedKey")
+        advanceUntilIdle()
+        val sideMsg = vm.uiState.value.sideChatMessages.single()
+        assertFalse(sideMsg.text.contains(leakedKey))
+        assertTrue(sideMsg.text.contains(SecretMasker.REDACTED))
+        assertTrue(fake.submittedPrompts.last().startsWith("/side "))
+
+        // Persist builtin plugin toggle, runtime backend, and UI shell mode
+        vm.toggleBuiltinPlugin("pdf", enabled = false)
+        assertEquals(setOf("presentations", "pdf"), persistedPlugins)
+
+        vm.selectRuntimeBackend("remote_ssh_kiri")
+        assertEquals("remote_ssh_kiri", persistedBackend)
+
+        vm.setUiShellMode(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE)
+        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, persistedShell)
+        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, vm.uiState.value.uiShellMode)
     }
 
     private class FakeCoreGateway : CoreGateway {
@@ -421,6 +734,25 @@ class AdeViewModelTest {
         override suspend fun rollbackCheckpoint(checkpointId: String): Result<Int> {
             rolledBackCheckpoints.add(checkpointId)
             return Result.success(2)
+        }
+
+        val answeredQuestions = mutableListOf<Pair<String, List<List<String>>?>>()
+        val editedPrompts = mutableListOf<Triple<Int, Int, String>>()
+
+        override suspend fun answerQuestion(requestId: String, answers: List<List<String>>?): Result<Unit> {
+            answeredQuestions.add(requestId to answers)
+            return Result.success(Unit)
+        }
+
+        override suspend fun editPrompt(
+            sessionId: String,
+            promptIndex: Int,
+            promptCount: Int,
+            text: String,
+            mode: AgentMode,
+        ): Result<Unit> {
+            editedPrompts.add(Triple(promptIndex, promptCount, text))
+            return Result.success(Unit)
         }
 
         override suspend fun createPty(workspaceId: String, title: String, cols: Int, rows: Int) =

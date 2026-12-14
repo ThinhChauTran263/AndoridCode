@@ -1,5 +1,6 @@
 package dev.androidcode.app.presentation.chat
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -11,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,14 +40,16 @@ import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AccountTree
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AlternateEmail
 import androidx.compose.material.icons.rounded.Architecture
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Compress
@@ -53,6 +57,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DataUsage
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Difference
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ElectricalServices
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -63,21 +68,29 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.GppGood
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -124,13 +137,17 @@ import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.designsystem.TactileIconButton
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
+import dev.androidcode.app.domain.model.BuiltinPluginItem
 import dev.androidcode.app.domain.model.BusySendAction
 import dev.androidcode.app.domain.model.ChatMessageItem
 import dev.androidcode.app.domain.model.CheckpointCardData
 import dev.androidcode.app.domain.model.GoalProgressData
+import dev.androidcode.app.domain.model.PermissionAccessMode
+import dev.androidcode.app.domain.model.ReasoningEffortValues
 import dev.androidcode.app.domain.model.ToolExecutionCard
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.WorkspaceHubTab
+import dev.androidcode.app.presentation.panels.builtinPluginVisual
 
 @Composable
 fun AgentChatScreen(
@@ -149,12 +166,44 @@ fun AgentChatScreen(
     onRemoveAttachment: (String) -> Unit = {},
     onOpenWorkspaceHub: (WorkspaceHubTab) -> Unit = {},
     onOpenProviders: () -> Unit = {},
+    onAnswerQuestion: (String, List<List<String>>?) -> Unit = { _, _ -> },
+    onEditUserMessage: (String, String) -> Unit = { _, _ -> },
+    onComposerTextChanged: (String) -> Unit = {},
+    onSetPermissionMode: (PermissionAccessMode) -> Unit = {},
+    onSetReasoningEffort: (String) -> Unit = {},
+    onSelectActiveModel: (profileId: String, modelId: String) -> Unit = { _, _ -> },
+    onStartVoiceInput: () -> Unit = {},
+    onOpenPluginViewer: (BuiltinPluginItem) -> Unit = {},
+    onOpenDocumentViewer: (String) -> Unit = {},
+    onSelectSession: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val colors = AdeTheme.colors
-    var draft by rememberSaveable { mutableStateOf("") }
+    val draft = state.composerDraft
     var undoConfirmCheckpointId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCapabilitiesSheet by rememberSaveable { mutableStateOf(false) }
+    var capabilitiesInitialTab by rememberSaveable { mutableStateOf(CapabilitiesSheetTab.PLUGINS) }
+    var showModelEffortSheet by rememberSaveable { mutableStateOf(false) }
+    var permissionMenuExpanded by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
+
+    fun updateDraft(next: String) {
+        onComposerTextChanged(next)
+    }
+
+    fun appendTokenToDraft(token: String) {
+        val current = draft
+        val next = when {
+            current.isBlank() -> token
+            current.last().isWhitespace() -> current + token
+            else -> "$current $token"
+        }
+        updateDraft(next)
+    }
+
+    BackHandler(enabled = permissionMenuExpanded) {
+        permissionMenuExpanded = false
+    }
 
     LaunchedEffect(state.messages.size) {
         if (state.messages.isNotEmpty()) {
@@ -162,18 +211,58 @@ fun AgentChatScreen(
         }
     }
 
-    val slashQuery by remember {
+    // Trigger 1: `/` Unified Commands, Skills & Agents Picker
+    val slashQuery by remember(draft) {
         derivedStateOf {
             val trimmed = draft.trimStart()
             if (trimmed.startsWith("/") && !trimmed.contains(' ')) trimmed else null
         }
     }
-    val matchingSlashCommands = remember(slashQuery, state.slashCommands) {
+    val slashFilterTerm = slashQuery?.removePrefix("/").orEmpty()
+    val matchingSlashCommands = remember(slashQuery, state.effectiveSlashCommands) {
         if (slashQuery == null) emptyList()
-        else state.slashCommands.filter { it.name.startsWith(slashQuery!!, ignoreCase = true) }
+        else state.effectiveSlashCommands.filter {
+            it.name.startsWith(slashQuery!!, ignoreCase = true) ||
+                (slashFilterTerm.isNotEmpty() && it.description.contains(slashFilterTerm, ignoreCase = true))
+        }
+    }
+    val matchingSlashSkills = remember(slashQuery, slashFilterTerm, state.effectiveSkills) {
+        if (slashQuery == null) emptyList()
+        else if (slashFilterTerm.isEmpty()) state.effectiveSkills.take(4)
+        else state.effectiveSkills.filter {
+            it.name.contains(slashFilterTerm, ignoreCase = true) ||
+                it.description.contains(slashFilterTerm, ignoreCase = true)
+        }.take(6)
+    }
+    val matchingSlashAgents = remember(slashQuery, slashFilterTerm) {
+        if (slashQuery == null) emptyList()
+        else if (slashFilterTerm.isEmpty()) BUILTIN_AGENT_MENTIONS
+        else BUILTIN_AGENT_MENTIONS.filter { it.id.contains(slashFilterTerm, ignoreCase = true) }
     }
 
-    val atQuery by remember {
+    // Trigger 2: `$` Live Filtered Skills Picker
+    val dollarQuery by remember(draft) {
+        derivedStateOf {
+            val lastDollar = draft.lastIndexOf('$')
+            if (lastDollar >= 0 && (lastDollar == 0 || draft[lastDollar - 1].isWhitespace())) {
+                val tail = draft.substring(lastDollar + 1)
+                if (!tail.contains(' ')) tail else null
+            } else {
+                null
+            }
+        }
+    }
+    val matchingDollarSkills = remember(dollarQuery, state.effectiveSkills) {
+        if (dollarQuery == null) emptyList()
+        else state.effectiveSkills.filter {
+            dollarQuery!!.isEmpty() ||
+                it.name.contains(dollarQuery!!, ignoreCase = true) ||
+                it.description.contains(dollarQuery!!, ignoreCase = true)
+        }.take(10)
+    }
+
+    // Trigger 3: `@` Files, Errors, Agents, Context & Plugins Picker
+    val atQuery by remember(draft) {
         derivedStateOf {
             val lastAt = draft.lastIndexOf('@')
             if (lastAt >= 0 && (lastAt == 0 || draft[lastAt - 1].isWhitespace())) {
@@ -189,6 +278,20 @@ fun AgentChatScreen(
         else state.fileTree
             .filter { !it.isDir && it.relativePath.contains(atQuery!!, ignoreCase = true) }
             .take(8)
+    }
+    val matchingAtAgents = remember(atQuery) {
+        if (atQuery == null) emptyList()
+        else BUILTIN_AGENT_MENTIONS.filter { it.id.contains(atQuery!!, ignoreCase = true) }
+    }
+    val matchingAtPlugins = remember(atQuery, state.officialPlugins) {
+        if (atQuery == null) emptyList()
+        else state.officialPlugins.filter { plugin ->
+            plugin.enabled && (
+                atQuery!!.isEmpty() ||
+                    plugin.id.contains(atQuery!!, ignoreCase = true) ||
+                    plugin.name.contains(atQuery!!, ignoreCase = true)
+                )
+        }.take(5)
     }
 
     Column(
@@ -353,7 +456,7 @@ fun AgentChatScreen(
         if (state.messages.isEmpty()) {
             ChatEmptyCommandCenter(
                 state = state,
-                onPickStarterPrompt = { starterPrompt -> draft = starterPrompt },
+                onPickStarterPrompt = { starterPrompt -> updateDraft(starterPrompt) },
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -376,6 +479,8 @@ fun AgentChatScreen(
                         is ChatMessageItem.UserMessage -> UserMessageCard(
                             msg = item,
                             onRetry = { prompt -> onSubmitPrompt(prompt, BusySendAction.STEER) },
+                            canEdit = !state.sessionStatus.isBusy,
+                            onEdit = { newText -> onEditUserMessage(item.id, newText) },
                         )
                         is ChatMessageItem.AssistantMessage -> {
                             val precedingPrompt = remember(state.messages, index) {
@@ -405,16 +510,23 @@ fun AgentChatScreen(
                                 },
                                 onLoadCheckpointDiff = onLoadCheckpointDiff,
                                 onRequestUndoCheckpoint = { cid -> undoConfirmCheckpointId = cid },
+                                onAnswerQuestion = onAnswerQuestion,
                             )
                         }
                     }
                 }
+                // The agent is working but has not produced its turn yet
+                if (state.sessionStatus.isBusy && state.messages.lastOrNull() is ChatMessageItem.UserMessage) {
+                    item(key = "thinking-indicator") { ThinkingIndicator() }
+                }
             }
         }
 
-        // Floating frosted `/` slash autocomplete popover above composer
+        // 1. Floating frosted `/` Unified Commands, Skills & Agents Picker above composer
+        val showSlashPopover = slashQuery != null &&
+            (matchingSlashCommands.isNotEmpty() || matchingSlashSkills.isNotEmpty() || matchingSlashAgents.isNotEmpty())
         AnimatedVisibility(
-            visible = matchingSlashCommands.isNotEmpty(),
+            visible = showSlashPopover,
             enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
             exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
         ) {
@@ -426,43 +538,159 @@ fun AgentChatScreen(
                 thickness = GlassThickness.UltraThick,
                 shadowElevation = 10.dp,
             ) {
-                Column(modifier = Modifier.padding(6.dp)) {
-                    for (cmd in matchingSlashCommands.take(6)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clip(AdeRadii.InnerControl)
-                                .clickable { draft = "${cmd.name} " }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = slashCommandIcon(cmd.name),
-                                contentDescription = null,
-                                tint = colors.accent,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = cmd.name,
-                                style = AdeCodeTextStyles.InlineCode,
-                                color = colors.accent,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = cmd.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
-                                modifier = Modifier.weight(1f),
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 224.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(6.dp),
+                    ) {
+                        if (matchingSlashCommands.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_commands_header))
+                            for (cmd in matchingSlashCommands.take(10)) {
+                                CommandQuickRow(
+                                    cmd = cmd,
+                                    onClick = { updateDraft("${cmd.name} ") },
+                                )
+                            }
+                        }
+                        if (matchingSlashSkills.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_skills_header))
+                            for (skill in matchingSlashSkills) {
+                                SkillQuickRow(
+                                    skill = skill,
+                                    onClick = { updateDraft("/skill ${skill.name} ") },
+                                )
+                            }
+                        }
+                        if (matchingSlashAgents.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_agents_header))
+                            for (agent in matchingSlashAgents) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clip(AdeRadii.InnerControl)
+                                        .clickable { updateDraft("@${agent.id} ") }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = agent.icon,
+                                        contentDescription = null,
+                                        tint = colors.accentBlue,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = "@${agent.id}",
+                                        style = AdeCodeTextStyles.InlineCode,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.accentBlue,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = stringResource(agent.descRes),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    GlassHairlineDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.composer_slash_footer_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Floating frosted `$` Live Filtered Skills Picker above composer
+        val showDollarPopover = !showSlashPopover && dollarQuery != null && matchingDollarSkills.isNotEmpty()
+        AnimatedVisibility(
+            visible = showDollarPopover,
+            enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
+            exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
+        ) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                shape = AdeRadii.Card,
+                thickness = GlassThickness.UltraThick,
+                shadowElevation = 10.dp,
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 224.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(6.dp),
+                    ) {
+                        PickerSectionEyebrow(stringResource(R.string.composer_picker_skills_header))
+                        for (skill in matchingDollarSkills) {
+                            SkillQuickRow(
+                                skill = skill,
+                                onClick = {
+                                    val lastDollar = draft.lastIndexOf('$')
+                                    if (lastDollar == 0) {
+                                        updateDraft("/skill ${skill.name} ")
+                                    } else if (lastDollar > 0) {
+                                        updateDraft(draft.substring(0, lastDollar) + "$${skill.name} ")
+                                    }
+                                },
                             )
                         }
+                    }
+                    GlassHairlineDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.composer_dollar_footer_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -471,15 +699,17 @@ fun AgentChatScreen(
         val specialMentions = remember(atQuery) {
             if (atQuery == null) emptyList()
             else listOf(
+                Triple("repo", R.string.chat_mention_repo, Icons.Rounded.Map),
                 Triple("git", R.string.chat_mention_git, Icons.Rounded.AccountTree),
                 Triple("errors", R.string.chat_mention_errors, Icons.Rounded.BugReport),
-                Triple("repo", R.string.chat_mention_repo, Icons.Rounded.Map),
             ).filter { (key, _, _) -> key.contains(atQuery!!, ignoreCase = true) }
         }
 
-        // Floating frosted `@` mention autocomplete popover above composer
+        // 3. Floating frosted `@` Files, Errors, Agents, Context & Plugins Picker above composer
+        val showAtPopover = !showSlashPopover && !showDollarPopover &&
+            (specialMentions.isNotEmpty() || matchingAtAgents.isNotEmpty() || matchingFiles.isNotEmpty() || matchingAtPlugins.isNotEmpty())
         AnimatedVisibility(
-            visible = specialMentions.isNotEmpty() || matchingFiles.isNotEmpty(),
+            visible = showAtPopover,
             enter = expandVertically(AdeMotion.fastSpatial()) + fadeIn(AdeMotion.effects()),
             exit = shrinkVertically(AdeMotion.fastSpatial()) + fadeOut(AdeMotion.effects()),
         ) {
@@ -491,87 +721,204 @@ fun AgentChatScreen(
                 thickness = GlassThickness.UltraThick,
                 shadowElevation = 10.dp,
             ) {
-                Column(modifier = Modifier.padding(6.dp)) {
-                    for ((key, descRes, mentionIcon) in specialMentions) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clip(AdeRadii.InnerControl)
-                                .clickable {
-                                    val lastAt = draft.lastIndexOf('@')
-                                    if (lastAt >= 0) {
-                                        draft = draft.substring(0, lastAt) + "@$key "
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 224.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(6.dp),
+                    ) {
+                        for ((key, descRes, mentionIcon) in specialMentions) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .clip(AdeRadii.InnerControl)
+                                    .clickable {
+                                        val lastAt = draft.lastIndexOf('@')
+                                        if (lastAt >= 0) {
+                                            updateDraft(draft.substring(0, lastAt) + "@$key ")
+                                        }
                                     }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = mentionIcon,
+                                    contentDescription = null,
+                                    tint = colors.accent,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = "@$key",
+                                    style = AdeCodeTextStyles.InlineCode,
+                                    color = colors.accent,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = stringResource(descRes),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                        if (matchingFiles.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_files_header))
+                            for (file in matchingFiles) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clip(AdeRadii.InnerControl)
+                                        .clickable {
+                                            val lastAt = draft.lastIndexOf('@')
+                                            if (lastAt >= 0) {
+                                                updateDraft(draft.substring(0, lastAt) + "@${file.relativePath} ")
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Description,
+                                        contentDescription = null,
+                                        tint = colors.textMuted,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Text(
+                                        text = "@${file.relativePath}",
+                                        style = AdeCodeTextStyles.InlineCode,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = mentionIcon,
-                                contentDescription = null,
-                                tint = colors.accent,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = "@$key",
-                                style = AdeCodeTextStyles.InlineCode,
-                                color = colors.accent,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(descRes),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.End,
-                                modifier = Modifier.weight(1f),
-                            )
+                            }
+                        }
+                        if (matchingAtAgents.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_agents_header))
+                            for (agent in matchingAtAgents) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clip(AdeRadii.InnerControl)
+                                        .clickable {
+                                            val lastAt = draft.lastIndexOf('@')
+                                            if (lastAt >= 0) {
+                                                updateDraft(draft.substring(0, lastAt) + "@${agent.id} ")
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = agent.icon,
+                                        contentDescription = null,
+                                        tint = colors.accentBlue,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Text(
+                                        text = "@${agent.id}",
+                                        style = AdeCodeTextStyles.InlineCode,
+                                        color = colors.accentBlue,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = stringResource(agent.descRes),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                        if (matchingAtPlugins.isNotEmpty()) {
+                            PickerSectionEyebrow(stringResource(R.string.composer_picker_plugins_header))
+                            for (plugin in matchingAtPlugins) {
+                                val (pIcon, pColor) = builtinPluginVisual(plugin.iconKey, colors)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 44.dp)
+                                        .clip(AdeRadii.InnerControl)
+                                        .clickable {
+                                            val lastAt = draft.lastIndexOf('@')
+                                            if (lastAt >= 0) {
+                                                updateDraft(draft.substring(0, lastAt) + "${plugin.skillCommand} ")
+                                            }
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    AppleIconTile(icon = pIcon, tileColor = pColor, size = 24.dp, iconSize = 13.dp)
+                                    Text(
+                                        text = plugin.name,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                    Text(
+                                        text = plugin.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
                         }
                     }
-                    for (file in matchingFiles) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
-                                .clip(AdeRadii.InnerControl)
-                                .clickable {
-                                    val lastAt = draft.lastIndexOf('@')
-                                    if (lastAt >= 0) {
-                                        draft = draft.substring(0, lastAt) + "@${file.relativePath} "
-                                    }
-                                }
-                                .padding(horizontal = 10.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Description,
-                                contentDescription = null,
-                                tint = colors.textMuted,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Text(
-                                text = "@${file.relativePath}",
-                                style = AdeCodeTextStyles.InlineCode,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
+                    GlassHairlineDivider()
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Info,
+                            contentDescription = null,
+                            tint = colors.textMuted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.composer_at_footer_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
         }
 
-        // Scrollable Quick Tools / Slash Strip above composer (zero clipping on 360dp EN/VI)
+        // Scrollable Quick Tools Strip above composer (always keeps Vision Image attach visible on 360dp!)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -580,26 +927,46 @@ fun AgentChatScreen(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val attachImageDesc = stringResource(R.string.chat_attach_image)
+            LiquidGlassChip(
+                label = stringResource(R.string.composer_quick_image),
+                selected = state.pendingAttachments.isNotEmpty(),
+                leadingIcon = Icons.Rounded.Image,
+                tone = if (state.pendingAttachments.isNotEmpty()) GlassTone.Accent else GlassTone.Neutral,
+                compact = true,
+                onClick = onPickImageAttachment,
+                modifier = Modifier.semantics { contentDescription = attachImageDesc },
+            )
             LiquidGlassChip(
                 label = stringResource(R.string.chat_quick_commands),
                 selected = slashQuery != null,
                 leadingIcon = Icons.Rounded.Bolt,
                 compact = true,
-                onClick = { draft = if (draft.isBlank()) "/" else "${draft.trimEnd()} /" },
+                onClick = { updateDraft(if (draft.isBlank()) "/" else "${draft.trimEnd()} /") },
+            )
+            LiquidGlassChip(
+                label = stringResource(R.string.composer_quick_dollar_skills),
+                selected = dollarQuery != null,
+                leadingIcon = Icons.Rounded.Extension,
+                compact = true,
+                onClick = { updateDraft(if (draft.isBlank()) "$" else "${draft.trimEnd()} $") },
             )
             LiquidGlassChip(
                 label = stringResource(R.string.chat_quick_files),
                 selected = atQuery != null,
                 leadingIcon = Icons.Rounded.AlternateEmail,
                 compact = true,
-                onClick = { draft = if (draft.isBlank()) "@" else "${draft.trimEnd()} @" },
+                onClick = { updateDraft(if (draft.isBlank()) "@" else "${draft.trimEnd()} @") },
             )
             LiquidGlassChip(
-                label = stringResource(R.string.chat_quick_skills),
-                selected = false,
-                leadingIcon = Icons.Rounded.Extension,
+                label = stringResource(R.string.chat_quick_plugins),
+                selected = showCapabilitiesSheet,
+                leadingIcon = Icons.Rounded.ElectricalServices,
                 compact = true,
-                onClick = { onOpenWorkspaceHub(WorkspaceHubTab.SKILLS) },
+                onClick = {
+                    capabilitiesInitialTab = CapabilitiesSheetTab.PLUGINS
+                    showCapabilitiesSheet = true
+                },
             )
             LiquidGlassChip(
                 label = stringResource(R.string.chat_quick_mcp),
@@ -607,13 +974,6 @@ fun AgentChatScreen(
                 leadingIcon = Icons.Rounded.Hub,
                 compact = true,
                 onClick = { onOpenWorkspaceHub(WorkspaceHubTab.MCP) },
-            )
-            LiquidGlassChip(
-                label = stringResource(R.string.chat_quick_plugins),
-                selected = false,
-                leadingIcon = Icons.Rounded.ElectricalServices,
-                compact = true,
-                onClick = { onOpenWorkspaceHub(WorkspaceHubTab.PLUGINS) },
             )
             LiquidGlassChip(
                 label = stringResource(R.string.chat_quick_subagents),
@@ -751,7 +1111,7 @@ fun AgentChatScreen(
                 // 3. Borderless BasicTextField
                 BasicTextField(
                     value = draft,
-                    onValueChange = { draft = it },
+                    onValueChange = ::updateDraft,
                     minLines = 1,
                     maxLines = 4,
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.textPrimary),
@@ -792,7 +1152,7 @@ fun AgentChatScreen(
                             onClick = {
                                 if (draft.isNotBlank()) {
                                     onSubmitPrompt(draft, BusySendAction.STEER)
-                                    draft = ""
+                                    updateDraft("")
                                 }
                             },
                             style = GlassButtonStyle.Tinted,
@@ -819,7 +1179,7 @@ fun AgentChatScreen(
                             onClick = {
                                 if (draft.isNotBlank()) {
                                     onSubmitPrompt(draft, BusySendAction.QUEUE)
-                                    draft = ""
+                                    updateDraft("")
                                 }
                             },
                             style = GlassButtonStyle.Glass,
@@ -845,97 +1205,333 @@ fun AgentChatScreen(
                     }
                 }
 
-                // 4. Bottom integrated action bar
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        TactileIconButton(
-                            icon = Icons.Rounded.Image,
-                            contentDescription = stringResource(R.string.chat_attach_image),
-                            tint = if (state.pendingAttachments.isNotEmpty()) colors.accent else colors.textSecondary,
-                            glassCircle = state.pendingAttachments.isNotEmpty(),
-                            iconSize = 19.dp,
-                            onClick = onPickImageAttachment,
-                        )
-                        TactileIconButton(
-                            icon = Icons.Rounded.Bolt,
-                            contentDescription = stringResource(R.string.chat_quick_commands),
-                            tint = if (slashQuery != null) colors.accent else colors.textSecondary,
-                            glassCircle = true,
-                            iconSize = 19.dp,
-                            onClick = {
-                                draft = if (draft.isBlank()) "/" else "${draft.trimEnd()} /"
-                            },
-                        )
-                        TactileIconButton(
-                            icon = Icons.Rounded.AlternateEmail,
-                            contentDescription = stringResource(R.string.chat_mention_action),
-                            tint = if (atQuery != null) colors.accent else colors.textSecondary,
-                            glassCircle = true,
-                            iconSize = 19.dp,
-                            onClick = {
-                                draft = if (draft.isBlank()) "@" else "${draft.trimEnd()} @"
-                            },
-                        )
+                // 4. Pro ZCode Composer Footer Row (zero overlap/clipping on 360dp / 411dp / 690dp / 1280dp)
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val isNarrowPhone = maxWidth < 344.dp
+                    val isWidePane = maxWidth >= 460.dp
+                    val permIcon = permissionModeIcon(state.permissionMode)
+                    val permShortLabel = permissionModeShortLabel(state.permissionMode)
+                    val permTone = when (state.permissionMode) {
+                        PermissionAccessMode.FULL_ACCESS -> GlassTone.Warn
+                        PermissionAccessMode.SESSION -> GlassTone.Accent
+                        PermissionAccessMode.READ_ONLY -> GlassTone.Info
+                        PermissionAccessMode.ASK -> GlassTone.Neutral
+                    }
+                    val permTint = when (state.permissionMode) {
+                        PermissionAccessMode.FULL_ACCESS -> colors.warnText
+                        PermissionAccessMode.SESSION -> colors.okText
+                        PermissionAccessMode.READ_ONLY -> colors.accentBlue
+                        PermissionAccessMode.ASK -> colors.textSecondary
+                    }
+                    val shortModel = compactModelDisplayName(state.activeModelLabel)
+                        .ifBlank { stringResource(R.string.topbar_model_unselected) }
+                    val effortLabel = reasoningEffortShortLabel(state.selectedReasoningEffort)
+                    val modelEffortDisplay = when {
+                        isNarrowPhone -> shortModel
+                        state.selectedReasoningEffort == ReasoningEffortValues.DEFAULT -> shortModel
+                        else -> "$shortModel · $effortLabel"
+                    }
+                    val modelPillMaxW = when {
+                        isNarrowPhone -> 98.dp
+                        isWidePane -> 220.dp
+                        else -> 148.dp
                     }
 
-                    if (state.sessionStatus.isBusy) {
-                        LiquidGlassButton(
-                            onClick = onCancelTurn,
-                            style = GlassButtonStyle.Danger,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Stop,
-                                contentDescription = stringResource(R.string.chat_stop),
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = stringResource(R.string.chat_stop),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    } else {
-                        val sendDesc = stringResource(R.string.chat_send)
-                        val canSend = draft.isNotBlank() || state.pendingAttachments.isNotEmpty()
-                        LiquidGlassButton(
-                            onClick = {
-                                onSubmitPrompt(draft, BusySendAction.STEER)
-                                draft = ""
-                            },
-                            style = GlassButtonStyle.Primary,
-                            shape = CircleShape,
-                            enabled = canSend,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(0.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        // Left Controls: `+` Capabilities button + Permission dropdown pill
+                        Row(
                             modifier = Modifier
-                                .size(44.dp)
-                                .semantics { contentDescription = sendDesc },
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.Send,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                            TactileIconButton(
+                                icon = Icons.Rounded.Add,
+                                contentDescription = stringResource(R.string.composer_open_capabilities),
+                                tint = if (showCapabilitiesSheet) colors.accent else colors.textPrimary,
+                                glassCircle = true,
+                                iconSize = 19.dp,
+                                onClick = {
+                                    capabilitiesInitialTab = CapabilitiesSheetTab.PLUGINS
+                                    showCapabilitiesSheet = true
+                                },
+                                modifier = Modifier.size(width = 38.dp, height = 44.dp),
                             )
+
+                            Box {
+                                LiquidGlassSurface(
+                                    shape = AdeRadii.Chip,
+                                    thickness = GlassThickness.Thin,
+                                    tone = permTone,
+                                    refractedSheen = false,
+                                    onClick = { permissionMenuExpanded = true },
+                                    modifier = Modifier.semantics {
+                                        contentDescription = permShortLabel
+                                    },
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 36.dp)
+                                            .padding(horizontal = if (isNarrowPhone) 7.dp else 9.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = permIcon,
+                                            contentDescription = null,
+                                            tint = permTint,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                        Text(
+                                            text = permShortLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = permTint,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.widthIn(max = if (isNarrowPhone) 66.dp else 96.dp),
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Rounded.ExpandMore,
+                                            contentDescription = null,
+                                            tint = permTint,
+                                            modifier = Modifier.size(13.dp),
+                                        )
+                                    }
+                                }
+
+                                DropdownMenu(
+                                    expanded = permissionMenuExpanded,
+                                    onDismissRequest = { permissionMenuExpanded = false },
+                                    modifier = Modifier.background(colors.canvasElevated),
+                                ) {
+                                    val permOptions = listOf(
+                                        Triple(PermissionAccessMode.ASK, R.string.permission_ask_title, R.string.permission_ask_desc),
+                                        Triple(PermissionAccessMode.SESSION, R.string.permission_session_title, R.string.permission_session_desc),
+                                        Triple(PermissionAccessMode.FULL_ACCESS, R.string.permission_full_title, R.string.permission_full_desc),
+                                        Triple(PermissionAccessMode.READ_ONLY, R.string.permission_readonly_title, R.string.permission_readonly_desc),
+                                    )
+                                    for ((mode, titleRes, descRes) in permOptions) {
+                                        val selected = state.permissionMode == mode
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = permissionModeIcon(mode),
+                                                    contentDescription = null,
+                                                    tint = if (mode == PermissionAccessMode.FULL_ACCESS) colors.warnText else colors.accent,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            },
+                                            text = {
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(
+                                                        text = stringResource(titleRes),
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                        color = colors.textPrimary,
+                                                        maxLines = 1,
+                                                        softWrap = false,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                    Text(
+                                                        text = stringResource(descRes),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = colors.textSecondary,
+                                                        maxLines = 2,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            },
+                                            trailingIcon = if (selected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = colors.accent,
+                                                        modifier = Modifier.size(16.dp),
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClick = {
+                                                permissionMenuExpanded = false
+                                                onSetPermissionMode(mode)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Right Controls: Compact Inline `Model · Effort ⌄` pill + Voice Mic + Send/Stop
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            val pickerDesc = stringResource(R.string.composer_model_picker_desc)
+                            LiquidGlassSurface(
+                                shape = AdeRadii.Chip,
+                                thickness = GlassThickness.Thin,
+                                tone = if (state.selectedReasoningEffort == ReasoningEffortValues.EXTRA_HIGH || state.selectedReasoningEffort == ReasoningEffortValues.HIGH) {
+                                    GlassTone.Accent
+                                } else {
+                                    GlassTone.Neutral
+                                },
+                                refractedSheen = false,
+                                onClick = { showModelEffortSheet = true },
+                                modifier = Modifier.semantics { contentDescription = pickerDesc },
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .padding(horizontal = if (isNarrowPhone) 7.dp else 9.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                ) {
+                                    if (state.selectedReasoningEffort != ReasoningEffortValues.DEFAULT) {
+                                        StatusDot(
+                                            color = if (state.selectedReasoningEffort == ReasoningEffortValues.OFF) colors.textMuted else colors.accent,
+                                            size = 6.dp,
+                                            glow = false,
+                                        )
+                                    }
+                                    Text(
+                                        text = modelEffortDisplay,
+                                        style = AdeCodeTextStyles.TabularMetric,
+                                        color = colors.textPrimary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.widthIn(max = modelPillMaxW),
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = colors.textSecondary,
+                                        modifier = Modifier.size(13.dp),
+                                    )
+                                }
+                            }
+
+                            TactileIconButton(
+                                icon = Icons.Rounded.Mic,
+                                contentDescription = stringResource(R.string.composer_voice_input),
+                                tint = colors.textSecondary,
+                                glassCircle = true,
+                                iconSize = 18.dp,
+                                onClick = onStartVoiceInput,
+                                modifier = Modifier.size(width = 38.dp, height = 44.dp),
+                            )
+
+                            if (state.sessionStatus.isBusy) {
+                                val stopDesc = stringResource(R.string.chat_stop)
+                                if (isNarrowPhone) {
+                                    LiquidGlassButton(
+                                        onClick = onCancelTurn,
+                                        style = GlassButtonStyle.Danger,
+                                        shape = CircleShape,
+                                        minHeight = 40.dp,
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .semantics { contentDescription = stopDesc },
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Stop,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                    }
+                                } else {
+                                    LiquidGlassButton(
+                                        onClick = onCancelTurn,
+                                        style = GlassButtonStyle.Danger,
+                                        minHeight = 40.dp,
+                                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Stop,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = stopDesc,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                        )
+                                    }
+                                }
+                            } else {
+                                val sendDesc = stringResource(R.string.chat_send)
+                                val canSend = draft.isNotBlank() || state.pendingAttachments.isNotEmpty()
+                                val sendSize = if (isNarrowPhone) 40.dp else 44.dp
+                                LiquidGlassButton(
+                                    onClick = {
+                                        onSubmitPrompt(draft, BusySendAction.STEER)
+                                        updateDraft("")
+                                    },
+                                    style = GlassButtonStyle.Primary,
+                                    shape = CircleShape,
+                                    enabled = canSend,
+                                    minHeight = sendSize,
+                                    contentPadding = PaddingValues(0.dp),
+                                    modifier = Modifier
+                                        .size(sendSize)
+                                        .semantics { contentDescription = sendDesc },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ArrowUpward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(19.dp),
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    // `+` Unified Capabilities, Plugins, Files & Sessions Sheet
+    if (showCapabilitiesSheet) {
+        UnifiedCapabilitiesSheet(
+            state = state,
+            initialTab = capabilitiesInitialTab,
+            onDismiss = { showCapabilitiesSheet = false },
+            onActivatePlugin = { plugin ->
+                if (plugin.opensPreviewTab) {
+                    appendTokenToDraft("${plugin.skillCommand} ")
+                } else {
+                    appendTokenToDraft("${plugin.skillCommand} ")
+                }
+            },
+            onOpenPluginViewer = onOpenPluginViewer,
+            onInsertToken = { token -> appendTokenToDraft(token) },
+            onOpenDocumentViewer = onOpenDocumentViewer,
+            onSelectSession = onSelectSession,
+            onPickImageAttachment = onPickImageAttachment,
+        )
+    }
+
+    // Inline Model & Reasoning Effort Bottom Sheet
+    if (showModelEffortSheet) {
+        ModelEffortPickerSheet(
+            state = state,
+            onDismiss = { showModelEffortSheet = false },
+            onSelectModel = onSelectActiveModel,
+            onSelectReasoningEffort = onSetReasoningEffort,
+            onOpenProviders = onOpenProviders,
+        )
     }
 
     // Approval Bottom Sheet
@@ -1337,8 +1933,11 @@ private fun GoalProgressBanner(goal: GoalProgressData) {
 private fun UserMessageCard(
     msg: ChatMessageItem.UserMessage,
     onRetry: (String) -> Unit,
+    canEdit: Boolean,
+    onEdit: (String) -> Unit,
 ) {
     val colors = AdeTheme.colors
+    var editing by rememberSaveable(msg.id) { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End,
@@ -1375,20 +1974,41 @@ private fun UserMessageCard(
                         borderColor = colors.accent.copy(alpha = 0.32f),
                         icon = agentModeIcon(msg.agentMode),
                     )
-                    TactileIconButton(
-                        icon = Icons.Rounded.Replay,
-                        contentDescription = stringResource(R.string.chat_retry_prompt),
-                        tint = colors.textSecondary,
-                        iconSize = 16.dp,
-                        onClick = { onRetry(msg.text) },
+                    Row {
+                        TactileIconButton(
+                            icon = Icons.Rounded.Edit,
+                            contentDescription = stringResource(R.string.chat_edit_prompt),
+                            tint = colors.textSecondary,
+                            iconSize = 16.dp,
+                            enabled = canEdit && !editing,
+                            onClick = { editing = true },
+                        )
+                        TactileIconButton(
+                            icon = Icons.Rounded.Replay,
+                            contentDescription = stringResource(R.string.chat_retry_prompt),
+                            tint = colors.textSecondary,
+                            iconSize = 16.dp,
+                            onClick = { onRetry(msg.text) },
+                        )
+                    }
+                }
+                if (editing) {
+                    UserPromptEditor(
+                        initialText = msg.text,
+                        onSave = { newText ->
+                            editing = false
+                            onEdit(newText)
+                        },
+                        onCancel = { editing = false },
+                    )
+                } else {
+                    Text(
+                        text = msg.text,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.textPrimary,
+                        modifier = Modifier.padding(end = 8.dp),
                     )
                 }
-                Text(
-                    text = msg.text,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.textPrimary,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
             }
         }
     }
@@ -1401,9 +2021,11 @@ private fun AssistantMessageBlock(
     onRetry: (() -> Unit)?,
     onLoadCheckpointDiff: (String) -> Unit,
     onRequestUndoCheckpoint: (String) -> Unit,
+    onAnswerQuestion: (String, List<List<String>>?) -> Unit,
 ) {
     val colors = AdeTheme.colors
     val clipboard = LocalClipboardManager.current
+    val caret = rememberStreamingCaret(message.isStreaming && message.text.isNotBlank())
 
     // Editorial prose directly on the canvas (zero heavy outer grey box)
     Column(
@@ -1427,8 +2049,23 @@ private fun AssistantMessageBlock(
             }
         }
 
+        for (form in message.questionForms) {
+            QuestionFormCard(
+                form = form,
+                onSubmit = { requestId, answers -> onAnswerQuestion(requestId, answers) },
+                onSkip = { requestId -> onAnswerQuestion(requestId, null) },
+            )
+        }
+
+        val awaitingFirstOutput = message.isStreaming && message.text.isBlank() &&
+            message.reasoning.isBlank() && message.toolCalls.none { !it.completed } &&
+            message.questionForms.none { !it.answered }
+        if (awaitingFirstOutput) {
+            ThinkingIndicator()
+        }
+
         if (message.text.isNotBlank()) {
-            StreamingMarkdownBody(markdown = message.text)
+            StreamingMarkdownBody(markdown = message.text + caret)
             if (!message.isStreaming) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     GlassHairlineDivider()
@@ -1997,22 +2634,29 @@ private fun agentModeIcon(mode: AgentMode): ImageVector = when (mode) {
     AgentMode.GOAL -> Icons.Rounded.Flag
 }
 
-private fun slashCommandIcon(commandName: String): ImageVector {
-    val lower = commandName.lowercase()
-    return when {
-        "compact" in lower -> Icons.Rounded.Compress
-        "plan" in lower -> Icons.Rounded.Architecture
-        "explore" in lower -> Icons.Rounded.Explore
-        "goal" in lower -> Icons.Rounded.Flag
-        "skill" in lower -> Icons.Rounded.Extension
-        "mcp" in lower -> Icons.Rounded.Hub
-        "plugin" in lower || "hook" in lower -> Icons.Rounded.ElectricalServices
-        "side" in lower || "btw" in lower -> Icons.Rounded.Forum
-        "undo" in lower || "rewind" in lower -> Icons.Rounded.Restore
-        "review" in lower -> Icons.Rounded.Difference
-        "model" in lower || "effort" in lower -> Icons.Rounded.Memory
-        else -> Icons.Rounded.Bolt
-    }
+private fun permissionModeIcon(mode: PermissionAccessMode): ImageVector = when (mode) {
+    PermissionAccessMode.ASK -> Icons.Rounded.Shield
+    PermissionAccessMode.SESSION -> Icons.Rounded.VerifiedUser
+    PermissionAccessMode.FULL_ACCESS -> Icons.Rounded.GppGood
+    PermissionAccessMode.READ_ONLY -> Icons.Rounded.Lock
+}
+
+@Composable
+private fun permissionModeShortLabel(mode: PermissionAccessMode): String = when (mode) {
+    PermissionAccessMode.ASK -> stringResource(R.string.permission_ask_short)
+    PermissionAccessMode.SESSION -> stringResource(R.string.permission_session_short)
+    PermissionAccessMode.FULL_ACCESS -> stringResource(R.string.permission_full_short)
+    PermissionAccessMode.READ_ONLY -> stringResource(R.string.permission_readonly_short)
+}
+
+@Composable
+private fun reasoningEffortShortLabel(effort: String): String = when (ReasoningEffortValues.normalize(effort)) {
+    ReasoningEffortValues.OFF -> stringResource(R.string.settings_reasoning_disabled)
+    ReasoningEffortValues.LOW -> stringResource(R.string.settings_reasoning_low)
+    ReasoningEffortValues.MEDIUM -> stringResource(R.string.settings_reasoning_medium)
+    ReasoningEffortValues.HIGH -> stringResource(R.string.settings_reasoning_high)
+    ReasoningEffortValues.EXTRA_HIGH -> stringResource(R.string.settings_reasoning_extra_high)
+    else -> stringResource(R.string.settings_reasoning_default)
 }
 
 private fun toolIconAndColor(

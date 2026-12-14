@@ -2,7 +2,10 @@ pub mod migrations;
 pub mod repo;
 
 pub use repo::{
-    ApprovalRecord, CheckpointRecord, McpServerRecord, MemoryRecord, ProviderProfileRecord,
-    RuntimePackRecord, SessionEventRecord, SessionRecord, Storage, StorageError,
-    TerminalTabRecord, WorkspaceRecord,
+    ApprovalRecord, AutomationRecord, AutomationRunRecord, CheckpointRecord,
+    EconomizerLedgerRecord, EconomizerLedgerSummary, McpServerRecord, MemoryRecord,
+    ProviderProfileRecord, RuntimePackRecord, SavedPermissionRuleRecord, SessionEventRecord,
+    SessionMetadataRecord, SessionRecord, SessionSearchHit, SessionTodoRecord, Storage,
+    StorageError, StorageRepo, TaskGroupMemberRecord, TaskGroupRecord, TerminalTabRecord,
+    UsageEventRecord, WorkspaceRecord, WorktreeRecord,
 };

@@ -5,12 +5,13 @@
 //! - Pre-dispatch JSON tool-argument validation (`INVALID_TOOL_ARGUMENTS`)
 //! - ZCode Restricted CEL `model-option-map` merge patch
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
-use ac_ported_economizer::pricing::{normalize_provider_usage, ProviderPricingKind};
+use ac_ported_economizer::pricing::{
+    normalize_provider_usage, ProviderPricingKind, TokenUsageBreakdown,
+};
 use ac_ported_zcode::{
-    build_endpoint_url, build_request_headers, evaluate_option_map, json_merge_patch,
-    resolve_model_config, ZCodeApiType,
+    build_endpoint_url, build_request_headers, resolver::resolve_model_config, ZCodeApiType,
 };
 use eventsource_stream::Eventsource;
 use futures::StreamExt;
@@ -58,6 +59,27 @@ fn push_or_coalesce_anthropic_message(
         blocks.sort_by_key(|b| if b["type"] == "tool_result" { 0u8 } else { 1u8 });
     }
     messages_out.push(json!({ "role": role, "content": blocks }));
+}
+
+/// Official Anthropic endpoints support `cache_control: {"type": "ephemeral"}` on `system`
+/// blocks and `tools`. Many third-party or loopback Anthropic-compatible proxies mishandle
+/// `cache_control` inside `system` arrays (dropping declared `tools` or rejecting the request),
+/// so we only attach ephemeral cache markers when talking directly to Anthropic's API host.
+pub fn supports_anthropic_prompt_cache(base_url: &str) -> bool {
+    let trimmed = base_url.trim().to_ascii_lowercase();
+    let without_scheme = trimmed
+        .strip_prefix("https://")
+        .or_else(|| trimmed.strip_prefix("http://"))
+        .unwrap_or(&trimmed);
+    let authority = without_scheme.split('/').next().unwrap_or("");
+    let host = authority
+        .rsplit('@')
+        .next()
+        .unwrap_or(authority)
+        .split(':')
+        .next()
+        .unwrap_or("");
+    host == "api.anthropic.com" || host.ends_with(".anthropic.com")
 }
 
 pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
@@ -164,8 +186,11 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
         "messages": messages_out,
     });
 
+    let use_prompt_cache =
+        req.prompt_cache_enabled && supports_anthropic_prompt_cache(&req.base_url);
+
     if !req.system_prompt.trim().is_empty() {
-        if req.prompt_cache_enabled {
+        if use_prompt_cache {
             body["system"] = json!([{
                 "type": "text",
                 "text": req.system_prompt,
@@ -188,7 +213,7 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
                 })
             })
             .collect();
-        if req.prompt_cache_enabled {
+        if use_prompt_cache {
             if let Some(last) = tool_defs.last_mut() {
                 last["cache_control"] = json!({ "type": "ephemeral" });
             }
@@ -201,27 +226,73 @@ pub fn build_anthropic_payload(req: &ProviderRequest) -> Value {
     }
 
     // Apply ZCode Restricted CEL maxOutputTokens & reasoningLevel option maps
-    if !resolved.max_output_tokens_map_cel.is_empty() {
-        let mut vars = HashMap::new();
-        vars.insert("maxOutputTokens".to_string(), json!(max_tokens));
-        if let Ok(patch) = evaluate_option_map(&resolved.max_output_tokens_map_cel, &vars) {
-            json_merge_patch(&mut body, &patch);
-        }
-    }
-    if let Some(effort) = req.reasoning_effort.as_deref() {
-        if !resolved.reasoning_map_cel.is_empty() {
-            let mut vars = HashMap::new();
-            vars.insert(
-                "reasoningLevel".to_string(),
-                Value::String(effort.to_string()),
-            );
-            if let Ok(patch) = evaluate_option_map(&resolved.reasoning_map_cel, &vars) {
-                json_merge_patch(&mut body, &patch);
+    crate::apply_model_option_maps(body, &resolved, max_tokens, req.reasoning_effort.as_deref())
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AnthropicRawUsage {
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    pub cache_read_tokens: u64,
+    pub cache_write_tokens: u64,
+    pub cache_write_1h_tokens: u64,
+}
+
+impl AnthropicRawUsage {
+    pub fn merge_from_json(&mut self, u: &Value) {
+        if let Some(inp) = u.get("input_tokens").and_then(Value::as_u64) {
+            if inp > 0 || self.input_tokens == 0 {
+                self.input_tokens = inp;
             }
+        }
+        if let Some(cr) = u.get("cache_read_input_tokens").and_then(Value::as_u64) {
+            if cr > 0 || self.cache_read_tokens == 0 {
+                self.cache_read_tokens = cr;
+            }
+        }
+        if let Some(cw) = u.get("cache_creation_input_tokens").and_then(Value::as_u64) {
+            if cw > 0 || self.cache_write_tokens == 0 {
+                self.cache_write_tokens = cw;
+            }
+        }
+        if let Some(cc) = u.get("cache_creation") {
+            let cw_1h = cc
+                .get("ephemeral_1h_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            let cw_5m = cc
+                .get("ephemeral_5m_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0);
+            if cw_1h > 0 {
+                self.cache_write_1h_tokens = cw_1h;
+            }
+            let combined = cw_1h.saturating_add(cw_5m);
+            if combined > self.cache_write_tokens {
+                self.cache_write_tokens = combined;
+            }
+        }
+        if let Some(out) = u.get("output_tokens").and_then(Value::as_u64) {
+            self.output_tokens = out;
         }
     }
 
-    body
+    pub fn into_normalized(self) -> TokenUsageBreakdown {
+        normalize_provider_usage(
+            ProviderPricingKind::Anthropic,
+            self.input_tokens,
+            self.cache_read_tokens,
+            self.cache_write_tokens,
+            self.cache_write_1h_tokens,
+            self.output_tokens,
+        )
+    }
+}
+
+pub fn parse_anthropic_usage(u: &Value) -> TokenUsageBreakdown {
+    let mut raw = AnthropicRawUsage::default();
+    raw.merge_from_json(u);
+    raw.into_normalized()
 }
 
 pub async fn stream_anthropic(
@@ -267,10 +338,7 @@ pub async fn stream_anthropic(
 
     let mut sse = response.bytes_stream().eventsource();
     let mut blocks: BTreeMap<usize, InFlightBlock> = BTreeMap::new();
-    let mut input_tokens = 0u64;
-    let mut output_tokens = 0u64;
-    let mut cache_read = 0u64;
-    let mut cache_write = 0u64;
+    let mut usage = AnthropicRawUsage::default();
     let mut finish_reason = FinishReason::Stop;
     let mut emitted_any_content = false;
 
@@ -300,16 +368,7 @@ pub async fn stream_anthropic(
         match ev_type {
             "message_start" => {
                 if let Some(u) = val.pointer("/message/usage") {
-                    input_tokens = u.get("input_tokens").and_then(Value::as_u64).unwrap_or(0);
-                    cache_read = u
-                        .get("cache_read_input_tokens")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0);
-                    cache_write = u
-                        .get("cache_creation_input_tokens")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(0);
-                    output_tokens = u.get("output_tokens").and_then(Value::as_u64).unwrap_or(0);
+                    usage.merge_from_json(u);
                 }
             }
             "content_block_start" => {
@@ -438,24 +497,7 @@ pub async fn stream_anthropic(
                     };
                 }
                 if let Some(u) = val.get("usage") {
-                    if let Some(inp) = u.get("input_tokens").and_then(Value::as_u64) {
-                        if inp > 0 {
-                            input_tokens = inp;
-                        }
-                    }
-                    if let Some(cr) = u.get("cache_read_input_tokens").and_then(Value::as_u64) {
-                        if cr > 0 {
-                            cache_read = cr;
-                        }
-                    }
-                    if let Some(cw) = u.get("cache_creation_input_tokens").and_then(Value::as_u64) {
-                        if cw > 0 {
-                            cache_write = cw;
-                        }
-                    }
-                    if let Some(out) = u.get("output_tokens").and_then(Value::as_u64) {
-                        output_tokens = out;
-                    }
+                    usage.merge_from_json(u);
                 }
             }
             "message_stop" => {
@@ -491,14 +533,7 @@ pub async fn stream_anthropic(
         return Err(ProviderError::EmptyResponse);
     }
 
-    let norm = normalize_provider_usage(
-        ProviderPricingKind::Anthropic,
-        input_tokens,
-        cache_read,
-        cache_write,
-        0,
-        output_tokens,
-    );
+    let norm = usage.into_normalized();
     let _ = tx.send(Ok(ProviderStreamItem::Usage(norm))).await;
     let _ = tx.send(Ok(ProviderStreamItem::Done { finish_reason })).await;
     Ok(())

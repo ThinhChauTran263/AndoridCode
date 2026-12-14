@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 ac-backend = { path = "../ac-backend" }
 ac-ported-deepseek = { path = "../ac-ported-deepseek" }
+ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
 ac-ported-opencode = { path = "../ac-ported-opencode" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 globset.workspace = true
@@ -15,6 +16,7 @@ grep-searcher.workspace = true
 hex.workspace = true
 ignore.workspace = true
 regex.workspace = true
+reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

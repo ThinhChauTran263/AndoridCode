@@ -182,6 +182,23 @@ data class FileDiffStatItem(
     val linesRemoved: Int,
 )
 
+/** One question of an agent `ask_user` form. A typed answer is always allowed besides [options]. */
+data class QuestionPromptItem(
+    val question: String,
+    val header: String = "",
+    val options: List<String> = emptyList(),
+    val multiple: Boolean = false,
+)
+
+/** An agent `ask_user` form shown inline in the assistant turn until the user answers or skips it. */
+data class QuestionFormData(
+    val requestId: String,
+    val callId: String,
+    val questions: List<QuestionPromptItem>,
+    val answered: Boolean = false,
+    val answerSummary: String = "",
+)
+
 data class CheckpointCardData(
     val checkpointId: String,
     val filesChanged: Int,
@@ -223,6 +240,7 @@ sealed interface ChatMessageItem {
         val reasoning: String = "",
         val isStreaming: Boolean = false,
         val toolCalls: List<ToolExecutionCard> = emptyList(),
+        val questionForms: List<QuestionFormData> = emptyList(),
         val checkpoint: CheckpointCardData? = null,
         val subagents: List<SubagentStatusItem> = emptyList(),
         val compaction: CompactionNotice? = null,
@@ -367,3 +385,58 @@ data class PendingImageAttachment(
     val label: String,
     val jpegBytes: ByteArray,
 )
+
+enum class PermissionAccessMode(val wireValue: String) {
+    ASK("ask"),
+    SESSION("session"),
+    FULL_ACCESS("full"),
+    READ_ONLY("readonly"),
+    ;
+
+    companion object {
+        fun fromWire(value: String?): PermissionAccessMode = when (value?.trim()?.lowercase()) {
+            "session", "allow_session" -> SESSION
+            "full", "full_access", "full-access" -> FULL_ACCESS
+            "readonly", "read_only", "read-only" -> READ_ONLY
+            else -> ASK
+        }
+    }
+}
+
+data class BuiltinPluginItem(
+    val id: String,
+    val name: String,
+    val description: String,
+    val iconKey: String,
+    val skillCommand: String,
+    val bundledSkills: List<String> = emptyList(),
+    val viewerExtensions: List<String> = emptyList(),
+    val opensPreviewTab: Boolean = false,
+    val isSafetyCore: Boolean = false,
+    val enabled: Boolean = true,
+) {
+    val supportsViewer: Boolean
+        get() = opensPreviewTab || viewerExtensions.isNotEmpty()
+}
+
+object ReasoningEffortValues {
+    const val HEADER_KEY: String = "x-androidcode-reasoning-effort"
+    const val DEFAULT: String = "default"
+    const val OFF: String = "off"
+    const val LOW: String = "low"
+    const val MEDIUM: String = "medium"
+    const val HIGH: String = "high"
+    const val EXTRA_HIGH: String = "extra_high"
+
+    val ordered: List<String> = listOf(DEFAULT, OFF, LOW, MEDIUM, HIGH, EXTRA_HIGH)
+
+    fun normalize(raw: String?): String = when (raw?.trim()?.lowercase()) {
+        null, "", "default", "auto" -> DEFAULT
+        "off", "disabled", "none" -> OFF
+        "low" -> LOW
+        "medium", "med" -> MEDIUM
+        "high" -> HIGH
+        "extra_high", "extra-high", "xhigh", "max" -> EXTRA_HIGH
+        else -> DEFAULT
+    }
+}

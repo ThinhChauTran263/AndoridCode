@@ -38,4 +38,50 @@ class SafProjectTransferTest {
             SafProjectTransfer.resolveSafeChild(root, "../db/androidcode.db")
         }
     }
+
+    @Test
+    fun `resolves MIME-safe SAF types without corrupting code extensions`() {
+        assertEquals("text/html", SafProjectTransfer.resolveSafCreateMimeType("pelican-bicycle.html"))
+        assertEquals("text/html", SafProjectTransfer.resolveSafCreateMimeType("index.htm"))
+        assertEquals("image/svg+xml", SafProjectTransfer.resolveSafCreateMimeType("diagram.svg"))
+        assertEquals("text/css", SafProjectTransfer.resolveSafCreateMimeType("styles.css"))
+        assertEquals("text/javascript", SafProjectTransfer.resolveSafCreateMimeType("app.js"))
+        assertEquals("application/json", SafProjectTransfer.resolveSafCreateMimeType("package.json"))
+        // Developer source extensions must use custom fallback MIME so ExternalStorageProvider never appends .bin/.txt
+        assertEquals(
+            SafProjectTransfer.EXACT_NAME_FALLBACK_MIME,
+            SafProjectTransfer.resolveSafCreateMimeType("main.rs"),
+        )
+        assertEquals(
+            SafProjectTransfer.EXACT_NAME_FALLBACK_MIME,
+            SafProjectTransfer.resolveSafCreateMimeType("App.tsx"),
+        )
+        assertEquals(
+            SafProjectTransfer.EXACT_NAME_FALLBACK_MIME,
+            SafProjectTransfer.resolveSafCreateMimeType("Cargo.toml"),
+        )
+        assertEquals(
+            SafProjectTransfer.EXACT_NAME_FALLBACK_MIME,
+            SafProjectTransfer.resolveSafCreateMimeType(".gitignore"),
+        )
+    }
+
+    @Test
+    fun `extracts phone relative path and nested workspace segments`() {
+        assertEquals(
+            "TestAndroidCode",
+            SafProjectTransfer.extractPhoneRelativePath("primary:TestAndroidCode"),
+        )
+        assertEquals(
+            "Documents/MyApp",
+            SafProjectTransfer.extractPhoneRelativePath("primary:Documents/MyApp/"),
+        )
+        assertNull(SafProjectTransfer.extractPhoneRelativePath("primary:"))
+        assertNull(SafProjectTransfer.extractPhoneRelativePath("1234-5678:External"))
+
+        val root = tempFolder.newFolder("ws-rel")
+        val nested = File(root, "src/web/assets").apply { mkdirs() }
+        assertEquals(emptyList<String>(), SafProjectTransfer.relativeDirSegments(root, root))
+        assertEquals(listOf("src", "web", "assets"), SafProjectTransfer.relativeDirSegments(root, nested))
+    }
 }

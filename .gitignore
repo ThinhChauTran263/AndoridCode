@@ -35,6 +35,11 @@ packs/cache/
 *.key
 !packs/keys/*.pub
 
+# Web UI build caches / dependencies
+node_modules/
+web-ui/dist/
+android/app/src/main/assets/ui/
+
 # IDE / OS
 .idea/
 .vscode/

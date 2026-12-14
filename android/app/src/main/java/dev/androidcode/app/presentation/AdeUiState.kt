@@ -1,9 +1,12 @@
 package dev.androidcode.app.presentation
 
 import dev.androidcode.app.data.preferences.AppThemeMode
+import dev.androidcode.app.data.preferences.UiShellMode
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.catalog.ZCodeCatalogDefaults
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalPromptData
+import dev.androidcode.app.domain.model.BuiltinPluginItem
 import dev.androidcode.app.domain.model.ChatMessageItem
 import dev.androidcode.app.domain.model.CheckpointCardData
 import dev.androidcode.app.domain.model.DevServerEndpoint
@@ -14,10 +17,12 @@ import dev.androidcode.app.domain.model.McpServerItem
 import dev.androidcode.app.domain.model.MemoryNoteItem
 import dev.androidcode.app.domain.model.OpenFileTab
 import dev.androidcode.app.domain.model.PendingImageAttachment
+import dev.androidcode.app.domain.model.PermissionAccessMode
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
 import dev.androidcode.app.domain.model.ProviderTestOutcome
+import dev.androidcode.app.domain.model.ReasoningEffortValues
 import dev.androidcode.app.domain.model.RuntimePackItem
 import dev.androidcode.app.domain.model.SessionStatus
 import dev.androidcode.app.domain.model.SessionSummary
@@ -68,6 +73,7 @@ data class AdeUiState(
     val activeWorkspaceHubTab: WorkspaceHubTab = WorkspaceHubTab.FILES,
     val showOnboardingBanner: Boolean = false,
     val themeMode: AppThemeMode = AppThemeMode.DARK,
+    val uiShellMode: UiShellMode = UiShellMode.ZCODE_WEB,
     val languageTag: String = "en",
     val health: SystemHealthSnapshot = SystemHealthSnapshot(),
     val preferredRuntimeBackend: String = "",
@@ -83,13 +89,20 @@ data class AdeUiState(
     val messages: List<ChatMessageItem> = emptyList(),
     val sessionStatus: SessionStatus = SessionStatus.IDLE,
     val agentMode: AgentMode = AgentMode.BUILD,
+    val permissionMode: PermissionAccessMode = PermissionAccessMode.ASK,
+    val selectedReasoningEffort: String = ReasoningEffortValues.DEFAULT,
+    val composerDraft: String = "",
     val queuedPrompts: List<String> = emptyList(),
     val pendingApproval: ApprovalPromptData? = null,
     val goalProgress: GoalProgressData? = null,
-    val slashCommands: List<SlashCommandItem> = emptyList(),
+    val slashCommands: List<SlashCommandItem> = BuiltinPluginsCatalog.defaultSlashCommands,
     val sideChatOpen: Boolean = false,
     val sideChatMessages: List<SideChatMessage> = emptyList(),
     val pendingAttachments: List<PendingImageAttachment> = emptyList(),
+
+    // Built-in Official Plugins & Native On-Device Document Viewer
+    val builtinPlugins: List<BuiltinPluginItem> = BuiltinPluginsCatalog.allPlugins,
+    val activeDocumentViewerPath: String? = null,
 
     // Providers (ZCode BYOK)
     val providerPresets: List<ProviderPresetItem> = ZCodeCatalogDefaults.presets,
@@ -112,9 +125,10 @@ data class AdeUiState(
     val terminalTabs: List<TerminalTabData> = emptyList(),
     val activePtyId: String? = null,
 
-    // Preview
+    // Preview / In-App Browser
     val devServerPorts: List<DevServerEndpoint> = emptyList(),
-    val previewUrl: String = "http://localhost:5173",
+    val previewUrl: String = "",
+    val previewOpenNonce: Int = 0,
     val previewConsoleEntries: List<PreviewConsoleEntry> = emptyList(),
     val pendingScreenshotRequestId: String? = null,
     val pendingScreenshotMaxWidth: Int = 720,
@@ -170,6 +184,42 @@ data class AdeUiState(
     val discoveredSubagentFiles: List<FileNodeItem>
         get() = fileTree.filter { node ->
             !node.isDir && node.relativePath.contains(".androidcode/agents/")
+        }
+
+    val officialPlugins: List<BuiltinPluginItem>
+        get() = builtinPlugins.filter { !it.isSafetyCore }
+
+    val effectiveSlashCommands: List<SlashCommandItem>
+        get() {
+            val seen = LinkedHashMap<String, SlashCommandItem>()
+            for (cmd in slashCommands) {
+                val normalizedName = if (cmd.name.startsWith("/")) cmd.name else "/${cmd.name}"
+                seen[normalizedName.lowercase()] = cmd.copy(name = normalizedName)
+            }
+            for (fallback in BuiltinPluginsCatalog.defaultSlashCommands) {
+                seen.putIfAbsent(fallback.name.lowercase(), fallback)
+            }
+            return seen.values.toList()
+        }
+
+    val effectiveSkills: List<SkillCatalogItem>
+        get() {
+            val disabledPluginSkills = builtinPlugins
+                .filter { !it.enabled && !it.isSafetyCore }
+                .flatMap { it.bundledSkills }
+                .map { it.lowercase() }
+                .toSet()
+            val seen = LinkedHashMap<String, SkillCatalogItem>()
+            for (skill in skills) {
+                seen[skill.name.lowercase()] = skill
+            }
+            for (bundled in BuiltinPluginsCatalog.defaultBundledSkills) {
+                val key = bundled.name.lowercase()
+                if (key !in disabledPluginSkills) {
+                    seen.putIfAbsent(key, bundled)
+                }
+            }
+            return seen.values.toList()
         }
 }
 

@@ -16,10 +16,9 @@ fn embeds_all_37_byok_zcode_provider_templates_without_proprietary_accounts() {
         assert!(!t.template_id.starts_with("account:"));
     }
 
-    let anthropic = templates
-        .iter()
-        .find(|t| t.template_id == "anthropic")
-        .expect("anthropic preset must exist");
+    let Some(anthropic) = templates.iter().find(|t| t.template_id == "anthropic") else {
+        panic!("anthropic preset must exist");
+    };
     assert_eq!(anthropic.api_type, ZCodeApiType::AnthropicMessages);
     assert_eq!(anthropic.base_url, "https://api.anthropic.com/v1");
 
@@ -36,11 +35,13 @@ fn embeds_all_37_byok_zcode_provider_templates_without_proprietary_accounts() {
         .collect();
     assert_eq!(enabled_ids, vec!["claude-sonnet-5-5", "claude-haiku-5-5"]);
 
-    let sonnet = anthropic
+    let Some(sonnet) = anthropic
         .models
         .iter()
         .find(|m| m.model_id == "claude-sonnet-5-5")
-        .expect("sonnet 5-5");
+    else {
+        panic!("sonnet 5-5");
+    };
     assert_eq!(sonnet.context_window, 1_000_000);
     assert!(sonnet.supports_image);
     assert!(sonnet.supports_tool_call);
@@ -128,7 +129,9 @@ fn restricted_cel_option_maps_evaluate_zcode_anthropic_rules_cleanly() {
 
     let mut vars = HashMap::new();
     vars.insert("maxOutputTokens".to_string(), json!(8192));
-    let patch = evaluate_option_map(&resolved.max_output_tokens_map_cel, &vars).expect("cel eval");
+    let Ok(patch) = evaluate_option_map(&resolved.max_output_tokens_map_cel, &vars) else {
+        panic!("cel eval");
+    };
 
     let mut body = json!({ "model": "claude-sonnet-5-5" });
     json_merge_patch(&mut body, &patch);
@@ -138,7 +141,9 @@ fn restricted_cel_option_maps_evaluate_zcode_anthropic_rules_cleanly() {
     if !resolved.reasoning_map_cel.is_empty() {
         let mut rvars = HashMap::new();
         rvars.insert("reasoningLevel".to_string(), Value::String("high".into()));
-        let rpatch = evaluate_option_map(&resolved.reasoning_map_cel, &rvars).expect("reasoning cel");
+        let Ok(rpatch) = evaluate_option_map(&resolved.reasoning_map_cel, &rvars) else {
+            panic!("reasoning cel");
+        };
         assert!(rpatch.is_object());
     }
 }
@@ -276,4 +281,178 @@ fn compact_policy_skill_scan_and_session_rewind_parity() {
     assert_eq!(covered.target_status, RewindTargetStatus::CoveredByCompact);
     assert_eq!(covered.strategy, RewindStrategy::FileOnly);
     assert_eq!(covered.allowed_scopes, vec![RewindScope::Workspace]);
+}
+
+#[test]
+fn wave_b_webfetch_guard_blocks_private_ssrf_and_normalizes_urls() {
+    use ac_ported_zcode::gated::webfetch_guard::{
+        assert_web_fetch_literal_egress, get_ip_address_version,
+        get_public_egress_ip_block_reason, is_permitted_redirect, is_public_ip_address,
+        is_web_fetch_ip_literal, normalize_ip_address_literal, normalize_web_fetch_url,
+        redact_url_credentials, resolve_redirect_url,
+    };
+
+    assert_eq!(
+        normalize_ip_address_literal("[::ffff:127.0.0.1]".into()),
+        Ok("::ffff:127.0.0.1".into())
+    );
+    assert_eq!(get_ip_address_version("127.0.0.1".into()), Ok(json!(4)));
+    assert_eq!(get_ip_address_version("2001:db8::1".into()), Ok(json!(6)));
+    assert_eq!(get_ip_address_version("example.com".into()), Ok(json!(0)));
+
+    assert_eq!(is_public_ip_address("8.8.8.8".into()), Ok(true));
+    assert_eq!(is_public_ip_address("10.0.0.1".into()), Ok(false));
+    assert_eq!(is_public_ip_address("169.254.169.254".into()), Ok(false));
+    assert_eq!(is_public_ip_address("::ffff:192.168.1.1".into()), Ok(false));
+    assert_eq!(is_web_fetch_ip_literal("[::1]".into()), Ok(true));
+    assert!(matches!(
+        get_public_egress_ip_block_reason("127.0.0.1".into()),
+        Ok(Some(_))
+    ));
+    assert_eq!(
+        get_public_egress_ip_block_reason("8.8.8.8".into()),
+        Ok(None)
+    );
+
+    assert!(assert_web_fetch_literal_egress("https://8.8.8.8/dns".into()).is_ok());
+    assert!(assert_web_fetch_literal_egress("http://127.0.0.1:8080/admin".into()).is_err());
+    assert!(assert_web_fetch_literal_egress("http://169.254.169.254/latest/meta-data".into()).is_err());
+
+    assert_eq!(
+        normalize_web_fetch_url("http://example.com/docs".into()),
+        Ok("https://example.com/docs".into())
+    );
+    assert!(normalize_web_fetch_url("file:///etc/passwd".into()).is_err());
+    assert_eq!(
+        redact_url_credentials("https://alice:secret@example.com/path".into()),
+        Ok("https://example.com/path".into())
+    );
+    assert_eq!(
+        resolve_redirect_url("/v2/api".into(), "https://example.com/v1/api".into()),
+        Ok("https://example.com/v2/api".into())
+    );
+    assert_eq!(
+        is_permitted_redirect(
+            "https://example.com/a".into(),
+            "https://www.example.com/b".into()
+        ),
+        Ok(true)
+    );
+    assert_eq!(
+        is_permitted_redirect(
+            "https://example.com/a".into(),
+            "https://evil.test/b".into()
+        ),
+        Ok(false)
+    );
+}
+
+#[test]
+fn wave_b_plan_mode_policy_automation_cron_and_tool_search_parity() {
+    use ac_ported_zcode::gated::automation_cron::{
+        assert_valid_automation_schedule_rule, build_interval_schedule_rule,
+        build_relative_delay_schedule, compute_next_run_at, compute_schedule_rule_next_run_at,
+        is_one_shot_automation, is_valid_cron_expr, schedule_rule_definition,
+    };
+    use ac_ported_zcode::gated::plan_mode_policy::{
+        resolve_plan_mode_transition_permission, ENTER_PLAN_MODE_TOOL_NAME,
+        EXIT_PLAN_MODE_TOOL_NAME,
+    };
+    use ac_ported_zcode::gated::tool_search::{
+        is_mcp_tool_name, matches_model_visible_mcp_server_name, search_tools, to_mcp_tool_name,
+        to_model_visible_mcp_name_part, MCP_TOOL_NAME_PREFIX,
+    };
+
+    // Plan mode transition permission
+    assert_eq!(
+        resolve_plan_mode_transition_permission(json!({
+            "toolName": ENTER_PLAN_MODE_TOOL_NAME,
+            "mode": "build"
+        })),
+        Ok(Some(json!({
+            "behavior": "allow",
+            "reason": "EnterPlanMode switches to plan mode without a permission prompt",
+            "ruleId": "tool.plan.enter"
+        })))
+    );
+    assert_eq!(
+        resolve_plan_mode_transition_permission(json!({
+            "toolName": EXIT_PLAN_MODE_TOOL_NAME,
+            "mode": "build"
+        })),
+        Ok(Some(json!({
+            "behavior": "deny",
+            "reason": "ExitPlanMode can only be used while plan mode is active",
+            "ruleId": "mode.plan.exitOnly"
+        })))
+    );
+    assert_eq!(
+        resolve_plan_mode_transition_permission(json!({
+            "toolName": EXIT_PLAN_MODE_TOOL_NAME,
+            "mode": "plan"
+        })),
+        Ok(None)
+    );
+    assert_eq!(
+        resolve_plan_mode_transition_permission(json!({
+            "toolName": "Read",
+            "mode": "default"
+        })),
+        Ok(None)
+    );
+
+    // Automation cron validation, next run calculation, and interval rules
+    assert_eq!(is_valid_cron_expr("*/15 * * * *".into()), Ok(true));
+    assert_eq!(is_valid_cron_expr("not-a-cron".into()), Ok(false));
+    let rule = json!({ "unit": "weekly", "interval": 1, "hour": 9, "minute": 0, "weekdays": [1, 3, 5], "anchorAt": 0 });
+    assert_eq!(assert_valid_automation_schedule_rule(rule.clone()), Ok(true));
+    let Ok(def) = schedule_rule_definition(rule.clone()) else {
+        panic!("schedule rule def");
+    };
+    assert!(def.contains("weekly"));
+    assert_eq!(
+        is_one_shot_automation(json!({ "recurring": false })),
+        Ok(true)
+    );
+    assert_eq!(
+        compute_next_run_at("0 * * * *".into(), 1_700_000_000_000.0),
+        Ok(Some(1_700_002_800_000.0))
+    );
+    let Ok(next_rule) = compute_schedule_rule_next_run_at(rule, 1_700_000_000_000.0) else {
+        panic!("next rule run");
+    };
+    assert!(next_rule.is_some());
+    assert!(build_relative_delay_schedule(10.0, 1_700_000_000_000.0).is_ok());
+    assert!(build_interval_schedule_rule(
+        "hourly".into(),
+        2.0,
+        "0 */2 * * *".into(),
+        1_700_000_000_000.0
+    )
+    .is_ok());
+
+    // MCP name normalization & BM25/keyword tool search ranking
+    assert_eq!(MCP_TOOL_NAME_PREFIX, "mcp__");
+    assert_eq!(is_mcp_tool_name("mcp__github__search".into()), Ok(true));
+    assert_eq!(is_mcp_tool_name("Read".into()), Ok(false));
+    assert_eq!(
+        to_model_visible_mcp_name_part("my-server.v1".into()),
+        Ok("my-server_v1".into())
+    );
+    assert_eq!(
+        to_mcp_tool_name(json!({ "serverName": "github", "toolName": "list_issues" })),
+        Ok("mcp__github__list_issues".into())
+    );
+    assert_eq!(
+        matches_model_visible_mcp_server_name("github".into(), "github".into()),
+        Ok(true)
+    );
+    let catalog = vec![
+        json!({ "name": "mcp__github__list_issues", "description": "List GitHub repository issues", "deferred": true }),
+        json!({ "name": "mcp__slack__post_message", "description": "Post a message to Slack", "deferred": true }),
+    ];
+    let Ok(found) = search_tools("github issues".into(), catalog, json!(5)) else {
+        panic!("tool search");
+    };
+    assert_eq!(found, vec!["mcp__github__list_issues".to_string()]);
 }

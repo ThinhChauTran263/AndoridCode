@@ -86,8 +86,10 @@ import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -133,7 +135,9 @@ import dev.androidcode.app.designsystem.LiquidGlassSurface
 import dev.androidcode.app.designsystem.LiquidGlassTextField
 import dev.androidcode.app.designsystem.StatusDot
 import dev.androidcode.app.designsystem.TactileIconButton
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.model.AgentMode
+import dev.androidcode.app.domain.model.BuiltinPluginItem
 import dev.androidcode.app.domain.model.CheckpointCardData
 import dev.androidcode.app.domain.model.FileNodeItem
 import dev.androidcode.app.domain.model.GitStatusData
@@ -176,6 +180,10 @@ fun WorkspaceHubOverlay(
     onSelectTab: (WorkspaceHubTab) -> Unit,
     onClose: () -> Unit,
     onOpenFile: (String) -> Unit,
+    onOpenDocumentViewer: (String) -> Unit = {},
+    onToggleBuiltinPlugin: (String, Boolean) -> Unit = { _, _ -> },
+    onActivateBuiltinPlugin: (BuiltinPluginItem) -> Unit = {},
+    onOpenPluginViewer: (BuiltinPluginItem) -> Unit = {},
     onRefreshFiles: () -> Unit,
     onImportSaf: () -> Unit,
     onExportSaf: () -> Unit,
@@ -322,6 +330,7 @@ fun WorkspaceHubOverlay(
                         files = state.fileTree,
                         activeFilePath = state.activeFilePath,
                         onOpenFile = onOpenFile,
+                        onOpenDocumentViewer = onOpenDocumentViewer,
                         onImportSaf = onImportSaf,
                         onExportSaf = onExportSaf,
                     )
@@ -337,7 +346,7 @@ fun WorkspaceHubOverlay(
                         onRollback = onRollbackCheckpoint,
                     )
                     WorkspaceHubTab.SKILLS -> WorkspaceSkillsTabContent(
-                        skills = state.skills,
+                        skills = state.effectiveSkills,
                         onInvokeSkill = onInvokeSkill,
                     )
                     WorkspaceHubTab.MCP -> WorkspaceMcpTabContent(
@@ -346,7 +355,11 @@ fun WorkspaceHubOverlay(
                         onAddServerClick = { showAddMcpDialog = true },
                     )
                     WorkspaceHubTab.PLUGINS -> WorkspacePluginsTabContent(
+                        builtinPlugins = state.builtinPlugins,
                         pluginFiles = state.discoveredPluginFiles,
+                        onTogglePlugin = onToggleBuiltinPlugin,
+                        onActivatePlugin = onActivateBuiltinPlugin,
+                        onOpenPluginViewer = onOpenPluginViewer,
                         onInspectHooks = { onRunAgentCommand("/hooks") },
                         onOpenFile = onOpenFile,
                     )
@@ -398,6 +411,7 @@ private fun WorkspaceFilesTabContent(
     files: List<FileNodeItem>,
     activeFilePath: String?,
     onOpenFile: (String) -> Unit,
+    onOpenDocumentViewer: (String) -> Unit,
     onImportSaf: () -> Unit,
     onExportSaf: () -> Unit,
 ) {
@@ -510,12 +524,28 @@ private fun WorkspaceFilesTabContent(
             ) {
                 items(filtered, key = { it.relativePath }) { node ->
                     val selected = node.relativePath == activeFilePath
+                    val isViewable = !node.isDir && BuiltinPluginsCatalog.isViewableDocumentPath(node.relativePath)
+                    val isBinaryDoc = !node.isDir && BuiltinPluginsCatalog.isBinaryDocumentPath(node.relativePath)
+                    val ext = BuiltinPluginsCatalog.extensionOf(node.relativePath)
+                    val (docIcon, docTint) = if (isViewable) {
+                        documentExtensionVisual(ext, colors)
+                    } else if (node.isDir) {
+                        Icons.Rounded.Folder to colors.amber
+                    } else {
+                        Icons.Rounded.Description to colors.accentBlue
+                    }
                     HairlineCard(
                         containerColor = if (selected) colors.accentSubtle else colors.surface,
                         borderColor = if (selected) colors.accent.copy(alpha = 0.35f) else colors.hairlineBorder,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !node.isDir) { onOpenFile(node.relativePath) },
+                            .clickable(enabled = !node.isDir) {
+                                if (isBinaryDoc) {
+                                    onOpenDocumentViewer(node.relativePath)
+                                } else {
+                                    onOpenFile(node.relativePath)
+                                }
+                            },
                     ) {
                         Row(
                             modifier = Modifier
@@ -526,9 +556,9 @@ private fun WorkspaceFilesTabContent(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                imageVector = if (node.isDir) Icons.Rounded.Folder else Icons.Rounded.Description,
+                                imageVector = docIcon,
                                 contentDescription = null,
-                                tint = if (node.isDir) colors.amber else colors.accentBlue,
+                                tint = docTint,
                                 modifier = Modifier.size(18.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -555,6 +585,16 @@ private fun WorkspaceFilesTabContent(
                                     containerColor = colors.amberContainer,
                                     contentColor = colors.warnText,
                                     style = AdeCodeTextStyles.TabularMetric,
+                                )
+                            }
+                            if (isViewable) {
+                                LiquidGlassChip(
+                                    label = stringResource(R.string.viewer_open_action),
+                                    selected = false,
+                                    leadingIcon = Icons.Rounded.Visibility,
+                                    tone = GlassTone.Info,
+                                    compact = true,
+                                    onClick = { onOpenDocumentViewer(node.relativePath) },
                                 )
                             }
                         }
@@ -1147,7 +1187,11 @@ private fun WorkspaceMcpTabContent(
 
 @Composable
 private fun WorkspacePluginsTabContent(
+    builtinPlugins: List<BuiltinPluginItem>,
     pluginFiles: List<FileNodeItem>,
+    onTogglePlugin: (String, Boolean) -> Unit,
+    onActivatePlugin: (BuiltinPluginItem) -> Unit,
+    onOpenPluginViewer: (BuiltinPluginItem) -> Unit,
     onInspectHooks: () -> Unit,
     onOpenFile: (String) -> Unit,
 ) {
@@ -1210,6 +1254,127 @@ private fun WorkspacePluginsTabContent(
                             maxLines = 1,
                             softWrap = false,
                         )
+                    }
+                }
+            }
+        }
+
+        // All 12 Built-in Official On-Device Plugins (11 Official + Safety Core)
+        item {
+            Text(
+                text = stringResource(R.string.plugins_official_section_title, builtinPlugins.size),
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textSecondary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        items(builtinPlugins, key = { it.id }) { plugin ->
+            val (pIcon, pTileColor) = builtinPluginVisual(plugin.iconKey, colors)
+            HairlineCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppleIconTile(
+                            icon = pIcon,
+                            tileColor = if (plugin.enabled) pTileColor else colors.tileSlate,
+                            size = 34.dp,
+                            iconSize = 18.dp,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = plugin.name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = plugin.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (plugin.isSafetyCore) {
+                            CapabilityBadge(
+                                label = stringResource(R.string.plugins_safety_locked_badge),
+                                containerColor = colors.emeraldContainer,
+                                contentColor = colors.okText,
+                                icon = Icons.Rounded.VerifiedUser,
+                            )
+                        } else {
+                            Switch(
+                                checked = plugin.enabled,
+                                onCheckedChange = { checked -> onTogglePlugin(plugin.id, checked) },
+                                colors = panelSwitchColors(),
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiquidGlassButton(
+                            onClick = { onActivatePlugin(plugin) },
+                            enabled = plugin.enabled,
+                            style = GlassButtonStyle.Tinted,
+                            shape = AdeRadii.Chip,
+                            minHeight = 38.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.plugins_activate_action),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
+                        if (plugin.supportsViewer) {
+                            LiquidGlassButton(
+                                onClick = { onOpenPluginViewer(plugin) },
+                                enabled = plugin.enabled,
+                                style = GlassButtonStyle.Glass,
+                                shape = AdeRadii.Chip,
+                                minHeight = 38.dp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (plugin.opensPreviewTab) Icons.Rounded.Web else Icons.Rounded.Visibility,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.plugins_open_viewer_action),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -7,6 +7,13 @@
     <string name="notification_core_title">AndroidCode Core đang chạy</string>
     <string name="notification_core_text">Môi trường thực thi tách biệt đang hoạt động ở nền.</string>
     <string name="notification_core_action_stop">Dừng</string>
+    <string name="notification_channel_automations_name">Tự động hóa theo lịch</string>
+    <string name="notification_channel_automations_desc">Thông báo khi tác vụ cron, vòng lặp AutoNudge hoặc theo dõi PR chạy ở nền.</string>
+    <string name="notification_automation_title_cron">Tác vụ định kỳ: %1$s</string>
+    <string name="notification_automation_title_autonudge">Đã kích hoạt AutoNudge: %1$s</string>
+    <string name="notification_automation_title_pr_monitor">Cảnh báo theo dõi PR: %1$s</string>
+    <string name="notification_automation_title_generic">Tự động hóa sẵn sàng: %1$s</string>
+    <string name="notification_automation_body_default">Chạm để xem kết quả tự động hóa và tiếp tục công việc dự án.</string>
 
     <!-- Primary Navigation & Top Bar -->
     <string name="nav_agent">Agent</string>
@@ -50,7 +57,7 @@
     <!-- Agent Chat -->
     <string name="chat_empty_title">Bắt đầu lập trình ngay trên thiết bị</string>
     <string name="chat_empty_subtitle">Mô tả tính năng, sửa lỗi hoặc khởi tạo dự án. Dùng / cho lệnh nhanh và @ để gắn tệp.</string>
-    <string name="chat_composer_placeholder">Nhập yêu cầu, /lệnh hoặc @tệp…</string>
+    <string name="chat_composer_placeholder">Nhập yêu cầu, gõ /, $ hoặc @…</string>
     <string name="chat_send">Gửi</string>
     <string name="chat_stop">Dừng</string>
     <string name="chat_steer">Điều hướng</string>
@@ -196,6 +203,23 @@
     <string name="preview_send_error_to_agent">Gửi lỗi cho Agent</string>
     <string name="preview_loopback_only_error">Trình xem trước chỉ cho phép địa chỉ http://localhost hoặc http://127.0.0.1.</string>
     <string name="preview_no_ports">Khởi chạy máy chủ dev trong Terminal để tự động phát hiện cổng.</string>
+    <string name="browser_title">Trình duyệt</string>
+    <string name="browser_empty_subtitle">Dán hoặc nhập URL để mở trang web.</string>
+    <string name="browser_address_placeholder">Nhập URL và nhấn Enter</string>
+    <string name="browser_back">Quay lại</string>
+    <string name="browser_forward">Tiếp theo</string>
+    <string name="browser_stop">Dừng tải</string>
+    <string name="browser_new_tab">Thẻ mới</string>
+    <string name="browser_close_tab">Đóng thẻ</string>
+    <string name="browser_desktop_mode">Chế độ máy tính</string>
+    <string name="browser_mobile_mode">Chế độ di động</string>
+    <string name="browser_more_options">Tùy chọn trình duyệt</string>
+    <string name="browser_copy_url">Sao chép URL</string>
+    <string name="browser_url_copied">Đã sao chép URL</string>
+    <string name="browser_clear_data">Xóa dữ liệu duyệt web</string>
+    <string name="browser_data_cleared">Đã xóa dữ liệu duyệt web</string>
+    <string name="browser_invalid_url_error">Trình duyệt chỉ cho phép địa chỉ http:// và https://.</string>
+    <string name="browser_load_failed_title">Không thể tải trang</string>
 
     <!-- Runtime Packs -->
     <string name="packs_title">Gói Runtime trên thiết bị</string>
@@ -314,6 +338,7 @@
     <string name="settings_reasoning_medium">Trung bình</string>
     <string name="settings_reasoning_high">Cao</string>
     <string name="settings_reasoning_max">Tối đa</string>
+    <string name="settings_reasoning_extra_high">Cực cao</string>
     <string name="terminal_font_smaller">Giảm cỡ chữ</string>
     <string name="terminal_font_larger">Tăng cỡ chữ</string>
 
@@ -329,7 +354,7 @@
     <string name="preview_retry_connection">Thử kết nối lại</string>
     <string name="preview_local_badge">Hộp cát cục bộ</string>
 
-    <!-- Claude-Code-Grade Chat Quick Tools, Pro Terminal, Preview Vision & 9-Tab Workspace Hub -->
+    <!-- Chat Quick Tools, Terminal, Preview Vision & Workspace Hub -->
     <string name="chat_quick_commands">/Lệnh</string>
     <string name="chat_quick_files">@Tệp</string>
     <string name="chat_quick_skills">Kỹ năng</string>
@@ -349,6 +374,9 @@
     <string name="terminal_search_matches">%1$d/%2$d</string>
     <string name="terminal_search_no_matches">0 kết quả</string>
     <string name="terminal_scroll_bottom">Cuộn xuống cuối</string>
+    <string name="terminal_more_actions">Tùy chọn terminal</string>
+    <string name="terminal_paste">Dán</string>
+    <string name="terminal_font_size">Cỡ chữ</string>
     <string name="terminal_dev_server_banner">Phát hiện máy chủ dev</string>
     <string name="terminal_open_preview">Mở Xem trước</string>
     <string name="terminal_copied_toast">Đã sao chép nội dung terminal</string>
@@ -423,4 +451,105 @@
     <string name="runtime_ssh_kiri_desc">Máy trạm Linux từ xa qua SSH chạy biên dịch cô lập bằng container Kiri.</string>
     <string name="runtime_packs_section_title">Gói công cụ cục bộ</string>
     <string name="runtime_switched_toast">Đã chuyển runtime dự án sang %1$s</string>
+    <string name="chat_edit_prompt">Sửa câu lệnh</string>
+    <string name="chat_edit_save">Lưu &amp; gửi lại</string>
+    <string name="chat_edit_cancel">Huỷ</string>
+    <string name="chat_edit_hint">Các phản hồi sau đó và thay đổi file của chúng sẽ được hoàn tác.</string>
+    <string name="chat_question_title">Agent cần bạn trả lời</string>
+    <string name="chat_question_custom_hint">Nhập câu trả lời của bạn…</string>
+    <string name="chat_question_submit">Gửi câu trả lời</string>
+    <string name="chat_question_skip">Bỏ qua</string>
+    <string name="chat_question_answered">Đã trả lời: %1$s</string>
+    <string name="chat_question_skipped">Đã bỏ qua</string>
+    <string name="chat_thinking">Đang suy nghĩ…</string>
+
+    <!-- ZCode Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
+    <string name="composer_voice_input">Nhập giọng nói</string>
+    <string name="voice_input_prompt">Nói yêu cầu lập trình của bạn…</string>
+    <string name="voice_input_unavailable">Thiết bị này không hỗ trợ nhận dạng giọng nói.</string>
+    <string name="voice_permission_denied">Cần quyền micro để nhập liệu bằng giọng nói.</string>
+
+    <string name="permission_ask_short">Hỏi</string>
+    <string name="permission_session_short">Phiên</string>
+    <string name="permission_full_short">Toàn phần</string>
+    <string name="permission_readonly_short">Chỉ đọc</string>
+    <string name="permission_ask_title">Hỏi mỗi lần</string>
+    <string name="permission_ask_desc">Xác nhận lệnh shell và chỉnh sửa rủi ro trước khi chạy</string>
+    <string name="permission_session_title">Cho phép cả phiên</string>
+    <string name="permission_session_desc">Tự động duyệt lệnh dự án thông thường trong phiên này</string>
+    <string name="permission_full_title">Toàn quyền</string>
+    <string name="permission_full_desc">Thực thi dự án tự động trong khi hook bảo mật luôn bật</string>
+    <string name="permission_readonly_title">Chỉ đọc</string>
+    <string name="permission_readonly_desc">Chỉ xem tệp và diff mà không sửa đổi dự án</string>
+
+    <string name="composer_open_capabilities">Plugin, ngữ cảnh &amp; công cụ</string>
+    <string name="composer_picker_commands_header">LỆNH NHANH</string>
+    <string name="composer_picker_skills_header">KỸ NĂNG</string>
+    <string name="composer_picker_agents_header">AGENT</string>
+    <string name="composer_picker_plugins_header">PLUGIN</string>
+    <string name="composer_picker_files_header">TỆP</string>
+    <string name="composer_picker_sessions_header">PHIÊN GẦN ĐÂY</string>
+    <string name="composer_slash_footer_hint">Nhập để tìm lệnh, kỹ năng hoặc agent</string>
+    <string name="composer_dollar_footer_hint">Nhập để lọc kỹ năng tích hợp và dự án</string>
+    <string name="composer_at_footer_hint">Nhập để gắn tệp, ngữ cảnh, agent hoặc plugin</string>
+    <string name="composer_sheet_search_placeholder">Nhập để tìm plugin, tệp và phiên chat</string>
+    <string name="composer_sheet_tab_plugins">Plugin</string>
+    <string name="composer_sheet_tab_context">\@ Ngữ cảnh</string>
+    <string name="composer_sheet_tab_capabilities">/ Khả năng</string>
+    <string name="composer_sheet_tab_skills">$ Kỹ năng</string>
+    <string name="composer_sheet_tab_image">Đính kèm ảnh</string>
+    <string name="composer_sheet_footer_context">Thêm ngữ cảnh</string>
+    <string name="composer_sheet_footer_capabilities">Chọn công cụ</string>
+    <string name="composer_sheet_footer_skills">Chọn kỹ năng</string>
+    <string name="composer_sheet_empty_search">Không tìm thấy plugin, tệp hoặc phiên phù hợp</string>
+    <string name="composer_quick_dollar_skills">$Kỹ năng</string>
+    <string name="composer_quick_image">Ảnh</string>
+    <string name="composer_model_effort_sheet_title">Mô hình &amp; Mức suy luận</string>
+    <string name="composer_model_effort_manage_providers">Quản lý Nhà cung cấp &amp; Khóa API</string>
+    <string name="composer_model_effort_no_providers">Thêm nhà cung cấp trong Cài đặt để đổi mô hình nhanh.</string>
+    <string name="composer_model_picker_desc">Đổi mô hình và mức suy luận</string>
+
+    <string name="viewer_open_in_code">Sửa trong Mã nguồn</string>
+    <string name="viewer_open_action">Xem</string>
+    <string name="viewer_file_missing_title">Không tìm thấy tệp trong dự án</string>
+    <string name="viewer_parse_error">Không thể hiển thị tài liệu</string>
+    <string name="viewer_empty_document">Tài liệu chưa có nội dung hiển thị</string>
+    <string name="viewer_prev_page">Trang trước</string>
+    <string name="viewer_next_page">Trang sau</string>
+    <string name="viewer_page_counter">%1$d / %2$d</string>
+    <string name="viewer_zoom_in">Phóng to</string>
+    <string name="viewer_zoom_out">Thu nhỏ</string>
+    <string name="viewer_filter_rows_placeholder">Lọc dòng bảng tính…</string>
+    <string name="viewer_sheet_stats">%1$d dòng · %2$d cột</string>
+    <string name="viewer_copy_text">Sao chép nội dung</string>
+    <string name="viewer_slide_counter">Trang %1$d / %2$d</string>
+    <string name="viewer_mode_preview">Xem trước</string>
+    <string name="viewer_mode_source">Mã nguồn</string>
+
+    <string name="plugins_official_section_title">Plugin chính thức tích hợp (%1$d)</string>
+    <string name="plugins_activate_action">Kích hoạt</string>
+    <string name="plugins_open_viewer_action">Mở trình xem</string>
+    <string name="plugins_safety_locked_badge">Luôn bật</string>
+    <string name="plugins_no_matching_file_toast">Chưa có tệp %1$s — sẵn sàng tạo với %2$s</string>
+
+    <!-- ZCode WebView Shell & Native Overlays -->
+    <string name="web_shell_loading_title">Đang khởi động AndroidCode</string>
+    <string name="web_shell_loading_subtitle">Đang kết nối tới lõi cục bộ trên thiết bị…</string>
+    <string name="web_shell_load_error">Không thể tải giao diện Web tích hợp</string>
+    <string name="web_shell_unavailable_title">Giao diện Web ZCode chưa sẵn sàng</string>
+    <string name="web_shell_missing_assets_body">Không tìm thấy gói giao diện Web ngoại tuyến trong bản dựng này.</string>
+    <string name="web_shell_waiting_bridge_body">Đang chờ cầu nối WebSocket cục bộ từ tiến trình :core.</string>
+    <string name="web_shell_switch_classic">Chuyển sang giao diện cổ điển</string>
+    <string name="web_overlay_native_terminal">Terminal</string>
+    <string name="web_overlay_native_preview">Xem trước trực tiếp</string>
+    <string name="shell_mode_title">Chế độ giao diện</string>
+    <string name="shell_mode_zcode_web">ZCode Web (Mặc định)</string>
+    <string name="shell_mode_classic">Compose cổ điển</string>
+    <string name="shell_mode_classic_short">Cổ điển</string>
+    <string name="share_file_chooser_title">Chia sẻ tệp dự án</string>
+    <string name="share_file_unavailable">Không thể chia sẻ tệp đã chọn</string>
+    <string name="open_browser_unavailable">Không thể mở tệp trong trình duyệt</string>
+    <string name="open_file_unavailable">Không có ứng dụng hỗ trợ mở tệp này</string>
+    <string name="open_file_manager_unavailable">Không thể mở thư mục trong Trình quản lý tệp</string>
+    <string name="saf_link_and_open_hint">Chọn thư mục trên máy để đồng bộ và mở trong Trình quản lý tệp</string>
 </resources>

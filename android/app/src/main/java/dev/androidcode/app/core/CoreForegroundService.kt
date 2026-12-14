@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.system.Os
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import dev.androidcode.app.BuildConfig
@@ -49,7 +50,10 @@ class CoreForegroundService : Service() {
         super.onCreate()
         secretStore = KeystoreSecretStore(this)
         ensureNotificationChannel()
-        startForegroundInternal()
+        if (!startForegroundInternal()) {
+            stopSelf()
+            return
+        }
         bootCoreRuntime()
     }
 
@@ -80,6 +84,12 @@ class CoreForegroundService : Service() {
             ACTION_HEARTBEAT -> {
                 refreshWakeLockIdleTimer()
             }
+            ACTION_AUTOMATION_TICK -> {
+                if (!runtimeStarted.get()) {
+                    bootCoreRuntime()
+                }
+                refreshWakeLockIdleTimer()
+            }
             else -> {
                 if (!runtimeStarted.get()) {
                     bootCoreRuntime()
@@ -87,16 +97,25 @@ class CoreForegroundService : Service() {
                 refreshWakeLockIdleTimer()
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    /**
+     * Android 15 (API 35+) invokes `onTimeout` when a `dataSync` foreground service exhausts its
+     * allotted runtime budget; shutting down promptly prevents `ForegroundServiceDidNotStopInTimeException`.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(LOG_TAG, "Foreground service timeout reached (startId=$startId, fgsType=$fgsType); shutting down cleanly")
+        shutdownAndStop()
+    }
 
     override fun onDestroy() {
         healthMonitor?.stop()
         healthMonitor = null
         releaseWakeLock()
-        CoreNativeBridge.safeStopCore()
+        CoreProcessManager.stopCore(this)
         runtimeStarted.set(false)
         serviceScope.cancel()
         super.onDestroy()
@@ -114,12 +133,9 @@ class CoreForegroundService : Service() {
             runCatching { Os.chmod(runDir.absolutePath, 0x1C0) } // 0700
 
             val socketPath = File(runDir, SOCKET_FILE_NAME).absolutePath
-            CoreNativeBridge.safeStartCore(
-                filesDir = filesDir.absolutePath,
-                cacheDir = cacheDir.absolutePath,
-                nativeLibDir = applicationInfo.nativeLibraryDir,
+            CoreProcessManager.startCore(
+                context = this@CoreForegroundService,
                 socketPath = socketPath,
-                appId = BuildConfig.APPLICATION_ID,
             )
 
             val caCerts = CaCertExporter.exportTrustedDerCertificates()
@@ -143,7 +159,7 @@ class CoreForegroundService : Service() {
     private fun shutdownAndStop() {
         healthMonitor?.stop()
         releaseWakeLock()
-        CoreNativeBridge.safeStopCore()
+        CoreProcessManager.stopCore(this)
         runtimeStarted.set(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -188,23 +204,31 @@ class CoreForegroundService : Service() {
             ).apply {
                 description = getString(R.string.notification_channel_core_desc)
                 setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_SECRET
             }
             nm.createNotificationChannel(channel)
         }
     }
 
-    private fun startForegroundInternal() {
-        val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+    private fun startForegroundInternal(): Boolean {
+        return runCatching {
+            val notification = buildNotification()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ServiceCompat.startForeground(
+                    this,
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        }.onFailure { err ->
+            Log.w(LOG_TAG, "Unable to promote CoreForegroundService to foreground: ${err.javaClass.simpleName}")
+        }.getOrDefault(false)
     }
 
     private fun buildNotification(): Notification {
@@ -233,6 +257,12 @@ class CoreForegroundService : Service() {
             .setContentTitle(getString(R.string.notification_core_title))
             .setContentText(getString(R.string.notification_core_text))
             .setOngoing(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setLocalOnly(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(openPending)
             .addAction(
@@ -254,22 +284,30 @@ class CoreForegroundService : Service() {
         const val ACTION_PUSH_SECRET: String = "dev.androidcode.app.core.ACTION_PUSH_SECRET"
         const val ACTION_DELETE_SECRET: String = "dev.androidcode.app.core.ACTION_DELETE_SECRET"
         const val ACTION_HEARTBEAT: String = "dev.androidcode.app.core.ACTION_HEARTBEAT"
+        const val ACTION_AUTOMATION_TICK: String = "dev.androidcode.app.core.ACTION_AUTOMATION_TICK"
         const val EXTRA_CREDENTIAL_REF: String = "credential_ref"
+        const val EXTRA_AUTOMATION_JOB_ID: String = AutomationWorkScheduler.EXTRA_AUTOMATION_JOB_ID
 
+        private const val LOG_TAG: String = "CoreForegroundService"
         private const val REQ_OPEN: Int = 10
         private const val REQ_STOP: Int = 11
         private const val WAKELOCK_TAG: String = "dev.androidcode.app:CoreRuntimeWakeLock"
         private const val IDLE_WAKELOCK_TIMEOUT_MS: Long = 15L * 60L * 1000L
 
-        fun start(context: Context) {
+        fun start(context: Context): Boolean {
             val intent = Intent(context, CoreForegroundService::class.java).apply {
                 action = ACTION_START
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            return runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                true
+            }.onFailure { err ->
+                Log.w(LOG_TAG, "CoreForegroundService.start deferred: ${err.javaClass.simpleName}")
+            }.getOrDefault(false)
         }
 
         fun notifySecretUpdated(context: Context, credentialRef: String) {
@@ -298,6 +336,23 @@ class CoreForegroundService : Service() {
                     context.startService(intent)
                 }
             }
+        }
+
+        fun notifyAutomationTick(context: Context, jobId: String? = null): Boolean {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_AUTOMATION_TICK
+                if (!jobId.isNullOrBlank()) {
+                    putExtra(EXTRA_AUTOMATION_JOB_ID, jobId)
+                }
+            }
+            return runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+                true
+            }.getOrDefault(false)
         }
 
         fun socketFile(context: Context): File =

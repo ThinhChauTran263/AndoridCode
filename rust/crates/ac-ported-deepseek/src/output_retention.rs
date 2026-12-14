@@ -515,14 +515,16 @@ mod tests {
         assert_eq!(truncate_without_splitting_surrogate_pair("hi😀!", 3), "hi");
         assert_eq!(truncate_without_splitting_surrogate_pair("hi😀!", 4), "hi😀");
 
-        let cfg = resolve_prune_config(Some(100), Some(20), Some(10)).expect("valid cfg");
+        let Ok(cfg) = resolve_prune_config(Some(100), Some(20), Some(10)) else {
+            panic!("valid cfg");
+        };
         let blocks = vec![
             json!({"type": "text", "text": format!("{}{}", "A".repeat(80), "B".repeat(80))}),
             json!({"type": "image", "mime": "image/png"}),
         ];
-        let pruned = prune_tool_result_blocks(&blocks, cfg)
-            .expect("ok")
-            .expect("should prune");
+        let Ok(Some(pruned)) = prune_tool_result_blocks(&blocks, cfg) else {
+            panic!("should prune");
+        };
         assert_eq!(pruned.len(), 2);
         assert_eq!(pruned[1]["type"], json!("image"));
         let txt = pruned[0]["text"].as_str().unwrap_or("");

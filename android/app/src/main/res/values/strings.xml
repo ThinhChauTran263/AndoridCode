@@ -7,6 +7,13 @@
     <string name="notification_core_title">AndroidCode Core Active</string>
     <string name="notification_core_text">Isolated workspace runtime is running in the background.</string>
     <string name="notification_core_action_stop">Stop</string>
+    <string name="notification_channel_automations_name">Scheduled Automations</string>
+    <string name="notification_channel_automations_desc">Alerts when scheduled cron jobs, AutoNudge loops, or PR monitors fire in the background.</string>
+    <string name="notification_automation_title_cron">Scheduled Job: %1$s</string>
+    <string name="notification_automation_title_autonudge">AutoNudge Triggered: %1$s</string>
+    <string name="notification_automation_title_pr_monitor">PR Monitor Alert: %1$s</string>
+    <string name="notification_automation_title_generic">Automation Ready: %1$s</string>
+    <string name="notification_automation_body_default">Tap to inspect automation output and keep workspace tasks moving.</string>
 
     <!-- Primary Navigation & Top Bar -->
     <string name="nav_agent">Agent</string>
@@ -50,7 +57,7 @@
     <!-- Agent Chat -->
     <string name="chat_empty_title">Start building on-device</string>
     <string name="chat_empty_subtitle">Describe a feature, bug fix, or project scaffold. Use / for commands and @ to mention files.</string>
-    <string name="chat_composer_placeholder">Ask the agent, type /command or @file…</string>
+    <string name="chat_composer_placeholder">Ask the agent, type /, $, or @…</string>
     <string name="chat_send">Send</string>
     <string name="chat_stop">Stop</string>
     <string name="chat_steer">Steer</string>
@@ -196,6 +203,23 @@
     <string name="preview_send_error_to_agent">Send error to Agent</string>
     <string name="preview_loopback_only_error">In-app preview only allows http://localhost or http://127.0.0.1 URLs.</string>
     <string name="preview_no_ports">Start a local dev server in Terminal to auto-detect ports.</string>
+    <string name="browser_title">Browser</string>
+    <string name="browser_empty_subtitle">Paste or type a URL to open a page.</string>
+    <string name="browser_address_placeholder">Enter a URL and press Enter</string>
+    <string name="browser_back">Back</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_stop">Stop loading</string>
+    <string name="browser_new_tab">New tab</string>
+    <string name="browser_close_tab">Close tab</string>
+    <string name="browser_desktop_mode">Desktop viewport</string>
+    <string name="browser_mobile_mode">Mobile viewport</string>
+    <string name="browser_more_options">More browser options</string>
+    <string name="browser_copy_url">Copy URL</string>
+    <string name="browser_url_copied">URL copied</string>
+    <string name="browser_clear_data">Clear browsing data</string>
+    <string name="browser_data_cleared">Browsing data cleared</string>
+    <string name="browser_invalid_url_error">Only http:// and https:// URLs are allowed in the browser.</string>
+    <string name="browser_load_failed_title">Page could not be loaded</string>
 
     <!-- Runtime Packs -->
     <string name="packs_title">On-Device Runtime Packs</string>
@@ -314,6 +338,7 @@
     <string name="settings_reasoning_medium">Medium</string>
     <string name="settings_reasoning_high">High</string>
     <string name="settings_reasoning_max">Max</string>
+    <string name="settings_reasoning_extra_high">Extra high</string>
     <string name="terminal_font_smaller">Decrease font size</string>
     <string name="terminal_font_larger">Increase font size</string>
 
@@ -329,7 +354,7 @@
     <string name="preview_retry_connection">Retry connection</string>
     <string name="preview_local_badge">Loopback sandbox</string>
 
-    <!-- Claude-Code-Grade Chat Quick Tools, Pro Terminal, Preview Vision & 9-Tab Workspace Hub -->
+    <!-- Chat Quick Tools, Terminal, Preview Vision & Workspace Hub -->
     <string name="chat_quick_commands">/Commands</string>
     <string name="chat_quick_files">@Files</string>
     <string name="chat_quick_skills">Skills</string>
@@ -349,6 +374,9 @@
     <string name="terminal_search_matches">%1$d/%2$d</string>
     <string name="terminal_search_no_matches">0 matches</string>
     <string name="terminal_scroll_bottom">Scroll to bottom</string>
+    <string name="terminal_more_actions">Terminal options</string>
+    <string name="terminal_paste">Paste</string>
+    <string name="terminal_font_size">Font size</string>
     <string name="terminal_dev_server_banner">Dev server detected</string>
     <string name="terminal_open_preview">Open Preview</string>
     <string name="terminal_copied_toast">Terminal output copied</string>
@@ -423,4 +451,105 @@
     <string name="runtime_ssh_kiri_desc">Remote Linux workstation over SSH running isolated Kiri container builds.</string>
     <string name="runtime_packs_section_title">Curated On-Device Packs</string>
     <string name="runtime_switched_toast">Workspace runtime set to %1$s</string>
+    <string name="chat_edit_prompt">Edit prompt</string>
+    <string name="chat_edit_save">Save &amp; resend</string>
+    <string name="chat_edit_cancel">Cancel</string>
+    <string name="chat_edit_hint">Later replies and their file changes will be undone.</string>
+    <string name="chat_question_title">The agent needs your input</string>
+    <string name="chat_question_custom_hint">Type your own answer…</string>
+    <string name="chat_question_submit">Send answers</string>
+    <string name="chat_question_skip">Skip</string>
+    <string name="chat_question_answered">Answered: %1$s</string>
+    <string name="chat_question_skipped">Skipped</string>
+    <string name="chat_thinking">Thinking…</string>
+
+    <!-- ZCode Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
+    <string name="composer_voice_input">Voice input</string>
+    <string name="voice_input_prompt">Speak your coding prompt…</string>
+    <string name="voice_input_unavailable">Speech recognition is not available on this device.</string>
+    <string name="voice_permission_denied">Microphone permission is required for voice input.</string>
+
+    <string name="permission_ask_short">Ask</string>
+    <string name="permission_session_short">Session</string>
+    <string name="permission_full_short">Full</string>
+    <string name="permission_readonly_short">Read-only</string>
+    <string name="permission_ask_title">Ask each time</string>
+    <string name="permission_ask_desc">Confirm shell commands and risky edits before running</string>
+    <string name="permission_session_title">Session allow</string>
+    <string name="permission_session_desc">Auto-approve routine workspace commands for this session</string>
+    <string name="permission_full_title">Full access</string>
+    <string name="permission_full_desc">Autonomous workspace execution while safety hooks stay active</string>
+    <string name="permission_readonly_title">Read-only</string>
+    <string name="permission_readonly_desc">Inspect files and diffs without modifying workspace state</string>
+
+    <string name="composer_open_capabilities">Plugins, context &amp; capabilities</string>
+    <string name="composer_picker_commands_header">COMMANDS</string>
+    <string name="composer_picker_skills_header">SKILLS</string>
+    <string name="composer_picker_agents_header">AGENTS</string>
+    <string name="composer_picker_plugins_header">PLUGINS</string>
+    <string name="composer_picker_files_header">FILES</string>
+    <string name="composer_picker_sessions_header">RECENT CHATS</string>
+    <string name="composer_slash_footer_hint">Type to search commands, skills, or agents</string>
+    <string name="composer_dollar_footer_hint">Type to filter bundled and workspace skills</string>
+    <string name="composer_at_footer_hint">Type to attach files, context, agents, or plugins</string>
+    <string name="composer_sheet_search_placeholder">Type to search plugins, files, and chats</string>
+    <string name="composer_sheet_tab_plugins">Plugins</string>
+    <string name="composer_sheet_tab_context">\@ Context</string>
+    <string name="composer_sheet_tab_capabilities">/ Capabilities</string>
+    <string name="composer_sheet_tab_skills">$ Skills</string>
+    <string name="composer_sheet_tab_image">Attach Image</string>
+    <string name="composer_sheet_footer_context">Add context</string>
+    <string name="composer_sheet_footer_capabilities">Choose capabilities</string>
+    <string name="composer_sheet_footer_skills">Choose skills</string>
+    <string name="composer_sheet_empty_search">No matching plugins, files, or chats</string>
+    <string name="composer_quick_dollar_skills">$Skills</string>
+    <string name="composer_quick_image">Image</string>
+    <string name="composer_model_effort_sheet_title">Model &amp; Reasoning Effort</string>
+    <string name="composer_model_effort_manage_providers">Manage Providers &amp; API Keys</string>
+    <string name="composer_model_effort_no_providers">Add a provider in Settings to switch models inline.</string>
+    <string name="composer_model_picker_desc">Switch model and reasoning effort</string>
+
+    <string name="viewer_open_in_code">Edit in Code</string>
+    <string name="viewer_open_action">View</string>
+    <string name="viewer_file_missing_title">File not found in workspace</string>
+    <string name="viewer_parse_error">Unable to render document</string>
+    <string name="viewer_empty_document">Document contains no displayable content</string>
+    <string name="viewer_prev_page">Previous page</string>
+    <string name="viewer_next_page">Next page</string>
+    <string name="viewer_page_counter">%1$d / %2$d</string>
+    <string name="viewer_zoom_in">Zoom in</string>
+    <string name="viewer_zoom_out">Zoom out</string>
+    <string name="viewer_filter_rows_placeholder">Filter spreadsheet rows…</string>
+    <string name="viewer_sheet_stats">%1$d rows · %2$d cols</string>
+    <string name="viewer_copy_text">Copy text</string>
+    <string name="viewer_slide_counter">Slide %1$d / %2$d</string>
+    <string name="viewer_mode_preview">Preview</string>
+    <string name="viewer_mode_source">Source</string>
+
+    <string name="plugins_official_section_title">Built-in Official Plugins (%1$d)</string>
+    <string name="plugins_activate_action">Activate</string>
+    <string name="plugins_open_viewer_action">Open Viewer</string>
+    <string name="plugins_safety_locked_badge">Always On</string>
+    <string name="plugins_no_matching_file_toast">No %1$s file in workspace yet — ready with %2$s</string>
+
+    <!-- ZCode WebView Shell & Native Overlays -->
+    <string name="web_shell_loading_title">Starting AndroidCode Workspace</string>
+    <string name="web_shell_loading_subtitle">Connecting to the local loopback engine…</string>
+    <string name="web_shell_load_error">Unable to load embedded Web UI</string>
+    <string name="web_shell_unavailable_title">ZCode Web Shell Unavailable</string>
+    <string name="web_shell_missing_assets_body">Bundled offline Web UI assets were not found in this build.</string>
+    <string name="web_shell_waiting_bridge_body">Waiting for the local loopback WebSocket bridge from :core.</string>
+    <string name="web_shell_switch_classic">Switch to Classic UI</string>
+    <string name="web_overlay_native_terminal">Terminal</string>
+    <string name="web_overlay_native_preview">Live Preview</string>
+    <string name="shell_mode_title">Workspace Interface</string>
+    <string name="shell_mode_zcode_web">ZCode Web (Default)</string>
+    <string name="shell_mode_classic">Classic Compose</string>
+    <string name="shell_mode_classic_short">Classic UI</string>
+    <string name="share_file_chooser_title">Share workspace file</string>
+    <string name="share_file_unavailable">Unable to share selected file</string>
+    <string name="open_browser_unavailable">Unable to open file in browser</string>
+    <string name="open_file_unavailable">No app available to open this file</string>
+    <string name="open_file_manager_unavailable">Unable to open folder in File Manager</string>
+    <string name="saf_link_and_open_hint">Select a phone folder to save files and open in File Manager</string>
 </resources>

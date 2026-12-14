@@ -253,6 +253,40 @@ impl CheckpointStore {
 
         Ok(restored_count)
     }
+
+    /// Restores a single workspace-relative file to its exact state in `checkpoint_id`
+    /// (writing via temp-file + rename if present in snapshot, or deleting if absent in snapshot).
+    pub fn restore_file(
+        &self,
+        checkpoint_id: &str,
+        relative_path: &str,
+        workspace_root: &Path,
+    ) -> std::io::Result<bool> {
+        let normalized = relative_path.replace('\\', "/");
+        let manifest = self.load_manifest(checkpoint_id)?;
+        let target = workspace_root.join(&normalized);
+        if let Some(oid) = manifest.files.get(&normalized) {
+            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            let tmp = target.with_extension("ac_restore.tmp");
+            std::fs::write(&tmp, &blob)?;
+            if target.exists() {
+                let _ = std::fs::remove_file(&target);
+            }
+            if std::fs::rename(&tmp, &target).is_err() {
+                std::fs::write(&target, &blob)?;
+                let _ = std::fs::remove_file(&tmp);
+            }
+            Ok(true)
+        } else if target.exists() {
+            std::fs::remove_file(&target)?;
+            Ok(true)
+        } else {
+            Ok(false)
+        }
+    }
 }
 
 fn simple_line_diff(rel: &str, old_lines: &[&str], new_lines: &[&str]) -> (u32, u32, String) {

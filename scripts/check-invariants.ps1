@@ -13,21 +13,37 @@ function Add-Violation([string]$Rule, [string]$File, [int]$Line, [string]$Detail
     $violations.Add("[$Rule] ${rel}:${Line} -- $Detail")
 }
 
-# Enumerate project source/build files excluding RepoPhanTich, .git, target, build, docs, specs, .specify
-$excludedDirs = @('\RepoPhanTich\', '\.git\', '\target\', '\build\', '\.gradle\', '\.specify\', '\specs\', '\packs\cache\', '\packs\output\')
+# Enumerate project source/build files while pruning heavy/excluded directories up-front
+$excludedDirNames = @('RepoPhanTich', '.git', 'target', 'build', '.gradle', '.specify', 'specs', 'node_modules')
+$excludedSubPaths = @('\packs\cache\', '\packs\output\', '\web-ui\dist\', '\assets\ui\')
 $codeExtensions = @('.rs', '.kt', '.kts', '.java', '.xml', '.proto', '.toml', '.gradle', '.sh', '.ps1', '.yml', '.yaml', '.json', '.pro')
 
-$files = Get-ChildItem -Path $RepoRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object {
-    $full = $_.FullName
-    if ($_.Name -eq 'check-invariants.ps1') { return $false }
-    if ($_.Name -like '.env*') { return $false }
-    if ($_.Extension -eq '.md') { return $false }
-    foreach ($ex in $excludedDirs) {
-        if ($full.IndexOf($ex, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
-            return $false
+$files = New-Object System.Collections.Generic.List[System.IO.FileInfo]
+$stack = New-Object System.Collections.Generic.Stack[System.IO.DirectoryInfo]
+$stack.Push([System.IO.DirectoryInfo]::new($RepoRoot))
+
+while ($stack.Count -gt 0) {
+    $dir = $stack.Pop()
+    foreach ($sub in $dir.GetDirectories()) {
+        if ($excludedDirNames -contains $sub.Name) { continue }
+        $subFull = $sub.FullName + '\'
+        $skip = $false
+        foreach ($ex in $excludedSubPaths) {
+            if ($subFull.IndexOf($ex, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                $skip = $true
+                break
+            }
+        }
+        if (-not $skip) { $stack.Push($sub) }
+    }
+    foreach ($f in $dir.GetFiles()) {
+        if ($f.Name -eq 'check-invariants.ps1') { continue }
+        if ($f.Name -like '.env*') { continue }
+        if ($f.Extension -eq '.md') { continue }
+        if ($codeExtensions -contains $f.Extension.ToLowerInvariant()) {
+            $files.Add($f)
         }
     }
-    return ($codeExtensions -contains $_.Extension.ToLowerInvariant())
 }
 
 foreach ($f in $files) {

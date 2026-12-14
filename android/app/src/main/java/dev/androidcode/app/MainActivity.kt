@@ -1,62 +1,152 @@
 package dev.androidcode.app
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.KeyEvent
+import android.webkit.MimeTypeMap
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dev.androidcode.app.core.AutomationWorkScheduler
+import dev.androidcode.app.core.CoreForegroundService
+import dev.androidcode.app.core.CoreProcessManager
+import dev.androidcode.app.core.KeystoreSecretStore
 import dev.androidcode.app.data.ipc.CoreGatewayImpl
 import dev.androidcode.app.data.preferences.AppPreferences
 import dev.androidcode.app.data.preferences.AppThemeMode
+import dev.androidcode.app.data.preferences.UiShellMode
 import dev.androidcode.app.data.storage.SafProjectTransfer
+import dev.androidcode.app.data.storage.SafWorkspaceAutoSync
 import dev.androidcode.app.designsystem.AndroidCodeTheme
 import dev.androidcode.app.presentation.AdaptiveAdeScaffold
 import dev.androidcode.app.presentation.AdeEffect
 import dev.androidcode.app.presentation.AdeViewModel
+import dev.androidcode.app.presentation.web.AndroidCodeBridgeHost
+import dev.androidcode.app.presentation.web.AndroidCodeBridgeSecurity
+import dev.androidcode.app.presentation.web.AndroidCodeJsBridge
+import dev.androidcode.app.presentation.web.AndroidTtsController
+import dev.androidcode.app.presentation.web.NativeWebOverlay
+import dev.androidcode.app.presentation.web.WebViewCallbackDispatcher
+import dev.androidcode.app.presentation.web.ZCodeWebShellContract
+import dev.androidcode.app.presentation.web.ZCodeWebViewShell
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var preferences: AppPreferences
     private lateinit var safTransfer: SafProjectTransfer
+    private lateinit var safAutoSync: SafWorkspaceAutoSync
+    private lateinit var secretStore: KeystoreSecretStore
     private lateinit var adeViewModel: AdeViewModel
+    private lateinit var ttsController: AndroidTtsController
+    private lateinit var jsBridge: AndroidCodeJsBridge
+    private val webCallbackDispatcher = WebViewCallbackDispatcher()
+
+    private var stopWsBridgeObserver: (() -> Unit)? = null
+
+    private var activeWebOverlay by mutableStateOf(NativeWebOverlay.NONE)
+    private var webUiReadySignal by mutableIntStateOf(0)
+
+    private var pendingJsDirectoryCallbackId: String? = null
+    private var pendingJsFileCallbackId: String? = null
+    private var pendingJsVoiceCallbackId: String? = null
+    private var pendingVoiceAfterPermission: Pair<String?, String?>? = null
+    private var pendingWebAudioPermissionCallback: ((Boolean) -> Unit)? = null
+    private var activeSpeechRecognizer: SpeechRecognizer? = null
+    private var pendingWebFileChooserCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingExportWorkspaceDir: File? = null
+    private data class PendingFileManagerLink(
+        val workspaceDir: File,
+        val targetSubdirSegments: List<String>,
+        val callbackId: String?,
+    )
+    private var pendingFileManagerLink: PendingFileManagerLink? = null
 
     private val importTreeLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            if (uri == null) return@registerForActivityResult
+            val jsCbId = pendingJsDirectoryCallbackId
+            pendingJsDirectoryCallbackId = null
+            if (uri == null) {
+                if (jsCbId != null) {
+                    webCallbackDispatcher.resolveCallback(jsCbId, value = null, error = null)
+                }
+                return@registerForActivityResult
+            }
             lifecycleScope.launch {
                 safTransfer.importFromTreeUri(uri)
                     .onSuccess { summary ->
-                        adeViewModel.createWorkspace(
-                            name = summary.workspaceDir.name,
-                            rootPath = summary.workspaceDir.absolutePath,
-                        )
-                        Toast.makeText(
-                            this@MainActivity,
-                            getString(R.string.saf_import_success, summary.filesCopied, summary.workspaceDir.name),
-                            Toast.LENGTH_LONG,
-                        ).show()
+                        safAutoSync.refreshWatchers()
+                        if (jsCbId != null) {
+                            // Web ProjectEditor owns creating/naming the project on Save;
+                            // return the imported local workspace path without leaking a
+                            // workspace entry if the user cancels the dialog.
+                            webCallbackDispatcher.resolveCallback(
+                                callbackId = jsCbId,
+                                value = summary.workspaceDir.absolutePath,
+                                error = null,
+                            )
+                        } else {
+                            adeViewModel.createWorkspace(
+                                name = summary.workspaceDir.name,
+                                rootPath = summary.workspaceDir.absolutePath,
+                            )
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.saf_import_success, summary.filesCopied, summary.workspaceDir.name),
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        }
                     }
                     .onFailure { err ->
+                        if (jsCbId != null) {
+                            webCallbackDispatcher.resolveCallback(
+                                callbackId = jsCbId,
+                                value = null,
+                                error = err.message ?: "Failed to import folder",
+                            )
+                        }
                         Toast.makeText(
                             this@MainActivity,
                             getString(R.string.saf_transfer_error, err.message.orEmpty()),
@@ -68,11 +158,16 @@ class MainActivity : AppCompatActivity() {
 
     private val exportTreeLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            val explicitTarget = pendingExportWorkspaceDir
+            pendingExportWorkspaceDir = null
             if (uri == null) return@registerForActivityResult
-            val activeWs = adeViewModel.uiState.value.activeWorkspace ?: return@registerForActivityResult
+            val targetDir = explicitTarget
+                ?: adeViewModel.uiState.value.activeWorkspace?.rootPath?.takeIf { it.isNotBlank() }?.let(::File)
+                ?: return@registerForActivityResult
             lifecycleScope.launch {
-                safTransfer.exportToTreeUri(File(activeWs.rootPath), uri)
+                safTransfer.exportToTreeUri(targetDir, uri)
                     .onSuccess { summary ->
+                        safAutoSync.refreshWatchers()
                         Toast.makeText(
                             this@MainActivity,
                             getString(R.string.saf_export_success, summary.filesCopied),
@@ -86,6 +181,76 @@ class MainActivity : AppCompatActivity() {
                             Toast.LENGTH_LONG,
                         ).show()
                     }
+            }
+        }
+
+    private val linkAndOpenFileManagerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            val pending = pendingFileManagerLink
+            pendingFileManagerLink = null
+            if (pending == null) return@registerForActivityResult
+            if (uri == null) {
+                pending.callbackId?.let { cb ->
+                    webCallbackDispatcher.resolveCallback(cb, value = null, error = "canceled")
+                }
+                return@registerForActivityResult
+            }
+            lifecycleScope.launch {
+                safTransfer.saveTreeLink(pending.workspaceDir, uri)
+                safAutoSync.refreshWatchers()
+                safAutoSync.syncWorkspaceNow(pending.workspaceDir)
+                val docUri = withContext(Dispatchers.IO) {
+                    safTransfer.resolveTreeDocumentUri(uri, pending.targetSubdirSegments)
+                }
+                val opened = launchSystemFileManagerForTree(uri, docUri)
+                if (!opened) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.open_file_manager_unavailable),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                pending.callbackId?.let { cb ->
+                    if (opened) {
+                        webCallbackDispatcher.resolveCallback(cb, value = "ok", error = null)
+                    } else {
+                        webCallbackDispatcher.resolveCallback(cb, value = null, error = "file_manager_unavailable")
+                    }
+                }
+            }
+        }
+
+    private val jsSelectFileLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            val jsCbId = pendingJsFileCallbackId ?: return@registerForActivityResult
+            pendingJsFileCallbackId = null
+            if (uri == null) {
+                webCallbackDispatcher.resolveCallback(jsCbId, value = null, error = null)
+                return@registerForActivityResult
+            }
+            lifecycleScope.launch {
+                val imported = copyPickedDocumentIntoWorkspace(uri)
+                imported
+                    .onSuccess { destFile ->
+                        adeViewModel.refreshFileTree()
+                        webCallbackDispatcher.resolveCallback(jsCbId, value = destFile.absolutePath, error = null)
+                    }
+                    .onFailure { err ->
+                        webCallbackDispatcher.resolveCallback(
+                            callbackId = jsCbId,
+                            value = null,
+                            error = err.message ?: "Unable to read selected file",
+                        )
+                    }
+            }
+        }
+
+    private val webFileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            val cb = pendingWebFileChooserCallback
+            pendingWebFileChooserCallback = null
+            if (cb != null) {
+                cb.onReceiveValue(if (uris.isNullOrEmpty()) null else uris.toTypedArray())
             }
         }
 
@@ -122,6 +287,902 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+    private val recordAudioPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val webAudioCb = pendingWebAudioPermissionCallback
+            pendingWebAudioPermissionCallback = null
+            if (webAudioCb != null) {
+                runCatching { webAudioCb(granted) }
+            }
+
+            val pendingVoice = pendingVoiceAfterPermission
+            pendingVoiceAfterPermission = null
+            if (pendingVoice != null) {
+                val (cbId, locale) = pendingVoice
+                if (granted) {
+                    startSpeechRecognitionWithPermission(callbackId = cbId, requestedLocale = locale)
+                } else {
+                    deliverVoiceError(
+                        callbackId = cbId,
+                        errorCode = VOICE_ERR_PERMISSION_DENIED,
+                        userMessage = getString(R.string.voice_permission_denied),
+                    )
+                }
+            }
+        }
+
+    private val speechRecognitionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val jsCbId = pendingJsVoiceCallbackId
+            pendingJsVoiceCallbackId = null
+            when (result.resultCode) {
+                RESULT_OK -> {
+                    val spoken = result.data
+                        ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (spoken.isNotEmpty()) {
+                        deliverVoiceTranscript(callbackId = jsCbId, spoken = spoken)
+                    } else {
+                        deliverVoiceError(
+                            callbackId = jsCbId,
+                            errorCode = VOICE_ERR_NO_SPEECH,
+                            userMessage = null,
+                        )
+                    }
+                }
+                RESULT_CANCELED -> {
+                    if (jsCbId != null) {
+                        webCallbackDispatcher.resolveCallback(callbackId = jsCbId, value = null, error = null)
+                    }
+                }
+                RecognizerIntent.RESULT_NO_MATCH -> {
+                    deliverVoiceError(
+                        callbackId = jsCbId,
+                        errorCode = VOICE_ERR_NO_SPEECH,
+                        userMessage = null,
+                    )
+                }
+                RecognizerIntent.RESULT_AUDIO_ERROR -> {
+                    deliverVoiceError(
+                        callbackId = jsCbId,
+                        errorCode = VOICE_ERR_NO_DEVICE,
+                        userMessage = getString(R.string.voice_input_unavailable),
+                    )
+                }
+                else -> {
+                    deliverVoiceError(
+                        callbackId = jsCbId,
+                        errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                        userMessage = getString(R.string.voice_input_unavailable),
+                    )
+                }
+            }
+        }
+
+    private fun hasRecordAudioPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestAudioPermissionForWebView(onResult: (Boolean) -> Unit) {
+        if (hasRecordAudioPermission()) {
+            onResult(true)
+            return
+        }
+        pendingWebAudioPermissionCallback?.let { stale -> runCatching { stale(false) } }
+        pendingWebAudioPermissionCallback = onResult
+        runCatching {
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }.onFailure {
+            pendingWebAudioPermissionCallback = null
+            runCatching { onResult(false) }
+        }
+    }
+
+    private fun resolveSpeechLocale(requestedLocale: String?): String {
+        val langTag = requestedLocale?.takeIf { it.isNotBlank() } ?: adeViewModel.uiState.value.languageTag
+        return when {
+            langTag.contains('-') -> langTag
+            langTag.startsWith("vi", ignoreCase = true) -> "vi-VN"
+            langTag.startsWith("zh", ignoreCase = true) -> "zh-CN"
+            else -> "en-US"
+        }
+    }
+
+    private fun canResolveSpeechActivity(intent: Intent): Boolean {
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                packageManager.resolveActivity(
+                    intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
+                ) != null
+            } else {
+                @Suppress("DEPRECATION")
+                packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY) != null
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun destroyActiveSpeechRecognizer() {
+        val existing = activeSpeechRecognizer ?: return
+        activeSpeechRecognizer = null
+        runCatching { existing.cancel() }
+        runCatching { existing.destroy() }
+    }
+
+    private fun deliverVoiceTranscript(callbackId: String?, spoken: String) {
+        if (callbackId != null) {
+            webCallbackDispatcher.resolveCallback(
+                callbackId = callbackId,
+                value = spoken,
+                error = null,
+            )
+            return
+        }
+        if (spoken.isNotEmpty()) {
+            val current = adeViewModel.uiState.value.composerDraft
+            val updated = when {
+                current.isBlank() -> spoken
+                current.last().isWhitespace() -> current + spoken
+                else -> "$current $spoken"
+            }
+            adeViewModel.updateComposerText(updated)
+        }
+    }
+
+    private fun deliverVoiceError(callbackId: String?, errorCode: String, userMessage: String?) {
+        if (callbackId != null) {
+            webCallbackDispatcher.resolveCallback(
+                callbackId = callbackId,
+                value = null,
+                error = errorCode,
+            )
+        } else if (!userMessage.isNullOrBlank()) {
+            adeViewModel.notifyStatusMessage(userMessage)
+        }
+    }
+
+    private fun launchRecognizerIntentActivity(callbackId: String?, intent: Intent) {
+        pendingJsVoiceCallbackId = callbackId
+        try {
+            speechRecognitionLauncher.launch(intent)
+        } catch (_: ActivityNotFoundException) {
+            pendingJsVoiceCallbackId = null
+            deliverVoiceError(
+                callbackId = callbackId,
+                errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                userMessage = getString(R.string.voice_input_unavailable),
+            )
+        } catch (_: SecurityException) {
+            pendingJsVoiceCallbackId = null
+            deliverVoiceError(
+                callbackId = callbackId,
+                errorCode = VOICE_ERR_PERMISSION_DENIED,
+                userMessage = getString(R.string.voice_permission_denied),
+            )
+        }
+    }
+
+    private fun startSpeechRecognitionWithPermission(callbackId: String?, requestedLocale: String?) {
+        destroyActiveSpeechRecognizer()
+        val speechLocale = resolveSpeechLocale(requestedLocale)
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLocale)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, packageName)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_input_prompt))
+        }
+
+        val canUseInAppRecognizer = runCatching {
+            SpeechRecognizer.isRecognitionAvailable(this)
+        }.getOrDefault(false)
+        val canUseActivityFallback = canResolveSpeechActivity(intent)
+
+        if (!canUseInAppRecognizer && !canUseActivityFallback) {
+            deliverVoiceError(
+                callbackId = callbackId,
+                errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                userMessage = getString(R.string.voice_input_unavailable),
+            )
+            return
+        }
+
+        if (!canUseInAppRecognizer) {
+            launchRecognizerIntentActivity(callbackId = callbackId, intent = intent)
+            return
+        }
+
+        val recognizer = runCatching { SpeechRecognizer.createSpeechRecognizer(this) }.getOrNull()
+        if (recognizer == null) {
+            if (canUseActivityFallback) {
+                launchRecognizerIntentActivity(callbackId = callbackId, intent = intent)
+            } else {
+                deliverVoiceError(
+                    callbackId = callbackId,
+                    errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                    userMessage = getString(R.string.voice_input_unavailable),
+                )
+            }
+            return
+        }
+
+        activeSpeechRecognizer = recognizer
+        pendingJsVoiceCallbackId = callbackId
+        var latestPartial = ""
+        var finished = false
+
+        recognizer.setRecognitionListener(
+            object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotEmpty()) {
+                        latestPartial = partial
+                    }
+                }
+
+                override fun onResults(results: Bundle?) {
+                    if (finished) return
+                    finished = true
+                    val cb = pendingJsVoiceCallbackId
+                    pendingJsVoiceCallbackId = null
+                    destroyActiveSpeechRecognizer()
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                        .ifEmpty { latestPartial }
+                    if (spoken.isNotEmpty()) {
+                        deliverVoiceTranscript(callbackId = cb, spoken = spoken)
+                    } else {
+                        deliverVoiceError(
+                            callbackId = cb,
+                            errorCode = VOICE_ERR_NO_SPEECH,
+                            userMessage = null,
+                        )
+                    }
+                }
+
+                override fun onError(error: Int) {
+                    if (finished) return
+                    finished = true
+                    val cb = pendingJsVoiceCallbackId
+                    pendingJsVoiceCallbackId = null
+                    destroyActiveSpeechRecognizer()
+
+                    if (latestPartial.isNotEmpty() &&
+                        (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+                    ) {
+                        deliverVoiceTranscript(callbackId = cb, spoken = latestPartial)
+                        return
+                    }
+
+                    val shouldFallbackToActivity = canUseActivityFallback && when (error) {
+                        SpeechRecognizer.ERROR_CLIENT,
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+                        SpeechRecognizer.ERROR_SERVER,
+                        SpeechRecognizer.ERROR_NETWORK,
+                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                        SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
+                        -> true
+                        else -> false
+                    }
+                    if (shouldFallbackToActivity) {
+                        launchRecognizerIntentActivity(callbackId = cb, intent = intent)
+                        return
+                    }
+
+                    val errorCode = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> VOICE_ERR_PERMISSION_DENIED
+                        SpeechRecognizer.ERROR_AUDIO -> VOICE_ERR_NO_DEVICE
+                        SpeechRecognizer.ERROR_NO_MATCH,
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+                        -> VOICE_ERR_NO_SPEECH
+                        else -> VOICE_ERR_STT_UNAVAILABLE
+                    }
+                    val message = when (errorCode) {
+                        VOICE_ERR_PERMISSION_DENIED -> getString(R.string.voice_permission_denied)
+                        VOICE_ERR_NO_SPEECH -> null
+                        else -> getString(R.string.voice_input_unavailable)
+                    }
+                    deliverVoiceError(callbackId = cb, errorCode = errorCode, userMessage = message)
+                }
+            },
+        )
+
+        runCatching {
+            recognizer.startListening(intent)
+        }.onFailure {
+            finished = true
+            pendingJsVoiceCallbackId = null
+            destroyActiveSpeechRecognizer()
+            if (canUseActivityFallback) {
+                launchRecognizerIntentActivity(callbackId = callbackId, intent = intent)
+            } else {
+                deliverVoiceError(
+                    callbackId = callbackId,
+                    errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                    userMessage = getString(R.string.voice_input_unavailable),
+                )
+            }
+        }
+    }
+
+    private fun launchVoiceInput(callbackId: String? = null, requestedLocale: String? = null) {
+        destroyActiveSpeechRecognizer()
+        pendingJsVoiceCallbackId?.let { stale ->
+            webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
+        }
+        pendingJsVoiceCallbackId = null
+        pendingVoiceAfterPermission?.first?.let { stale ->
+            webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
+        }
+        pendingVoiceAfterPermission = null
+
+        if (!hasRecordAudioPermission()) {
+            pendingVoiceAfterPermission = callbackId to requestedLocale
+            runCatching {
+                recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }.onFailure {
+                pendingVoiceAfterPermission = null
+                deliverVoiceError(
+                    callbackId = callbackId,
+                    errorCode = VOICE_ERR_PERMISSION_DENIED,
+                    userMessage = getString(R.string.voice_permission_denied),
+                )
+            }
+            return
+        }
+
+        startSpeechRecognitionWithPermission(callbackId = callbackId, requestedLocale = requestedLocale)
+    }
+
+    private fun allowedWorkspaceAndShareRoots(): List<File> {
+        val roots = ArrayList<File>(4)
+        roots.add(safTransfer.workspacesRoot())
+        roots.add(safTransfer.conversationWorkspaceRoot())
+        roots.add(File(cacheDir, "shared").apply { mkdirs() })
+        adeViewModel.uiState.value.activeWorkspace?.rootPath
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::File)
+            ?.takeIf { it.exists() && it.isDirectory }
+            ?.let { activeDir ->
+                if (roots.none { it.absolutePath == activeDir.absolutePath }) {
+                    roots.add(activeDir)
+                }
+            }
+        return roots
+    }
+
+    private fun openExternalSafe(url: String) {
+        if (!AndroidCodeBridgeSecurity.isSafeExternalUrl(url)) return
+        launchBrowserUrl(url)
+    }
+
+    private fun launchBrowserUrl(url: String): Boolean {
+        val parsed = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+        val browsableIntent = Intent(Intent.ACTION_VIEW, parsed).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launched = runCatching {
+            startActivity(browsableIntent)
+            true
+        }.getOrDefault(false)
+        if (launched) return true
+
+        val fallbackIntent = Intent(Intent.ACTION_VIEW, parsed).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            startActivity(fallbackIntent)
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun openFileInBrowser(filePath: String): Boolean {
+        val file = AndroidCodeBridgeSecurity.resolveShareableFile(filePath, allowedWorkspaceAndShareRoots())
+        if (file == null) {
+            Toast.makeText(this, getString(R.string.open_browser_unavailable), Toast.LENGTH_SHORT).show()
+            return false
+        }
+        safTransfer.findTreeLinkForPath(file)?.let { (wsDir, _) ->
+            safAutoSync.scheduleSync(wsDir, debounceMs = 0L)
+        }
+
+        val ep = CoreProcessManager.wsBridgeEndpoint.value
+        if (AndroidCodeBridgeSecurity.isBrowserPreviewableFile(file) && ep?.isValid == true) {
+            val previewUrl = AndroidCodeBridgeSecurity.buildLocalPreviewUrl(ep.port, ep.token, file)
+            if (previewUrl != null && launchBrowserUrl(previewUrl)) {
+                return true
+            }
+        }
+        return openLocalFileWithViewer(filePath, mimeType = null)
+    }
+
+    private fun openLocalFileWithViewer(filePath: String, mimeType: String?): Boolean {
+        val file = AndroidCodeBridgeSecurity.resolveShareableFile(filePath, allowedWorkspaceAndShareRoots())
+        if (file == null) {
+            Toast.makeText(this, getString(R.string.open_file_unavailable), Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (mimeType == null && AndroidCodeBridgeSecurity.isBrowserPreviewableFile(file)) {
+            val ep = CoreProcessManager.wsBridgeEndpoint.value
+            if (ep?.isValid == true) {
+                val previewUrl = AndroidCodeBridgeSecurity.buildLocalPreviewUrl(ep.port, ep.token, file)
+                if (previewUrl != null && launchBrowserUrl(previewUrl)) {
+                    return true
+                }
+            }
+        }
+        val opened = runCatching {
+            val contentUri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file,
+            )
+            val resolvedMime = AndroidCodeBridgeSecurity.resolveMimeTypeForFile(file, mimeType)
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(contentUri, resolvedMime)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(viewIntent)
+            true
+        }.getOrDefault(false)
+        if (!opened) {
+            Toast.makeText(this, getString(R.string.open_file_unavailable), Toast.LENGTH_SHORT).show()
+        }
+        return opened
+    }
+
+    private fun openInFileManager(rawPath: String, callbackId: String?) {
+        val target = AndroidCodeBridgeSecurity.resolveWorkspacePath(rawPath, allowedWorkspaceAndShareRoots())
+        if (target == null) {
+            Toast.makeText(this, getString(R.string.open_file_manager_unavailable), Toast.LENGTH_SHORT).show()
+            callbackId?.let { webCallbackDispatcher.resolveCallback(it, value = null, error = "path_not_found") }
+            return
+        }
+        val targetDir = if (target.isDirectory) target else target.parentFile ?: target
+        val linked = safTransfer.findTreeLinkForPath(target)
+        if (linked != null) {
+            val (workspaceDir, treeUri) = linked
+            val relSegments = SafProjectTransfer.relativeDirSegments(workspaceDir, targetDir)
+            lifecycleScope.launch {
+                safAutoSync.syncWorkspaceNow(workspaceDir)
+                val docUri = withContext(Dispatchers.IO) {
+                    safTransfer.resolveTreeDocumentUri(treeUri, relSegments)
+                }
+                val opened = launchSystemFileManagerForTree(treeUri, docUri)
+                if (!opened) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.open_file_manager_unavailable),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                callbackId?.let { cb ->
+                    if (opened) {
+                        webCallbackDispatcher.resolveCallback(cb, value = "ok", error = null)
+                    } else {
+                        webCallbackDispatcher.resolveCallback(cb, value = null, error = "file_manager_unavailable")
+                    }
+                }
+            }
+            return
+        }
+
+        // Workspace has not been linked to a phone folder yet (e.g., quick-chat scratch workspace
+        // or a project created before SAF folder linking). Prompt once to link a phone folder,
+        // sync files into it immediately, and open Android's File Manager straight at that folder.
+        val workspaceDir = resolveOwningWorkspaceRoot(targetDir)
+        val relSegments = SafProjectTransfer.relativeDirSegments(workspaceDir, targetDir)
+        pendingFileManagerLink = PendingFileManagerLink(
+            workspaceDir = workspaceDir,
+            targetSubdirSegments = relSegments,
+            callbackId = callbackId,
+        )
+        Toast.makeText(this, getString(R.string.saf_link_and_open_hint), Toast.LENGTH_LONG).show()
+        val initialHintUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching {
+                DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents",
+                    "primary:${workspaceDir.name}",
+                )
+            }.getOrNull()
+        } else {
+            null
+        }
+        runCatching {
+            linkAndOpenFileManagerLauncher.launch(initialHintUri)
+        }.onFailure {
+            pendingFileManagerLink = null
+            Toast.makeText(this, getString(R.string.open_file_manager_unavailable), Toast.LENGTH_SHORT).show()
+            callbackId?.let { cb ->
+                webCallbackDispatcher.resolveCallback(cb, value = null, error = "picker_unavailable")
+            }
+        }
+    }
+
+    private fun resolveOwningWorkspaceRoot(targetDir: File): File {
+        val canonicalTarget = runCatching { targetDir.canonicalFile }.getOrDefault(targetDir)
+        val projectsRoot = runCatching { safTransfer.workspacesRoot().canonicalFile }
+            .getOrDefault(safTransfer.workspacesRoot())
+        val projectsPrefix = projectsRoot.path.trimEnd(File.separatorChar) + File.separatorChar
+        if (canonicalTarget.path.startsWith(projectsPrefix)) {
+            val firstSegment = canonicalTarget.path.removePrefix(projectsPrefix)
+                .substringBefore(File.separatorChar)
+            if (firstSegment.isNotBlank()) {
+                val candidate = File(projectsRoot, firstSegment)
+                if (candidate.exists() && candidate.isDirectory) return candidate
+            }
+        }
+        return canonicalTarget
+    }
+
+    private fun launchSystemFileManagerForTree(treeUri: Uri, docUri: Uri): Boolean {
+        val readWriteFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_ACTIVITY_NEW_TASK
+
+        val candidates = ArrayList<Intent>(6)
+        // 1. Standard Android DocumentsUI / OEM File Manager directory viewer
+        candidates.add(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR)
+                addFlags(readWriteFlags)
+            },
+        )
+        // 2. Android DocumentsUI explicit browse action
+        candidates.add(
+            Intent("android.provider.action.BROWSE").apply {
+                data = docUri
+                addFlags(readWriteFlags)
+            },
+        )
+        // 3. Explicit Google / AOSP DocumentsUI packages (bypasses broken OEM default resolvers)
+        for (pkg in listOf("com.google.android.documentsui", "com.android.documentsui")) {
+            candidates.add(
+                Intent(Intent.ACTION_VIEW).apply {
+                    `package` = pkg
+                    setDataAndType(docUri, DocumentsContract.Document.MIME_TYPE_DIR)
+                    addFlags(readWriteFlags)
+                },
+            )
+        }
+        // 4. Xiaomi / HyperOS / 3rd-party file manager `resource/folder` convention
+        candidates.add(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(docUri, "resource/folder")
+                addFlags(readWriteFlags)
+            },
+        )
+        // 5. Fallback with raw treeUri as directory
+        candidates.add(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(treeUri, DocumentsContract.Document.MIME_TYPE_DIR)
+                addFlags(readWriteFlags)
+            },
+        )
+
+        for (intent in candidates) {
+            val canResolve = runCatching { intent.resolveActivity(packageManager) != null }.getOrDefault(false)
+            if (!canResolve) continue
+            val started = runCatching {
+                startActivity(intent)
+                true
+            }.getOrDefault(false)
+            if (started) return true
+        }
+
+        // 6. Final fallback: launch any installed system Files app directly
+        for (pkg in listOf(
+            "com.google.android.documentsui",
+            "com.android.documentsui",
+            "com.mi.android.globalFileexplorer",
+            "com.android.fileexplorer",
+            "com.sec.android.app.myfiles",
+        )) {
+            val launchIntent = runCatching { packageManager.getLaunchIntentForPackage(pkg) }.getOrNull()
+                ?: continue
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val started = runCatching {
+                startActivity(launchIntent)
+                true
+            }.getOrDefault(false)
+            if (started) return true
+        }
+        return false
+    }
+
+    private fun shareWorkspaceFile(filePath: String, mimeType: String?) {
+        val file = AndroidCodeBridgeSecurity.resolveShareableFile(filePath, allowedWorkspaceAndShareRoots())
+        if (file == null) {
+            Toast.makeText(this, getString(R.string.share_file_unavailable), Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            val contentUri = FileProvider.getUriForFile(
+                this,
+                "$packageName.fileprovider",
+                file,
+            )
+            val resolvedMime = mimeType
+                ?: MimeTypeMap.getSingleton()
+                    .getMimeTypeFromExtension(file.extension.lowercase(Locale.ROOT))
+                ?: "*/*"
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = resolvedMime
+                putExtra(Intent.EXTRA_STREAM, contentUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.share_file_chooser_title)))
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.share_file_unavailable), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun handleWebFileChooser(
+        filePathCallback: ValueCallback<Array<Uri>>,
+        params: WebChromeClient.FileChooserParams,
+    ): Boolean {
+        pendingWebFileChooserCallback?.onReceiveValue(null)
+        pendingWebFileChooserCallback = filePathCallback
+        val rawAccept = params.acceptTypes?.filter { !it.isNullOrBlank() }?.joinToString(",")
+        val mimeTypes = AndroidCodeBridgeSecurity.parseAcceptMimeTypes(rawAccept)
+        return try {
+            webFileChooserLauncher.launch(mimeTypes)
+            true
+        } catch (_: Exception) {
+            pendingWebFileChooserCallback = null
+            filePathCallback.onReceiveValue(null)
+            false
+        }
+    }
+
+    private suspend fun copyPickedDocumentIntoWorkspace(uri: Uri): Result<File> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val baseDir = adeViewModel.uiState.value.activeWorkspace?.rootPath
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let(::File)
+                    ?.takeIf { it.exists() && it.isDirectory }
+                    ?: safTransfer.workspacesRoot()
+                val importsDir = File(baseDir, "imports").apply { mkdirs() }
+                val rawName = queryDocumentDisplayName(uri) ?: "imported-file"
+                val safeName = SafProjectTransfer.sanitizeSegment(rawName) ?: "imported-file"
+                val destFile = SafProjectTransfer.resolveSafeChild(importsDir, safeName)
+                contentResolver.openInputStream(uri)?.use { input ->
+                    destFile.outputStream().use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: error("Unable to open selected document stream")
+                destFile
+            }
+        }
+
+    private fun queryDocumentDisplayName(uri: Uri): String? {
+        return runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) cursor.getString(idx) else null
+                } else {
+                    null
+                }
+            }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
+    }
+
+    private fun buildJsBridge(): AndroidCodeJsBridge {
+        val host = object : AndroidCodeBridgeHost {
+            override fun onSelectDirectoryAsync(callbackId: String) {
+                pendingJsDirectoryCallbackId?.let { stale ->
+                    webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
+                }
+                pendingJsDirectoryCallbackId = callbackId
+                runCatching { importTreeLauncher.launch(null) }.onFailure { err ->
+                    pendingJsDirectoryCallbackId = null
+                    webCallbackDispatcher.resolveCallback(
+                        callbackId = callbackId,
+                        value = null,
+                        error = err.message ?: "Unable to open folder picker",
+                    )
+                }
+            }
+
+            override fun onSelectFileAsync(callbackId: String, mimeTypes: Array<String>) {
+                pendingJsFileCallbackId?.let { stale ->
+                    webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
+                }
+                pendingJsFileCallbackId = callbackId
+                runCatching { jsSelectFileLauncher.launch(mimeTypes) }.onFailure { err ->
+                    pendingJsFileCallbackId = null
+                    webCallbackDispatcher.resolveCallback(
+                        callbackId = callbackId,
+                        value = null,
+                        error = err.message ?: "Unable to open file picker",
+                    )
+                }
+            }
+
+            override fun onOpenExternal(url: String) {
+                openExternalSafe(url)
+            }
+
+            override fun onOpenNativeTerminal(workspacePath: String?, initialCommand: String?) {
+                adeViewModel.prepareNativeTerminalForBridge(workspacePath, initialCommand)
+                activeWebOverlay = NativeWebOverlay.TERMINAL
+            }
+
+            override fun onOpenNativePreview(url: String?) {
+                val trimmed = url?.trim().orEmpty()
+                if (trimmed.isEmpty() || trimmed.equals("about:blank", ignoreCase = true)) {
+                    adeViewModel.openBlankBrowserTab()
+                } else {
+                    adeViewModel.updatePreviewUrl(trimmed)
+                }
+                activeWebOverlay = NativeWebOverlay.PREVIEW
+            }
+
+            override fun onOpenFileInBrowser(filePath: String): Boolean {
+                return openFileInBrowser(filePath)
+            }
+
+            override fun onOpenLocalFile(filePath: String, mimeType: String?): Boolean {
+                return openLocalFileWithViewer(filePath, mimeType)
+            }
+
+            override fun onOpenInFileManager(path: String, callbackId: String?) {
+                openInFileManager(path, callbackId)
+            }
+
+            override fun onSyncWorkspaceSaf(path: String?) {
+                val target = path?.let {
+                    AndroidCodeBridgeSecurity.resolveWorkspacePath(it, allowedWorkspaceAndShareRoots())
+                }
+                val linked = target?.let { safTransfer.findTreeLinkForPath(it) }
+                if (linked != null) {
+                    safAutoSync.scheduleSync(linked.first, debounceMs = 50L)
+                } else {
+                    safAutoSync.syncAllLinkedAsync()
+                }
+            }
+
+            override fun onShareFile(filePath: String, mimeType: String?) {
+                shareWorkspaceFile(filePath, mimeType)
+            }
+
+            override fun onImportWorkspaceSaf() {
+                pendingJsDirectoryCallbackId = null
+                runCatching { importTreeLauncher.launch(null) }
+            }
+
+            override fun onExportWorkspaceSaf(workspacePath: String?) {
+                pendingExportWorkspaceDir = AndroidCodeBridgeSecurity.resolveExportWorkspaceDir(
+                    workspacePath = workspacePath,
+                    allowedRoots = allowedWorkspaceAndShareRoots(),
+                )
+                runCatching { exportTreeLauncher.launch(null) }
+            }
+
+            override fun onVoiceInput(callbackId: String, locale: String?) {
+                launchVoiceInput(callbackId = callbackId, requestedLocale = locale)
+            }
+
+            override fun onSpeakText(text: String, locale: String?) {
+                ttsController.speak(text, locale)
+            }
+
+            override fun onStopSpeaking() {
+                ttsController.stop()
+            }
+
+            override fun onCopyClipboard(text: String): Boolean {
+                return runCatching {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        ?: return false
+                    cm.setPrimaryClip(ClipData.newPlainText("AndroidCode", text))
+                    true
+                }.getOrDefault(false)
+            }
+
+            override fun onReadClipboard(): String? {
+                return runCatching {
+                    val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        ?: return null
+                    val clip = cm.primaryClip ?: return null
+                    if (clip.itemCount <= 0) return null
+                    clip.getItemAt(0)?.coerceToText(this@MainActivity)?.toString()
+                }.getOrNull()
+            }
+
+            override fun onNotifyReady() {
+                webUiReadySignal++
+            }
+
+            override fun onSetTheme(mode: AppThemeMode) {
+                adeViewModel.setThemeMode(mode)
+            }
+
+            override fun getDeviceId(): String = preferences.getOrCreateDeviceId()
+
+            override fun onShowToast(message: String) {
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+            }
+
+            override fun onScheduleAutomation(jobId: String, delaySeconds: Long): Boolean {
+                val scheduled = AutomationWorkScheduler.scheduleOneShot(
+                    context = applicationContext,
+                    jobId = jobId,
+                    delaySeconds = delaySeconds,
+                )
+                if (scheduled) {
+                    preferences.setAutomationsEnabled(true)
+                    AutomationWorkScheduler.schedulePeriodicTick(
+                        context = applicationContext,
+                        intervalMinutes = preferences.getAutomationIntervalMinutes(),
+                    )
+                }
+                return scheduled
+            }
+
+            override fun onCancelAutomation(jobId: String): Boolean {
+                return AutomationWorkScheduler.cancelJob(applicationContext, jobId)
+            }
+
+            override fun onSchedulePeriodicAutomation(intervalMinutes: Long): Boolean {
+                val clamped = AutomationWorkScheduler.clampPeriodicIntervalMinutes(intervalMinutes)
+                preferences.setAutomationIntervalMinutes(clamped)
+                preferences.setAutomationsEnabled(true)
+                return AutomationWorkScheduler.schedulePeriodicTick(
+                    context = applicationContext,
+                    intervalMinutes = clamped,
+                )
+            }
+
+            override fun onCancelAllAutomations(): Boolean {
+                preferences.setAutomationsEnabled(false)
+                return AutomationWorkScheduler.cancelAll(applicationContext)
+            }
+
+            override fun onPutCredentialSecret(credentialRef: String, secret: String): Boolean {
+                val secretChars = secret.toCharArray()
+                val stored = try {
+                    secretStore.putSecret(credentialRef, secretChars)
+                } finally {
+                    secretChars.fill('\u0000')
+                }
+                if (stored) {
+                    runCatching { secretStore.pushSecretToNative(credentialRef) }
+                    CoreForegroundService.notifySecretUpdated(applicationContext, credentialRef)
+                }
+                return stored
+            }
+
+            override fun onDeleteCredentialSecret(credentialRef: String): Boolean {
+                val deleted = runCatching { secretStore.deleteSecret(credentialRef) }.getOrDefault(false)
+                CoreForegroundService.notifySecretDeleted(applicationContext, credentialRef)
+                return deleted
+            }
+        }
+        return AndroidCodeJsBridge(host)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
@@ -131,6 +1192,16 @@ class MainActivity : AppCompatActivity() {
 
         preferences = AppPreferences(applicationContext)
         safTransfer = SafProjectTransfer(applicationContext)
+        safAutoSync = SafWorkspaceAutoSync(safTransfer).also { it.refreshWatchers() }
+        secretStore = KeystoreSecretStore(applicationContext)
+        ttsController = AndroidTtsController(applicationContext)
+        jsBridge = buildJsBridge()
+        if (preferences.isAutomationsEnabled()) {
+            AutomationWorkScheduler.schedulePeriodicTick(
+                context = applicationContext,
+                intervalMinutes = preferences.getAutomationIntervalMinutes(),
+            )
+        }
 
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -141,16 +1212,33 @@ class MainActivity : AppCompatActivity() {
                     initialThemeMode = preferences.getThemeMode(),
                     initialLanguageTag = preferences.getLanguageTag(),
                     showInitialOnboarding = !preferences.isOnboardingDismissed(),
+                    initialPermissionMode = preferences.getPermissionMode(),
+                    initialReasoningEffort = preferences.getReasoningEffort(),
+                    initialUiShellMode = preferences.getUiShellMode(),
+                    initialDisabledBuiltinPlugins = preferences.getDisabledBuiltinPlugins(),
+                    initialPreferredRuntimeBackend = preferences.getPreferredRuntimeBackend(),
                     onPersistTheme = { preferences.setThemeMode(it) },
                     onPersistLanguage = { preferences.setLanguageTag(it) },
                     onPersistOnboardingDismissed = { preferences.setOnboardingDismissed(true) },
+                    onPersistPermissionMode = { preferences.setPermissionMode(it) },
+                    onPersistReasoningEffort = { preferences.setReasoningEffort(it) },
+                    onPersistUiShellMode = { preferences.setUiShellMode(it) },
+                    onPersistDisabledBuiltinPlugins = { preferences.setDisabledBuiltinPlugins(it) },
+                    onPersistPreferredRuntimeBackend = { preferences.setPreferredRuntimeBackend(it) },
                 ) as T
             }
         }
         adeViewModel = ViewModelProvider(this, factory)[AdeViewModel::class.java]
+        stopWsBridgeObserver = CoreProcessManager.observeWsBridgeEndpoint(applicationContext, this)
+
+        val deviceId = preferences.getOrCreateDeviceId()
 
         setContent {
             val uiState by adeViewModel.uiState.collectAsStateWithLifecycle()
+            val wsBridgeEndpoint by CoreProcessManager.wsBridgeEndpoint.collectAsStateWithLifecycle()
+            val hasBundledWebUiAssets = remember {
+                ZCodeWebShellContract.hasBundledWebUiAssets(applicationContext)
+            }
             val isDark = when (uiState.themeMode) {
                 AppThemeMode.DARK -> true
                 AppThemeMode.LIGHT -> false
@@ -177,24 +1265,139 @@ class MainActivity : AppCompatActivity() {
                         is AdeEffect.ToastMessage -> {
                             Toast.makeText(this@MainActivity, effect.message, Toast.LENGTH_SHORT).show()
                         }
+                        is AdeEffect.OpenExternalUrl -> {
+                            openExternalSafe(effect.url)
+                        }
                         else -> Unit
                     }
                 }
             }
 
+            val webShellReady = wsBridgeEndpoint?.isValid == true && hasBundledWebUiAssets
+            val useZCodeWebShell = ZCodeWebShellContract.shouldRenderWebShellHost(
+                uiShellMode = uiState.uiShellMode,
+                assetsAvailable = hasBundledWebUiAssets,
+            )
+
             AndroidCodeTheme(themeMode = uiState.themeMode) {
-                AdaptiveAdeScaffold(
-                    state = uiState,
-                    viewModel = adeViewModel,
-                    onImportSafFolder = { importTreeLauncher.launch(null) },
-                    onExportSafFolder = { exportTreeLauncher.launch(null) },
-                    onPickImageAttachment = {
-                        pickImageLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                        )
-                    },
-                )
+                if (useZCodeWebShell) {
+                    ZCodeWebViewShell(
+                        state = uiState,
+                        viewModel = adeViewModel,
+                        wsBridgeEndpoint = wsBridgeEndpoint,
+                        assetsAvailable = hasBundledWebUiAssets,
+                        deviceId = deviceId,
+                        jsBridge = jsBridge,
+                        callbackDispatcher = webCallbackDispatcher,
+                        activeOverlay = activeWebOverlay,
+                        webUiReadySignal = webUiReadySignal,
+                        onDismissOverlay = { activeWebOverlay = NativeWebOverlay.NONE },
+                        onSwitchOverlay = { next -> activeWebOverlay = next },
+                        onOpenExternal = ::openExternalSafe,
+                        onShowFileChooser = ::handleWebFileChooser,
+                        onRequestAudioPermission = ::requestAudioPermissionForWebView,
+                        onSwitchToClassicUi = {
+                            activeWebOverlay = NativeWebOverlay.NONE
+                            adeViewModel.setUiShellMode(UiShellMode.NATIVE_COMPOSE)
+                        },
+                        onExitAtRoot = { moveTaskToBack(false) },
+                    )
+                } else {
+                    AdaptiveAdeScaffold(
+                        state = uiState,
+                        viewModel = adeViewModel,
+                        onImportSafFolder = {
+                            pendingJsDirectoryCallbackId = null
+                            importTreeLauncher.launch(null)
+                        },
+                        onExportSafFolder = {
+                            pendingExportWorkspaceDir = null
+                            exportTreeLauncher.launch(null)
+                        },
+                        onPickImageAttachment = {
+                            pickImageLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                            )
+                        },
+                        onStartVoiceInput = { launchVoiceInput() },
+                        webShellAvailable = webShellReady,
+                    )
+                }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        CoreProcessManager.verifyOrRestartOnForeground(applicationContext, lifecycleScope)
+        if (::safAutoSync.isInitialized) {
+            safAutoSync.refreshWatchers()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::safAutoSync.isInitialized) {
+            safAutoSync.refreshWatchers()
+            safAutoSync.syncAllLinkedAsync()
+        }
+    }
+
+    override fun onPause() {
+        if (::safAutoSync.isInitialized) {
+            safAutoSync.syncAllLinkedAsync()
+        }
+        super.onPause()
+    }
+
+    override fun onStop() {
+        if (::safAutoSync.isInitialized) {
+            safAutoSync.syncAllLinkedAsync()
+        }
+        super.onStop()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && activeWebOverlay == NativeWebOverlay.NONE) {
+            webCallbackDispatcher.ensureWebViewFocus()
+        }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (activeWebOverlay == NativeWebOverlay.NONE &&
+            webCallbackDispatcher.dispatchHardwareKeyEvent(event)
+        ) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onDestroy() {
+        destroyActiveSpeechRecognizer()
+        pendingJsVoiceCallbackId?.let { stale ->
+            webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
+        }
+        pendingJsVoiceCallbackId = null
+        pendingVoiceAfterPermission = null
+        pendingWebAudioPermissionCallback = null
+        stopWsBridgeObserver?.invoke()
+        stopWsBridgeObserver = null
+        pendingWebFileChooserCallback?.onReceiveValue(null)
+        pendingWebFileChooserCallback = null
+        if (::safAutoSync.isInitialized) {
+            safAutoSync.stop()
+        }
+        if (::ttsController.isInitialized) {
+            ttsController.shutdown()
+        }
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val VOICE_ERR_STT_UNAVAILABLE = "stt_unavailable"
+        const val VOICE_ERR_PERMISSION_DENIED = "permission_denied"
+        const val VOICE_ERR_NO_DEVICE = "no_device"
+        const val VOICE_ERR_NO_SPEECH = "no_speech"
     }
 }

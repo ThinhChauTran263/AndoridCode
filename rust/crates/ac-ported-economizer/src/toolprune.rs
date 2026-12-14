@@ -10,8 +10,11 @@ pub const PROTECTED_TOOLS: &[&str] = &[
     "read_file",
     "write_file",
     "apply_patch",
+    "multi_edit",
+    "list_dir",
     "glob",
     "grep",
+    "repo_map",
     "shell_exec",
     "git_status",
     "git_diff",
@@ -25,6 +28,10 @@ pub const PROTECTED_TOOLS: &[&str] = &[
     "todoread",
     "task",
     "skill",
+    "use_skill",
+    "ask_user",
+    "delegate_subagent",
+    "memory_query",
 ];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

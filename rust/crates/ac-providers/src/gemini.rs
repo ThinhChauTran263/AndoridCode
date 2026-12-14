@@ -1,7 +1,9 @@
 //! Google Gemini SSE (`streamGenerateContent?alt=sse`) client.
 
 use ac_ported_economizer::pricing::{normalize_provider_usage, ProviderPricingKind};
-use ac_ported_zcode::{build_endpoint_url, build_request_headers, ZCodeApiType};
+use ac_ported_zcode::{
+    build_endpoint_url, build_request_headers, resolver::resolve_model_config, ZCodeApiType,
+};
 use eventsource_stream::Eventsource;
 use futures::StreamExt;
 use serde_json::{json, Value};
@@ -15,22 +17,17 @@ use crate::{
     ProviderStreamItem,
 };
 
-pub async fn stream_gemini(
-    client: &reqwest::Client,
-    req: &ProviderRequest,
-    api_key: &str,
-    tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
-    cancel: CancellationToken,
-) -> Result<(), ProviderError> {
-    let url = build_endpoint_url(ZCodeApiType::GoogleGenerativeAi, &req.base_url, &req.model);
-    let request_id = Uuid::now_v7().to_string();
-    let headers = build_request_headers(
-        ZCodeApiType::GoogleGenerativeAi,
+pub fn build_gemini_payload(req: &ProviderRequest) -> Value {
+    let api_type = match req.api_type {
+        ZCodeApiType::GoogleInteractions => ZCodeApiType::GoogleInteractions,
+        _ => ZCodeApiType::GoogleGenerativeAi,
+    };
+    let resolved = resolve_model_config(
+        req.preset_id.as_deref(),
+        api_type,
         &req.base_url,
-        api_key,
-        req.session_id.as_deref(),
-        &request_id,
-        &req.extra_headers,
+        &req.model,
+        None,
     );
 
     let mut contents = Vec::new();
@@ -69,11 +66,21 @@ pub async fn stream_gemini(
         }
     }
 
+    let max_tokens = req
+        .max_output_tokens
+        .unwrap_or(8192)
+        .min(resolved.max_output_tokens.max(1024));
+
+    let mut gen_cfg = json!({
+        "maxOutputTokens": max_tokens
+    });
+    if let Some(temp) = req.temperature {
+        gen_cfg["temperature"] = json!(temp);
+    }
+
     let mut body = json!({
         "contents": contents,
-        "generationConfig": {
-            "maxOutputTokens": req.max_output_tokens.unwrap_or(8192)
-        }
+        "generationConfig": gen_cfg
     });
     if !req.system_prompt.trim().is_empty() {
         body["systemInstruction"] = json!({ "parts": [{ "text": req.system_prompt }] });
@@ -92,6 +99,48 @@ pub async fn stream_gemini(
             .collect();
         body["tools"] = json!([{ "functionDeclarations": decls }]);
     }
+
+    let mut body =
+        crate::apply_model_option_maps(body, &resolved, max_tokens, req.reasoning_effort.as_deref());
+
+    if let Some(effort) = req.reasoning_effort.as_deref() {
+        if body.pointer("/generationConfig/thinkingConfig").is_none()
+            && body.pointer("/generation_config/thinking_level").is_none()
+        {
+            if matches!(effort, "disabled" | "none" | "off") {
+                body["generationConfig"]["thinkingConfig"] = json!({ "thinkingBudget": 0 });
+            } else {
+                let level = if effort == "enabled" { "high" } else { effort };
+                body["generationConfig"]["thinkingConfig"] = json!({
+                    "thinkingLevel": level,
+                    "includeThoughts": true
+                });
+            }
+        }
+    }
+
+    body
+}
+
+pub async fn stream_gemini(
+    client: &reqwest::Client,
+    req: &ProviderRequest,
+    api_key: &str,
+    tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
+    cancel: CancellationToken,
+) -> Result<(), ProviderError> {
+    let url = build_endpoint_url(ZCodeApiType::GoogleGenerativeAi, &req.base_url, &req.model);
+    let request_id = Uuid::now_v7().to_string();
+    let headers = build_request_headers(
+        ZCodeApiType::GoogleGenerativeAi,
+        &req.base_url,
+        api_key,
+        req.session_id.as_deref(),
+        &request_id,
+        &req.extra_headers,
+    );
+
+    let body = build_gemini_payload(req);
 
     let mut builder = client.post(&url);
     for (k, v) in &headers {

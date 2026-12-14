@@ -702,7 +702,9 @@ mod tests {
         };
         let res = maybe_local_microcompact_messages(&msgs, &cfg, None, None);
         assert_eq!(res.reason, MicrocompactReason::Applied);
-        let boundary = res.boundary.as_ref().expect("boundary");
+        let Some(boundary) = res.boundary.as_ref() else {
+            panic!("boundary");
+        };
         assert_eq!(boundary.cleared_tool_call_ids, vec!["c1"]);
         assert_eq!(boundary.kept_tool_call_ids, vec!["c2"]);
         assert_eq!(

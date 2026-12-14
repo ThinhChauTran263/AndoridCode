@@ -403,6 +403,30 @@ async fn end_to_end_protobuf_rpc_suite_over_tcp_socket() {
         panic!("expected SkillList");
     };
     assert!(sk_ok.skills.iter().any(|s| s.name == "lint-check"));
+    for bundled in [
+        "androidcode-guide",
+        "pdf",
+        "presentations",
+        "spreadsheets",
+        "documents",
+        "browser-use",
+        "design",
+        "visualize",
+        "superpowers",
+        "brainstorming",
+        "test-driven-development",
+        "systematic-debugging",
+        "writing-plans",
+        "verification-before-completion",
+        "dynamic-workflows",
+        "skill-creator",
+        "plugin-creator",
+    ] {
+        assert!(
+            sk_ok.skills.iter().any(|s| s.name == bundled),
+            "SkillList RPC must expose bundled built-in skill '{bundled}'"
+        );
+    }
 
     let cmds = client
         .call(client_envelope::Payload::SlashCommandList(
@@ -414,8 +438,26 @@ async fn end_to_end_protobuf_rpc_suite_over_tcp_socket() {
     let Some(server_envelope::Payload::SlashCommandList(cmds_ok)) = cmds.payload else {
         panic!("expected SlashCommandList");
     };
-    assert!(cmds_ok.commands.len() >= 18);
+    let builtin_count = cmds_ok.commands.iter().filter(|c| c.source == "builtin").count();
+    assert!(
+        builtin_count >= 28,
+        "SlashCommandList must return all 28 built-in commands (got {builtin_count})"
+    );
+    assert!(
+        cmds_ok
+            .commands
+            .iter()
+            .any(|c| c.name == "workflow" && c.source == "builtin"),
+        "SlashCommandList must return /workflow built-in command"
+    );
     assert!(cmds_ok.commands.iter().any(|c| c.name == "deploy"));
+    assert!(
+        cmds_ok
+            .commands
+            .iter()
+            .any(|c| c.name == "skill:androidcode-guide" && c.source == "skill"),
+        "SlashCommandList must expose bundled skills as skill:<name>"
+    );
 
     // 9. Memory Upsert & Query
     let mu = client

@@ -51,6 +51,8 @@ message ClientEnvelope {
     McpServerUpsertRequest mcp_server_upsert = 38;
     SessionCompactRequest session_compact = 39;
     GoalStartRequest goal_start = 40;
+    QuestionAnswerRequest question_answer = 41;
+    PromptEditRequest prompt_edit = 42;
   }
 }
 
@@ -389,6 +391,44 @@ message ApprovalRespondRequest {
   ApprovalDecision decision = 2;
 }
 
+// Agent `ask_user` tool: a form of one or more questions the user answers inline in the chat.
+message QuestionPrompt {
+  string question = 1;
+  string header = 2;           // short chip label
+  repeated string options = 3; // a free-text answer is always allowed in addition
+  bool multiple = 4;
+}
+
+message QuestionRequested {
+  string request_id = 1;
+  string call_id = 2;
+  repeated QuestionPrompt questions = 3;
+}
+
+message QuestionAnswer {
+  repeated string selected = 1; // chosen options and/or the typed answer
+}
+
+message QuestionAnswerRequest {
+  string request_id = 1;
+  repeated QuestionAnswer answers = 2; // one per question, same order
+  bool dismissed = 3;
+}
+
+// Edit a previously sent prompt: the conversation is cut back to that prompt and the new text resent.
+message PromptEditRequest {
+  string session_id = 1;
+  uint32 user_prompt_index = 2;  // 0-based among the user prompts the client shows
+  uint32 user_prompt_count = 3;  // how many user prompts the client shows
+  string text = 4;
+  string agent_mode = 5;
+}
+
+// Persisted marker so a replayed transcript drops the prompts that an edit replaced.
+message ConversationTruncated {
+  uint32 user_prompt_index = 1;
+}
+
 message SessionEvent {
   uint64 seq_id = 1;
   string session_id = 2;
@@ -409,6 +449,8 @@ message SessionEvent {
     GoalProgressEvent goal_progress = 21;
     SubagentEvent subagent = 22;
     SessionErrorEvent error = 23;
+    QuestionRequested question_requested = 24;
+    ConversationTruncated conversation_truncated = 25;
   }
 }
 
@@ -419,6 +461,7 @@ message SessionStateChanged {
 message UserPromptRecorded {
   string text = 1;
   string agent_mode = 2;
+  repeated string attachment_refs_json = 3;
 }
 
 message AssistantDelta {
@@ -502,6 +545,8 @@ message SubagentEvent {
   string role = 2;
   string status = 3;
   string summary = 4;
+  string parent_tool_call_id = 5;
+  string title = 6;
 }
 
 message SessionErrorEvent {

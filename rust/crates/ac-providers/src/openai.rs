@@ -2,7 +2,9 @@
 //! conforming to ZCode's `model-execution.ts` (including `store: false` and `include_usage: true`).
 
 use ac_ported_economizer::pricing::{normalize_provider_usage, ProviderPricingKind};
-use ac_ported_zcode::{build_endpoint_url, build_request_headers, ZCodeApiType};
+use ac_ported_zcode::{
+    build_endpoint_url, build_request_headers, resolver::resolve_model_config, ZCodeApiType,
+};
 use eventsource_stream::Eventsource;
 use futures::StreamExt;
 use serde_json::{json, Value};
@@ -15,6 +17,75 @@ use crate::{
     CanonicalContentBlock, CanonicalMessage, CanonicalRole, FinishReason, ProviderError,
     ProviderRequest, ProviderStreamItem,
 };
+
+pub fn build_openai_chat_payload(req: &ProviderRequest) -> Value {
+    let resolved = resolve_model_config(
+        req.preset_id.as_deref(),
+        ZCodeApiType::OpenAiChatCompletions,
+        &req.base_url,
+        &req.model,
+        None,
+    );
+
+    let mut messages = Vec::new();
+    if !req.system_prompt.trim().is_empty() {
+        messages.push(json!({ "role": "system", "content": req.system_prompt }));
+    }
+    for msg in &req.messages {
+        append_openai_chat_message(&mut messages, msg);
+    }
+
+    let max_tokens = req
+        .max_output_tokens
+        .unwrap_or(8192)
+        .min(resolved.max_output_tokens.max(1024));
+
+    let mut body = json!({
+        "model": req.model,
+        "messages": messages,
+        "stream": true,
+        "stream_options": { "include_usage": true },
+        "max_completion_tokens": max_tokens,
+    });
+
+    if let Some(temp) = req.temperature {
+        body["temperature"] = json!(temp);
+    }
+
+    if !req.tools.is_empty() {
+        let tools: Vec<Value> = req
+            .tools
+            .iter()
+            .map(|t| {
+                json!({
+                    "type": "function",
+                    "function": {
+                        "name": t.name,
+                        "description": t.description,
+                        "parameters": t.input_schema
+                    }
+                })
+            })
+            .collect();
+        body["tools"] = Value::Array(tools);
+    }
+
+    let mut body =
+        crate::apply_model_option_maps(body, &resolved, max_tokens, req.reasoning_effort.as_deref());
+
+    if let Some(effort) = req.reasoning_effort.as_deref() {
+        if effort != "disabled"
+            && effort != "none"
+            && effort != "off"
+            && body.get("reasoning_effort").is_none()
+            && body.get("reasoning").is_none()
+        {
+            body["reasoning_effort"] = Value::String(effort.to_string());
+        }
+    }
+
+    body
+}
 
 pub async fn stream_openai_chat(
     client: &reqwest::Client,
@@ -34,39 +105,7 @@ pub async fn stream_openai_chat(
         &req.extra_headers,
     );
 
-    let mut messages = Vec::new();
-    if !req.system_prompt.trim().is_empty() {
-        messages.push(json!({ "role": "system", "content": req.system_prompt }));
-    }
-    for msg in &req.messages {
-        append_openai_chat_message(&mut messages, msg);
-    }
-
-    let mut body = json!({
-        "model": req.model,
-        "messages": messages,
-        "stream": true,
-        "stream_options": { "include_usage": true },
-        "max_completion_tokens": req.max_output_tokens.unwrap_or(8192),
-    });
-
-    if !req.tools.is_empty() {
-        let tools: Vec<Value> = req
-            .tools
-            .iter()
-            .map(|t| {
-                json!({
-                    "type": "function",
-                    "function": {
-                        "name": t.name,
-                        "description": t.description,
-                        "parameters": t.input_schema
-                    }
-                })
-            })
-            .collect();
-        body["tools"] = Value::Array(tools);
-    }
+    let body = build_openai_chat_payload(req);
 
     let mut builder = client.post(&url);
     for (k, v) in &headers {
@@ -177,22 +216,13 @@ pub async fn stream_openai_chat(
     Ok(())
 }
 
-pub async fn stream_openai_responses(
-    client: &reqwest::Client,
-    req: &ProviderRequest,
-    api_key: &str,
-    tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
-    cancel: CancellationToken,
-) -> Result<(), ProviderError> {
-    let url = build_endpoint_url(ZCodeApiType::OpenAiResponses, &req.base_url, &req.model);
-    let request_id = Uuid::now_v7().to_string();
-    let headers = build_request_headers(
+pub fn build_openai_responses_payload(req: &ProviderRequest) -> Value {
+    let resolved = resolve_model_config(
+        req.preset_id.as_deref(),
         ZCodeApiType::OpenAiResponses,
         &req.base_url,
-        api_key,
-        req.session_id.as_deref(),
-        &request_id,
-        &req.extra_headers,
+        &req.model,
+        None,
     );
 
     let mut input = Vec::new();
@@ -233,6 +263,11 @@ pub async fn stream_openai_responses(
         }
     }
 
+    let max_tokens = req
+        .max_output_tokens
+        .unwrap_or(8192)
+        .min(resolved.max_output_tokens.max(1024));
+
     // ZCode stateless contract: always send store: false
     let mut body = json!({
         "model": req.model,
@@ -240,14 +275,11 @@ pub async fn stream_openai_responses(
         "input": input,
         "stream": true,
         "store": false,
-        "max_output_tokens": req.max_output_tokens.unwrap_or(8192),
+        "max_output_tokens": max_tokens,
     });
 
-    if let Some(effort) = req.reasoning_effort.as_deref() {
-        if effort != "disabled" && effort != "none" && effort != "off" {
-            body["reasoning"] = json!({ "effort": effort });
-            body["include"] = json!(["reasoning.encrypted_content"]);
-        }
+    if let Some(temp) = req.temperature {
+        body["temperature"] = json!(temp);
     }
 
     if !req.tools.is_empty() {
@@ -265,6 +297,43 @@ pub async fn stream_openai_responses(
             .collect();
         body["tools"] = Value::Array(tools);
     }
+
+    let mut body =
+        crate::apply_model_option_maps(body, &resolved, max_tokens, req.reasoning_effort.as_deref());
+
+    if let Some(effort) = req.reasoning_effort.as_deref() {
+        if effort != "disabled" && effort != "none" && effort != "off" {
+            if body.get("reasoning").is_none() {
+                body["reasoning"] = json!({ "effort": effort });
+            }
+            if body.get("include").is_none() {
+                body["include"] = json!(["reasoning.encrypted_content"]);
+            }
+        }
+    }
+
+    body
+}
+
+pub async fn stream_openai_responses(
+    client: &reqwest::Client,
+    req: &ProviderRequest,
+    api_key: &str,
+    tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
+    cancel: CancellationToken,
+) -> Result<(), ProviderError> {
+    let url = build_endpoint_url(ZCodeApiType::OpenAiResponses, &req.base_url, &req.model);
+    let request_id = Uuid::now_v7().to_string();
+    let headers = build_request_headers(
+        ZCodeApiType::OpenAiResponses,
+        &req.base_url,
+        api_key,
+        req.session_id.as_deref(),
+        &request_id,
+        &req.extra_headers,
+    );
+
+    let body = build_openai_responses_payload(req);
 
     let mut builder = client.post(&url);
     for (k, v) in &headers {

@@ -5,6 +5,7 @@ import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.core.CoreNativeBridge
 import dev.androidcode.app.core.KeystoreSecretStore
 import dev.androidcode.app.data.storage.SafProjectTransfer
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.catalog.ZCodeCatalogDefaults
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
@@ -30,6 +31,9 @@ import dev.androidcode.app.domain.model.TerminalTabData
 import dev.androidcode.app.domain.model.WorkspaceItem
 import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.proto.ApprovalRespondRequest
+import dev.androidcode.app.proto.PromptEditRequest
+import dev.androidcode.app.proto.QuestionAnswer
+import dev.androidcode.app.proto.QuestionAnswerRequest
 import dev.androidcode.app.proto.BackendKind
 import dev.androidcode.app.proto.CheckpointDiffRequest
 import dev.androidcode.app.proto.CheckpointRollbackRequest
@@ -112,7 +116,8 @@ class CoreGatewayImpl(
     private val localMemory = ConcurrentHashMap<String, MemoryNoteItem>()
     private val localMcpServers = ConcurrentHashMap<String, McpServerItem>()
     private val localPacks = ConcurrentHashMap<String, RuntimePackItem>()
-    private val localSeq = AtomicLong(1L)
+    // Negative ids keep local synthetic events clear of the core's positive, persisted seq ids.
+    private val localSeq = AtomicLong(-1L)
 
     init {
         seedLocalDefaults()
@@ -120,34 +125,6 @@ class CoreGatewayImpl(
     }
 
     private fun seedLocalDefaults() {
-        val sampleDir = File(File(File(context.filesDir, "home"), "projects"), "sample-vite-app").apply {
-            mkdirs()
-        }
-        val readme = File(sampleDir, "README.md")
-        if (!readme.exists()) {
-            readme.writeText(
-                "# Sample Workspace\n\nReady for on-device coding with AndroidCode.\n",
-            )
-        }
-        val indexFile = File(sampleDir, "index.ts")
-        if (!indexFile.exists()) {
-            indexFile.writeText(
-                "export function greet(name: string): string {\n" +
-                    "  return `Hello, \${name} from AndroidCode!`;\n" +
-                    "}\n",
-            )
-        }
-        val now = System.currentTimeMillis()
-        val defaultWs = WorkspaceItem(
-            id = "ws-sample",
-            name = "sample-vite-app",
-            rootPath = sampleDir.absolutePath,
-            backendKind = "local_pack",
-            createdAtMs = now,
-            lastOpenedAtMs = now,
-        )
-        localWorkspaces[defaultWs.id] = defaultWs
-
         val zaiPreset = ZCodeCatalogDefaults.presets.first()
         val credRef = "provider_${zaiPreset.presetId}"
         val defaultProfile = ProviderProfileItem(
@@ -161,26 +138,26 @@ class CoreGatewayImpl(
             enabled = true,
             isDefault = true,
             models = zaiPreset.defaultModels,
-            hasSecretStored = secretStore.hasSecret(credRef),
+            hasSecretStored = false,
         )
         localProfiles[defaultProfile.id] = defaultProfile
-
-        val defaultSession = SessionSummary(
-            id = "session-default",
-            workspaceId = defaultWs.id,
-            providerProfileId = defaultProfile.id,
-            modelId = defaultProfile.selectedModelId,
-            title = "Main Session",
-            status = SessionStatus.IDLE,
-            updatedAtMs = now,
-        )
-        localSessions[defaultSession.id] = defaultSession
 
         listOf(
             RuntimePackItem("base", "1.0.0", "arm64-v8a", "not_installed", false, 0L),
             RuntimePackItem("node", "22.14.0", "arm64-v8a", "not_installed", false, 0L),
             RuntimePackItem("python", "3.12.9", "arm64-v8a", "not_installed", false, 0L),
         ).forEach { localPacks[it.packName] = it }
+
+        // Defer Keystore existence check off the Main thread so ViewModel construction
+        // never stalls Activity frame 0. Do NOT seed hardcoded sample projects/sessions.
+        scope.launch {
+            val hasStored = runCatching { secretStore.hasSecret(credRef) }.getOrDefault(false)
+            if (hasStored) {
+                localProfiles.computeIfPresent(defaultProfile.id) { _, existing ->
+                    existing.copy(hasSecretStored = true)
+                }
+            }
+        }
     }
 
     private fun observeIpcStreams() {
@@ -611,7 +588,7 @@ class CoreGatewayImpl(
             CoreDomainEvent.UserPromptEcho(
                 sessionId = sessionId,
                 turnId = turnId,
-                seqId = localSeq.getAndIncrement(),
+                seqId = localSeq.getAndDecrement(),
                 text = text,
                 mode = mode,
                 timestampMs = now,
@@ -621,7 +598,7 @@ class CoreGatewayImpl(
             CoreDomainEvent.AssistantStreamDelta(
                 sessionId = sessionId,
                 turnId = turnId,
-                seqId = localSeq.getAndIncrement(),
+                seqId = localSeq.getAndDecrement(),
                 textChunk = "",
                 reasoningChunk = "Checking `:core` runtime connection and configured provider credentials.",
                 isFinal = false,
@@ -632,7 +609,7 @@ class CoreGatewayImpl(
             CoreDomainEvent.AssistantStreamDelta(
                 sessionId = sessionId,
                 turnId = turnId,
-                seqId = localSeq.getAndIncrement(),
+                seqId = localSeq.getAndDecrement(),
                 textChunk = displayError,
                 reasoningChunk = "",
                 isFinal = true,
@@ -642,7 +619,7 @@ class CoreGatewayImpl(
         _events.emit(
             CoreDomainEvent.SessionStateUpdated(
                 sessionId = sessionId,
-                seqId = localSeq.getAndIncrement(),
+                seqId = localSeq.getAndDecrement(),
                 status = SessionStatus.IDLE,
             ),
         )
@@ -702,6 +679,45 @@ class CoreGatewayImpl(
             )
         }
         return Result.success(Unit)
+    }
+
+    override suspend fun answerQuestion(requestId: String, answers: List<List<String>>?): Result<Unit> {
+        val remote = ipcClient.request { reqId ->
+            ClientEnvelope(
+                request_id = reqId,
+                question_answer = QuestionAnswerRequest(
+                    request_id = requestId,
+                    answers = answers.orEmpty().map { QuestionAnswer(selected = it) },
+                    dismissed = answers == null,
+                ),
+            )
+        }
+        // The core acks ok=false when the question is gone (e.g. :core restarted while it was open).
+        return remote.mapCatching { env ->
+            if (env.ack?.ok == false) error(env.ack.detail.ifBlank { "question no longer active" })
+        }
+    }
+
+    override suspend fun editPrompt(
+        sessionId: String,
+        promptIndex: Int,
+        promptCount: Int,
+        text: String,
+        mode: AgentMode,
+    ): Result<Unit> {
+        val remote = ipcClient.request { reqId ->
+            ClientEnvelope(
+                request_id = reqId,
+                prompt_edit = PromptEditRequest(
+                    session_id = sessionId,
+                    user_prompt_index = promptIndex,
+                    user_prompt_count = promptCount,
+                    text = text,
+                    agent_mode = mode.wireValue,
+                ),
+            )
+        }
+        return remote.map { }
     }
 
     override suspend fun getCheckpointDiff(checkpointId: String): Result<String> {
@@ -928,7 +944,8 @@ class CoreGatewayImpl(
             )
         }
         return remote.mapCatching { env ->
-            env.slash_command_list?.commands?.map { it.toDomain() } ?: defaultSlashCommands()
+            val fromCore = env.slash_command_list?.commands?.map { it.toDomain() }.orEmpty()
+            if (fromCore.isNotEmpty()) fromCore else defaultSlashCommands()
         }.recover {
             defaultSlashCommands()
         }
@@ -942,9 +959,10 @@ class CoreGatewayImpl(
             )
         }
         return remote.mapCatching { env ->
-            env.skill_list?.skills?.map { it.toDomain() } ?: emptyList()
+            val fromCore = env.skill_list?.skills?.map { it.toDomain() }.orEmpty()
+            if (fromCore.isNotEmpty()) fromCore else BuiltinPluginsCatalog.defaultBundledSkills
         }.recover {
-            emptyList()
+            BuiltinPluginsCatalog.defaultBundledSkills
         }
     }
 
@@ -1026,16 +1044,8 @@ class CoreGatewayImpl(
         return Result.success(Unit)
     }
 
-    private fun defaultSlashCommands(): List<SlashCommandItem> = listOf(
-        SlashCommandItem("/compact", "Compact conversation context window", "builtin"),
-        SlashCommandItem("/undo", "Rollback latest turn checkpoint", "builtin"),
-        SlashCommandItem("/side", "Open ephemeral side chat", "builtin"),
-        SlashCommandItem("/goal", "Start iterative verification goal loop", "builtin"),
-        SlashCommandItem("/plan", "Switch agent to Plan mode", "builtin"),
-        SlashCommandItem("/build", "Switch agent to Build mode", "builtin"),
-        SlashCommandItem("/explore", "Switch agent to read-only Explore mode", "builtin"),
-        SlashCommandItem("/clear", "Start a clean session", "builtin"),
-    )
+    private fun defaultSlashCommands(): List<SlashCommandItem> =
+        BuiltinPluginsCatalog.defaultSlashCommands
 }
 
 // Generous upper bound for Keystore decrypt + JNI push on slow devices; the wait ends as soon as `:core` confirms.

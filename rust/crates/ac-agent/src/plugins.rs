@@ -24,14 +24,161 @@ pub use ac_ported_zcode::gated::hook_config::{
 };
 use ac_sandbox::{
     case_distinct_names, contains_potential_secret, format_annotated_refusal,
-    is_dangerous_shell_argv, neutralize_prompt_injection_markers, redact_secrets, sha256_hex,
-    wildcard_match, SecurityEventLog, WorkspaceJail,
+    is_dangerous_shell_argv, is_plan_artifact_path, neutralize_prompt_injection_markers,
+    redact_secrets, sha256_hex, wildcard_match, SecurityEventLog, WorkspaceJail,
 };
 use chrono::Utc;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 pub const MAX_AUDIT_ENTRIES: usize = 256;
+
+/// A user-configured shell/process hook persisted by `Settings -> Hooks` (`hooks_state.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UserCommandHook {
+    pub id: String,
+    pub event: String,
+    #[serde(default)]
+    pub matcher: Option<String>,
+    #[serde(default = "default_hook_type")]
+    pub hook_type: String,
+    pub command: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default = "default_hook_timeout_secs")]
+    pub timeout_secs: u64,
+    #[serde(default = "default_true_bool")]
+    pub enabled: bool,
+}
+
+fn default_hook_type() -> String {
+    "command".to_string()
+}
+
+fn default_hook_timeout_secs() -> u64 {
+    10
+}
+
+fn default_true_bool() -> bool {
+    true
+}
+
+impl UserCommandHook {
+    pub fn from_bridge_json(v: &serde_json::Value) -> Option<Self> {
+        let obj = v.as_object()?;
+        // Skip non-editable built-in projections that `loadHooks` returns
+        if obj.get("editable").and_then(serde_json::Value::as_bool) == Some(false) {
+            return None;
+        }
+        let command = obj
+            .get("command")
+            .and_then(serde_json::Value::as_str)?
+            .trim()
+            .to_string();
+        if command.is_empty() {
+            return None;
+        }
+        let id = obj
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("user-hook-{}", sha256_hex(command.as_bytes())));
+        let event = obj
+            .get("event")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("PreToolUse")
+            .trim()
+            .to_string();
+        let matcher = obj
+            .get("matcher")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string);
+        let hook_type = obj
+            .get("type")
+            .or_else(|| obj.get("hookType"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("command")
+            .trim()
+            .to_ascii_lowercase();
+        let args = obj
+            .get("args")
+            .and_then(serde_json::Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(serde_json::Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let timeout_secs = obj
+            .get("timeout")
+            .and_then(serde_json::Value::as_u64)
+            .unwrap_or(10)
+            .clamp(1, 30);
+        let enabled = obj
+            .get("enabled")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(true);
+        Some(Self {
+            id,
+            event,
+            matcher,
+            hook_type,
+            command,
+            args,
+            timeout_secs,
+            enabled,
+        })
+    }
+
+    pub fn matches(&self, event: HookEvent, tool_name: Option<&str>, is_error: bool) -> bool {
+        if !self.enabled {
+            return false;
+        }
+        let norm_ev = self.event.trim().to_ascii_lowercase();
+        let event_ok = match event {
+            HookEvent::PreToolUse => {
+                matches!(norm_ev.as_str(), "pretooluse" | "pre_tool_use")
+            }
+            HookEvent::PostToolUse => {
+                if is_error && matches!(norm_ev.as_str(), "posttoolusefailure" | "post_tool_use_failure") {
+                    true
+                } else {
+                    matches!(norm_ev.as_str(), "posttooluse" | "post_tool_use")
+                }
+            }
+            HookEvent::PrePrompt => {
+                matches!(
+                    norm_ev.as_str(),
+                    "userpromptsubmit" | "user_prompt_submit" | "preprompt" | "pre_prompt"
+                )
+            }
+            HookEvent::PostTurn => {
+                matches!(norm_ev.as_str(), "stop" | "postturn" | "post_turn")
+            }
+            HookEvent::OnCompact => {
+                matches!(norm_ev.as_str(), "oncompact" | "on_compact" | "precompact" | "pre_compact")
+            }
+        };
+        if !event_ok {
+            return false;
+        }
+        if let Some(ref pat) = self.matcher {
+            let trimmed = pat.trim();
+            if !trimmed.is_empty() && trimmed != "*" {
+                let Some(tname) = tool_name else {
+                    return false;
+                };
+                if !tool_pattern_matches_with_mode(trimmed, tname, HookMatcherMode::ClaudeCode) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum HookEvent {
@@ -309,6 +456,8 @@ pub struct PluginManifest {
     pub hook_count: usize,
     pub skills_dirs: Vec<PathBuf>,
     pub agents_dirs: Vec<PathBuf>,
+    #[serde(default)]
+    pub bundled_skills: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -362,6 +511,9 @@ impl HookEvalOutcome {
     }
 }
 
+/// Canonical alias for plugin & hook discovery/management.
+pub type PluginRegistry = PluginHookEngine;
+
 #[derive(Clone)]
 pub struct PluginHookEngine {
     plugins: Vec<PluginManifest>,
@@ -390,7 +542,29 @@ impl PluginHookEngine {
             hook_count: 3,
             skills_dirs: Vec::new(),
             agents_dirs: Vec::new(),
+            bundled_skills: Vec::new(),
         }];
+
+        for builtin in crate::builtin_plugins::official_builtin_plugins() {
+            let bundled_skills: Vec<String> =
+                crate::builtin_plugins::bundled_skills_for_plugin(builtin.id)
+                    .into_iter()
+                    .map(|s| s.name.to_string())
+                    .collect();
+            plugins.push(PluginManifest {
+                id: builtin.id.to_string(),
+                name: builtin.name.to_string(),
+                version: builtin.version.to_string(),
+                description: builtin.description.to_string(),
+                enabled: true,
+                source: PluginSource::Builtin,
+                root_dir: PathBuf::from(format!("builtin://{}", builtin.id)),
+                hook_count: 0,
+                skills_dirs: Vec::new(),
+                agents_dirs: Vec::new(),
+                bundled_skills,
+            });
+        }
 
         let mut hooks = builtin_safety_hook_descriptors();
 
@@ -488,6 +662,21 @@ impl PluginHookEngine {
 
     pub fn plugins(&self) -> &[PluginManifest] {
         &self.plugins
+    }
+
+    /// Finds a discovered plugin by ID or display name (case-insensitive).
+    pub fn find_plugin(&self, query: &str) -> Option<&PluginManifest> {
+        let trimmed = query.trim();
+        let stripped = trimmed
+            .strip_prefix("builtin:")
+            .or_else(|| trimmed.strip_prefix("plugin:"))
+            .unwrap_or(trimmed);
+        self.plugins.iter().find(|p| {
+            p.id.eq_ignore_ascii_case(trimmed)
+                || p.id.eq_ignore_ascii_case(stripped)
+                || p.name.eq_ignore_ascii_case(trimmed)
+                || p.name.eq_ignore_ascii_case(stripped)
+        })
     }
 
     pub fn hooks(&self) -> &[HookRule] {
@@ -736,13 +925,15 @@ impl PluginHookEngine {
                 // 2) Built-in bash read-only & dangerous argv policy
                 let mode_lower = ctx.agent_mode.trim().to_ascii_lowercase();
                 let is_readonly_mode = matches!(mode_lower.as_str(), "plan" | "explore" | "ask");
-                if is_readonly_mode && is_mutating_tool_name(tool) {
+                let allowed_plan_artifact_write = mode_lower == "plan"
+                    && is_allowed_plan_artifact_write(tool, args);
+                if is_readonly_mode && is_mutating_tool_name(tool) && !allowed_plan_artifact_write {
                     outcome
                         .matched_hooks
                         .push("builtin:bash-readonly-policy".to_string());
                     let base_reason = format!(
-                        "Read-only mode '{}' forbids mutating tool '{}'.",
-                        ctx.agent_mode, tool
+                        "Mutating tool '{}' is forbidden in read-only mode '{}'.",
+                        tool, ctx.agent_mode
                     );
                     let reason = format_annotated_refusal(
                         &base_reason,
@@ -833,19 +1024,36 @@ impl PluginHookEngine {
     }
 
     pub fn format_plugins_report(&self) -> String {
-        let mut out = format!("Loaded plugins ({}):\n", self.plugins.len());
+        let builtin_count = self
+            .plugins
+            .iter()
+            .filter(|p| p.source == PluginSource::Builtin)
+            .count();
+        let custom_count = self.plugins.len().saturating_sub(builtin_count);
+        let mut out = format!(
+            "Loaded plugins ({} total: {} built-in, {} workspace/user):\n",
+            self.plugins.len(),
+            builtin_count,
+            custom_count
+        );
         for p in &self.plugins {
             let state = if p.enabled { "enabled" } else { "disabled" };
+            let skill_count = p.bundled_skills.len();
+            let skills_label = if skill_count == 1 { "skill" } else { "skills" };
             out.push_str(&format!(
-                "- {} v{} [{} | {}] ({} hooks): {}\n",
+                "- {} ({}) v{} [{} | {}] ({} hooks, {} {}): {}\n",
                 p.name,
+                p.id,
                 p.version,
                 p.source.as_str(),
                 state,
                 p.hook_count,
+                skill_count,
+                skills_label,
                 p.description
             ));
         }
+        out.push_str("Use `/plugin <name>` or `/skill <name>` to activate a plugin's skill.");
         out
     }
 
@@ -966,7 +1174,53 @@ fn is_mutating_tool_name(tool: &str) -> bool {
             | "shell_exec"
             | "git_commit"
             | "todowrite"
+            | "job_kill"
+            | "revert_stage"
+            | "revert_redo"
     ) || tool.starts_with("mcp__")
+}
+
+/// Checks whether a file-writing tool invocation strictly targets `.androidcode/plans/*`
+/// artifacts under ZCode's `plan_mode_policy`.
+fn is_allowed_plan_artifact_write(tool: &str, raw_args: &str) -> bool {
+    if !matches!(
+        tool,
+        "write_file" | "file_write" | "file_edit" | "edit_file" | "multi_edit" | "apply_patch"
+    ) {
+        return false;
+    }
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(raw_args) else {
+        return false;
+    };
+    let mut paths: Vec<&str> = Vec::new();
+    if let Some(p) = v
+        .get("path")
+        .or_else(|| v.get("file_path"))
+        .and_then(serde_json::Value::as_str)
+    {
+        if !p.trim().is_empty() {
+            paths.push(p);
+        }
+    }
+    if let Some(patch_text) = v.get("patch").and_then(serde_json::Value::as_str) {
+        for line in patch_text.lines() {
+            let trimmed = line.trim();
+            for prefix in [
+                "*** Add File:",
+                "*** Update File:",
+                "*** Delete File:",
+                "*** Move to:",
+            ] {
+                if let Some(rest) = trimmed.strip_prefix(prefix) {
+                    let target = rest.trim();
+                    if !target.is_empty() {
+                        paths.push(target);
+                    }
+                }
+            }
+        }
+    }
+    !paths.is_empty() && paths.into_iter().all(is_plan_artifact_path)
 }
 
 fn extract_shell_command_from_args(raw_args: &str) -> String {
@@ -1100,6 +1354,7 @@ fn load_plugins_from_root(
             hook_count,
             skills_dirs,
             agents_dirs,
+            bundled_skills: Vec::new(),
         });
     }
 }

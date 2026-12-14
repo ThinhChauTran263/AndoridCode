@@ -3,10 +3,13 @@ package dev.androidcode.app.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.androidcode.app.data.preferences.AppThemeMode
+import dev.androidcode.app.data.preferences.UiShellMode
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
+import dev.androidcode.app.domain.model.BuiltinPluginItem
 import dev.androidcode.app.domain.model.BusySendAction
 import dev.androidcode.app.domain.model.ChatMessageItem
 import dev.androidcode.app.domain.model.McpServerItem
@@ -14,10 +17,12 @@ import dev.androidcode.app.domain.model.MemoryNoteItem
 import dev.androidcode.app.domain.model.ModelSpec
 import dev.androidcode.app.domain.model.OpenFileTab
 import dev.androidcode.app.domain.model.PendingImageAttachment
+import dev.androidcode.app.domain.model.PermissionAccessMode
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
 import dev.androidcode.app.domain.model.ProviderTestOutcome
+import dev.androidcode.app.domain.model.ReasoningEffortValues
 import dev.androidcode.app.domain.model.SessionStatus
 import dev.androidcode.app.domain.model.SideChatMessage
 import dev.androidcode.app.domain.model.ToolExecutionCard
@@ -45,16 +50,41 @@ class AdeViewModel(
     initialThemeMode: AppThemeMode = AppThemeMode.DARK,
     initialLanguageTag: String = "en",
     showInitialOnboarding: Boolean = false,
+    initialPermissionMode: PermissionAccessMode = PermissionAccessMode.ASK,
+    initialReasoningEffort: String = ReasoningEffortValues.DEFAULT,
+    initialUiShellMode: UiShellMode = UiShellMode.ZCODE_WEB,
+    initialDisabledBuiltinPlugins: Set<String> = emptySet(),
+    initialPreferredRuntimeBackend: String = "",
     private val onPersistTheme: (AppThemeMode) -> Unit = {},
     private val onPersistLanguage: (String) -> Unit = {},
     private val onPersistOnboardingDismissed: () -> Unit = {},
+    private val onPersistPermissionMode: (PermissionAccessMode) -> Unit = {},
+    private val onPersistReasoningEffort: (String) -> Unit = {},
+    private val onPersistUiShellMode: (UiShellMode) -> Unit = {},
+    private val onPersistDisabledBuiltinPlugins: (Set<String>) -> Unit = {},
+    private val onPersistPreferredRuntimeBackend: (String) -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         AdeUiState(
             themeMode = initialThemeMode,
+            uiShellMode = initialUiShellMode,
             languageTag = initialLanguageTag,
             showOnboardingBanner = showInitialOnboarding,
+            permissionMode = initialPermissionMode,
+            selectedReasoningEffort = ReasoningEffortValues.normalize(initialReasoningEffort),
+            preferredRuntimeBackend = initialPreferredRuntimeBackend
+                .trim()
+                .lowercase()
+                .takeIf { it in KNOWN_RUNTIME_BACKENDS }
+                .orEmpty(),
+            builtinPlugins = BuiltinPluginsCatalog.allPlugins.map { plugin ->
+                if (!plugin.isSafetyCore && plugin.id in initialDisabledBuiltinPlugins) {
+                    plugin.copy(enabled = false)
+                } else {
+                    plugin
+                }
+            },
         ),
     )
     val uiState: StateFlow<AdeUiState> = _uiState.asStateFlow()
@@ -174,6 +204,7 @@ class AdeViewModel(
     }
 
     private fun handleCoreEvent(event: CoreDomainEvent) {
+        if (isAlreadyApplied(event)) return
         when (event) {
             is CoreDomainEvent.SessionStateUpdated -> {
                 lastSeqBySession[event.sessionId] = maxOf(lastSeqBySession[event.sessionId] ?: 0L, event.seqId)
@@ -200,7 +231,7 @@ class AdeViewModel(
                     state.copy(
                         messages = state.messages + ChatMessageItem.UserMessage(
                             id = msgId,
-                            text = event.text,
+                            text = SecretMasker.mask(event.text),
                             agentMode = event.mode,
                             timestampMs = event.timestampMs,
                         ),
@@ -258,6 +289,13 @@ class AdeViewModel(
                 val maskedSummary = SecretMasker.mask(event.outputSummary)
                 updateOrCreateAssistantTurn(event.turnId, System.currentTimeMillis()) { existing ->
                     existing.copy(
+                        questionForms = existing.questionForms.map { form ->
+                            if (form.callId == event.callId) {
+                                form.copy(answered = true, answerSummary = form.answerSummary.ifBlank { readableAnswers(maskedSummary) })
+                            } else {
+                                form
+                            }
+                        },
                         toolCalls = existing.toolCalls.map { tc ->
                             if (tc.callId == event.callId) {
                                 tc.copy(
@@ -272,6 +310,26 @@ class AdeViewModel(
                             }
                         },
                     )
+                }
+            }
+
+            is CoreDomainEvent.QuestionAsked -> {
+                lastSeqBySession[event.sessionId] = maxOf(lastSeqBySession[event.sessionId] ?: 0L, event.seqId)
+                if (event.sessionId != _uiState.value.activeSessionId) return
+                updateOrCreateAssistantTurn(event.turnId, System.currentTimeMillis()) { existing ->
+                    if (existing.questionForms.any { it.requestId == event.form.requestId }) {
+                        existing
+                    } else {
+                        existing.copy(questionForms = existing.questionForms + event.form)
+                    }
+                }
+            }
+
+            is CoreDomainEvent.ConversationTruncated -> {
+                lastSeqBySession[event.sessionId] = maxOf(lastSeqBySession[event.sessionId] ?: 0L, event.seqId)
+                if (event.sessionId != _uiState.value.activeSessionId) return
+                _uiState.update { state ->
+                    state.copy(messages = truncateAtUserPrompt(state.messages, event.userPromptIndex))
                 }
             }
 
@@ -409,6 +467,50 @@ class AdeViewModel(
         }
     }
 
+    /**
+     * A resubscribe replays persisted events from the last seq the client knew, so the same event can
+     * arrive twice. Streaming text and tool cards append, so a repeat would duplicate them.
+     */
+    private fun isAlreadyApplied(event: CoreDomainEvent): Boolean {
+        val (sessionId, seqId) = event.sessionSeq() ?: return false
+        if (seqId <= 0L) return false // local synthetic event, never replayed
+        val last = lastSeqBySession[sessionId] ?: 0L
+        if (seqId <= last) return true
+        lastSeqBySession[sessionId] = seqId
+        return false
+    }
+
+    private fun CoreDomainEvent.sessionSeq(): Pair<String, Long>? = when (this) {
+        is CoreDomainEvent.SessionStateUpdated -> sessionId to seqId
+        is CoreDomainEvent.UserPromptEcho -> sessionId to seqId
+        is CoreDomainEvent.AssistantStreamDelta -> sessionId to seqId
+        is CoreDomainEvent.ToolStarted -> sessionId to seqId
+        is CoreDomainEvent.ToolOutput -> sessionId to seqId
+        is CoreDomainEvent.ToolCompleted -> sessionId to seqId
+        is CoreDomainEvent.QuestionAsked -> sessionId to seqId
+        is CoreDomainEvent.ConversationTruncated -> sessionId to seqId
+        is CoreDomainEvent.CheckpointRecorded -> sessionId to seqId
+        is CoreDomainEvent.CompactionCompleted -> sessionId to seqId
+        else -> null
+    }
+
+    /** Drops the user prompt at [userPromptIndex] and everything after it. */
+    private fun truncateAtUserPrompt(messages: List<ChatMessageItem>, userPromptIndex: Int): List<ChatMessageItem> {
+        var seen = -1
+        val cut = messages.indexOfFirst { msg ->
+            msg is ChatMessageItem.UserMessage && ++seen == userPromptIndex
+        }
+        return if (cut < 0) messages else messages.take(cut)
+    }
+
+    /** Turns the `ask_user` tool result written for the model into a short chip label. */
+    private fun readableAnswers(toolResult: String): String =
+        if (toolResult.startsWith("User answered: ")) {
+            Regex("\"[^\"]*\" = \"([^\"]*)\"").findAll(toolResult).joinToString("; ") { it.groupValues[1] }
+        } else {
+            "" // dismissed: the chip shows "Skipped"
+        }
+
     private fun updateOrCreateAssistantTurn(
         turnId: String,
         timestampMs: Long,
@@ -521,6 +623,7 @@ class AdeViewModel(
     fun selectRuntimeBackend(backendKind: String) {
         val normalized = backendKind.trim().lowercase()
         if (normalized !in KNOWN_RUNTIME_BACKENDS) return
+        onPersistPreferredRuntimeBackend(normalized)
         _uiState.update { state ->
             val updatedWorkspaces = state.workspaces.map { ws ->
                 if (ws.id == state.activeWorkspaceId) ws.copy(backendKind = normalized) else ws
@@ -582,6 +685,11 @@ class AdeViewModel(
         _uiState.update { it.copy(themeMode = mode) }
     }
 
+    fun setUiShellMode(mode: UiShellMode) {
+        onPersistUiShellMode(mode)
+        _uiState.update { it.copy(uiShellMode = mode) }
+    }
+
     fun setLanguageTag(tag: String) {
         onPersistLanguage(tag)
         _uiState.update { it.copy(languageTag = tag) }
@@ -630,6 +738,7 @@ class AdeViewModel(
                     pendingApproval = null,
                 )
             }
+            lastSeqBySession.remove(sessionId) // transcript cleared: accept the full replay
             gateway.subscribeSession(sessionId, 0L)
         }
     }
@@ -665,6 +774,171 @@ class AdeViewModel(
 
     fun setAgentMode(mode: AgentMode) {
         _uiState.update { it.copy(agentMode = mode) }
+    }
+
+    fun updateComposerText(text: String) {
+        _uiState.update { it.copy(composerDraft = text) }
+    }
+
+    fun appendComposerText(text: String) {
+        val cleaned = text.trim()
+        if (cleaned.isEmpty()) return
+        _uiState.update { state ->
+            val current = state.composerDraft
+            val combined = when {
+                current.isBlank() -> cleaned
+                current.last().isWhitespace() -> current + cleaned
+                else -> "$current $cleaned"
+            }
+            state.copy(composerDraft = combined)
+        }
+    }
+
+    fun notifyStatusMessage(message: String) {
+        if (message.isNotBlank()) {
+            _effects.tryEmit(AdeEffect.ToastMessage(SecretMasker.mask(message)))
+        }
+    }
+
+    fun setPermissionMode(mode: PermissionAccessMode) {
+        onPersistPermissionMode(mode)
+        _uiState.update { it.copy(permissionMode = mode) }
+        val sid = _uiState.value.activeSessionId
+        if (sid.isNotBlank() && gateway.health.value.coreConnected) {
+            viewModelScope.launch {
+                gateway.submitPrompt(
+                    sessionId = sid,
+                    text = "/permission ${mode.wireValue}",
+                    modelOverride = _uiState.value.activeModelLabel,
+                    mode = _uiState.value.agentMode,
+                )
+            }
+        }
+    }
+
+    fun setReasoningEffort(effort: String) {
+        val normalized = ReasoningEffortValues.normalize(effort)
+        onPersistReasoningEffort(normalized)
+        _uiState.update { it.copy(selectedReasoningEffort = normalized) }
+
+        val activeProfile = _uiState.value.activeProviderProfile
+        if (activeProfile != null) {
+            val nextHeaders = activeProfile.extraHeaders.toMutableMap()
+            if (normalized == ReasoningEffortValues.DEFAULT) {
+                nextHeaders.remove(ReasoningEffortValues.HEADER_KEY)
+            } else {
+                nextHeaders[ReasoningEffortValues.HEADER_KEY] = normalized
+            }
+            saveProviderProfile(activeProfile.copy(extraHeaders = nextHeaders), newApiKey = null)
+        }
+
+        val sid = _uiState.value.activeSessionId
+        if (sid.isNotBlank() && gateway.health.value.coreConnected) {
+            viewModelScope.launch {
+                gateway.submitPrompt(
+                    sessionId = sid,
+                    text = "/effort $normalized",
+                    modelOverride = _uiState.value.activeModelLabel,
+                    mode = _uiState.value.agentMode,
+                )
+            }
+        }
+    }
+
+    fun selectActiveModel(profileId: String, modelId: String) {
+        val cleanedModel = modelId.trim()
+        if (cleanedModel.isEmpty()) return
+        val targetProfile = _uiState.value.providerProfiles.firstOrNull { it.id == profileId }
+            ?: _uiState.value.activeProviderProfile
+            ?: return
+
+        val updatedModels = if (targetProfile.models.any { it.id == cleanedModel }) {
+            targetProfile.models.map { m -> if (m.id == cleanedModel) m.copy(enabled = true) else m }
+        } else {
+            targetProfile.models + ModelSpec(id = cleanedModel, displayName = cleanedModel)
+        }
+        val updatedProfile = targetProfile.copy(
+            selectedModelId = cleanedModel,
+            isDefault = true,
+            models = updatedModels,
+        )
+        _uiState.update { state ->
+            val updatedProfiles = state.providerProfiles.map { p ->
+                when (p.id) {
+                    updatedProfile.id -> updatedProfile
+                    else -> if (p.isDefault) p.copy(isDefault = false) else p
+                }
+            }
+            val updatedSessions = state.sessions.map { s ->
+                if (s.id == state.activeSessionId) {
+                    s.copy(providerProfileId = updatedProfile.id, modelId = cleanedModel)
+                } else {
+                    s
+                }
+            }
+            state.copy(
+                providerProfiles = updatedProfiles,
+                selectedProviderId = updatedProfile.id,
+                sessions = updatedSessions,
+            )
+        }
+        viewModelScope.launch {
+            gateway.upsertProviderProfile(updatedProfile, newApiKey = null)
+            val sid = _uiState.value.activeSessionId
+            if (sid.isNotBlank() && gateway.health.value.coreConnected) {
+                gateway.submitPrompt(
+                    sessionId = sid,
+                    text = "/model $cleanedModel",
+                    modelOverride = cleanedModel,
+                    mode = _uiState.value.agentMode,
+                )
+            }
+        }
+    }
+
+    fun toggleBuiltinPlugin(pluginId: String, enabled: Boolean) {
+        var disabledIds: Set<String> = emptySet()
+        _uiState.update { state ->
+            val updatedPlugins = state.builtinPlugins.map { plugin ->
+                if (plugin.id == pluginId && !plugin.isSafetyCore) {
+                    plugin.copy(enabled = enabled)
+                } else {
+                    plugin
+                }
+            }
+            disabledIds = updatedPlugins
+                .filter { !it.enabled && !it.isSafetyCore }
+                .map { it.id }
+                .toSet()
+            state.copy(builtinPlugins = updatedPlugins)
+        }
+        onPersistDisabledBuiltinPlugins(disabledIds)
+    }
+
+    fun openDocumentViewer(relativePath: String) {
+        val cleaned = relativePath.trim()
+        if (cleaned.isEmpty()) return
+        _uiState.update { it.copy(activeDocumentViewerPath = cleaned) }
+    }
+
+    fun closeDocumentViewer() {
+        _uiState.update { it.copy(activeDocumentViewerPath = null) }
+    }
+
+    fun openViewerForPlugin(plugin: BuiltinPluginItem): Boolean {
+        if (plugin.opensPreviewTab) {
+            selectTab(PrimaryTab.PREVIEW)
+            return true
+        }
+        val match = _uiState.value.fileTree.firstOrNull { node ->
+            !node.isDir && BuiltinPluginsCatalog.extensionOf(node.relativePath) in plugin.viewerExtensions
+        }
+        return if (match != null) {
+            openDocumentViewer(match.relativePath)
+            true
+        } else {
+            false
+        }
     }
 
     fun addImageAttachment(label: String, jpegBytes: ByteArray) {
@@ -730,9 +1004,30 @@ class AdeViewModel(
                 setAgentMode(AgentMode.EXPLORE)
                 return
             }
-            text == "/clear" -> {
+            text == "/clear" || text == "/new" -> {
                 createNewSession()
                 return
+            }
+            text.startsWith("/permission ") -> {
+                val arg = text.removePrefix("/permission ").trim()
+                if (arg.isNotEmpty()) {
+                    setPermissionMode(PermissionAccessMode.fromWire(arg))
+                    return
+                }
+            }
+            text.startsWith("/effort ") -> {
+                val arg = text.removePrefix("/effort ").trim()
+                if (arg.isNotEmpty()) {
+                    setReasoningEffort(arg)
+                    return
+                }
+            }
+            text.startsWith("/mode ") -> {
+                val arg = text.removePrefix("/mode ").trim()
+                if (arg.isNotEmpty()) {
+                    setAgentMode(AgentMode.fromWire(arg))
+                    return
+                }
             }
             text.startsWith("/goal ") -> {
                 val objective = text.removePrefix("/goal ").trim()
@@ -863,6 +1158,71 @@ class AdeViewModel(
         }
     }
 
+    /** Sends the user's answers to an `ask_user` form (one list per question); `null` skips it. */
+    fun answerQuestion(requestId: String, answers: List<List<String>>?) {
+        markQuestionAnswered(requestId, answers?.joinToString("; ") { it.joinToString(", ") }.orEmpty())
+        viewModelScope.launch {
+            gateway.answerQuestion(requestId, answers).onFailure { err ->
+                // The agent never received it: show the form as skipped rather than answered.
+                markQuestionAnswered(requestId, "")
+                _effects.tryEmit(AdeEffect.ToastMessage(SecretMasker.mask(err.message ?: "Could not send the answer")))
+            }
+        }
+    }
+
+    private fun markQuestionAnswered(requestId: String, summary: String) {
+        _uiState.update { state ->
+            state.copy(
+                messages = state.messages.map { msg ->
+                    if (msg is ChatMessageItem.AssistantMessage && msg.questionForms.any { it.requestId == requestId }) {
+                        msg.copy(
+                            questionForms = msg.questionForms.map { f ->
+                                if (f.requestId == requestId) f.copy(answered = true, answerSummary = summary) else f
+                            },
+                        )
+                    } else {
+                        msg
+                    }
+                },
+            )
+        }
+    }
+
+    /**
+     * Edits a sent prompt: file changes made by the turns after it are rolled back (newest first),
+     * then the core cuts the conversation back to it and reruns the new text.
+     */
+    fun editUserMessage(messageId: String, newText: String) {
+        val text = newText.trim()
+        val state = _uiState.value
+        val sessionId = state.activeSessionId
+        if (text.isEmpty() || sessionId.isBlank() || state.sessionStatus.isBusy) return
+        val userMessages = state.messages.filterIsInstance<ChatMessageItem.UserMessage>()
+        val promptIndex = userMessages.indexOfFirst { it.id == messageId }
+        if (promptIndex < 0) return
+        val editedPosition = state.messages.indexOfFirst { it.id == messageId }
+        val laterCheckpoints = state.messages.drop(editedPosition + 1)
+            .mapNotNull { (it as? ChatMessageItem.AssistantMessage)?.checkpoint }
+            .filterNot { it.rolledBack }
+            .map { it.checkpointId }
+            .reversed()
+        val mode = userMessages[promptIndex].agentMode
+        viewModelScope.launch {
+            for (checkpointId in laterCheckpoints) {
+                gateway.rollbackCheckpoint(checkpointId)
+            }
+            gateway.editPrompt(sessionId, promptIndex, userMessages.size, text, mode)
+                .onSuccess { _uiState.update { it.copy(sessionStatus = SessionStatus.STREAMING) } }
+                .onFailure { err ->
+                    _effects.tryEmit(AdeEffect.ToastMessage(SecretMasker.mask(err.message ?: "Could not edit the prompt")))
+                }
+            if (laterCheckpoints.isNotEmpty()) {
+                val wsId = _uiState.value.activeWorkspaceId
+                if (wsId.isNotEmpty()) refreshWorkspaceAuxiliaryData(wsId)
+            }
+        }
+    }
+
     fun loadCheckpointDiff(checkpointId: String) {
         viewModelScope.launch {
             gateway.getCheckpointDiff(checkpointId).onSuccess { diff ->
@@ -909,33 +1269,35 @@ class AdeViewModel(
         val trimmed = question.trim()
         if (trimmed.isEmpty()) return
         val now = System.currentTimeMillis()
-        val userMsg = SideChatMessage("side-u-$now", isUser = true, text = trimmed, timestampMs = now)
+        val maskedQuestion = SecretMasker.mask(trimmed)
+        val userMsg = SideChatMessage("side-u-$now", isUser = true, text = maskedQuestion, timestampMs = now)
         val sid = _uiState.value.activeSessionId
-        val replyMsg = if (sid.isNotBlank()) {
-            SideChatMessage(
-                id = "side-a-${now + 1}",
-                isUser = false,
-                text = "Dispatched ephemeral `/btw` query to `${_uiState.value.activeWorkspace?.name.orEmpty()}`. Main session history remains untouched.",
-                timestampMs = now + 1,
-            )
-        } else {
-            SideChatMessage(
+        if (sid.isBlank()) {
+            val hintMsg = SideChatMessage(
                 id = "side-a-${now + 1}",
                 isUser = false,
                 text = "Configure a model provider in Settings to ask ephemeral side questions.",
                 timestampMs = now + 1,
             )
+            _uiState.update { it.copy(sideChatMessages = it.sideChatMessages + userMsg + hintMsg) }
+            return
         }
-        _uiState.update { it.copy(sideChatMessages = it.sideChatMessages + userMsg + replyMsg) }
 
-        if (sid.isNotBlank()) {
-            viewModelScope.launch {
-                gateway.submitPrompt(
-                    sessionId = sid,
-                    text = "/btw $trimmed",
-                    modelOverride = _uiState.value.activeModelLabel,
-                    mode = AgentMode.PLAN,
+        _uiState.update { it.copy(sideChatMessages = it.sideChatMessages + userMsg) }
+        viewModelScope.launch {
+            gateway.submitPrompt(
+                sessionId = sid,
+                text = "/side $trimmed",
+                modelOverride = _uiState.value.activeModelLabel,
+                mode = AgentMode.PLAN,
+            ).onFailure { err ->
+                val errorReply = SideChatMessage(
+                    id = "side-err-${System.currentTimeMillis()}",
+                    isUser = false,
+                    text = SecretMasker.mask(err.message ?: "Unable to submit /side query."),
+                    timestampMs = System.currentTimeMillis(),
                 )
+                _uiState.update { it.copy(sideChatMessages = it.sideChatMessages + errorReply) }
             }
         }
     }
@@ -1021,9 +1383,18 @@ class AdeViewModel(
             } else {
                 state.providerProfiles + saved
             }
+            val isActiveProfile = state.activeSession?.providerProfileId == saved.id ||
+                saved.isDefault ||
+                state.activeProviderProfile?.id == saved.id
+            val syncedEffort = if (isActiveProfile) {
+                ReasoningEffortValues.normalize(saved.extraHeaders[ReasoningEffortValues.HEADER_KEY])
+            } else {
+                state.selectedReasoningEffort
+            }
             state.copy(
                 providerProfiles = updatedList,
                 selectedProviderId = saved.id,
+                selectedReasoningEffort = syncedEffort,
             )
         }
         if (_uiState.value.activeSessionId.isBlank() && _uiState.value.activeWorkspaceId.isNotBlank()) {
@@ -1239,7 +1610,7 @@ class AdeViewModel(
     // Terminal PTY Tabs (SCM_RIGHTS FD adoption)
     // =========================================================================
 
-    fun createTerminalTab() {
+    fun createTerminalTab(initialCommand: String? = null) {
         val state = _uiState.value
         val wsId = state.activeWorkspaceId.ifBlank { return }
         val wsName = state.activeWorkspace?.name ?: "shell"
@@ -1281,7 +1652,38 @@ class AdeViewModel(
                         activePtyId = tab.ptyId,
                     )
                 }
+
+                val cmd = initialCommand?.trim().orEmpty()
+                if (cmd.isNotEmpty()) {
+                    session.writeText("$cmd\n")
+                }
             }
+        }
+    }
+
+    /**
+     * Prepares the native Pro PTY Terminal when launched from the ZCode WebView bridge.
+     * Selects matching workspace (if known), ensures a live tab exists, and optionally runs [initialCommand].
+     */
+    fun prepareNativeTerminalForBridge(workspacePath: String?, initialCommand: String?) {
+        val cleanedPath = workspacePath?.trim().orEmpty()
+        if (cleanedPath.isNotEmpty()) {
+            val matching = _uiState.value.workspaces.firstOrNull { ws ->
+                ws.rootPath == cleanedPath
+            }
+            if (matching != null && matching.id != _uiState.value.activeWorkspaceId) {
+                selectWorkspace(matching.id)
+            }
+        }
+        val activeId = _uiState.value.activePtyId
+        val activeSession = activeId?.let { terminalSessions[it] }
+        val cmd = initialCommand?.trim().orEmpty()
+        if (activeSession != null) {
+            if (cmd.isNotEmpty()) {
+                activeSession.writeText("$cmd\n")
+            }
+        } else {
+            createTerminalTab(initialCommand = cmd.ifEmpty { null })
         }
     }
 
@@ -1308,9 +1710,29 @@ class AdeViewModel(
     // =========================================================================
 
     fun updatePreviewUrl(url: String): Boolean {
-        if (!isLoopbackUrl(url)) return false
-        _uiState.update { it.copy(previewUrl = url.trim()) }
+        val trimmed = url.trim()
+        if (trimmed.isEmpty() || trimmed.equals("about:blank", ignoreCase = true)) {
+            _uiState.update { it.copy(previewUrl = "", previewOpenNonce = it.previewOpenNonce + 1) }
+            return true
+        }
+        val normalized = normalizeBrowserInput(trimmed) ?: return false
+        if (!isSafeBrowserUrl(normalized)) return false
+        _uiState.update {
+            it.copy(
+                previewUrl = normalized,
+                previewOpenNonce = it.previewOpenNonce + 1,
+            )
+        }
         return true
+    }
+
+    fun openBlankBrowserTab() {
+        _uiState.update {
+            it.copy(
+                previewUrl = "",
+                previewOpenNonce = it.previewOpenNonce + 1,
+            )
+        }
     }
 
     fun recordPreviewConsoleEvent(level: String, message: String, sourceUrl: String, lineNumber: Int) {
@@ -1419,8 +1841,7 @@ class AdeViewModel(
         )
 
         /**
-         * Strictly enforces loopback-only URLs (`http://localhost...` or `http://127.0.0.1...`)
-         * for the hardened in-app WebView preview.
+         * Strictly enforces loopback-only URLs (`http://localhost...` or `http://127.0.0.1...`).
          */
         fun isLoopbackUrl(rawUrl: String): Boolean {
             return try {
@@ -1431,6 +1852,75 @@ class AdeViewModel(
             } catch (_: Exception) {
                 false
             }
+        }
+
+        /**
+         * Validates that [rawUrl] is a safe `http://` or `https://` URL with a valid host for the
+         * integrated in-app Browser (blocks `file:`, `javascript:`, `content:`, `intent:`, `data:`).
+         */
+        fun isSafeBrowserUrl(rawUrl: String): Boolean {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty() || trimmed.any { it.isISOControl() }) return false
+            return try {
+                val uri = URI(trimmed)
+                val scheme = uri.scheme?.lowercase() ?: return false
+                val host = uri.host?.lowercase() ?: return false
+                (scheme == "http" || scheme == "https") && host.isNotBlank()
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        /**
+         * Normalizes user address-bar input into a safe `http://` or `https://` URL.
+         * - Explicit `http://` / `https://` -> kept if valid
+         * - Dangerous schemes (`javascript:`, `file:`, `data:`, `intent:`, `content:`) -> null
+         * - `localhost[:port]` / `127.0.0.1[:port]` / private IPv4 -> `http://...`
+         * - Domain-like input (`example.com`, `docs.rs/tokio`) -> `https://...`
+         * - Freeform query (`pelican svg animation`) -> Google search URL
+         */
+        fun normalizeBrowserInput(rawInput: String): String? {
+            val trimmed = rawInput.trim()
+            if (trimmed.isEmpty() || trimmed.equals("about:blank", ignoreCase = true)) return ""
+            if (trimmed.any { it.isISOControl() }) return null
+
+            val lower = trimmed.lowercase()
+            if (lower.startsWith("http://") || lower.startsWith("https://")) {
+                return trimmed.takeIf { isSafeBrowserUrl(it) }
+            }
+
+            // Reject explicit non-http(s) schemes like javascript:, file:, content:, intent:, data:
+            val schemeMatch = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):(.*)$").matchEntire(trimmed)
+            if (schemeMatch != null) {
+                val prefix = schemeMatch.groupValues[1].lowercase()
+                val rest = schemeMatch.groupValues[2]
+                val isHostWithPort = (prefix == "localhost" || prefix.all { it.isDigit() }) &&
+                    rest.isNotEmpty() && rest.first().isDigit()
+                if (!isHostWithPort) {
+                    return null
+                }
+            }
+
+            val noSpaces = !trimmed.any { it.isWhitespace() }
+            if (noSpaces) {
+                val hostPart = trimmed.substringBefore('/').substringBefore('?').substringBefore('#')
+                val hostOnly = hostPart.substringBefore(':').lowercase()
+                val isLocalHost = hostOnly == "localhost" ||
+                    hostOnly == "127.0.0.1" ||
+                    hostOnly.startsWith("192.168.") ||
+                    hostOnly.startsWith("10.")
+                if (isLocalHost) {
+                    val candidate = "http://$trimmed"
+                    return candidate.takeIf { isSafeBrowserUrl(it) }
+                }
+                if (hostOnly.contains('.') && !hostOnly.startsWith('.') && !hostOnly.endsWith('.')) {
+                    val candidate = "https://$trimmed"
+                    return candidate.takeIf { isSafeBrowserUrl(it) }
+                }
+            }
+
+            val encoded = java.net.URLEncoder.encode(trimmed, "UTF-8")
+            return "https://www.google.com/search?q=$encoded"
         }
     }
 }

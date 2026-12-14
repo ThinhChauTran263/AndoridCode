@@ -235,6 +235,8 @@ async fn agent_injects_rules_repo_map_mentions_and_vision_screenshot() {
         extra_headers: BTreeMap::new(),
         max_tool_steps: 6,
         base_system_prompt: SessionConfig::default_system_prompt(),
+        extra_skill_dirs: Vec::new(),
+        disabled_skills: std::collections::BTreeSet::new(),
     };
 
     let (handle, _) = SessionActor::spawn_with_screenshot(

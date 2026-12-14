@@ -126,6 +126,7 @@ import dev.androidcode.app.domain.model.ProviderHealthDot
 import dev.androidcode.app.domain.model.ProviderPresetItem
 import dev.androidcode.app.domain.model.ProviderProfileItem
 import dev.androidcode.app.domain.model.ProviderTestOutcome
+import dev.androidcode.app.domain.model.ReasoningEffortValues
 import dev.androidcode.app.presentation.AdeUiState
 
 @Composable
@@ -534,7 +535,9 @@ private fun ProviderDetailPane(
     var selectedModelId by remember(profile.id) { mutableStateOf(profile.selectedModelId) }
     var modelSearch by remember(profile.id) { mutableStateOf("") }
     var reasoningEffort by remember(profile.id) {
-        mutableStateOf(profile.extraHeaders[REASONING_EFFORT_HEADER].orEmpty())
+        mutableStateOf(
+            ReasoningEffortValues.normalize(profile.extraHeaders[ReasoningEffortValues.HEADER_KEY]),
+        )
     }
     var formatDropdownExpanded by remember { mutableStateOf(false) }
     var showAddModelDialog by remember { mutableStateOf(false) }
@@ -548,7 +551,7 @@ private fun ProviderDetailPane(
         apiFormat = profile.apiFormat
         models = profile.models
         selectedModelId = profile.selectedModelId
-        reasoningEffort = profile.extraHeaders[REASONING_EFFORT_HEADER].orEmpty()
+        reasoningEffort = ReasoningEffortValues.normalize(profile.extraHeaders[ReasoningEffortValues.HEADER_KEY])
     }
 
     fun resolveActiveModelId(currentSelected: String, candidateModels: List<ModelSpec>): String {
@@ -564,10 +567,11 @@ private fun ProviderDetailPane(
         overrideSelected: String = selectedModelId,
     ): ProviderProfileItem {
         val nextHeaders = profile.extraHeaders.toMutableMap()
-        if (reasoningEffort.isBlank()) {
-            nextHeaders.remove(REASONING_EFFORT_HEADER)
+        val normalizedEffort = ReasoningEffortValues.normalize(reasoningEffort)
+        if (normalizedEffort == ReasoningEffortValues.DEFAULT) {
+            nextHeaders.remove(ReasoningEffortValues.HEADER_KEY)
         } else {
-            nextHeaders[REASONING_EFFORT_HEADER] = reasoningEffort
+            nextHeaders[ReasoningEffortValues.HEADER_KEY] = normalizedEffort
         }
         val resolvedModel = resolveActiveModelId(overrideSelected, overrideModels)
         return profile.copy(
@@ -1092,12 +1096,12 @@ private fun ProviderDetailPane(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     val effortOptions = listOf(
-                        Triple("", R.string.settings_reasoning_default, Icons.Rounded.AutoAwesome),
-                        Triple("disabled", R.string.settings_reasoning_disabled, Icons.Rounded.Block),
-                        Triple("low", R.string.settings_reasoning_low, Icons.Rounded.SignalCellularAlt1Bar),
-                        Triple("medium", R.string.settings_reasoning_medium, Icons.Rounded.SignalCellularAlt2Bar),
-                        Triple("high", R.string.settings_reasoning_high, Icons.Rounded.SignalCellularAlt),
-                        Triple("max", R.string.settings_reasoning_max, Icons.Rounded.Bolt),
+                        Triple(ReasoningEffortValues.DEFAULT, R.string.settings_reasoning_default, Icons.Rounded.AutoAwesome),
+                        Triple(ReasoningEffortValues.OFF, R.string.settings_reasoning_disabled, Icons.Rounded.Block),
+                        Triple(ReasoningEffortValues.LOW, R.string.settings_reasoning_low, Icons.Rounded.SignalCellularAlt1Bar),
+                        Triple(ReasoningEffortValues.MEDIUM, R.string.settings_reasoning_medium, Icons.Rounded.SignalCellularAlt2Bar),
+                        Triple(ReasoningEffortValues.HIGH, R.string.settings_reasoning_high, Icons.Rounded.SignalCellularAlt),
+                        Triple(ReasoningEffortValues.EXTRA_HIGH, R.string.settings_reasoning_extra_high, Icons.Rounded.Bolt),
                     )
                     for ((value, labelRes, effortIcon) in effortOptions) {
                         LiquidGlassChip(
@@ -2063,8 +2067,6 @@ private fun apiFormatLabel(format: ApiFormatOption): String = when (format) {
     ApiFormatOption.GOOGLE_GENERATIVE_AI -> stringResource(R.string.api_format_google_genai)
     ApiFormatOption.GOOGLE_INTERACTIONS -> stringResource(R.string.api_format_google_interactions)
 }
-
-private const val REASONING_EFFORT_HEADER: String = "x-androidcode-reasoning-effort"
 
 @Composable
 private fun providerGroupLabel(group: ProviderGroup): String = when (group) {

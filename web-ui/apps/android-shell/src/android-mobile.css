@@ -1,0 +1,441 @@
+/* ==========================================================================
+ * AndroidCode Mobile / Foldable / Tablet Responsive Polish
+ * Targets: 360dp / 411dp phones, 690dp foldables, 1280x800dp tablets.
+ * Works directly on top of @zcode/ui's Tailwind v4 design tokens.
+ * ========================================================================== */
+
+:root {
+  --ac-safe-top-boot: 0px;
+  --ac-safe-bottom-boot: 0px;
+  --ac-ime-bottom-native: 0px;
+  --ac-ime-visual: 0px;
+  --ac-ime-duration: 250ms;
+  --ac-safe-top: max(env(safe-area-inset-top, 0px), var(--ac-safe-top-boot, 0px));
+  --ac-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--ac-safe-bottom-boot, 0px));
+  --ac-safe-left: env(safe-area-inset-left, 0px);
+  --ac-safe-right: env(safe-area-inset-right, 0px);
+  --ac-viewport-height: 100dvh;
+  --ac-keyboard-inset: 0px;
+}
+
+html,
+body {
+  width: 100%;
+  max-width: 100vw;
+  height: 100% !important;
+  min-height: 100% !important;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Native 60/120Hz WindowInsetsAnimation-driven bottom inset:
+ * The Android WebView surface stays fixed (`adjustNothing`) while `--ac-ime-bottom-native`
+ * tracks exact keyboard overlap frame-by-frame with zero tile reallocation or jump. */
+#root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: var(--ac-ime-bottom-native, 0px);
+  height: calc(100% - var(--ac-ime-bottom-native, 0px)) !important;
+  max-height: none !important;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  padding-top: var(--ac-safe-top);
+  padding-left: var(--ac-safe-left);
+  padding-right: var(--ac-safe-right);
+  padding-bottom: var(--ac-safe-bottom);
+  box-sizing: border-box;
+  background-color: var(--color-background) !important;
+  color: var(--color-foreground);
+}
+
+/* Promote GPU compositor layers ONLY while IME animation is active so 120Hz WAAPI
+ * translate3d runs strictly on Chromium Viz compositor without idle VRAM overhead. */
+html[data-ime-animating="true"] [data-android-ime-stage="true"],
+html[data-ime-animating="true"] [data-v4-composer-dock="true"],
+html[data-ime-animating="true"] [data-testid="chat-empty"] {
+  will-change: transform;
+}
+
+/* When Android soft keyboard is open, drop bottom safe-area padding
+ * so the composer sits pixel-flush against the keyboard top edge. */
+html[data-keyboard-open="true"] #root {
+  padding-bottom: 0px;
+}
+
+/* Android System WebView (Chromium 124) evaluates `100dvh` to `0px` under certain
+ * wide-viewport / Compose inset combinations. `#root` already tracks exact viewport
+ * height via `window.visualViewport`, so map Tailwind `*-dvh` utilities to `100%`. */
+.h-dvh {
+  height: 100% !important;
+}
+.min-h-dvh {
+  min-height: 100% !important;
+}
+.max-h-dvh {
+  max-height: 100% !important;
+}
+
+/* Prevent horizontal overflow across flex shells and long code/file paths */
+#root * {
+  min-width: 0;
+}
+
+#root pre,
+#root code,
+#root table {
+  max-width: 100%;
+}
+
+/* Smooth momentum scroll for code blocks, heatmaps, tables, and horizontal docks */
+.ac-scroll-x,
+[data-usage-heatmap],
+[class*="heatmap"],
+[class*="overflow-x-auto"] {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* Keep Radix popper wrappers strictly within the mobile viewport */
+[data-radix-popper-content-wrapper] {
+  max-width: 100vw;
+}
+
+/* Closing Radix overlays must never swallow touches if screen-off drops CSS animationend */
+[data-slot="dialog-overlay"][data-state="closed"],
+[data-slot="alert-dialog-overlay"][data-state="closed"],
+[data-slot="bottom-sheet-overlay"][data-state="closed"],
+[data-slot="sheet-overlay"][data-state="closed"] {
+  pointer-events: none !important;
+}
+
+/* Prevent WebView auto-zoom on focused text inputs/editors on mobile */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: max(15px, var(--ui-font-size, 14px));
+  }
+}
+
+/* ==========================================================================
+ * Chromium 124 Android WebView Lucide SVG Stroke Fix
+ * Upstream Tailwind utilities apply `--lucide-stroke: rgb(from currentColor r g b / 1)`
+ * on `.text-foreground-subtle` / `.text-foreground-subtlest`, which relies on
+ * relative color syntax with `currentColor` (Chromium 128+). On Android 15 WebView
+ * (Chromium 124), that resolves to an invalid stroke and renders icons invisible.
+ * `--color-foreground-subtle` already carries alpha, so `currentColor` is exact.
+ * ========================================================================== */
+:root,
+.dark,
+.theme-zai-dark,
+.theme-zai-light,
+.text-foreground-subtle,
+.text-foreground-subtlest,
+[class*="text-foreground-subtle"] {
+  --lucide-stroke: currentColor !important;
+  --lucide-filter: none !important;
+}
+
+/* ==========================================================================
+ * Ergonomic Touch Targets (without clipping compact tabs or virtualized rows)
+ * ========================================================================== */
+@media (max-width: 767px), (pointer: coarse) {
+  .ac-touch-target,
+  button[data-size="lg"],
+  button[data-size="icon-lg"],
+  [data-androidcode-topbar="true"] button {
+    min-height: 36px;
+  }
+
+  button[data-size="lg"] {
+    height: 36px;
+  }
+
+  button[data-size="icon-lg"] {
+    height: 36px;
+    width: 36px;
+    min-width: 36px;
+  }
+
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"] {
+    min-height: 38px;
+  }
+
+  /* MentionPanel manages its own 42px virtualized row height on mobile (h-10).
+   * Scope option floor to non-virtualized Select/Listbox options only so virtualized
+   * rows never overlap adjacent items. */
+  [role="option"]:not([data-option-index]) {
+    min-height: 38px;
+  }
+
+  .ac-touch-target-lg {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* ==========================================================================
+ * Phone layout (<= 767px: 360dp, 411dp)
+ * - Sidebar slides cleanly as a full-height overlay drawer with dimmed scrim
+ * - Dedicated Android Top App Bar sits in flex flow (zero overlay collisions)
+ * - Side pane (Files / Git / Terminal / Preview / Doc viewer) opens full-width
+ * - Settings top nav scrolls cleanly without scrollbar clutter
+ * - Draft chat composer anchors comfortably in the bottom thumb-zone
+ * ========================================================================== */
+@media (max-width: 767px) {
+  /* Allow chat content column to shrink cleanly on 360dp-411dp phones without horizontal overflow */
+  #content {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Keep task sidebar as an ergonomic native-style slide-over drawer respecting safe areas & IME */
+  #sidebar {
+    position: fixed !important;
+    top: 0;
+    bottom: var(--ac-ime-bottom-native, 0px);
+    left: 0;
+    z-index: 40;
+    width: min(84vw, 312px) !important;
+    max-width: min(84vw, 312px) !important;
+    padding-top: var(--ac-safe-top);
+    padding-bottom: var(--ac-safe-bottom);
+    box-sizing: border-box;
+    background-color: var(--color-sidebar, var(--color-panel, #171717));
+    border-right: 1px solid var(--color-border);
+    box-shadow: none;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out;
+  }
+
+  html[data-keyboard-open="true"] #sidebar {
+    padding-bottom: 0px;
+    bottom: var(--ac-ime-bottom-native, 0px);
+  }
+
+  #sidebar.opacity-0 {
+    transform: translateX(-100%);
+    pointer-events: none !important;
+  }
+
+  #sidebar.opacity-100 {
+    transform: translateX(0);
+  }
+
+  [data-testid="resizable-handle"],
+  [data-sidebar-divider-extension="true"] {
+    display: none !important;
+  }
+
+  /* Clean edge-to-edge conversation panel on mobile phones */
+  [data-workspace-conversation-frame="true"] {
+    border-radius: 0 !important;
+    border-width: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Side pane (Files / Git Diff / Preview / Plan / Docs) opens right below the 52px top bar on phones
+   * so the top bar's [◫] toggle, [💬+], [>_], and ☰ drawer remain directly tappable,
+   * and stays below the mobile sidebar scrim (z-35) and drawer (z-40). */
+  [data-side-pane="true"][data-side-pane-open="true"] {
+    position: fixed !important;
+    top: calc(var(--ac-safe-top) + 3.25rem) !important;
+    right: 0 !important;
+    bottom: max(var(--ac-safe-bottom), var(--ac-ime-bottom-native, 0px)) !important;
+    left: 0 !important;
+    z-index: 30;
+    width: 100% !important;
+    max-width: 100vw !important;
+    height: auto !important;
+    background-color: var(--color-background);
+  }
+
+  [data-side-pane="true"][data-side-pane-open="false"] {
+    display: none !important;
+    pointer-events: none !important;
+  }
+
+  html[data-keyboard-open="true"] [data-side-pane="true"][data-side-pane-open="true"] {
+    bottom: var(--ac-ime-bottom-native, 0px) !important;
+    height: auto !important;
+  }
+
+  /* Inline collapsible bottom terminal adapts cleanly when soft keyboard shrinks the viewport */
+  html[data-keyboard-open="true"] [data-mobile-bottom-terminal="true"][data-terminal-open="true"] {
+    height: 44% !important;
+    min-height: 156px !important;
+    max-height: 55% !important;
+  }
+
+  /* Composer dock & pill strips: keep single horizontal scrollable row, zero clipping */
+  [data-composer-dock="true"],
+  [data-slot="composer-toolbar"] {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+
+  [data-composer-dock="true"]::-webkit-scrollbar,
+  [data-slot="composer-toolbar"]::-webkit-scrollbar,
+  [data-model-provider-navigation-scroll="true"] aside::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Hide noisy scrollbar chrome on Settings nav */
+  [data-testid="settings-page"] nav {
+    scrollbar-width: none;
+  }
+  [data-testid="settings-page"] nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep Markdown code blocks, diffs, and tables cleanly contained inside the mobile viewport */
+  [data-workspace-conversation-frame="true"] table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Modal & AlertDialog sheets stay inside mobile screen & glide smoothly above soft keyboard */
+  [role="dialog"],
+  [role="alertdialog"] {
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100% - var(--ac-safe-top) - max(var(--ac-safe-bottom), var(--ac-ime-visual, 0px)) - 16px) !important;
+    overflow-y: auto;
+  }
+
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    top: calc((100% - var(--ac-ime-visual, 0px)) / 2) !important;
+    transition: top var(--ac-ime-duration, 250ms) cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /* Usage stats & chart grids stack cleanly on 360dp-411dp */
+  .recharts-responsive-container {
+    min-height: 180px;
+  }
+}
+
+/* ==========================================================================
+ * Foldable layout (600px .. 839px, e.g. 690dp unfolded)
+ * ========================================================================== */
+@media (min-width: 600px) and (max-width: 839px) {
+  aside[data-workspace-sidebar="true"],
+  [data-slot="workspace-sidebar"] {
+    width: min(38vw, 260px) !important;
+    max-width: 280px !important;
+  }
+}
+
+/* ==========================================================================
+ * Tablet layout (>= 840px, e.g. 1280x800dp)
+ * Clean desktop-class split panes with comfortable padding
+ * ========================================================================== */
+@media (min-width: 840px) {
+  #root {
+    --ac-extensions-drawer-width: 468px;
+  }
+}
+
+/* ==========================================================================
+ * Floating AbovePrompt Interactive Mods Band (Blast Radius / Replay / Weather)
+ * ========================================================================== */
+.ac-above-prompt-band {
+  position: fixed;
+  left: max(10px, var(--ac-safe-left));
+  right: max(10px, var(--ac-safe-right));
+  bottom: calc(max(14px, var(--ac-safe-bottom)) + 124px);
+  z-index: 44;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+@media (min-width: 840px) {
+  .ac-above-prompt-band {
+    left: 50%;
+    right: auto;
+    width: min(680px, calc(100vw - 320px));
+    transform: translateX(-50%);
+    bottom: calc(max(16px, var(--ac-safe-bottom)) + 112px);
+  }
+}
+
+/* Hide floating mods strip on phones while IME keyboard is open so composer stays unobstructed */
+@media (max-width: 767px) {
+  html[data-keyboard-open="true"] .ac-above-prompt-band {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* ==========================================================================
+ * AndroidCode Extensions Launcher & Drawer
+ * ========================================================================== */
+.ac-ext-fab {
+  position: fixed;
+  right: max(12px, var(--ac-safe-right));
+  bottom: calc(max(14px, var(--ac-safe-bottom)) + 74px);
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-border-hover);
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  font-size: var(--text-ui-sm, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+}
+
+.ac-ext-fab:hover {
+  background-color: var(--color-hover);
+}
+
+.ac-ext-fab:active {
+  transform: scale(0.96);
+}
+
+/* Hide floating launcher while keyboard is open on phones so it never overlaps composer send button */
+html[data-keyboard-open="true"] .ac-ext-fab {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ac-ext-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background-color: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(2px);
+}
+
+.ac-ext-drawer {
+  position: fixed;
+  top: var(--ac-safe-top);
+  right: 0;
+  bottom: max(var(--ac-safe-bottom), var(--ac-ime-bottom-native, 0px));
+  z-index: 51;
+  width: min(100vw, var(--ac-extensions-drawer-width, 404px));
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-panel);
+  color: var(--color-foreground);
+  border-left: 1px solid var(--color-border);
+  box-shadow: -12px 0 36px rgb(0 0 0 / 28%);
+}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#161616" />
+    <meta name="color-scheme" content="dark light" />
+    <title>AndroidCode</title>
+    <script>
+      (() => {
+        try {
+          const boot = window.__ANDROIDCODE_BOOT__ || {};
+          const stored = localStorage.getItem("zcode-theme");
+          const pref = boot.theme || stored || "zai-dark";
+          const dark =
+            pref === "system"
+              ? !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
+              : pref === "dark" || pref === "zai-dark";
+          const applied = dark ? "zai-dark" : "zai-light";
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.classList.toggle("theme-zai-dark", applied === "zai-dark");
+          document.documentElement.classList.toggle("theme-zai-light", applied === "zai-light");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute("content", dark ? "#161616" : "#f8f8f8");
+          if (typeof boot.safeAreaTopPx === "number") {
+            document.documentElement.style.setProperty("--ac-safe-top-boot", boot.safeAreaTopPx + "px");
+          }
+          if (typeof boot.safeAreaBottomPx === "number") {
+            document.documentElement.style.setProperty("--ac-safe-bottom-boot", boot.safeAreaBottomPx + "px");
+          }
+        } catch {
+          // Safe fallback if storage is unavailable
+        }
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background-color: #161616;
+      }
+      html.theme-zai-light,
+      html.theme-zai-light body {
+        background-color: #f8f8f8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

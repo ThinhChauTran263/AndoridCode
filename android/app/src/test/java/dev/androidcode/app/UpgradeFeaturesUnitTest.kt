@@ -1,5 +1,7 @@
 package dev.androidcode.app
 
+import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
+import dev.androidcode.app.domain.document.DocumentParsers
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
 import dev.androidcode.app.domain.model.AgentMode
@@ -42,6 +44,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class UpgradeFeaturesUnitTest {
@@ -195,6 +201,142 @@ class UpgradeFeaturesUnitTest {
         assertEquals("done", state.subagentRuns.single().status)
     }
 
+    @Test
+    fun documentParsersParseCsvTsvXlsxDocxAndPptxReliably() {
+        // 1. RFC-4180 CSV with quoted commas, escaped quotes & CRLF
+        val csv = "Name,Role,Notes\r\n\"Ada, Lovelace\",Engineer,\"Likes \"\"Kotlin\"\"\"\r\nLinus,Maintainer,Kernel"
+        val csvTable = DocumentParsers.parseCsv(csv)
+        assertEquals(listOf("Name", "Role", "Notes"), csvTable.headers)
+        assertEquals(2, csvTable.rows.size)
+        assertEquals("Ada, Lovelace", csvTable.rows[0][0])
+        assertEquals("Likes \"Kotlin\"", csvTable.rows[0][2])
+        assertEquals("Kernel", csvTable.rows[1][2])
+
+        // 2. TSV
+        val tsvTable = DocumentParsers.parseTsv("Key\tValue\nmode\tbuild")
+        assertEquals(listOf("Key", "Value"), tsvTable.headers)
+        assertEquals(listOf("mode", "build"), tsvTable.rows.single())
+
+        // 3. Excel column reference conversion
+        assertEquals(0, DocumentParsers.excelColRefToIndex("A1"))
+        assertEquals(2, DocumentParsers.excelColRefToIndex("C12"))
+        assertEquals(26, DocumentParsers.excelColRefToIndex("AA4"))
+
+        // 4. Real ZIP-compressed XLSX (workbook + sharedStrings + sparse worksheet)
+        val xlsxBytes = buildZipBytes(
+            mapOf(
+                "xl/workbook.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <workbook><sheets><sheet name="Quarterly" sheetId="1"/></sheets></workbook>
+                """.trimIndent(),
+                "xl/sharedStrings.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <sst><si><t>Metric</t></si><si><t>Q1</t></si><si><t>Revenue</t></si><si><t>Active</t></si></sst>
+                """.trimIndent(),
+                "xl/worksheets/sheet1.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <worksheet><sheetData>
+                      <row r="1">
+                        <c r="A1" t="s"><v>0</v></c>
+                        <c r="B1" t="s"><v>1</v></c>
+                        <c r="C1" t="s"><v>3</v></c>
+                      </row>
+                      <row r="2">
+                        <c r="A2" t="s"><v>2</v></c>
+                        <c r="B2"><v>4200</v></c>
+                        <c r="C2" t="b"><v>1</v></c>
+                      </row>
+                    </sheetData></worksheet>
+                """.trimIndent(),
+            ),
+        )
+        val xlsxTable = DocumentParsers.parseXlsx(ByteArrayInputStream(xlsxBytes))
+        assertEquals("Quarterly", xlsxTable.sheetName)
+        assertEquals(listOf("Metric", "Q1", "Active"), xlsxTable.headers)
+        assertEquals(listOf("Revenue", "4200", "TRUE"), xlsxTable.rows.single())
+
+        // 5. Real ZIP-compressed DOCX (Heading + paragraph + table)
+        val docxBytes = buildZipBytes(
+            mapOf(
+                "word/document.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+                      <w:body>
+                        <w:p>
+                          <w:pPr><w:pStyle w:val="Heading1"/></w:pPr>
+                          <w:r><w:t>Architecture Plan</w:t></w:r>
+                        </w:p>
+                        <w:p>
+                          <w:r><w:t>Native on-device viewer works offline.</w:t></w:r>
+                        </w:p>
+                      </w:body>
+                    </w:document>
+                """.trimIndent(),
+            ),
+        )
+        val docx = DocumentParsers.parseDocx(ByteArrayInputStream(docxBytes))
+        assertEquals(2, docx.paragraphCount)
+        assertTrue(docx.markdown.contains("# Architecture Plan"))
+        assertTrue(docx.markdown.contains("Native on-device viewer works offline."))
+
+        // 6. Real ZIP-compressed PPTX (out-of-order entries sorted numerically: slide1, slide2, slide10)
+        val pptxBytes = buildZipBytes(
+            mapOf(
+                "ppt/slides/slide10.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                      <p:cSld><p:spTree><p:sp><p:txBody>
+                        <a:p><a:r><a:t>Summary</a:t></a:r></a:p>
+                        <a:p><a:r><a:t>Ship v1.0</a:t></a:r></a:p>
+                      </p:txBody></p:sp></p:spTree></p:cSld>
+                    </p:sld>
+                """.trimIndent(),
+                "ppt/slides/slide1.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                      <p:cSld><p:spTree><p:sp><p:txBody>
+                        <a:p><a:r><a:t>AndroidCode Deck</a:t></a:r></a:p>
+                        <a:p><a:r><a:t>Built-in plugins</a:t></a:r></a:p>
+                      </p:txBody></p:sp></p:spTree></p:cSld>
+                    </p:sld>
+                """.trimIndent(),
+                "ppt/slides/slide2.xml" to """
+                    <?xml version="1.0" encoding="UTF-8"?>
+                    <p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+                      <p:cSld><p:spTree><p:sp><p:txBody>
+                        <a:p><a:r><a:t>Benchmarks</a:t></a:r></a:p>
+                      </p:txBody></p:sp></p:spTree></p:cSld>
+                    </p:sld>
+                """.trimIndent(),
+            ),
+        )
+        val slides = DocumentParsers.parsePptx(ByteArrayInputStream(pptxBytes))
+        assertEquals(3, slides.size)
+        assertEquals(listOf("AndroidCode Deck", "Benchmarks", "Summary"), slides.map { it.title })
+        assertEquals(listOf("Built-in plugins"), slides[0].bullets)
+        assertEquals(listOf("Ship v1.0"), slides[2].bullets)
+
+        // 7. SVG HTML wrapper & viewable extension detection
+        val svgHtml = DocumentParsers.buildSvgHtmlWrapper("<svg><circle r=\"10\"/></svg>", isDark = true)
+        assertTrue(svgHtml.contains("#0F1219"))
+        assertTrue(svgHtml.contains("<circle"))
+        assertTrue(BuiltinPluginsCatalog.isViewableDocumentPath("docs/report.pdf"))
+        assertTrue(BuiltinPluginsCatalog.isBinaryDocumentPath("decks/pitch.pptx"))
+        assertFalse(BuiltinPluginsCatalog.isBinaryDocumentPath("charts/demo.svg"))
+    }
+
+    private fun buildZipBytes(entries: Map<String, String>): ByteArray {
+        val baos = ByteArrayOutputStream()
+        ZipOutputStream(baos).use { zos ->
+            for ((name, content) in entries) {
+                zos.putNextEntry(ZipEntry(name))
+                zos.write(content.toByteArray(Charsets.UTF_8))
+                zos.closeEntry()
+            }
+        }
+        return baos.toByteArray()
+    }
+
     private class FakeCoreGateway : CoreGateway {
         private val _events = MutableSharedFlow<CoreDomainEvent>(extraBufferCapacity = 32)
         override val events = _events
@@ -244,6 +386,14 @@ class UpgradeFeaturesUnitTest {
         override suspend fun compactSession(sessionId: String, force: Boolean) = Result.success(Unit)
         override suspend fun startGoal(sessionId: String, objective: String, verificationCommands: List<String>, maxIterations: Int, maxTokenBudget: Long) = Result.success(Unit)
         override suspend fun respondApproval(requestId: String, choice: ApprovalChoice) = Result.success(Unit)
+        override suspend fun answerQuestion(requestId: String, answers: List<List<String>>?) = Result.success(Unit)
+        override suspend fun editPrompt(
+            sessionId: String,
+            promptIndex: Int,
+            promptCount: Int,
+            text: String,
+            mode: AgentMode,
+        ) = Result.success(Unit)
         override suspend fun getCheckpointDiff(checkpointId: String) = Result.success("")
         override suspend fun rollbackCheckpoint(checkpointId: String) = Result.success(0)
         override suspend fun createPty(workspaceId: String, title: String, cols: Int, rows: Int) =

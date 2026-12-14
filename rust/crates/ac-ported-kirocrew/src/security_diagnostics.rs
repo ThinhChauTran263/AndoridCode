@@ -330,6 +330,7 @@ pub fn case_distinct_names(command: &str) -> Option<String> {
 }
 
 #[cfg(test)]
+#[allow(clippy::expect_used)]
 mod tests {
     use super::*;
 

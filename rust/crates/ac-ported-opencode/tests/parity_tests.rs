@@ -210,3 +210,203 @@ fn context_usage_classifies_sources_tools_synthetics_and_updates() {
     assert_eq!(routed.len(), 1);
     assert_eq!(routed[0].cat, BucketId::Mcp);
 }
+
+
+#[test]
+fn wave_b_tool_input_repair_parity() {
+    use ac_ported_opencode::tool_input_repair::{
+        format_repair_note, rename_cwd, repair_tool_input, resolve_tool_alias,
+    };
+
+    assert_eq!(resolve_tool_alias("bash".into()), Ok(Some("shell".into())));
+    assert_eq!(resolve_tool_alias("Bash".into()), Ok(Some("shell".into())));
+    assert_eq!(resolve_tool_alias("shell".into()), Ok(None));
+    assert_eq!(
+        rename_cwd(json!({"command": "ls", "cwd": "/tmp"})),
+        Ok(json!({"command": "ls", "workdir": "/tmp"}))
+    );
+    assert_eq!(
+        format_repair_note(
+            "bash".into(),
+            "shell".into(),
+            "tools.shell".into(),
+            true,
+            true
+        ),
+        Ok(Some(
+            "<tool-repair>\nThere is no \"bash\" tool, so this ran inside execute as tools.shell(input). Call it there next time.\n</tool-repair>".into()
+        ))
+    );
+
+    let schema = json!({
+        "type": "object",
+        "properties": {
+            "count": {"type": "integer"},
+            "item": {"type": "object", "properties": {"enabled": {"type": "boolean"}}},
+            "list": {"type": "array", "items": {"type": "integer"}}
+        }
+    });
+    assert_eq!(
+        repair_tool_input(
+            "test".into(),
+            json!("{\"count\":\"2\",\"item\":\"{\\\"enabled\\\":\\\"false\\\"}\",\"list\":\"[\\\"3\\\"]\"}"),
+            schema
+        ),
+        Ok(json!({"count": 2, "item": {"enabled": false}, "list": [3]}))
+    );
+}
+
+#[test]
+fn wave_b_shell_ast_parity() {
+    use ac_ported_opencode::shell_ast::{
+        classify_shell_permissions, is_power_shell, parse_shell, scan, shell_args, shell_name,
+    };
+
+    assert_eq!(shell_name("/bin/zsh".into(), Some(false)), Ok("zsh".into()));
+    assert_eq!(
+        is_power_shell("C:\\Program Files\\PowerShell\\7\\pwsh.exe".into(), Some(true)),
+        Ok(true)
+    );
+    assert_eq!(
+        shell_args("/bin/zsh".into(), "ls".into(), Some(false)),
+        Ok(vec!["+o".into(), "nomatch".into(), "-c".into(), "ls".into()])
+    );
+
+    assert_eq!(
+        parse_shell(
+            "export X=$(cd /outside; printf value); aws s3 ls".into(),
+            "/bin/bash".into(),
+            "/workspace".into(),
+            json!({"home": "/home/dev"})
+        ),
+        Ok(json!({
+            "kind": "parsed",
+            "commands": [
+                {"resource": "printf value", "save": "printf *"},
+                {"resource": "aws s3 ls", "save": "aws s3 ls *"}
+            ],
+            "directories": ["/outside"]
+        }))
+    );
+
+    assert_eq!(
+        scan(
+            "for f in locks/waiter-*(N); do echo \"${(P)f}\"; done".into(),
+            Some("zsh".into())
+        ),
+        Ok(json!({
+            "kind": "scanned",
+            "commands": [{
+                "resource": "echo \"${(P)f}\"",
+                "words": ["echo", "${(P)f}"],
+                "rawWords": ["echo", "\"${(P)f}\""]
+            }]
+        }))
+    );
+
+    assert_eq!(
+        classify_shell_permissions(json!({
+            "command": "echo \"unterminated",
+            "program": "/bin/bash",
+            "cwd": "/workspace",
+            "hasShellDeny": false
+        })),
+        Ok(json!({
+            "ok": true,
+            "directories": [],
+            "requests": [
+                {"action": "external_directory", "resources": ["*"]},
+                {"action": "shell", "resources": ["echo \"unterminated"], "metadata": {"reason": "unterminated-quote"}}
+            ]
+        }))
+    );
+}
+
+#[test]
+fn wave_b_form_engine_parity() {
+    use ac_ported_opencode::form_engine::{is_active, validate_answer, validate_fields};
+
+    let fields = json!([
+        {"key": "a", "type": "boolean"},
+        {"key": "b", "type": "string", "when": [{"key": "a", "op": "eq", "value": true}]},
+        {"key": "c", "type": "string", "required": true, "when": [{"key": "b", "op": "neq", "value": "x"}]}
+    ]);
+    assert_eq!(validate_fields(fields.clone()), Ok(None));
+    assert_eq!(
+        is_active(
+            json!({"key": "b", "type": "string", "when": [{"key": "a", "op": "eq", "value": true}]}),
+            json!({"a": true})
+        ),
+        Ok(true)
+    );
+    let field_vec = match fields {
+        serde_json::Value::Array(items) => items,
+        _ => Vec::new(),
+    };
+    assert_eq!(
+        validate_answer(field_vec.clone(), json!({"a": false})),
+        Ok(None)
+    );
+    assert_eq!(
+        validate_answer(field_vec, json!({"a": false, "b": "yes"})),
+        Ok(Some("Form field is not active: b".into()))
+    );
+}
+
+#[test]
+fn wave_b_revert_plan_parity() {
+    use ac_ported_opencode::revert_plan::{
+        build_clear_restore, build_stage_restore, plan_revert,
+    };
+
+    let msgs = vec![
+        json!({"sessionID": "ses_1", "id": "msg_1", "seq": 1, "type": "user"}),
+        json!({"sessionID": "ses_1", "id": "msg_2", "seq": 2, "type": "assistant", "snapshot": {"start": "snap_1", "files": ["old name.txt", "new name.txt"]}}),
+    ];
+    assert_eq!(
+        plan_revert(msgs.clone(), "ses_1".into(), "msg_1".into()),
+        Ok(json!({
+            "ok": true,
+            "boundarySeq": 1,
+            "files": [
+                {"file": "old name.txt", "snapshot": "snap_1"},
+                {"file": "new name.txt", "snapshot": "snap_1"}
+            ]
+        }))
+    );
+    assert_eq!(
+        build_stage_restore(json!({
+            "messages": msgs,
+            "sessionID": "ses_1",
+            "messageID": "msg_1",
+            "capturedSnapshot": "snap_orig"
+        })),
+        Ok(json!({
+            "ok": true,
+            "boundarySeq": 1,
+            "original": "snap_orig",
+            "restore": [
+                {"file": "old name.txt", "snapshot": "snap_1"},
+                {"file": "new name.txt", "snapshot": "snap_1"}
+            ],
+            "diffPaths": ["old name.txt", "new name.txt"],
+            "needsRestore": true,
+            "needsDiff": true
+        }))
+    );
+    assert_eq!(
+        build_clear_restore(Some(json!({
+            "messageID": "msg_1",
+            "snapshot": "snap_orig",
+            "files": ["old name.txt", "new name.txt"]
+        }))),
+        Ok(json!({
+            "active": true,
+            "shouldRestore": true,
+            "restore": [
+                {"file": "old name.txt", "snapshot": "snap_orig"},
+                {"file": "new name.txt", "snapshot": "snap_orig"}
+            ]
+        }))
+    );
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@zcode/services",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@zcode/provider": "workspace:*",
+    "@zcode/rpc": "workspace:*",
+    "@zcode/session-control": "workspace:*",
+    "@zcode/shared": "workspace:*",
+    "croner": "^10.0.1",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.2"
+  }
+}

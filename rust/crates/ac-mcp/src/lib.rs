@@ -73,7 +73,7 @@ impl McpTransportKind {
     pub fn parse(raw: &str) -> Result<Self, McpError> {
         match raw.trim().to_ascii_lowercase().as_str() {
             "stdio" => Ok(Self::Stdio),
-            "streamable_http" | "http" | "sse" => Ok(Self::StreamableHttp),
+            "streamable_http" | "streamable-http" | "http" | "sse" => Ok(Self::StreamableHttp),
             other => Err(McpError::Protocol(format!("unknown MCP transport '{other}'"))),
         }
     }
@@ -146,6 +146,56 @@ pub struct McpResource {
     pub description: Option<String>,
     #[serde(rename = "mimeType", default)]
     pub mime_type: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct McpResourceTemplate {
+    #[serde(rename = "uriTemplate")]
+    pub uri_template: String,
+    pub name: String,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(rename = "mimeType", default)]
+    pub mime_type: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct McpResourceContents {
+    pub uri: String,
+    #[serde(rename = "mimeType", default)]
+    pub mime_type: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub blob: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct McpPromptMessage {
+    pub role: String,
+    pub content: McpContentBlock,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct McpGetPromptResult {
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub messages: Vec<McpPromptMessage>,
+}
+
+impl McpGetPromptResult {
+    pub fn render_text(&self) -> String {
+        let mut out = Vec::new();
+        for msg in &self.messages {
+            if let Some(text) = &msg.content.text {
+                if !text.trim().is_empty() {
+                    out.push(text.clone());
+                }
+            }
+        }
+        out.join("\n\n")
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -347,6 +397,63 @@ impl McpClient {
         Ok(prompts)
     }
 
+    pub async fn get_prompt(
+        &self,
+        name: &str,
+        arguments: BTreeMap<String, String>,
+    ) -> Result<McpGetPromptResult, McpError> {
+        let params = if arguments.is_empty() {
+            json!({ "name": name })
+        } else {
+            json!({ "name": name, "arguments": arguments })
+        };
+        let result = self.transport.request("prompts/get", Some(params)).await?;
+        let description = result
+            .get("description")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let mut messages = Vec::new();
+        if let Some(arr) = result.get("messages").and_then(Value::as_array) {
+            for item in arr {
+                let role = item
+                    .get("role")
+                    .and_then(Value::as_str)
+                    .unwrap_or("user")
+                    .to_string();
+                if let Some(content_val) = item.get("content") {
+                    if content_val.is_object() {
+                        if let Ok(block) = serde_json::from_value::<McpContentBlock>(content_val.clone()) {
+                            messages.push(McpPromptMessage { role, content: block });
+                        }
+                    } else if let Some(blocks) = content_val.as_array() {
+                        for b in blocks {
+                            if let Ok(block) = serde_json::from_value::<McpContentBlock>(b.clone()) {
+                                messages.push(McpPromptMessage {
+                                    role: role.clone(),
+                                    content: block,
+                                });
+                            }
+                        }
+                    } else if let Some(s) = content_val.as_str() {
+                        messages.push(McpPromptMessage {
+                            role,
+                            content: McpContentBlock {
+                                kind: "text".to_string(),
+                                text: Some(s.to_string()),
+                                mime_type: None,
+                                data: None,
+                            },
+                        });
+                    }
+                }
+            }
+        }
+        Ok(McpGetPromptResult {
+            description,
+            messages,
+        })
+    }
+
     pub async fn list_resources(&self) -> Result<Vec<McpResource>, McpError> {
         let result = self
             .transport
@@ -358,6 +465,32 @@ impl McpClient {
             .unwrap_or_else(|| Value::Array(Vec::new()));
         let resources: Vec<McpResource> = serde_json::from_value(resources_val)?;
         Ok(resources)
+    }
+
+    pub async fn read_resource(&self, uri: &str) -> Result<Vec<McpResourceContents>, McpError> {
+        let result = self
+            .transport
+            .request("resources/read", Some(json!({ "uri": uri })))
+            .await?;
+        let contents_val = result
+            .get("contents")
+            .cloned()
+            .unwrap_or_else(|| Value::Array(Vec::new()));
+        let contents: Vec<McpResourceContents> = serde_json::from_value(contents_val)?;
+        Ok(contents)
+    }
+
+    pub async fn list_resource_templates(&self) -> Result<Vec<McpResourceTemplate>, McpError> {
+        let result = self
+            .transport
+            .request("resources/templates/list", Some(json!({})))
+            .await?;
+        let templates_val = result
+            .get("resourceTemplates")
+            .cloned()
+            .unwrap_or_else(|| Value::Array(Vec::new()));
+        let templates: Vec<McpResourceTemplate> = serde_json::from_value(templates_val)?;
+        Ok(templates)
     }
 
     pub async fn close(&self) {
@@ -384,13 +517,40 @@ impl McpServerStatus {
     }
 }
 
+pub const QUARANTINE_FAILURE_THRESHOLD: u32 = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum McpHealthStatus {
+    Connected,
+    Degraded,
+    Quarantined,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpServerHealth {
+    pub server_id: String,
+    pub name: String,
+    pub status: McpHealthStatus,
+    pub failure_streak: u32,
+    pub last_error: Option<String>,
+    pub tool_count: usize,
+    pub resource_count: usize,
+    pub prompt_count: usize,
+    pub tools: Vec<String>,
+}
+
 struct ManagedServer {
     spec: McpServerSpec,
     client: Option<Arc<McpClient>>,
     cached_tools: Vec<McpTool>,
+    cached_resources: Vec<McpResource>,
+    cached_prompts: Vec<McpPrompt>,
     backoff: ReconnectBackoff,
     status: McpServerStatus,
     has_ever_connected: bool,
+    failure_streak: u32,
+    last_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -468,9 +628,13 @@ impl McpClientManager {
                     },
                     client: None,
                     cached_tools: tools,
+                    cached_resources: Vec::new(),
+                    cached_prompts: Vec::new(),
                     backoff: ReconnectBackoff::new(BackoffKind::ColdStart),
                     status: McpServerStatus::Disconnected,
                     has_ever_connected: false,
+                    failure_streak: 0,
+                    last_error: None,
                 },
             );
         }
@@ -489,10 +653,53 @@ impl McpClientManager {
 
     pub async fn register_server(&self, spec: McpServerSpec) {
         let mut map = self.servers.write().await;
-        let existing_tools = map
-            .get(&spec.id)
-            .map(|s| s.cached_tools.clone())
-            .unwrap_or_default();
+        if let Some(existing) = map.get_mut(&spec.id) {
+            let same_endpoint = existing.spec.transport == spec.transport
+                && existing.spec.command_or_url == spec.command_or_url
+                && existing.spec.args == spec.args
+                && existing.spec.env == spec.env
+                && existing.spec.headers == spec.headers;
+            if same_endpoint && existing.spec.enabled == spec.enabled && existing.client.is_some() {
+                existing.spec.name = spec.name;
+                return;
+            }
+            let preserve_cache =
+                same_endpoint || existing.spec.command_or_url.trim().is_empty();
+            let existing_tools = if preserve_cache {
+                existing.cached_tools.clone()
+            } else {
+                Vec::new()
+            };
+            let existing_resources = if preserve_cache {
+                existing.cached_resources.clone()
+            } else {
+                Vec::new()
+            };
+            let existing_prompts = if preserve_cache {
+                existing.cached_prompts.clone()
+            } else {
+                Vec::new()
+            };
+            let status = if spec.enabled {
+                McpServerStatus::Disconnected
+            } else {
+                McpServerStatus::Disabled
+            };
+            *existing = ManagedServer {
+                spec,
+                client: None,
+                cached_tools: existing_tools,
+                cached_resources: existing_resources,
+                cached_prompts: existing_prompts,
+                backoff: ReconnectBackoff::new(BackoffKind::ColdStart),
+                status,
+                has_ever_connected: false,
+                failure_streak: 0,
+                last_error: None,
+            };
+            return;
+        }
+
         let status = if spec.enabled {
             McpServerStatus::Disconnected
         } else {
@@ -503,12 +710,77 @@ impl McpClientManager {
             ManagedServer {
                 spec,
                 client: None,
-                cached_tools: existing_tools,
+                cached_tools: Vec::new(),
+                cached_resources: Vec::new(),
+                cached_prompts: Vec::new(),
                 backoff: ReconnectBackoff::new(BackoffKind::ColdStart),
                 status,
                 has_ever_connected: false,
+                failure_streak: 0,
+                last_error: None,
             },
         );
+    }
+
+    pub async fn unregister_server(&self, id_or_name: &str) -> bool {
+        let needle = id_or_name.trim();
+        if needle.is_empty() {
+            return false;
+        }
+        let mut map = self.servers.write().await;
+        let before = map.len();
+        map.retain(|id, entry| {
+            !(id.eq_ignore_ascii_case(needle) || entry.spec.name.eq_ignore_ascii_case(needle))
+        });
+        map.len() < before
+    }
+
+    pub async fn set_server_enabled(&self, id_or_name: &str, enabled: bool) -> bool {
+        let needle = id_or_name.trim();
+        if needle.is_empty() {
+            return false;
+        }
+        let mut map = self.servers.write().await;
+        let mut updated = false;
+        for (id, entry) in map.iter_mut() {
+            if id.eq_ignore_ascii_case(needle) || entry.spec.name.eq_ignore_ascii_case(needle) {
+                entry.spec.enabled = enabled;
+                if !enabled {
+                    entry.client = None;
+                    entry.status = McpServerStatus::Disabled;
+                } else {
+                    entry.backoff.reset();
+                    entry.failure_streak = 0;
+                    entry.last_error = None;
+                    if !matches!(entry.status, McpServerStatus::Connected) {
+                        entry.status = McpServerStatus::Disconnected;
+                    }
+                }
+                updated = true;
+            }
+        }
+        updated
+    }
+
+    pub async fn last_error(&self, server_id: &str) -> Option<String> {
+        let map = self.servers.read().await;
+        map.get(server_id).and_then(|entry| match &entry.status {
+            McpServerStatus::Degraded { last_error } => Some(last_error.clone()),
+            _ => entry.last_error.clone(),
+        })
+    }
+
+    pub async fn find_server_id_by_name(&self, name: &str) -> Option<String> {
+        let needle = name.trim();
+        if needle.is_empty() {
+            return None;
+        }
+        let map = self.servers.read().await;
+        map.iter()
+            .find(|(id, entry)| {
+                id.eq_ignore_ascii_case(needle) || entry.spec.name.eq_ignore_ascii_case(needle)
+            })
+            .map(|(id, _)| id.clone())
     }
 
     pub async fn status(&self, server_id: &str) -> Option<McpServerStatus> {
@@ -543,7 +815,7 @@ impl McpClientManager {
             .map(|entry| {
                 let last_error = match &entry.status {
                     McpServerStatus::Degraded { last_error } => Some(last_error.clone()),
-                    _ => None,
+                    _ => entry.last_error.clone(),
                 };
                 McpServerSummary {
                     id: entry.spec.id.clone(),
@@ -557,6 +829,66 @@ impl McpClientManager {
                 }
             })
             .collect()
+    }
+
+    pub async fn server_health_snapshots(&self) -> Vec<McpServerHealth> {
+        let map = self.servers.read().await;
+        map.values()
+            .map(|entry| {
+                let health_status = if entry.failure_streak >= QUARANTINE_FAILURE_THRESHOLD {
+                    McpHealthStatus::Quarantined
+                } else if matches!(entry.status, McpServerStatus::Connected) {
+                    McpHealthStatus::Connected
+                } else {
+                    McpHealthStatus::Degraded
+                };
+                let last_error = match &entry.status {
+                    McpServerStatus::Degraded { last_error } => Some(last_error.clone()),
+                    _ => entry.last_error.clone(),
+                };
+                McpServerHealth {
+                    server_id: entry.spec.id.clone(),
+                    name: entry.spec.name.clone(),
+                    status: health_status,
+                    failure_streak: entry.failure_streak,
+                    last_error,
+                    tool_count: entry.cached_tools.len(),
+                    resource_count: entry.cached_resources.len(),
+                    prompt_count: entry.cached_prompts.len(),
+                    tools: entry.cached_tools.iter().map(|t| t.name.clone()).collect(),
+                }
+            })
+            .collect()
+    }
+
+    pub async fn cached_resources(&self, server_id: &str) -> Vec<McpResource> {
+        self.servers
+            .read()
+            .await
+            .get(server_id)
+            .map(|s| s.cached_resources.clone())
+            .unwrap_or_default()
+    }
+
+    pub async fn cached_prompts(&self, server_id: &str) -> Vec<McpPrompt> {
+        self.servers
+            .read()
+            .await
+            .get(server_id)
+            .map(|s| s.cached_prompts.clone())
+            .unwrap_or_default()
+    }
+
+    pub async fn reset_quarantine(&self, server_id: &str) {
+        let mut map = self.servers.write().await;
+        if let Some(entry) = map.get_mut(server_id) {
+            entry.failure_streak = 0;
+            entry.last_error = None;
+            entry.backoff.reset();
+            if entry.spec.enabled {
+                entry.status = McpServerStatus::Disconnected;
+            }
+        }
     }
 
     /// Loads workspace MCP server definitions from `.androidcode/mcp.json` or `.mcp.json`
@@ -693,7 +1025,6 @@ impl McpClientManager {
                 .filter(|s| {
                     s.spec.enabled
                         && !s.spec.command_or_url.trim().is_empty()
-                        && s.cached_tools.is_empty()
                         && s.client.is_none()
                         && s.backoff.can_attempt_now(now)
                 })
@@ -806,6 +1137,8 @@ impl McpClientManager {
                         entry.status = McpServerStatus::Connected;
                         entry.backoff.record_success();
                         entry.has_ever_connected = true;
+                        entry.failure_streak = 0;
+                        entry.last_error = None;
                     }
                 }
                 self.persist_cache().await;
@@ -867,6 +1200,8 @@ impl McpClientManager {
             entry.status = McpServerStatus::Connected;
             entry.backoff.record_success();
             entry.has_ever_connected = true;
+            entry.failure_streak = 0;
+            entry.last_error = None;
         }
         Ok(client)
     }
@@ -896,7 +1231,40 @@ impl McpClientManager {
         workspace_root: &Path,
     ) -> Result<Vec<McpPrompt>, McpError> {
         let client = self.ensure_connected(server_id, workspace_root).await?;
-        client.list_prompts().await
+        match client.list_prompts().await {
+            Ok(prompts) => {
+                let mut map = self.servers.write().await;
+                if let Some(entry) = map.get_mut(server_id) {
+                    entry.cached_prompts = prompts.clone();
+                }
+                Ok(prompts)
+            }
+            Err(err) => {
+                if matches!(err, McpError::Transport(_) | McpError::Timeout(_)) {
+                    self.mark_failure(server_id, err.to_string()).await;
+                }
+                Err(err)
+            }
+        }
+    }
+
+    pub async fn get_prompt(
+        &self,
+        server_id: &str,
+        name: &str,
+        arguments: BTreeMap<String, String>,
+        workspace_root: &Path,
+    ) -> Result<McpGetPromptResult, McpError> {
+        let client = self.ensure_connected(server_id, workspace_root).await?;
+        match client.get_prompt(name, arguments).await {
+            Ok(res) => Ok(res),
+            Err(err) => {
+                if matches!(err, McpError::Transport(_) | McpError::Timeout(_)) {
+                    self.mark_failure(server_id, err.to_string()).await;
+                }
+                Err(err)
+            }
+        }
     }
 
     pub async fn list_resources(
@@ -905,7 +1273,56 @@ impl McpClientManager {
         workspace_root: &Path,
     ) -> Result<Vec<McpResource>, McpError> {
         let client = self.ensure_connected(server_id, workspace_root).await?;
-        client.list_resources().await
+        match client.list_resources().await {
+            Ok(resources) => {
+                let mut map = self.servers.write().await;
+                if let Some(entry) = map.get_mut(server_id) {
+                    entry.cached_resources = resources.clone();
+                }
+                Ok(resources)
+            }
+            Err(err) => {
+                if matches!(err, McpError::Transport(_) | McpError::Timeout(_)) {
+                    self.mark_failure(server_id, err.to_string()).await;
+                }
+                Err(err)
+            }
+        }
+    }
+
+    pub async fn read_resource(
+        &self,
+        server_id: &str,
+        uri: &str,
+        workspace_root: &Path,
+    ) -> Result<Vec<McpResourceContents>, McpError> {
+        let client = self.ensure_connected(server_id, workspace_root).await?;
+        match client.read_resource(uri).await {
+            Ok(contents) => Ok(contents),
+            Err(err) => {
+                if matches!(err, McpError::Transport(_) | McpError::Timeout(_)) {
+                    self.mark_failure(server_id, err.to_string()).await;
+                }
+                Err(err)
+            }
+        }
+    }
+
+    pub async fn list_resource_templates(
+        &self,
+        server_id: &str,
+        workspace_root: &Path,
+    ) -> Result<Vec<McpResourceTemplate>, McpError> {
+        let client = self.ensure_connected(server_id, workspace_root).await?;
+        match client.list_resource_templates().await {
+            Ok(templates) => Ok(templates),
+            Err(err) => {
+                if matches!(err, McpError::Transport(_) | McpError::Timeout(_)) {
+                    self.mark_failure(server_id, err.to_string()).await;
+                }
+                Err(err)
+            }
+        }
     }
 
     async fn mark_failure(&self, server_id: &str, err_msg: String) {
@@ -922,6 +1339,8 @@ impl McpClientManager {
                 entry.backoff.set_kind(BackoffKind::ColdStart);
             }
             entry.backoff.record_failure(Instant::now());
+            entry.failure_streak = entry.failure_streak.saturating_add(1);
+            entry.last_error = Some(err_msg.clone());
             entry.status = McpServerStatus::Degraded {
                 last_error: err_msg,
             };

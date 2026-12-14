@@ -266,16 +266,22 @@ mod tests {
         let b = json!({"a": {"y": 2, "z": true}, "b": 1});
         assert_eq!(canonicalize_tool_arguments(&a), canonicalize_tool_arguments(&b));
 
-        let mut guard = RepeatToolGuard::new(RepeatToolGuardConfig::default()).expect("valid");
+        let Ok(mut guard) = RepeatToolGuard::new(RepeatToolGuardConfig::default()) else {
+            panic!("valid");
+        };
         assert!(guard.observe("read_file", &a, false).is_none());
         assert!(guard.observe("read_file", &b, false).is_none());
-        let r3 = guard.observe("read_file", &a, false).expect("threshold 3");
+        let Some(r3) = guard.observe("read_file", &a, false) else {
+            panic!("threshold 3");
+        };
         assert!(!r3.is_detailed);
         assert_eq!(r3.consecutive_calls, 3);
         assert_eq!(r3.text, GENTLE_REMINDER);
 
         assert!(guard.observe("read_file", &a, false).is_none());
-        let r5 = guard.observe("read_file", &b, false).expect("threshold 5");
+        let Some(r5) = guard.observe("read_file", &b, false) else {
+            panic!("threshold 5");
+        };
         assert!(r5.is_detailed);
         assert_eq!(r5.consecutive_calls, 5);
         assert!(r5.text.contains("- tool: read_file"));
@@ -283,18 +289,21 @@ mod tests {
 
     #[test]
     fn exclude_is_transparent_and_restart_after_resets_only_on_success() {
-        let mut guard = RepeatToolGuard::new(RepeatToolGuardConfig {
+        let Ok(mut guard) = RepeatToolGuard::new(RepeatToolGuardConfig {
             thresholds: vec![2, 4],
             exclude: vec!["mcp_*".into()],
             restart_count_after: vec!["wait_*".into()],
             ..Default::default()
-        })
-        .expect("valid");
+        }) else {
+            panic!("valid");
+        };
 
         assert!(guard.observe("grep", &json!({"q": "x"}), false).is_none());
         // Excluded tool does not break the chain
         assert!(guard.observe("mcp_ping", &json!({}), false).is_none());
-        let r2 = guard.observe("grep", &json!({"q": "x"}), false).expect("hit 2");
+        let Some(r2) = guard.observe("grep", &json!({"q": "x"}), false) else {
+            panic!("hit 2");
+        };
         assert_eq!(r2.consecutive_calls, 2);
 
         // Successful wait_* resets chain

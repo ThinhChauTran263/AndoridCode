@@ -1,39 +1,58 @@
 //! Tool orchestration integrating `WorkspaceJail`, `ApprovalPolicy` (async oneshot waiter),
 //! shadow `CheckpointStore`, `repeat-tool-reminder` (`[3,5,8]`), `PluginHookEngine`,
-//! `ac-ported-economizer`, `ac-ported-opencode::patch`, `ac-ported-kirocrew::mcp_problems`,
-//! `ac-tools`, `ac-mcp`, and `ac-sandbox` secret redaction + `SecurityEventLog`.
+//! `ac-ported-economizer`, `ac-ported-opencode::{patch,tool_input_repair,form_engine,revert_plan}`,
+//! `ac-ported-deepseek::{repeat_guard,fs_observation,replay_theater,blast_radius}`,
+//! `ac-ported-zcode::gated::{tool_search,plan_mode_policy,webfetch_guard}`,
+//! `ac-ported-kirocrew::{mcp_problems,raster}`, `ac-tools`, `ac-mcp`, and `ac-sandbox`.
 
-use std::collections::{BTreeMap, HashMap};
+#![forbid(unsafe_code)]
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ac_backend::{CommandSpec, ExecutionBackend, LineRange, ProcessLimits};
 use ac_mcp::McpClientManager;
+use ac_ported_deepseek::repeat_guard::{
+    canonicalize_tool_arguments, RepeatToolGuard, RepeatToolGuardConfig,
+};
 use ac_ported_economizer::{
-    approx_tokens, EnvelopeTracker, EnvFactsDistiller, GuardAction, ToolPruneConfig,
-    ToolPruneState, TurnGuard,
+    approx_tokens, EnvelopeTracker, EnvFactsDistiller, GuardAction, LoopGuardLevel, SpiralState,
+    ToolPruneConfig, ToolPruneState, TurnGuard,
 };
 use ac_ported_opencode::patch::{bom_join, derive_typed, Hunk};
 use ac_protocol::v1::{
     session_event, ApprovalDecision, ApprovalRequested, ApprovalResolved, CheckpointCreated,
-    FileDiffStat as ProtoFileDiffStat, RiskLevel as ProtoRiskLevel, SessionEvent, SessionState,
+    FileDiffStat as ProtoFileDiffStat, QuestionPrompt, QuestionRequested, RiskLevel as ProtoRiskLevel,
+    SessionEvent, SessionState,
     SessionStateChanged, ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
 };
 use ac_providers::{CanonicalContentBlock, ToolSchema};
 use ac_sandbox::{
-    format_escalation_notice, matches_sandbox_denial_signature, redact_secrets, ApprovalPolicy,
-    ApprovalRequirement, RiskLevel as SandboxRiskLevel, SecurityEventLog, WorkspaceJail,
+    classify_blast_radius, contains_potential_secret, diagnose_runner_spawn_error,
+    format_blast_radius_deny, format_escalation_notice, is_plan_artifact_path,
+    matches_sandbox_denial_signature, neutralize_prompt_injection_markers, parse_permission_effect,
+    redact_secrets, resolve_plan_mode_transition, sha256_hex, ApprovalPolicy, ApprovalRequirement,
+    PermissionRule, RiskLevel as SandboxRiskLevel, SafetyOverride, SecurityEventLog, WorkspaceJail,
 };
-use ac_storage::{ApprovalRecord, CheckpointRecord, Storage};
+use ac_storage::{ApprovalRecord, CheckpointRecord, SessionTodoRecord, Storage};
 use ac_tools::{
     apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions,
-    gated_language_for_path, gated_parse_apply_patch, gated_rank_workspace_files, git_diff,
-    git_status, glob_files, grep_workspace, list_workspace_tree, retain_or_spill, CheckpointStore,
-    PreviewFeedbackStore, SearchReplaceEdit, DEFAULT_MAX_INLINE_CHARS,
+    gated_classify_artifact, gated_language_for_path, gated_parse_apply_patch,
+    gated_rank_workspace_files, git_diff, git_status, git_worktree_create, git_worktree_remove,
+    glob_files, grep_workspace, is_concurrency_safe_tool, list_workspace_tree,
+    open_document_anchor, retain_or_spill, run_lsp_operation, search_document_content, web_fetch,
+    web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore, JobRegistry, JobStatus,
+    LspOperation, LspRequest, PreviewFeedbackStore, SearchReplaceEdit, WebFetchRequest,
+    WebSearchConfig, WebSearchRequest, WorktreeCreateOptions, WorktreeRemovalGate,
+    WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS, DEFAULT_MAX_INLINE_CHARS,
 };
 use base64::Engine;
 use chrono::Utc;
+use futures::future::join_all;
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -41,8 +60,10 @@ use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
+use crate::crew::{list_change_card_kinds, CrewCoordinator};
 use crate::memory::MemoryStore;
-use crate::plugins::{HookContext, HookEvent, PluginHookEngine};
+use crate::plugins::{HookContext, HookEvent, PluginHookEngine, UserCommandHook};
+use crate::ported_engines;
 use crate::skills::load_skill_content_with_extra_dirs;
 use crate::subagents::{
     ExploreSubagentConfig, SubagentRequest, SubagentRunner, MAX_SUBAGENT_DEPTH,
@@ -50,12 +71,191 @@ use crate::subagents::{
 use crate::LlmClient;
 
 pub const REPEAT_TOOL_REMINDER_THRESHOLDS: [u32; 3] = [3, 5, 8];
+pub const DEFAULT_MAX_PARALLEL_TOOLS: usize = 6;
 const LOOPGUARD_RESULT_SAFE_BYTES: usize = 20_000;
 
-#[derive(Debug, Default, Serialize, Deserialize)]
+/// Structured response returned by `SessionHandle::ask_side_question` without touching the main
+/// conversation timeline or history.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct SideChatResponse {
+    pub request_id: String,
+    pub question: String,
+    pub answer: String,
+    pub error: Option<String>,
+}
+
+/// Companion high-level structured agent events streamed independently of `ac_protocol::v1::SessionEvent`
+/// so side chat, live tool input previews, todo updates, rewind reports, and crash diagnostics are
+/// exposed cleanly without mutating the protobuf wire contract.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum AgentEvent {
+    SideChatDelta {
+        request_id: String,
+        question: String,
+        text_chunk: String,
+    },
+    SideChatDone {
+        request_id: String,
+        question: String,
+        full_text: String,
+        error: Option<String>,
+    },
+    TodoUpdated {
+        session_id: String,
+        turn_id: String,
+        items: Vec<TodoItem>,
+    },
+    ToolInputPreview {
+        turn_id: String,
+        call_id: String,
+        tool_name: String,
+        preview: Value,
+        compact_summary: Value,
+        complete: bool,
+    },
+    CrashDiagnostic {
+        turn_id: String,
+        source: String,
+        diagnostic: Value,
+    },
+    SessionRewound {
+        turn_id: String,
+        checkpoint_id: Option<String>,
+        files_restored: usize,
+        messages_removed: usize,
+        strategy: String,
+    },
+    EconomizerUpdated {
+        session_id: String,
+        effective_tokens: f64,
+        saved_tokens: u64,
+        active_microskills: usize,
+        pruned_tools: usize,
+    },
+    ReplayTheaterUpdated {
+        turn_id: String,
+        step_index: usize,
+        total_steps: usize,
+        open: bool,
+        current_file: Option<String>,
+        diff_lines: Vec<Value>,
+        hint: String,
+    },
+    TokenWeatherUpdated {
+        session_id: String,
+        turn_id: String,
+        icon: String,
+        word: String,
+        color: String,
+        percent: f64,
+        tokens: u64,
+        window: u64,
+        sparkline: String,
+        trend: Option<String>,
+        headline: String,
+    },
+    ActionCardsDetected {
+        session_id: String,
+        turn_id: String,
+        cards: Vec<Value>,
+    },
+    PlanReviewRequested {
+        session_id: String,
+        turn_id: String,
+        title: String,
+        plan_path: Option<String>,
+        summary: String,
+        content: String,
+    },
+    DeliverablesPresented {
+        session_id: String,
+        turn_id: String,
+        title: String,
+        summary: String,
+        deliverables: Vec<Value>,
+    },
+    ToolCallTitled {
+        turn_id: String,
+        call_id: String,
+        tool_name: String,
+        title: String,
+        kind: String,
+        derived: bool,
+    },
+    ChangeCardProposed {
+        session_id: String,
+        turn_id: String,
+        card_id: String,
+        kind: String,
+        preview: Value,
+    },
+    GenUiDirectivesDetected {
+        session_id: String,
+        turn_id: String,
+        references: Vec<Value>,
+    },
+    SessionStatsUpdated {
+        session_id: String,
+        turn_id: String,
+        stats: Value,
+    },
+    BackgroundJobsChanged {
+        session_id: String,
+        jobs: Vec<BackgroundJobInfo>,
+    },
+}
+
+/// Recorded turn/message snapshot entry fed into `ac_ported_opencode::revert_plan`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RevertTurnEntry {
+    pub message_id: String,
+    pub seq: usize,
+    pub role: String,
+    pub checkpoint_id: Option<String>,
+    pub files: Vec<String>,
+}
+
+/// Active staged undo state enabling reversible Redo via `ac_ported_opencode::revert_plan::build_clear_restore`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ActiveRevertRecord {
+    pub message_id: String,
+    pub original_snapshot: String,
+    pub files: Vec<String>,
+}
+
+fn default_envelope_tracker() -> EnvelopeTracker {
+    EnvelopeTracker::new(LoopGuardLevel::Default)
+}
+
+fn default_nudge_budget() -> u32 {
+    2
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 struct EconomizerDiskState {
+    #[serde(default)]
     tool_prune: ToolPruneState,
+    #[serde(default)]
     env_distiller: EnvFactsDistiller,
+    #[serde(default = "default_envelope_tracker")]
+    envelope_tracker: EnvelopeTracker,
+    #[serde(default)]
+    gated_facts: BTreeMap<String, Value>,
+    #[serde(default = "default_nudge_budget")]
+    nudge_budget: u32,
+}
+
+impl Default for EconomizerDiskState {
+    fn default() -> Self {
+        Self {
+            tool_prune: ToolPruneState::default(),
+            env_distiller: EnvFactsDistiller::default(),
+            envelope_tracker: default_envelope_tracker(),
+            gated_facts: BTreeMap::new(),
+            nudge_budget: default_nudge_budget(),
+        }
+    }
 }
 
 fn floor_char_boundary_str(s: &str, max_bytes: usize) -> &str {
@@ -69,10 +269,15 @@ fn floor_char_boundary_str(s: &str, max_bytes: usize) -> &str {
     &s[..idx]
 }
 
-/// Thread-safe async approval broker bridging `SessionActor` tool pauses and RPC `ApprovalRespond`.
+/// Answers to an `ask_user` form, one list per question; `None` means the user dismissed it.
+pub type QuestionAnswers = Option<Vec<Vec<String>>>;
+
+/// Thread-safe async interaction broker bridging `SessionActor` pauses and the client RPCs
+/// `ApprovalRespond` (tool approvals) and `QuestionAnswer` (`ask_user` forms).
 #[derive(Clone, Default)]
 pub struct ApprovalBroker {
     pending: Arc<Mutex<HashMap<String, oneshot::Sender<ApprovalDecision>>>>,
+    questions: Arc<Mutex<HashMap<String, oneshot::Sender<QuestionAnswers>>>>,
 }
 
 impl ApprovalBroker {
@@ -106,39 +311,162 @@ impl ApprovalBroker {
     pub fn pending_count(&self) -> usize {
         self.pending.lock().map(|g| g.len()).unwrap_or(0)
     }
+
+    pub fn register_question(&self, request_id: String) -> oneshot::Receiver<QuestionAnswers> {
+        let (tx, rx) = oneshot::channel();
+        if let Ok(mut guard) = self.questions.lock() {
+            guard.insert(request_id, tx);
+        }
+        rx
+    }
+
+    /// Delivers the user's answers; returns `false` when no question with this id is pending.
+    pub fn answer_question(&self, request_id: &str, answers: QuestionAnswers) -> bool {
+        let sender = self
+            .questions
+            .lock()
+            .ok()
+            .and_then(|mut g| g.remove(request_id));
+        sender.is_some_and(|tx| tx.send(answers).is_ok())
+    }
+
+    pub fn cancel_question(&self, request_id: &str) {
+        if let Ok(mut guard) = self.questions.lock() {
+            guard.remove(request_id);
+        }
+    }
 }
 
-/// Tracks repeated identical `(tool_name, args)` calls and emits reminders at counts `[3, 5, 8]`.
-#[derive(Debug, Default, Clone)]
+const MAX_QUESTIONS: usize = 4;
+const MAX_OPTIONS: usize = 6;
+
+/// Validates model-supplied `ask_user` input at the trust boundary: 1-4 questions with text,
+/// at most 6 non-empty options each, and every string length-capped.
+pub fn parse_ask_user_questions(args: &Value) -> Result<Vec<QuestionPrompt>, String> {
+    let items = args
+        .get("questions")
+        .and_then(Value::as_array)
+        .ok_or("missing required array 'questions'")?;
+    if items.is_empty() || items.len() > MAX_QUESTIONS {
+        return Err(format!("'questions' must hold 1-{MAX_QUESTIONS} entries"));
+    }
+    let clip = |v: Option<&Value>, max: usize| -> String {
+        v.and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(max)
+            .collect()
+    };
+    items
+        .iter()
+        .enumerate()
+        .map(|(i, q)| {
+            let question = clip(q.get("question"), 500);
+            if question.is_empty() {
+                return Err(format!("question #{i} has no text"));
+            }
+            let options: Vec<String> = q
+                .get("options")
+                .and_then(Value::as_array)
+                .map(|opts| {
+                    opts.iter()
+                        .map(|o| clip(Some(o), 120))
+                        .filter(|o| !o.is_empty())
+                        .take(MAX_OPTIONS)
+                        .collect()
+                })
+                .unwrap_or_default();
+            Ok(QuestionPrompt {
+                question,
+                header: clip(q.get("header"), 24),
+                options,
+                multiple: q.get("multiple").and_then(Value::as_bool).unwrap_or(false),
+            })
+        })
+        .collect()
+}
+
+/// Renders the user's answers as the tool result the model reads next.
+pub fn format_question_answers(questions: &[QuestionPrompt], answers: &[Vec<String>]) -> String {
+    let pairs: Vec<String> = questions
+        .iter()
+        .enumerate()
+        .map(|(i, q)| {
+            let answer = answers
+                .get(i)
+                .filter(|a| !a.is_empty())
+                .map(|a| a.join(", "))
+                .unwrap_or_else(|| "Unanswered".to_string());
+            format!("\"{}\" = \"{}\"", q.question, answer)
+        })
+        .collect();
+    format!(
+        "User answered: {}. Continue with these answers in mind.",
+        pairs.join("; ")
+    )
+}
+
+/// Tracks repeated identical `(tool_name, args)` calls backed by DeepSeek's gated
+/// `RepeatToolGuard` (deep key-sorted JSON canonicalization + `[3, 5, 8]` reminders).
+#[derive(Debug, Clone)]
 pub struct RepeatToolTracker {
+    guard: RepeatToolGuard,
     counts: HashMap<(String, String), u32>,
+}
+
+impl Default for RepeatToolTracker {
+    fn default() -> Self {
+        let guard = RepeatToolGuard::new(RepeatToolGuardConfig {
+            thresholds: REPEAT_TOOL_REMINDER_THRESHOLDS.to_vec(),
+            ..RepeatToolGuardConfig::default()
+        })
+        .unwrap_or_else(|_| unreachable!("default repeat guard thresholds are always valid"));
+        Self {
+            guard,
+            counts: HashMap::new(),
+        }
+    }
 }
 
 impl RepeatToolTracker {
     pub fn record(&mut self, tool_name: &str, args_canonical: &str) -> Option<String> {
-        let key = (tool_name.to_string(), args_canonical.trim().to_string());
-        let count = self.counts.entry(key).or_insert(0);
-        *count += 1;
-        if REPEAT_TOOL_REMINDER_THRESHOLDS.contains(count) {
-            Some(format!(
-                "\n<repeat_tool_reminder count=\"{count}\" tool=\"{tool_name}\">\
-                 You have invoked `{tool_name}` with identical arguments {count} times. \
-                 Stop repeating the exact same call; inspect the previous output and adopt a different approach.\
-                 </repeat_tool_reminder>"
-            ))
-        } else {
-            None
-        }
+        let parsed: Value = serde_json::from_str(args_canonical)
+            .unwrap_or_else(|_| Value::String(args_canonical.trim().to_string()));
+        self.record_value(tool_name, &parsed, false)
+    }
+
+    pub fn record_value(
+        &mut self,
+        tool_name: &str,
+        args: &Value,
+        is_error: bool,
+    ) -> Option<String> {
+        let canon = canonicalize_tool_arguments(args);
+        let key = (tool_name.to_string(), canon);
+        let entry = self.counts.entry(key).or_insert(0);
+        *entry = entry.saturating_add(1);
+
+        self.guard.observe(tool_name, args, is_error).map(|rem| {
+            format!(
+                "\n<repeat_tool_reminder count=\"{}\" tool=\"{}\">{}</repeat_tool_reminder>",
+                rem.consecutive_calls, rem.tool_name, rem.text
+            )
+        })
     }
 
     pub fn count(&self, tool_name: &str, args_canonical: &str) -> u32 {
+        let parsed: Value = serde_json::from_str(args_canonical)
+            .unwrap_or_else(|_| Value::String(args_canonical.trim().to_string()));
+        let canon = canonicalize_tool_arguments(&parsed);
         self.counts
-            .get(&(tool_name.to_string(), args_canonical.trim().to_string()))
+            .get(&(tool_name.to_string(), canon))
             .copied()
             .unwrap_or(0)
     }
 
     pub fn reset(&mut self) {
+        self.guard.reset();
         self.counts.clear();
     }
 }
@@ -153,6 +481,14 @@ pub struct EventEmitter {
 
 impl EventEmitter {
     pub fn emit(&self, turn_id: &str, event_kind: &str, detail: session_event::Detail) -> SessionEvent {
+        if let session_event::Detail::UserPrompt(ref u) = detail {
+            let _ = self.storage.index_session_event_text(
+                &self.session_id,
+                turn_id,
+                event_kind,
+                &u.text,
+            );
+        }
         let mut ev = SessionEvent {
             seq_id: 0,
             session_id: self.session_id.clone(),
@@ -192,11 +528,17 @@ impl EventEmitter {
     }
 }
 
-#[derive(Debug, Clone)]
+fn default_todo_priority() -> String {
+    "medium".to_string()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TodoItem {
     pub id: String,
     pub content: String,
     pub status: String,
+    #[serde(default = "default_todo_priority")]
+    pub priority: String,
 }
 
 #[derive(Debug, Clone)]
@@ -231,11 +573,15 @@ pub struct ToolExecutionOutput {
 pub struct ToolDispatcher {
     pub workspace_id: String,
     pub workspace_root: PathBuf,
+    pub current_cwd: PathBuf,
     pub jail: WorkspaceJail,
     pub policy: ApprovalPolicy,
+    pub full_access_mode: bool,
+    pub permission_read_only: bool,
     pub active_mode: String,
     pub backend: Arc<dyn ExecutionBackend>,
     pub checkpoint_store: Arc<CheckpointStore>,
+    pub job_registry: JobRegistry,
     pub approval_broker: ApprovalBroker,
     pub preview_store: PreviewFeedbackStore,
     pub screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
@@ -243,8 +589,17 @@ pub struct ToolDispatcher {
     pub mcp_manager: Option<Arc<McpClientManager>>,
     pub sel: Option<Arc<Mutex<SecurityEventLog>>>,
     pub emitter: EventEmitter,
+    pub agent_tx: Option<broadcast::Sender<AgentEvent>>,
     pub plugins: PluginHookEngine,
     pub activated_skills: BTreeMap<String, String>,
+    pub extra_skill_dirs: Vec<PathBuf>,
+    pub disabled_skills: BTreeSet<String>,
+    pub extra_agent_dirs: Vec<PathBuf>,
+    pub disabled_subagents: BTreeSet<String>,
+    pub subagent_model_overrides: BTreeMap<String, String>,
+    pub subagent_cancels: Arc<Mutex<HashMap<String, CancellationToken>>>,
+    pub user_hooks_enabled: bool,
+    pub user_command_hooks: Vec<UserCommandHook>,
     pub subagent_depth: usize,
     pub repeat_tracker: RepeatToolTracker,
     pub turn_guard: TurnGuard,
@@ -252,14 +607,37 @@ pub struct ToolDispatcher {
     pub tool_prune: ToolPruneState,
     pub tool_prune_cfg: ToolPruneConfig,
     pub env_distiller: EnvFactsDistiller,
-    pub used_tools_in_session: std::collections::BTreeSet<String>,
+    pub gated_facts: BTreeMap<String, Value>,
+    pub used_tools_in_session: BTreeSet<String>,
     pub todos: Vec<TodoItem>,
     pub active_turn_checkpoint: Option<String>,
     pub spill_dir: PathBuf,
+    pub turn_step_counter: u32,
+    pub last_edit_step: u32,
+    pub last_verify_step: u32,
+    pub last_verify_failed: bool,
+    pub turn_had_fatal_error: bool,
+    pub turn_aborted: bool,
+    pub turn_nudges_emitted: u64,
+    pub strict_read_before_edit: bool,
+    pub fs_observations: Arc<Mutex<HashMap<String, Value>>>,
+    pub replay_events: Vec<Value>,
+    pub hydrated_tools: Arc<Mutex<BTreeSet<String>>>,
+    pub deferred_tool_catalog: Arc<Mutex<Vec<ToolSchema>>>,
+    pub revert_journal: Vec<RevertTurnEntry>,
+    pub active_revert: Option<ActiveRevertRecord>,
+    pub web_search_config: Option<WebSearchConfig>,
+    pub crew: CrewCoordinator,
+    pub safety_override: SafetyOverride,
+    pub worktree_gate: WorktreeRemovalGate,
+    pub active_worktree: Option<PathBuf>,
+    pub pre_worktree_cwd: Option<PathBuf>,
     forbidden_roots: Vec<PathBuf>,
     llm_for_subagents: Option<Arc<dyn LlmClient>>,
     subagent_cfg: Option<ExploreSubagentConfig>,
     economizer_state_path: PathBuf,
+    economizer_transcript_path: PathBuf,
+    microskills_root: PathBuf,
 }
 
 impl ToolDispatcher {
@@ -287,6 +665,11 @@ impl ToolDispatcher {
         let economizer_state_path = workspace_root
             .join(".androidcode")
             .join("economizer_state.json");
+        let economizer_transcript_path = workspace_root
+            .join(".androidcode")
+            .join("economizer_transcripts")
+            .join(format!("{}.jsonl", emitter.session_id));
+        let microskills_root = workspace_root.join(".androidcode").join("microskills");
         let tool_prune_cfg = ToolPruneConfig::default();
 
         // Load persisted TokenEconomizer state and commit any quiet-window pending prunes
@@ -298,6 +681,22 @@ impl ToolDispatcher {
         let mut tool_prune = persisted.tool_prune;
         let _ = tool_prune.maybe_commit_pending(Utc::now().timestamp(), &tool_prune_cfg);
         let env_distiller = persisted.env_distiller;
+        let envelope_tracker = persisted.envelope_tracker;
+        let gated_facts = persisted.gated_facts;
+        let nudge_budget = persisted.nudge_budget.max(1);
+
+        let hydrated_todos: Vec<TodoItem> = emitter
+            .storage
+            .list_session_todos(&emitter.session_id)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|r| TodoItem {
+                id: r.todo_id,
+                content: r.content,
+                status: r.status,
+                priority: r.priority,
+            })
+            .collect();
 
         let user_plugins_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
         let plugins = PluginHookEngine::discover(&workspace_root, user_plugins_root.as_deref());
@@ -307,14 +706,21 @@ impl ToolDispatcher {
             "build".to_string()
         };
 
+        let initial_permission_ro = policy.read_only_mode;
+        let current_cwd = jail.workspace_root().to_path_buf();
+        let crew = CrewCoordinator::new(Some(&workspace_root));
         Ok(Self {
             workspace_id,
             workspace_root,
+            current_cwd,
             jail,
             policy,
+            full_access_mode: false,
+            permission_read_only: initial_permission_ro,
             active_mode,
             backend,
             checkpoint_store,
+            job_registry: JobRegistry::new(),
             approval_broker,
             preview_store,
             screenshot_requester: None,
@@ -322,26 +728,385 @@ impl ToolDispatcher {
             mcp_manager,
             sel,
             emitter,
+            agent_tx: None,
             plugins,
             activated_skills: BTreeMap::new(),
+            extra_skill_dirs: Vec::new(),
+            disabled_skills: BTreeSet::new(),
+            extra_agent_dirs: Vec::new(),
+            disabled_subagents: BTreeSet::new(),
+            subagent_model_overrides: BTreeMap::new(),
+            subagent_cancels: Arc::new(Mutex::new(HashMap::new())),
+            user_hooks_enabled: true,
+            user_command_hooks: Vec::new(),
             subagent_depth: 0,
             repeat_tracker: RepeatToolTracker::default(),
-            turn_guard: TurnGuard::new(2),
-            envelope_tracker: EnvelopeTracker::new(
-                ac_ported_economizer::LoopGuardLevel::Default,
-            ),
+            turn_guard: TurnGuard::new(nudge_budget),
+            envelope_tracker,
             tool_prune,
             tool_prune_cfg,
             env_distiller,
-            used_tools_in_session: std::collections::BTreeSet::new(),
-            todos: Vec::new(),
+            gated_facts,
+            used_tools_in_session: BTreeSet::new(),
+            todos: hydrated_todos,
             active_turn_checkpoint: None,
             spill_dir,
+            turn_step_counter: 0,
+            last_edit_step: 0,
+            last_verify_step: 0,
+            last_verify_failed: false,
+            turn_had_fatal_error: false,
+            turn_aborted: false,
+            turn_nudges_emitted: 0,
+            strict_read_before_edit: false,
+            fs_observations: Arc::new(Mutex::new(HashMap::new())),
+            replay_events: Vec::new(),
+            hydrated_tools: Arc::new(Mutex::new(BTreeSet::new())),
+            deferred_tool_catalog: Arc::new(Mutex::new(Vec::new())),
+            revert_journal: Vec::new(),
+            active_revert: None,
+            web_search_config: None,
+            crew,
+            safety_override: SafetyOverride::new(),
+            worktree_gate: WorktreeRemovalGate::default(),
+            active_worktree: None,
+            pre_worktree_cwd: None,
             forbidden_roots,
             llm_for_subagents: None,
             subagent_cfg: None,
             economizer_state_path,
+            economizer_transcript_path,
+            microskills_root,
         })
+    }
+
+    /// Registers additional deferred extended tools searchable and hydratable via `tool_search`.
+    pub fn register_deferred_tools(&self, tools: Vec<ToolSchema>) {
+        if let Ok(mut guard) = self.deferred_tool_catalog.lock() {
+            for t in tools {
+                if !guard.iter().any(|existing| existing.name == t.name) {
+                    guard.push(t);
+                }
+            }
+        }
+    }
+
+    /// Attaches an explicit `WebSearchConfig` override for BYOK `web_search` calls.
+    pub fn with_web_search_config(mut self, cfg: WebSearchConfig) -> Self {
+        self.web_search_config = Some(cfg);
+        self
+    }
+
+    /// Records a turn/message entry into the revert journal for `ac_ported_opencode::revert_plan`.
+    pub fn record_revert_entry(
+        &mut self,
+        message_id: String,
+        role: &str,
+        checkpoint_id: Option<String>,
+        files: Vec<String>,
+    ) {
+        let seq = self.revert_journal.len() + 1;
+        self.revert_journal.push(RevertTurnEntry {
+            message_id,
+            seq,
+            role: role.to_string(),
+            checkpoint_id,
+            files,
+        });
+    }
+
+    pub fn with_agent_events(mut self, agent_tx: broadcast::Sender<AgentEvent>) -> Self {
+        self.agent_tx = Some(agent_tx);
+        self
+    }
+
+    pub fn with_skill_overrides(
+        mut self,
+        extra_skill_dirs: Vec<PathBuf>,
+        disabled_skills: BTreeSet<String>,
+    ) -> Self {
+        self.extra_skill_dirs = extra_skill_dirs;
+        self.disabled_skills = disabled_skills;
+        self
+    }
+
+    pub fn with_runtime_overrides(
+        mut self,
+        extra_agent_dirs: Vec<PathBuf>,
+        disabled_subagents: BTreeSet<String>,
+        subagent_model_overrides: BTreeMap<String, String>,
+        user_hooks_enabled: bool,
+        user_command_hooks: Vec<UserCommandHook>,
+    ) -> Self {
+        self.extra_agent_dirs = extra_agent_dirs;
+        self.disabled_subagents = disabled_subagents;
+        self.subagent_model_overrides = subagent_model_overrides;
+        self.user_hooks_enabled = user_hooks_enabled;
+        self.user_command_hooks = user_command_hooks;
+        self
+    }
+
+    fn emit_background_jobs_changed(&self) {
+        self.emit_agent_event(AgentEvent::BackgroundJobsChanged {
+            session_id: self.emitter.session_id.clone(),
+            jobs: self.job_registry.list_jobs(),
+        });
+    }
+
+    fn spawn_background_job_watcher(&self, job_id: String) {
+        let Some(tx) = self.agent_tx.clone() else {
+            return;
+        };
+        let registry = self.job_registry.clone();
+        let session_id = self.emitter.session_id.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                let jobs = registry.list_jobs();
+                let still_running = jobs
+                    .iter()
+                    .find(|j| j.job_id == job_id)
+                    .map(|j| j.status == JobStatus::Running)
+                    .unwrap_or(false);
+                if !still_running {
+                    let _ = tx.send(AgentEvent::BackgroundJobsChanged { session_id, jobs });
+                    break;
+                }
+            }
+        });
+    }
+
+    async fn run_delegate_subagent(
+        &self,
+        turn_id: &str,
+        call_id: &str,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
+        let role = args
+            .get("role")
+            .or_else(|| args.get("subagent_type"))
+            .or_else(|| args.get("agent_type"))
+            .and_then(Value::as_str);
+        let Some(role) = role else {
+            return ("missing required argument 'role'".into(), true, 1);
+        };
+        let task = args
+            .get("task")
+            .or_else(|| args.get("prompt"))
+            .and_then(Value::as_str);
+        let Some(task) = task else {
+            return ("missing required argument 'task'".into(), true, 1);
+        };
+        let description = args
+            .get("description")
+            .or_else(|| args.get("title"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let role_lower = role.trim().to_ascii_lowercase();
+        if self.disabled_subagents.contains(&role_lower) {
+            return (
+                format!("Subagent '{role}' is currently disabled in Settings -> Subagents."),
+                true,
+                1,
+            );
+        }
+        let max_steps = args
+            .get("max_steps")
+            .and_then(Value::as_u64)
+            .map(|n| (n as usize).clamp(1, 16));
+        let (Some(llm), Some(cfg)) = (&self.llm_for_subagents, &self.subagent_cfg) else {
+            return (
+                "Subagent runtime is not attached in this dispatcher.".into(),
+                true,
+                1,
+            );
+        };
+        let mut all_agent_dirs = self.plugins.plugin_agent_dirs();
+        for dir in &self.extra_agent_dirs {
+            if !all_agent_dirs.iter().any(|existing| existing == dir) {
+                all_agent_dirs.push(dir.clone());
+            }
+        }
+        let runner = SubagentRunner::new(
+            self.workspace_id.clone(),
+            self.workspace_root.clone(),
+            self.forbidden_roots.clone(),
+            Arc::clone(&self.backend),
+            Arc::clone(&self.checkpoint_store),
+            self.approval_broker.clone(),
+            self.policy.clone(),
+            self.preview_store.clone(),
+            self.memory_store.clone(),
+            self.sel.clone(),
+            Arc::clone(llm),
+            self.emitter.clone(),
+        )
+        .with_depth(self.subagent_depth, MAX_SUBAGENT_DEPTH)
+        .with_parent_read_only(self.is_read_only_active())
+        .with_extra_agent_dirs(all_agent_dirs)
+        .with_cancel_registry(Arc::clone(&self.subagent_cancels));
+
+        let model_override = self
+            .subagent_model_overrides
+            .get(&role_lower)
+            .or_else(|| self.subagent_model_overrides.get(role.trim()))
+            .cloned();
+        let req = SubagentRequest {
+            role: role.to_string(),
+            task: task.to_string(),
+            max_steps,
+            model_override,
+        };
+        match Box::pin(runner.run_with_context(
+            turn_id,
+            Some(call_id),
+            description,
+            &req,
+            cfg,
+            cancel,
+        ))
+        .await
+        {
+            Ok(out) => (
+                format!(
+                    "[subagent role={} depth={} steps={} blocked_mutating={}]\n{}",
+                    out.role,
+                    out.depth,
+                    out.steps_executed,
+                    out.blocked_mutating_attempts,
+                    out.summary
+                ),
+                out.cancelled,
+                if out.cancelled { 130 } else { 0 },
+            ),
+            Err(e) => (format!("delegate_subagent failed: {e}"), true, 1),
+        }
+    }
+
+    /// Evaluates enabled user-configured shell/process hooks (`Settings -> Hooks`) for the given
+    /// lifecycle event. Exit code 2 denies/blocks the action; exit code 0 injects trimmed stdout
+    /// as `<hook_context>` (redacted and bounded); other errors are audited fail-open.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn evaluate_user_command_hooks(
+        &self,
+        event: HookEvent,
+        tool_name: Option<&str>,
+        tool_args: Option<&str>,
+        tool_output: Option<&str>,
+        prompt_text: Option<&str>,
+        is_error: bool,
+        cancel: CancellationToken,
+    ) -> (bool, Option<String>, Option<String>, Vec<String>) {
+        if !self.user_hooks_enabled || self.user_command_hooks.is_empty() {
+            return (true, None, None, Vec::new());
+        }
+        let mut injected = Vec::new();
+        for hook in &self.user_command_hooks {
+            if !hook.matches(event, tool_name, is_error) {
+                continue;
+            }
+            let mut env = BTreeMap::new();
+            env.insert("ANDROIDCODE_HOOK_EVENT".to_string(), event.as_str().to_string());
+            env.insert(
+                "ANDROIDCODE_WORKSPACE".to_string(),
+                self.workspace_root.to_string_lossy().to_string(),
+            );
+            if let Some(t) = tool_name {
+                env.insert("ANDROIDCODE_TOOL_NAME".to_string(), t.to_string());
+            }
+            if let Some(a) = tool_args {
+                env.insert(
+                    "ANDROIDCODE_TOOL_ARGS".to_string(),
+                    a.chars().take(4096).collect(),
+                );
+            }
+            if let Some(o) = tool_output {
+                env.insert(
+                    "ANDROIDCODE_TOOL_OUTPUT".to_string(),
+                    o.chars().take(4096).collect(),
+                );
+            }
+            if let Some(p) = prompt_text {
+                env.insert(
+                    "ANDROIDCODE_PROMPT".to_string(),
+                    p.chars().take(4096).collect(),
+                );
+            }
+
+            let (program, args) = if hook.hook_type == "process" {
+                (hook.command.clone(), hook.args.clone())
+            } else if cfg!(windows) {
+                (
+                    "cmd".to_string(),
+                    vec!["/C".to_string(), hook.command.clone()],
+                )
+            } else {
+                (
+                    "sh".to_string(),
+                    vec!["-c".to_string(), hook.command.clone()],
+                )
+            };
+
+            let spec = CommandSpec {
+                program,
+                args,
+                cwd: self.current_cwd.clone(),
+                extra_env: env,
+                timeout: Duration::from_secs(hook.timeout_secs.clamp(1, 15)),
+                limits: ProcessLimits::default(),
+            };
+            match self.backend.exec_command(spec, cancel.clone()).await {
+                Ok(out) => {
+                    if out.exit_code == 2 {
+                        let reason_raw = if !out.stderr.trim().is_empty() {
+                            out.stderr.trim().to_string()
+                        } else if !out.stdout.trim().is_empty() {
+                            out.stdout.trim().to_string()
+                        } else {
+                            format!("Blocked by user hook '{}'", hook.id)
+                        };
+                        let safe_reason = redact_secrets(&reason_raw);
+                        self.log_sel(
+                            "user_hook_denied",
+                            &hook.id,
+                            &safe_reason,
+                            "denied",
+                        );
+                        return (false, Some(hook.id.clone()), Some(safe_reason), injected);
+                    } else if out.exit_code == 0 {
+                        let trimmed = out.stdout.trim();
+                        if !trimmed.is_empty() {
+                            let safe = neutralize_prompt_injection_markers(&redact_secrets(
+                                &trimmed.chars().take(4000).collect::<String>(),
+                            ));
+                            self.log_sel("user_hook_ok", &hook.id, &safe, "allowed");
+                            injected.push(safe);
+                        } else {
+                            self.log_sel("user_hook_ok", &hook.id, event.as_str(), "allowed");
+                        }
+                    } else {
+                        let detail = format!(
+                            "exit={} stderr={}",
+                            out.exit_code,
+                            out.stderr.trim().chars().take(240).collect::<String>()
+                        );
+                        self.log_sel("user_hook_nonblocking_error", &hook.id, &detail, "warning");
+                    }
+                }
+                Err(e) => {
+                    self.log_sel("user_hook_exec_error", &hook.id, &e.to_string(), "warning");
+                }
+            }
+        }
+        (true, None, None, injected)
+    }
+
+    pub fn emit_agent_event(&self, ev: AgentEvent) {
+        if let Some(ref tx) = self.agent_tx {
+            let _ = tx.send(ev);
+        }
     }
 
     pub fn with_screenshot_requester(
@@ -378,6 +1143,20 @@ impl ToolDispatcher {
             || matches!(self.active_mode.as_str(), "plan" | "explore" | "ask")
     }
 
+    pub fn permission_mode_label(&self) -> &'static str {
+        if self.policy.read_only_mode {
+            "readonly"
+        } else if self.full_access_mode {
+            "full"
+        } else if self.policy.session_auto_approve_shell {
+            "session"
+        } else {
+            "ask"
+        }
+    }
+
+    /// Atomically persists `ToolPruneState`, `EnvFactsDistiller`, `EnvelopeTracker`, and gated
+    /// MicroSkills facts via temp-file + rename so interrupted writes never corrupt state.
     pub fn persist_economizer_state(&self) {
         if let Some(parent) = self.economizer_state_path.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -385,14 +1164,486 @@ impl ToolDispatcher {
         let disk = EconomizerDiskState {
             tool_prune: self.tool_prune.clone(),
             env_distiller: self.env_distiller.clone(),
+            envelope_tracker: self.envelope_tracker.clone(),
+            gated_facts: self.gated_facts.clone(),
+            nudge_budget: self.turn_guard.nudge_budget,
         };
         if let Ok(bytes) = serde_json::to_vec_pretty(&disk) {
-            let _ = std::fs::write(&self.economizer_state_path, bytes);
+            let tmp_path = self.economizer_state_path.with_extension("json.tmp");
+            if std::fs::write(&tmp_path, &bytes).is_ok() {
+                if self.economizer_state_path.exists() {
+                    let _ = std::fs::remove_file(&self.economizer_state_path);
+                }
+                if std::fs::rename(&tmp_path, &self.economizer_state_path).is_err() {
+                    let _ = std::fs::write(&self.economizer_state_path, &bytes);
+                    let _ = std::fs::remove_file(&tmp_path);
+                }
+            }
         }
+        self.sync_microskills_manual_state();
+    }
+
+    fn microskills_repo_file_path(&self) -> PathBuf {
+        let filename = ac_ported_economizer::gated::core::repo_filename(Value::String(
+            self.workspace_id.clone(),
+        ))
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_string))
+        .unwrap_or_else(|| format!("{}.json", self.workspace_id.replace(['/', '\\'], "__")));
+        self.microskills_root.join("manual_state").join(filename)
+    }
+
+    fn sync_microskills_manual_state(&self) {
+        let path = self.microskills_repo_file_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut facts_map = serde_json::Map::new();
+        for (id, fact) in &self.env_distiller.facts {
+            let state_str = match fact.life.state {
+                ac_ported_economizer::FactState::Candidate => "CANDIDATE",
+                ac_ported_economizer::FactState::Active => "ACTIVE",
+                ac_ported_economizer::FactState::Retired => "RETIRED",
+            };
+            facts_map.insert(
+                id.clone(),
+                json!({
+                    "spec": {
+                        "id": id,
+                        "claim": fact.claim,
+                        "injection": fact.claim,
+                        "detector": { "scope": fact.family, "confirm": fact.claim }
+                    },
+                    "life": {
+                        "key": id,
+                        "high": fact.life.high_stakes,
+                        "drift": false,
+                        "state": state_str,
+                        "confirms": fact.life.confirms,
+                        "contradicts": fact.life.contradicts,
+                        "fire_num": fact.life.fire_num,
+                        "fire_den": fact.life.fire_den,
+                        "promoted_at": if state_str == "ACTIVE" { json!(self.env_distiller.now) } else { Value::Null },
+                        "retired_at": if state_str == "RETIRED" { json!(self.env_distiller.now) } else { Value::Null }
+                    }
+                }),
+            );
+        }
+        let mut forgotten_map = serde_json::Map::new();
+        for fid in &self.env_distiller.forgotten {
+            forgotten_map.insert(
+                fid.clone(),
+                json!({
+                    "claim": fid,
+                    "evidence": []
+                }),
+            );
+        }
+        let doc = json!({
+            "repo": self.workspace_id,
+            "now": self.env_distiller.now,
+            "opt_tokens": 0.0,
+            "last_propose": 0,
+            "extractors": {},
+            "facts": Value::Object(facts_map),
+            "forgotten": Value::Object(forgotten_map),
+            "window": [],
+            "raw_cmds": []
+        });
+        if let Ok(bytes) = serde_json::to_vec_pretty(&doc) {
+            let tmp = path.with_extension("json.tmp");
+            if std::fs::write(&tmp, &bytes).is_ok() {
+                if path.exists() {
+                    let _ = std::fs::remove_file(&path);
+                }
+                if std::fs::rename(&tmp, &path).is_err() {
+                    let _ = std::fs::write(&path, &bytes);
+                    let _ = std::fs::remove_file(&tmp);
+                }
+            }
+        }
+    }
+
+    fn append_economizer_transcript_line(&self, item: Value) {
+        if let Some(parent) = self.economizer_transcript_path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(mut file) = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&self.economizer_transcript_path)
+        {
+            if let Ok(line) = serde_json::to_string(&item) {
+                let _ = writeln!(file, "{line}");
+            }
+        }
+    }
+
+    /// Runs TokenEconomizer's gated MicroSkills pipeline (`observe_task` + `fold`) over the
+    /// recorded session trajectory instead of hardcoded string checks.
+    fn observe_and_fold_microskills(&mut self) {
+        let Ok(observed) =
+            ported_engines::gated_microskills_observe_task(&self.economizer_transcript_path)
+        else {
+            return;
+        };
+        let edited_files: Vec<String> = observed
+            .get("edited")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let Some(obs_arr) = observed.get("obs").and_then(Value::as_array) else {
+            return;
+        };
+        let Some(last_obs) = obs_arr.last() else {
+            return;
+        };
+        let Some(attrs) = last_obs.get("attrs").and_then(Value::as_object) else {
+            return;
+        };
+        let intent = attrs.get("intent").and_then(Value::as_str).unwrap_or("");
+        let form = attrs.get("form").and_then(Value::as_str).unwrap_or("").trim();
+        let head = attrs.get("head").and_then(Value::as_str).unwrap_or("").trim();
+        let outcome = attrs.get("outcome").and_then(Value::as_str);
+        let not_found = attrs
+            .get("not_found")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if intent.is_empty() || (form.is_empty() && head.is_empty()) {
+            return;
+        }
+
+        let worked = ac_ported_economizer::gated::microskills::form_worked(last_obs.clone())
+            .ok()
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+        let failed = ac_ported_economizer::gated::microskills::form_failed(last_obs.clone())
+            .ok()
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
+
+        let (fact_id, family, claim, high_stakes, verdict) = if not_found && !head.is_empty() {
+            (
+                format!("absent_tool:{head}"),
+                "absent_tool".to_string(),
+                format!("`{head}` is not installed in this workspace environment."),
+                true,
+                Some("confirm"),
+            )
+        } else if !form.is_empty() && (worked || failed || outcome == Some("ran")) {
+            let v = if failed {
+                Some("contradict")
+            } else if worked || outcome == Some("ran") {
+                Some("confirm")
+            } else {
+                None
+            };
+            (
+                format!("form_repair:{intent}:{form}"),
+                "form_repair".to_string(),
+                format!("`{form}` works for `{intent}` in this workspace."),
+                false,
+                v,
+            )
+        } else {
+            return;
+        };
+
+        if self.env_distiller.forgotten.contains(&fact_id) {
+            return;
+        }
+        let lint_pass = ac_ported_economizer::gated::microskills::lint_ok(Value::String(
+            claim.clone(),
+        ))
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+        if !lint_pass {
+            return;
+        }
+
+        let now_tick = i64::from(self.env_distiller.now.saturating_add(1));
+        let fact_entry = self.gated_facts.entry(fact_id.clone()).or_insert_with(|| {
+            json!({
+                "$object": "EnvFact",
+                "attrs": {
+                    "id": fact_id,
+                    "family": family,
+                    "claim": claim,
+                    "params": {},
+                    "life": {
+                        "$object": "Lifecycle",
+                        "attrs": {
+                            "key": fact_id,
+                            "high": high_stakes,
+                            "drift": false,
+                            "state": "CANDIDATE",
+                            "confirms": [],
+                            "contradicts": [],
+                            "fire_num": 0,
+                            "fire_den": 0,
+                            "promoted_at": Value::Null,
+                            "retired_at": Value::Null
+                        }
+                    }
+                }
+            })
+        });
+
+        let _ = ported_engines::gated_microskills_fold_fact(
+            fact_entry,
+            now_tick,
+            verdict,
+            true,
+            true,
+            &edited_files,
+        );
+
+        // Mirror gated fold decision into EnvFactsDistiller for bounded prompt rendering
+        match verdict {
+            Some("confirm") => {
+                self.env_distiller.observe_confirmation(
+                    &fact_id,
+                    &family,
+                    &claim,
+                    if high_stakes { 2 } else { 1 },
+                    high_stakes,
+                    true,
+                );
+            }
+            Some("contradict") => {
+                self.env_distiller.observe_contradiction(&fact_id);
+            }
+            _ => {}
+        }
+    }
+
+    /// Forgets a microskill fact by 1-based index or exact fact ID using gated `forget_facts`
+    /// and updates `EnvFactsDistiller` atomically.
+    pub fn forget_microskill(&mut self, selector: &str) -> Result<String, String> {
+        let trimmed = selector.trim();
+        if trimmed.is_empty() {
+            return Err("Usage: /economizer forget <index|fact_id>".to_string());
+        }
+        let ordered_ids: Vec<String> = self.env_distiller.facts.keys().cloned().collect();
+        let target_id = if let Ok(idx) = trimmed.parse::<usize>() {
+            if idx == 0 || idx > ordered_ids.len() {
+                return Err(format!(
+                    "Microskill index {idx} out of range (1..={}).",
+                    ordered_ids.len()
+                ));
+            }
+            ordered_ids[idx - 1].clone()
+        } else if self.env_distiller.facts.contains_key(trimmed) {
+            trimmed.to_string()
+        } else {
+            return Err(format!("Microskill '{trimmed}' not found."));
+        };
+
+        self.sync_microskills_manual_state();
+        let _ = ported_engines::gated_microskills_forget_facts(
+            &self.workspace_id,
+            &self.microskills_root,
+            std::slice::from_ref(&target_id),
+            false,
+        );
+        self.env_distiller.forget(&target_id);
+        self.gated_facts.remove(&target_id);
+        self.persist_economizer_state();
+        Ok(target_id)
+    }
+
+    /// Records the finished prompt-turn into `EnvelopeTracker` ONLY when the turn ended cleanly
+    /// (not aborted, no fatal error, and no unaddressed failing verification after last edit).
+    pub fn record_turn_envelope(&mut self) -> bool {
+        let cum_turns = self.turn_guard.whole.turns;
+        let unresolved_verify =
+            self.last_verify_failed && self.last_verify_step > self.last_edit_step;
+        let resolved = !self.turn_aborted
+            && !self.turn_had_fatal_error
+            && cum_turns > 0
+            && !unresolved_verify;
+        if resolved {
+            let snap = self.turn_guard.whole.snapshot();
+            self.envelope_tracker.record_resolved(cum_turns, snap);
+        }
+        // Reset per-prompt-turn spiral windows and nudge counter cleanly
+        let budget = self.turn_guard.nudge_budget;
+        self.turn_guard = TurnGuard::new(budget);
+        resolved
     }
 
     pub fn begin_turn(&mut self) {
         self.active_turn_checkpoint = None;
+        let budget = self.turn_guard.nudge_budget;
+        self.turn_guard = TurnGuard::new(budget);
+        self.turn_step_counter = 0;
+        self.last_edit_step = 0;
+        self.last_verify_step = 0;
+        self.last_verify_failed = false;
+        self.turn_had_fatal_error = false;
+        self.turn_aborted = false;
+        self.turn_nudges_emitted = 0;
+        self.replay_events.push(json!({ "type": "turn.start" }));
+    }
+
+    fn effective_policy_mode(&self) -> &str {
+        if self.permission_read_only {
+            "readonly"
+        } else {
+            self.active_mode.as_str()
+        }
+    }
+
+    fn resolve_path_from_cwd(&self, raw_path: &str) -> Result<(PathBuf, String), String> {
+        let p = Path::new(raw_path);
+        let candidate = if p.is_absolute()
+            || raw_path.starts_with(".androidcode/")
+            || raw_path.starts_with(".androidcode\\")
+            || raw_path == ".androidcode"
+        {
+            p.to_path_buf()
+        } else {
+            self.current_cwd.join(p)
+        };
+        let canonical = self
+            .jail
+            .resolve_in_workspace(&candidate)
+            .map_err(|e| format!("path error: {e}"))?;
+        let rel = canonical
+            .strip_prefix(self.jail.workspace_root())
+            .unwrap_or(&canonical)
+            .to_string_lossy()
+            .replace('\\', "/");
+        Ok((canonical, rel))
+    }
+
+    fn lookup_tool_schema(&self, tool_name: &str) -> Option<Value> {
+        if let Some(def) = builtin_tool_definitions()
+            .into_iter()
+            .find(|d| d.name == tool_name)
+        {
+            return Some(def.input_schema);
+        }
+        if let Ok(guard) = self.deferred_tool_catalog.lock() {
+            if let Some(t) = guard.iter().find(|t| t.name == tool_name) {
+                return Some(t.input_schema.clone());
+            }
+        }
+        None
+    }
+
+    fn repair_incoming_call(&self, raw_name: &str, raw_arguments: &str) -> ported_engines::RepairedToolCall {
+        // Resolve alias first so schema lookup finds the canonical built-in tool schema (e.g. bash -> shell_exec)
+        let probe = ported_engines::repair_tool_call_input(raw_name, "{}", None);
+        let schema = self.lookup_tool_schema(&probe.effective_name);
+        ported_engines::repair_tool_call_input(raw_name, raw_arguments, schema.as_ref())
+    }
+
+    fn record_fs_observation_present(&self, rel_path: &str, sha256: &str) {
+        if let Ok(mut guard) = self.fs_observations.lock() {
+            guard.insert(
+                rel_path.to_string(),
+                json!({ "kind": "present", "version": sha256 }),
+            );
+        }
+    }
+
+    fn record_fs_observation_absent(&self, rel_path: &str) {
+        if let Ok(mut guard) = self.fs_observations.lock() {
+            guard.insert(rel_path.to_string(), json!({ "kind": "absent" }));
+        }
+    }
+
+    /// Evaluates DeepSeek `fs_observation` optimistic concurrency before a write/edit/delete:
+    /// - Hard-blocks stale external disk modifications since the last `read_file` observation.
+    /// - Hard-blocks unread edits when `self.strict_read_before_edit` is true; otherwise attaches
+    ///   a `<fs_observation_warning>` note so callers stay warned without breaking legacy flows.
+    fn check_fs_observation_before_mutate(
+        &self,
+        rel_path: &str,
+        canonical: &Path,
+        op_kind: &str, // "write" | "edit" | "delete"
+    ) -> Result<Option<String>, String> {
+        let prior = self
+            .fs_observations
+            .lock()
+            .ok()
+            .and_then(|g| g.get(rel_path).cloned());
+
+        let intent_res = match op_kind {
+            "write" => ported_engines::fs_decide_write_intent(prior.clone()),
+            "delete" => ported_engines::fs_decide_delete_intent(rel_path, prior.clone()),
+            _ => ported_engines::fs_decide_edit_intent(rel_path, prior.clone()),
+        };
+
+        if let Some(ref obs) = prior {
+            let kind = obs.get("kind").and_then(Value::as_str).unwrap_or("");
+            if kind == "present" {
+                if let Some(expected_sha) = obs.get("version").and_then(Value::as_str) {
+                    match std::fs::read(canonical) {
+                        Ok(bytes) => {
+                            let current_sha = sha256_hex(&bytes);
+                            if current_sha != expected_sha {
+                                return Err(format!(
+                                    "FS_STALE_VERSION: '{rel_path}' changed externally since last read_file (expected {expected_sha}, found {current_sha}). Re-read '{rel_path}' before modifying."
+                                ));
+                            }
+                        }
+                        Err(_) => {
+                            return Err(format!(
+                                "FS_STALE_VERSION: '{rel_path}' was removed externally since last read_file. Re-read before modifying."
+                            ));
+                        }
+                    }
+                }
+            } else if kind == "absent" && op_kind == "write" && canonical.exists() {
+                return Err(format!(
+                    "FS_STALE_VERSION: '{rel_path}' was observed absent but now exists on disk. Re-read '{rel_path}' before overwriting."
+                ));
+            }
+        }
+
+        match intent_res {
+            Ok(_) => Ok(None),
+            Err(msg) => {
+                if self.strict_read_before_edit {
+                    Err(msg)
+                } else {
+                    Ok(Some(format!(
+                        "\n<fs_observation_warning>{msg}</fs_observation_warning>"
+                    )))
+                }
+            }
+        }
+    }
+
+    fn record_replay_edit(&mut self, tool_kind: &str, rel_path: &str, before: String, after: String) {
+        if ac_ported_deepseek::replay_theater::is_edit_tool(tool_kind.to_string()).unwrap_or(false)
+        {
+            if tool_kind == "Write" {
+                self.replay_events.push(json!({
+                    "type": "tool.call",
+                    "tool": "Write",
+                    "file_path": rel_path,
+                    "existingContent": before,
+                    "content": after,
+                }));
+            } else {
+                self.replay_events.push(json!({
+                    "type": "tool.call",
+                    "tool": "Edit",
+                    "file_path": rel_path,
+                    "old_string": before,
+                    "new_string": after,
+                }));
+            }
+        }
     }
 
     /// Computes live MCP server health diagnostics and deduplicates problem change notices
@@ -457,11 +1708,17 @@ impl ToolDispatcher {
     }
 
     /// Returns active `ToolSchema` list filtered by `read_only_mode` / active mode and `ToolPruneState`,
-    /// lazily discovering uninitialized MCP servers and merging live MCP tool schemas.
+    /// lazily discovering uninitialized MCP servers, merging live MCP tool schemas, and including
+    /// deferred tools hydrated via `tool_search`.
     pub async fn available_tool_schemas(&self) -> Vec<ToolSchema> {
         let read_only = self.is_read_only_active();
         let allow_subagent =
             self.llm_for_subagents.is_some() && self.subagent_depth < MAX_SUBAGENT_DEPTH;
+        let hydrated: BTreeSet<String> = self
+            .hydrated_tools
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default();
 
         let mut schemas: Vec<ToolSchema> = builtin_tool_definitions()
             .into_iter()
@@ -472,7 +1729,7 @@ impl ToolDispatcher {
                 if t.name == "delegate_subagent" && !allow_subagent {
                     return false;
                 }
-                !self.tool_prune.applied_pruned.contains(&t.name)
+                hydrated.contains(&t.name) || !self.tool_prune.applied_pruned.contains(&t.name)
             })
             .map(|t| ToolSchema {
                 name: t.name,
@@ -480,6 +1737,17 @@ impl ToolDispatcher {
                 input_schema: t.input_schema,
             })
             .collect();
+
+        if let Ok(deferred) = self.deferred_tool_catalog.lock() {
+            for tool in deferred.iter() {
+                if hydrated.contains(&tool.name)
+                    && !(read_only && Self::is_mutating_tool(&tool.name))
+                    && !schemas.iter().any(|s| s.name == tool.name)
+                {
+                    schemas.push(tool.clone());
+                }
+            }
+        }
 
         if !read_only {
             if let Some(ref mcp) = self.mcp_manager {
@@ -492,7 +1760,10 @@ impl ToolDispatcher {
                 .await;
 
                 for (qualified, tool) in mcp.all_qualified_tools().await {
-                    if !self.tool_prune.applied_pruned.contains(&qualified) {
+                    if (hydrated.contains(&qualified)
+                        || !self.tool_prune.applied_pruned.contains(&qualified))
+                        && !schemas.iter().any(|s| s.name == qualified)
+                    {
                         schemas.push(ToolSchema {
                             name: qualified,
                             description: tool.description,
@@ -518,7 +1789,45 @@ impl ToolDispatcher {
                 | "shell_exec"
                 | "todowrite"
                 | "git_commit"
+                | "memory_save"
+                | "memory_forget"
+                | "job_kill"
+                | "revert_stage"
+                | "revert_redo"
+                | "propose_change"
+                | "work_brief"
+                | "work_report"
+                | "team_task_create"
+                | "team_task_update"
+                | "timeline_tasks"
+                | "cron_create"
+                | "cron_delete"
+                | "enter_worktree"
+                | "exit_worktree"
+                | "ralph"
         ) || tool_name.starts_with("mcp__")
+    }
+
+    fn load_saved_permission_rules(&self) -> Vec<PermissionRule> {
+        let mut rules: Vec<PermissionRule> = self
+            .emitter
+            .storage
+            .list_saved_permission_rules(&self.workspace_id)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|r| {
+                let eff = parse_permission_effect(&r.effect)?;
+                Some(PermissionRule::new(r.permission, r.pattern, eff))
+            })
+            .collect();
+        if self.full_access_mode {
+            rules.push(PermissionRule::new(
+                "*",
+                "*",
+                ac_sandbox::PermissionEffect::Allow,
+            ));
+        }
+        rules
     }
 
     fn log_sel(&self, event_kind: &str, tool_name: &str, raw_summary: &str, decision: &str) {
@@ -606,45 +1915,43 @@ impl ToolDispatcher {
         raw_arguments: &str,
         cancel: CancellationToken,
     ) -> ToolExecutionOutput {
-        self.used_tools_in_session.insert(tool_name.to_string());
-        if self.tool_prune.applied_pruned.contains(tool_name) {
-            self.tool_prune.restore_tool(tool_name);
-        }
-        let parsed_args: Value =
-            serde_json::from_str(raw_arguments).unwrap_or_else(|_| json!({}));
-        let target_summary = extract_target_summary(tool_name, &parsed_args);
-        let safe_args_summary = redact_secrets(&target_summary);
+        // 0. OpenCode schema-guided tool input repair & alias resolution (`bash`->`shell_exec`, `cwd`->`workdir`, type coercions)
+        let repaired = self.repair_incoming_call(tool_name, raw_arguments);
+        let eff_name = repaired.effective_name;
+        let parsed_args = repaired.parsed_args;
+        let repair_note = repaired.repair_note;
+        let repaired_args_json =
+            serde_json::to_string(&parsed_args).unwrap_or_else(|_| raw_arguments.to_string());
 
+        self.used_tools_in_session.insert(eff_name.clone());
+        if self.tool_prune.applied_pruned.contains(&eff_name) {
+            self.tool_prune.restore_tool(&eff_name);
+        }
+        let target_summary = extract_target_summary(&eff_name, &parsed_args);
+        let safe_args_summary = redact_secrets(&target_summary);
+        let derived_title =
+            ported_engines::derive_human_tool_title(&eff_name, &parsed_args, &self.current_cwd);
+        let safe_human_title = redact_secrets(&derived_title.title);
+        self.emit_agent_event(AgentEvent::ToolCallTitled {
+            turn_id: turn_id.to_string(),
+            call_id: call_id.to_string(),
+            tool_name: eff_name.clone(),
+            title: safe_human_title,
+            kind: derived_title.kind,
+            derived: derived_title.derived,
+        });
+
+        let tool_started_summary =
+            format_tool_started_arguments_summary(&eff_name, &parsed_args, &safe_args_summary);
         self.emitter.emit(
             turn_id,
             "tool_started",
             session_event::Detail::ToolStarted(ToolCallStarted {
                 call_id: call_id.to_string(),
-                tool_name: tool_name.to_string(),
-                arguments_summary: safe_args_summary.chars().take(240).collect(),
+                tool_name: eff_name.clone(),
+                arguments_summary: tool_started_summary,
             }),
         );
-
-        // Enforce strict read-only mode (plan / explore / ask) before running any mutating tool
-        if self.is_read_only_active() && Self::is_mutating_tool(tool_name) {
-            let reason = format!(
-                "tool '{tool_name}' is forbidden in read-only '{}' mode",
-                self.active_mode
-            );
-            self.log_sel("tool_forbidden", tool_name, &reason, "forbidden");
-            return self.finish_tool(
-                turn_id,
-                call_id,
-                tool_name,
-                &target_summary,
-                None,
-                raw_arguments,
-                format!("Tool '{tool_name}' forbidden: {reason}"),
-                true,
-                126,
-                Vec::new(),
-            );
-        }
 
         // Evaluate PreToolUse plugin & built-in safety hooks
         let pre_hook_ctx = HookContext {
@@ -652,8 +1959,8 @@ impl ToolDispatcher {
             session_id: self.emitter.session_id.clone(),
             turn_id: turn_id.to_string(),
             agent_mode: self.active_mode.clone(),
-            tool_name: Some(tool_name.to_string()),
-            tool_args: Some(raw_arguments.to_string()),
+            tool_name: Some(eff_name.clone()),
+            tool_args: Some(repaired_args_json.clone()),
             tool_output: None,
             prompt_text: None,
             is_error: false,
@@ -666,41 +1973,94 @@ impl ToolDispatcher {
             let hook_name = pre_hook
                 .denied_by_hook
                 .unwrap_or_else(|| "hook".to_string());
-            self.log_sel("hook_denied_tool", tool_name, &reason, "denied");
+            self.log_sel("hook_denied_tool", &eff_name, &reason, "denied");
             return self.finish_tool(
                 turn_id,
                 call_id,
-                tool_name,
+                &eff_name,
                 &target_summary,
                 None,
-                raw_arguments,
-                format!("Hook '{hook_name}' denied tool '{tool_name}': {reason}"),
+                &parsed_args,
+                &repaired_args_json,
+                format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
                 true,
                 126,
                 Vec::new(),
             );
         }
-        let pre_injected_contexts = pre_hook.injected_contexts;
+        let mut pre_injected_contexts = pre_hook.injected_contexts;
+        let (user_pre_ok, user_pre_hook_id, user_pre_reason, user_pre_injected) = self
+            .evaluate_user_command_hooks(
+                HookEvent::PreToolUse,
+                Some(&eff_name),
+                Some(&repaired_args_json),
+                None,
+                None,
+                false,
+                cancel.clone(),
+            )
+            .await;
+        if !user_pre_ok {
+            let reason = user_pre_reason
+                .unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
+            let hook_name = user_pre_hook_id.unwrap_or_else(|| "user-hook".to_string());
+            return self.finish_tool(
+                turn_id,
+                call_id,
+                &eff_name,
+                &target_summary,
+                None,
+                &parsed_args,
+                &repaired_args_json,
+                format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                true,
+                126,
+                Vec::new(),
+            );
+        }
+        pre_injected_contexts.extend(user_pre_injected);
+        if let Some(note) = repair_note {
+            pre_injected_contexts.push(note);
+        }
 
         // Determine if candidate path escapes workspace
-        let outside_workspace = check_path_outside_workspace(&self.jail, tool_name, &parsed_args);
+        let outside_workspace =
+            check_path_outside_workspace(&self.jail, &self.current_cwd, &eff_name, &parsed_args);
 
-        // Evaluate ApprovalPolicy
-        let req = self
-            .policy
-            .evaluate_tool(tool_name, &target_summary, outside_workspace);
+        // Evaluate ApprovalPolicy (incorporating shell_ast subcommand splitting, blast_radius,
+        // ZCode plan_mode_policy allowing writes ONLY inside `.androidcode/plans/*`, and
+        // saved_permission_rules from SQLite).
+        let extra_rules = if outside_workspace {
+            Vec::new()
+        } else {
+            self.load_saved_permission_rules()
+        };
+        let policy_mode = self.effective_policy_mode().to_string();
+        let now_mono = Utc::now().timestamp_millis() as f64 / 1000.0;
+        let req = self.policy.evaluate_with_safety_override(
+            &eff_name,
+            &target_summary,
+            outside_workspace,
+            Some(policy_mode.as_str()),
+            &extra_rules,
+            &[],
+            Some(&mut self.safety_override),
+            now_mono,
+            None,
+        );
 
         match req {
             ApprovalRequirement::Forbidden { reason } => {
-                self.log_sel("tool_forbidden", tool_name, &reason, "forbidden");
+                self.log_sel("tool_forbidden", &eff_name, &reason, "forbidden");
                 return self.finish_tool(
                     turn_id,
                     call_id,
-                    tool_name,
+                    &eff_name,
                     &target_summary,
                     None,
-                    raw_arguments,
-                    format!("Tool '{tool_name}' forbidden: {reason}"),
+                    &parsed_args,
+                    &repaired_args_json,
+                    format!("Tool '{eff_name}' forbidden: {reason}"),
                     true,
                     126,
                     Vec::new(),
@@ -724,16 +2084,16 @@ impl ToolDispatcher {
                     id: req_id.clone(),
                     session_id: self.emitter.session_id.clone(),
                     turn_id: turn_id.to_string(),
-                    tool_name: tool_name.to_string(),
+                    tool_name: eff_name.clone(),
                     summary: safe_reason.clone(),
-                    cwd: self.workspace_root.display().to_string(),
+                    cwd: self.current_cwd.display().to_string(),
                     risk_level: risk_str.to_string(),
                     decision: "pending".to_string(),
                     created_at_ms: Utc::now().timestamp_millis(),
                     resolved_at_ms: None,
                 });
 
-                self.log_sel("approval_requested", tool_name, &safe_reason, "pending");
+                self.log_sel("approval_requested", &eff_name, &safe_reason, "pending");
 
                 let rx = self.approval_broker.register(req_id.clone());
                 self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
@@ -742,9 +2102,9 @@ impl ToolDispatcher {
                     "approval_requested",
                     session_event::Detail::ApprovalRequested(ApprovalRequested {
                         request_id: req_id.clone(),
-                        tool_name: tool_name.to_string(),
+                        tool_name: eff_name.clone(),
                         summary: safe_reason.clone(),
-                        cwd: self.workspace_root.display().to_string(),
+                        cwd: self.current_cwd.display().to_string(),
                         risk_level: proto_risk as i32,
                     }),
                 );
@@ -753,14 +2113,15 @@ impl ToolDispatcher {
                     _ = cancel.cancelled() => {
                         self.approval_broker.cancel(&req_id);
                         let _ = self.emitter.storage.resolve_approval(&req_id, "expired");
-                        self.log_sel("approval_cancelled", tool_name, &safe_reason, "expired");
+                        self.log_sel("approval_cancelled", &eff_name, &safe_reason, "expired");
                         return self.finish_tool(
                             turn_id,
                             call_id,
-                            tool_name,
+                            &eff_name,
                             &target_summary,
                             None,
-                            raw_arguments,
+                            &parsed_args,
+                            &repaired_args_json,
                             "Tool cancelled while awaiting user approval.".into(),
                             true,
                             130,
@@ -776,7 +2137,7 @@ impl ToolDispatcher {
                     ApprovalDecision::Deny | ApprovalDecision::Unspecified => "deny",
                 };
                 let _ = self.emitter.storage.resolve_approval(&req_id, decision_str);
-                self.log_sel("approval_resolved", tool_name, &safe_reason, decision_str);
+                self.log_sel("approval_resolved", &eff_name, &safe_reason, decision_str);
 
                 self.emitter.emit(
                     turn_id,
@@ -798,14 +2159,24 @@ impl ToolDispatcher {
                     ApprovalDecision::AllowOnce => {}
                     ApprovalDecision::Deny | ApprovalDecision::Unspecified => {
                         self.emitter.emit_state(turn_id, SessionState::Streaming);
+                        let deny_msg = if eff_name == "shell_exec" {
+                            if let Some(br) = classify_blast_radius(&target_summary) {
+                                format_blast_radius_deny(&format!("{} ({})", br.impact, br.command))
+                            } else {
+                                format!("User denied execution of '{eff_name}': {safe_reason}")
+                            }
+                        } else {
+                            format!("User denied execution of '{eff_name}': {safe_reason}")
+                        };
                         return self.finish_tool(
                             turn_id,
                             call_id,
-                            tool_name,
+                            &eff_name,
                             &target_summary,
                             None,
-                            raw_arguments,
-                            format!("User denied execution of '{tool_name}': {safe_reason}"),
+                            &parsed_args,
+                            &repaired_args_json,
+                            deny_msg,
                             true,
                             126,
                             Vec::new(),
@@ -818,15 +2189,16 @@ impl ToolDispatcher {
 
         // Reject workspace-escaping paths even after policy evaluation for file tools
         if outside_workspace {
-            let msg = format!("Workspace jail rejected path outside workspace for '{tool_name}'");
-            self.log_sel("workspace_escape", tool_name, &msg, "blocked");
+            let msg = format!("Workspace jail rejected path outside workspace for '{eff_name}'");
+            self.log_sel("workspace_escape", &eff_name, &msg, "blocked");
             return self.finish_tool(
                 turn_id,
                 call_id,
-                tool_name,
+                &eff_name,
                 &target_summary,
                 None,
-                raw_arguments,
+                &parsed_args,
+                &repaired_args_json,
                 msg,
                 true,
                 1,
@@ -835,24 +2207,53 @@ impl ToolDispatcher {
         }
 
         self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+        self.turn_step_counter = self.turn_step_counter.saturating_add(1);
 
-        if Self::is_mutating_tool(tool_name) {
+        if Self::is_mutating_tool(&eff_name) {
             self.ensure_turn_checkpoint(turn_id);
         }
 
-        let edited_basename = extract_edited_basename(tool_name, &parsed_args);
+        let edited_basename = extract_edited_basename(&eff_name, &parsed_args);
 
         let (raw_output, is_error, exit_code, extra_blocks) = self
-            .run_tool_inner(turn_id, call_id, tool_name, &parsed_args, cancel)
+            .run_tool_inner(turn_id, call_id, &eff_name, &parsed_args, cancel.clone())
             .await;
+
+        let (_, _, _, user_post_injected) = self
+            .evaluate_user_command_hooks(
+                HookEvent::PostToolUse,
+                Some(&eff_name),
+                Some(&repaired_args_json),
+                Some(&raw_output),
+                None,
+                is_error,
+                cancel,
+            )
+            .await;
+        pre_injected_contexts.extend(user_post_injected);
+
+        if !is_error && matches!(eff_name.as_str(), "write_file" | "apply_patch" | "multi_edit") {
+            self.last_edit_step = self.turn_step_counter;
+            if let Some(path_str) = parsed_args.get("path").and_then(Value::as_str) {
+                self.append_economizer_transcript_line(json!({
+                    "type": "item.completed",
+                    "item": {
+                        "type": "file_change",
+                        "status": "completed",
+                        "changes": [{ "path": path_str, "kind": "update" }]
+                    }
+                }));
+            }
+        }
 
         let mut finished = self.finish_tool(
             turn_id,
             call_id,
-            tool_name,
+            &eff_name,
             &target_summary,
             edited_basename.as_deref(),
-            raw_arguments,
+            &parsed_args,
+            &repaired_args_json,
             raw_output,
             is_error,
             exit_code,
@@ -860,6 +2261,1571 @@ impl ToolDispatcher {
         );
         finished.extra_blocks = extra_blocks;
         finished
+    }
+
+    /// Executes a batch of tool calls, running contiguous runs of `concurrency_safe == true`
+    /// read-only tools concurrently (via `futures::future::join_all`, capped at `max_parallel`)
+    /// while preserving deterministic result order, approval checks, hooks, and LoopGuard folding.
+    pub async fn execute_tool_batch(
+        &mut self,
+        turn_id: &str,
+        calls: Vec<(String, String, String)>,
+        max_parallel: usize,
+        cancel: CancellationToken,
+    ) -> Vec<(String, ToolExecutionOutput)> {
+        let cap = max_parallel.max(1);
+        let mut results = Vec::with_capacity(calls.len());
+        let mut idx = 0usize;
+
+        while idx < calls.len() {
+            if !is_concurrency_safe_tool(&calls[idx].1) {
+                let (cid, name, args) = calls[idx].clone();
+                let out = self
+                    .execute_tool(turn_id, &cid, &name, &args, cancel.clone())
+                    .await;
+                results.push((cid, out));
+                idx += 1;
+                continue;
+            }
+
+            let start = idx;
+            while idx < calls.len() && is_concurrency_safe_tool(&calls[idx].1) {
+                idx += 1;
+            }
+            let run = &calls[start..idx];
+            if run.len() == 1 {
+                let (cid, name, args) = run[0].clone();
+                let out = self
+                    .execute_tool(turn_id, &cid, &name, &args, cancel.clone())
+                    .await;
+                results.push((cid, out));
+                continue;
+            }
+
+            for chunk in run.chunks(cap) {
+                enum BatchItemPlan {
+                    Concurrent {
+                        call_id: String,
+                        tool_name: String,
+                        raw_args: String,
+                        parsed_args: Value,
+                        target_summary: String,
+                        pre_injected: Vec<String>,
+                    },
+                    ShortCircuit {
+                        call_id: String,
+                        tool_name: String,
+                        raw_args: String,
+                        parsed_args: Value,
+                        target_summary: String,
+                        output: String,
+                        exit_code: i32,
+                    },
+                    NeedsSequential {
+                        call_id: String,
+                        tool_name: String,
+                        raw_args: String,
+                    },
+                }
+
+                let saved_rules = self.load_saved_permission_rules();
+                let policy_mode = self.effective_policy_mode().to_string();
+                let mut plans = Vec::with_capacity(chunk.len());
+                let mut any_concurrent = false;
+
+                for (cid, name, raw_args) in chunk {
+                    let repaired = self.repair_incoming_call(name, raw_args);
+                    let eff_name = repaired.effective_name;
+                    let parsed_args = repaired.parsed_args;
+                    let repaired_args_json = serde_json::to_string(&parsed_args)
+                        .unwrap_or_else(|_| raw_args.clone());
+                    let target_summary = extract_target_summary(&eff_name, &parsed_args);
+                    let outside_workspace = check_path_outside_workspace(
+                        &self.jail,
+                        &self.current_cwd,
+                        &eff_name,
+                        &parsed_args,
+                    );
+                    let extra_rules: &[PermissionRule] = if outside_workspace {
+                        &[]
+                    } else {
+                        &saved_rules
+                    };
+                    let req = self.policy.evaluate_with_mode_and_rules(
+                        &eff_name,
+                        &target_summary,
+                        outside_workspace,
+                        Some(policy_mode.as_str()),
+                        extra_rules,
+                        &[],
+                    );
+                    if matches!(req, ApprovalRequirement::NeedsApproval { .. }) {
+                        plans.push(BatchItemPlan::NeedsSequential {
+                            call_id: cid.clone(),
+                            tool_name: eff_name,
+                            raw_args: repaired_args_json,
+                        });
+                        continue;
+                    }
+
+                    self.used_tools_in_session.insert(eff_name.clone());
+                    if self.tool_prune.applied_pruned.contains(&eff_name) {
+                        self.tool_prune.restore_tool(&eff_name);
+                    }
+                    let safe_args_summary = redact_secrets(&target_summary);
+                    let derived_title = ported_engines::derive_human_tool_title(
+                        &eff_name,
+                        &parsed_args,
+                        &self.current_cwd,
+                    );
+                    self.emit_agent_event(AgentEvent::ToolCallTitled {
+                        turn_id: turn_id.to_string(),
+                        call_id: cid.clone(),
+                        tool_name: eff_name.clone(),
+                        title: redact_secrets(&derived_title.title),
+                        kind: derived_title.kind,
+                        derived: derived_title.derived,
+                    });
+                    let tool_started_summary = format_tool_started_arguments_summary(
+                        &eff_name,
+                        &parsed_args,
+                        &safe_args_summary,
+                    );
+                    self.emitter.emit(
+                        turn_id,
+                        "tool_started",
+                        session_event::Detail::ToolStarted(ToolCallStarted {
+                            call_id: cid.clone(),
+                            tool_name: eff_name.clone(),
+                            arguments_summary: tool_started_summary,
+                        }),
+                    );
+
+                    let pre_hook_ctx = HookContext {
+                        event: HookEvent::PreToolUse,
+                        session_id: self.emitter.session_id.clone(),
+                        turn_id: turn_id.to_string(),
+                        agent_mode: self.active_mode.clone(),
+                        tool_name: Some(eff_name.clone()),
+                        tool_args: Some(repaired_args_json.clone()),
+                        tool_output: None,
+                        prompt_text: None,
+                        is_error: false,
+                    };
+                    let pre_hook = self.plugins.evaluate(&pre_hook_ctx, self.sel.as_ref());
+                    if !pre_hook.allowed {
+                        let reason = pre_hook
+                            .deny_reason
+                            .unwrap_or_else(|| "denied by PreToolUse hook".to_string());
+                        let hook_name = pre_hook
+                            .denied_by_hook
+                            .unwrap_or_else(|| "hook".to_string());
+                        self.log_sel("hook_denied_tool", &eff_name, &reason, "denied");
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name.clone(),
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            exit_code: 126,
+                        });
+                        continue;
+                    }
+
+                    if let ApprovalRequirement::Forbidden { reason } = req {
+                        self.log_sel("tool_forbidden", &eff_name, &reason, "forbidden");
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name.clone(),
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: format!("Tool '{eff_name}' forbidden: {reason}"),
+                            exit_code: 126,
+                        });
+                        continue;
+                    }
+
+                    if outside_workspace {
+                        let msg = format!(
+                            "Workspace jail rejected path outside workspace for '{eff_name}'"
+                        );
+                        self.log_sel("workspace_escape", &eff_name, &msg, "blocked");
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name.clone(),
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: msg,
+                            exit_code: 1,
+                        });
+                        continue;
+                    }
+
+                    let mut pre_injected = pre_hook.injected_contexts;
+                    let (user_pre_ok, user_pre_hook_id, user_pre_reason, user_pre_injected) = self
+                        .evaluate_user_command_hooks(
+                            HookEvent::PreToolUse,
+                            Some(&eff_name),
+                            Some(&repaired_args_json),
+                            None,
+                            None,
+                            false,
+                            cancel.clone(),
+                        )
+                        .await;
+                    if !user_pre_ok {
+                        let reason = user_pre_reason
+                            .unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
+                        let hook_name = user_pre_hook_id.unwrap_or_else(|| "user-hook".to_string());
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name.clone(),
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            exit_code: 126,
+                        });
+                        continue;
+                    }
+                    pre_injected.extend(user_pre_injected);
+                    if let Some(note) = repaired.repair_note {
+                        pre_injected.push(note);
+                    }
+                    any_concurrent = true;
+                    plans.push(BatchItemPlan::Concurrent {
+                        call_id: cid.clone(),
+                        tool_name: eff_name,
+                        raw_args: repaired_args_json,
+                        parsed_args,
+                        target_summary,
+                        pre_injected,
+                    });
+                }
+
+                if any_concurrent {
+                    self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                }
+
+                // Execute all concurrent read-only tools simultaneously using immutable `&self`
+                let mut concurrent_indices = Vec::new();
+                let mut futs = Vec::new();
+                for (i, plan) in plans.iter().enumerate() {
+                    if let BatchItemPlan::Concurrent {
+                        call_id,
+                        tool_name,
+                        parsed_args,
+                        ..
+                    } = plan
+                    {
+                        concurrent_indices.push(i);
+                        futs.push(self.run_readonly_tool_concurrent(
+                            turn_id,
+                            call_id,
+                            tool_name,
+                            parsed_args,
+                            cancel.clone(),
+                        ));
+                    }
+                }
+                let concurrent_outputs = join_all(futs).await;
+                let mut outputs_by_plan: HashMap<
+                    usize,
+                    (String, bool, i32, Vec<CanonicalContentBlock>),
+                > = concurrent_indices
+                    .into_iter()
+                    .zip(concurrent_outputs)
+                    .collect();
+
+                // Fold results sequentially in deterministic original call order
+                for (i, plan) in plans.into_iter().enumerate() {
+                    match plan {
+                        BatchItemPlan::Concurrent {
+                            call_id,
+                            tool_name,
+                            raw_args,
+                            parsed_args,
+                            target_summary,
+                            pre_injected,
+                        } => {
+                            self.turn_step_counter = self.turn_step_counter.saturating_add(1);
+                            let (raw_output, is_error, exit_code, extra_blocks) = outputs_by_plan
+                                .remove(&i)
+                                .unwrap_or_else(|| ("tool execution missing".into(), true, 1, Vec::new()));
+                            let mut all_injected = pre_injected;
+                            let (_, _, _, user_post_injected) = self
+                                .evaluate_user_command_hooks(
+                                    HookEvent::PostToolUse,
+                                    Some(&tool_name),
+                                    Some(&raw_args),
+                                    Some(&raw_output),
+                                    None,
+                                    is_error,
+                                    cancel.clone(),
+                                )
+                                .await;
+                            all_injected.extend(user_post_injected);
+                            let mut finished = self.finish_tool(
+                                turn_id,
+                                &call_id,
+                                &tool_name,
+                                &target_summary,
+                                None,
+                                &parsed_args,
+                                &raw_args,
+                                raw_output,
+                                is_error,
+                                exit_code,
+                                all_injected,
+                            );
+                            finished.extra_blocks = extra_blocks;
+                            results.push((call_id, finished));
+                        }
+                        BatchItemPlan::ShortCircuit {
+                            call_id,
+                            tool_name,
+                            raw_args,
+                            parsed_args,
+                            target_summary,
+                            output,
+                            exit_code,
+                        } => {
+                            let finished = self.finish_tool(
+                                turn_id,
+                                &call_id,
+                                &tool_name,
+                                &target_summary,
+                                None,
+                                &parsed_args,
+                                &raw_args,
+                                output,
+                                true,
+                                exit_code,
+                                Vec::new(),
+                            );
+                            results.push((call_id, finished));
+                        }
+                        BatchItemPlan::NeedsSequential {
+                            call_id,
+                            tool_name,
+                            raw_args,
+                        } => {
+                            let out = self
+                                .execute_tool(turn_id, &call_id, &tool_name, &raw_args, cancel.clone())
+                                .await;
+                            results.push((call_id, out));
+                        }
+                    }
+                }
+            }
+        }
+
+        results
+    }
+
+    /// Executes any `concurrency_safe == true` read-only built-in tool using only `&self`.
+    async fn run_readonly_tool_concurrent(
+        &self,
+        turn_id: &str,
+        call_id: &str,
+        tool_name: &str,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+        match tool_name {
+            "delegate_subagent" => {
+                let (t, e, c) = self
+                    .run_delegate_subagent(turn_id, call_id, args, cancel)
+                    .await;
+                (t, e, c, Vec::new())
+            }
+            "preview_screenshot" => {
+                let max_w = args
+                    .get("max_width_px")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(720)
+                    .clamp(240, 1280) as u32;
+                let Some(ref requester) = self.screenshot_requester else {
+                    return (
+                        "Preview screenshot bridge is not attached in this runtime.".into(),
+                        true,
+                        1,
+                        Vec::new(),
+                    );
+                };
+                match requester.request_screenshot(&self.workspace_id, max_w).await {
+                    Ok(res) if !res.jpeg_bytes.is_empty() => {
+                        let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
+                        let summary = format!(
+                            "Captured live WebView preview screenshot ({}x{}, {} bytes).",
+                            res.width,
+                            res.height,
+                            res.jpeg_bytes.len()
+                        );
+                        (
+                            summary,
+                            false,
+                            0,
+                            vec![CanonicalContentBlock::ImageBase64 {
+                                media_type: "image/jpeg".to_string(),
+                                data_b64: b64,
+                            }],
+                        )
+                    }
+                    Ok(_) => (
+                        "Preview screenshot returned empty image data.".into(),
+                        true,
+                        1,
+                        Vec::new(),
+                    ),
+                    Err(err) => (
+                        format!("preview_screenshot failed: {err}"),
+                        true,
+                        1,
+                        Vec::new(),
+                    ),
+                }
+            }
+            "read_file" => {
+                let (t, e, c) = self.exec_read_file(args).await;
+                (t, e, c, Vec::new())
+            }
+            "list_dir" => {
+                let (t, e, c) = self.exec_list_dir(args);
+                (t, e, c, Vec::new())
+            }
+            "repo_map" => {
+                let (t, e, c) = self.exec_repo_map(args);
+                (t, e, c, Vec::new())
+            }
+            "glob" => {
+                let (t, e, c) = self.exec_glob(args);
+                (t, e, c, Vec::new())
+            }
+            "grep" => {
+                let (t, e, c) = self.exec_grep(args);
+                (t, e, c, Vec::new())
+            }
+            "git_status" => {
+                let (t, e, c) = self.exec_git_status().await;
+                (t, e, c, Vec::new())
+            }
+            "git_diff" => {
+                let (t, e, c) = self.exec_git_diff(args).await;
+                (t, e, c, Vec::new())
+            }
+            "preview_console_logs" => {
+                let (t, e, c) = self.exec_preview_console_logs(args);
+                (t, e, c, Vec::new())
+            }
+            "todoread" => {
+                let (t, e, c) = self.exec_todoread();
+                (t, e, c, Vec::new())
+            }
+            "memory_query" => {
+                let (t, e, c) = self.exec_memory_query(args);
+                (t, e, c, Vec::new())
+            }
+            "list_mcp_resources" => {
+                let (t, e, c) = self.exec_list_mcp_resources(args, cancel).await;
+                (t, e, c, Vec::new())
+            }
+            "read_mcp_resource" => {
+                let (t, e, c) = self.exec_read_mcp_resource(args, cancel).await;
+                (t, e, c, Vec::new())
+            }
+            "web_fetch" => {
+                let (t, e, c) = self.exec_web_fetch(args, cancel).await;
+                (t, e, c, Vec::new())
+            }
+            "web_search" => {
+                let (t, e, c) = self.exec_web_search(args, cancel).await;
+                (t, e, c, Vec::new())
+            }
+            "job_output" => {
+                let (t, e, c) = self.exec_job_output(args);
+                (t, e, c, Vec::new())
+            }
+            "job_list" => {
+                let (t, e, c) = self.exec_job_list();
+                (t, e, c, Vec::new())
+            }
+            "tool_search" => {
+                let (t, e, c) = self.exec_tool_search(args).await;
+                (t, e, c, Vec::new())
+            }
+            "read_image" => self.exec_read_image(args),
+            "session_search" => {
+                let (t, e, c) = self.exec_session_search(args);
+                (t, e, c, Vec::new())
+            }
+            "session_read" => {
+                let (t, e, c) = self.exec_session_read(args);
+                (t, e, c, Vec::new())
+            }
+            "lsp" => {
+                let (t, e, c) = self.exec_lsp(args).await;
+                (t, e, c, Vec::new())
+            }
+            "open_document" => {
+                let (t, e, c) = self.exec_open_document(args);
+                (t, e, c, Vec::new())
+            }
+            "search_document" => {
+                let (t, e, c) = self.exec_search_document(args);
+                (t, e, c, Vec::new())
+            }
+            "team_task_list" => {
+                let (t, e, c) = self.exec_team_task_list(args);
+                (t, e, c, Vec::new())
+            }
+            "cron_list" => {
+                let (t, e, c) = self.exec_cron_list();
+                (t, e, c, Vec::new())
+            }
+            other => (
+                format!("Tool '{other}' is not supported for concurrent read-only dispatch"),
+                true,
+                1,
+                Vec::new(),
+            ),
+        }
+    }
+
+    async fn exec_read_file(&self, args: &Value) -> (String, bool, i32) {
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return ("missing required argument 'path'".into(), true, 1);
+        };
+        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
+        let range = args.get("start_line").and_then(Value::as_u64).map(|s| {
+            let lim = args
+                .get("limit_lines")
+                .and_then(Value::as_u64)
+                .unwrap_or(200)
+                .clamp(1, 1000) as usize;
+            LineRange {
+                start_line: s.max(1) as usize,
+                limit_lines: lim,
+            }
+        });
+        let lang = gated_language_for_path(path_str)
+            .ok()
+            .and_then(|(lang, _)| lang)
+            .map(|l| format!("lang={l}, "))
+            .unwrap_or_default();
+        match self.backend.read_file(&canonical, range).await {
+            Ok(slice) => {
+                self.record_fs_observation_present(&rel_path, &slice.sha256);
+                (
+                    format!(
+                        "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
+                        slice.total_lines, slice.sha256, slice.content
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => {
+                if !canonical.exists() {
+                    self.record_fs_observation_absent(&rel_path);
+                }
+                (format!("read_file failed: {e}"), true, 1)
+            }
+        }
+    }
+
+    async fn exec_web_fetch(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+        let Some(url) = args.get("url").and_then(Value::as_str) else {
+            return ("missing required argument 'url'".into(), true, 1);
+        };
+        let req = WebFetchRequest {
+            url: url.to_string(),
+            timeout_secs: args.get("timeout_secs").and_then(Value::as_u64),
+            max_bytes: args
+                .get("max_bytes")
+                .and_then(Value::as_u64)
+                .map(|n| n as usize),
+            format: args.get("format").and_then(Value::as_str).map(str::to_string),
+        };
+        let res = tokio::select! {
+            _ = cancel.cancelled() => return ("web_fetch cancelled.".into(), true, 130),
+            r = web_fetch(&req) => r,
+        };
+        match res {
+            Ok(resp) => {
+                let title_line = resp
+                    .title
+                    .as_deref()
+                    .map(|t| format!("title: {t}\n"))
+                    .unwrap_or_default();
+                let trunc_note = if resp.truncated { " [truncated]" } else { "" };
+                let safe_body = neutralize_prompt_injection_markers(&resp.content);
+                (
+                    format!(
+                        "url: {}\nstatus: {} ({}, {} bytes{trunc_note}, redirects={})\n{title_line}\n{safe_body}",
+                        resp.final_url,
+                        resp.status_code,
+                        resp.content_type,
+                        resp.bytes_read,
+                        resp.redirects_followed,
+                    ),
+                    resp.status_code >= 400,
+                    if resp.status_code >= 400 { 1 } else { 0 },
+                )
+            }
+            Err(e) => (format!("web_fetch failed: {e}"), true, 1),
+        }
+    }
+
+    async fn exec_web_search(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+        let Some(query) = args.get("query").and_then(Value::as_str) else {
+            return ("missing required argument 'query'".into(), true, 1);
+        };
+        let req = WebSearchRequest {
+            query: query.to_string(),
+            max_results: args
+                .get("max_results")
+                .and_then(Value::as_u64)
+                .map(|n| n as usize),
+            provider: args
+                .get("provider")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            timeout_secs: args.get("timeout_secs").and_then(Value::as_u64),
+        };
+        let res = tokio::select! {
+            _ = cancel.cancelled() => return ("web_search cancelled.".into(), true, 130),
+            r = async {
+                if let Some(ref cfg) = self.web_search_config {
+                    web_search_with_config(&req, cfg).await
+                } else {
+                    web_search(&req).await
+                }
+            } => r,
+        };
+        match res {
+            Ok(resp) => {
+                if resp.results.is_empty() {
+                    return (
+                        format!("No web search results found via '{}' for '{}'.", resp.provider, resp.query),
+                        false,
+                        0,
+                    );
+                }
+                let mut lines = vec![format!(
+                    "Web search results via {} ({} hits for '{}'):",
+                    resp.provider,
+                    resp.results.len(),
+                    resp.query
+                )];
+                for (i, item) in resp.results.iter().enumerate() {
+                    let date = item
+                        .published_date
+                        .as_deref()
+                        .map(|d| format!(" ({d})"))
+                        .unwrap_or_default();
+                    let snippet = neutralize_prompt_injection_markers(&item.snippet);
+                    lines.push(format!(
+                        "{}. {}{date}\n   URL: {}\n   {}",
+                        i + 1,
+                        neutralize_prompt_injection_markers(&item.title),
+                        item.url,
+                        snippet
+                    ));
+                }
+                (lines.join("\n"), false, 0)
+            }
+            Err(e) => (format!("web_search failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_job_output(&self, args: &Value) -> (String, bool, i32) {
+        let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
+            return ("missing required argument 'job_id'".into(), true, 1);
+        };
+        let stdout_cursor = args
+            .get("stdout_cursor")
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as usize;
+        let stderr_cursor = args
+            .get("stderr_cursor")
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as usize;
+        let max_chars = args
+            .get("max_chars")
+            .and_then(Value::as_u64)
+            .unwrap_or(16_384) as usize;
+        match self
+            .job_registry
+            .read_output(job_id, stdout_cursor, stderr_cursor, max_chars)
+        {
+            Ok(chunk) => {
+                let mut body = format!(
+                    "job_id={} status={} running={} exit_code={:?} next_stdout_cursor={} next_stderr_cursor={}",
+                    chunk.job_id,
+                    chunk.status.as_str(),
+                    chunk.running,
+                    chunk.exit_code,
+                    chunk.next_stdout_cursor,
+                    chunk.next_stderr_cursor
+                );
+                if chunk.stdout_dropped_bytes > 0 || chunk.stderr_dropped_bytes > 0 {
+                    body.push_str(&format!(
+                        " (dropped stdout={} B, stderr={} B)",
+                        chunk.stdout_dropped_bytes, chunk.stderr_dropped_bytes
+                    ));
+                }
+                if !chunk.stdout.is_empty() {
+                    body.push_str("\n[stdout]\n");
+                    body.push_str(&chunk.stdout);
+                }
+                if !chunk.stderr.is_empty() {
+                    body.push_str("\n[stderr]\n");
+                    body.push_str(&chunk.stderr);
+                }
+                (body, false, 0)
+            }
+            Err(e) => (format!("job_output failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_job_list(&self) -> (String, bool, i32) {
+        let jobs = self.job_registry.list_jobs();
+        if jobs.is_empty() {
+            return ("No background jobs recorded in this session.".into(), false, 0);
+        }
+        let lines: Vec<String> = jobs
+            .into_iter()
+            .map(|j| {
+                format!(
+                    "- {} [{}] exit={:?} stdout={}B stderr={}B cwd={} cmd=`{}`",
+                    j.job_id,
+                    j.status.as_str(),
+                    j.exit_code,
+                    j.stdout_bytes,
+                    j.stderr_bytes,
+                    j.cwd,
+                    j.command
+                )
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    async fn exec_tool_search(&self, args: &Value) -> (String, bool, i32) {
+        let Some(query) = args.get("query").and_then(Value::as_str) else {
+            return ("missing required argument 'query'".into(), true, 1);
+        };
+        let max_results = args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .map(|n| (n as usize).clamp(1, 25));
+
+        let mut catalog: Vec<Value> = Vec::new();
+        let mut schema_by_name: HashMap<String, ToolSchema> = HashMap::new();
+
+        for def in builtin_tool_definitions() {
+            let is_pruned = self.tool_prune.applied_pruned.contains(&def.name);
+            catalog.push(json!({
+                "name": def.name,
+                "description": def.description,
+                "deferred": is_pruned,
+            }));
+            schema_by_name.insert(
+                def.name.clone(),
+                ToolSchema {
+                    name: def.name,
+                    description: def.description,
+                    input_schema: def.input_schema,
+                },
+            );
+        }
+
+        if let Ok(deferred) = self.deferred_tool_catalog.lock() {
+            for tool in deferred.iter() {
+                let is_mcp = ac_ported_zcode::gated::tool_search::is_mcp_tool_name(
+                    tool.name.clone(),
+                )
+                .unwrap_or(false);
+                let mut entry = json!({
+                    "name": tool.name,
+                    "description": tool.description,
+                    "deferred": true,
+                });
+                if is_mcp {
+                    if let Some(rest) = tool.name.strip_prefix("mcp__") {
+                        if let Some((srv, tn)) = rest.split_once("__") {
+                            entry["mcp"] = json!({ "serverName": srv, "toolName": tn });
+                        }
+                    }
+                }
+                catalog.push(entry);
+                schema_by_name.insert(tool.name.clone(), tool.clone());
+            }
+        }
+
+        if let Some(ref mcp) = self.mcp_manager {
+            for (qualified, tool) in mcp.all_qualified_tools().await {
+                if schema_by_name.contains_key(&qualified) {
+                    continue;
+                }
+                let mut entry = json!({
+                    "name": qualified,
+                    "description": tool.description,
+                    "deferred": true,
+                });
+                if let Some(rest) = qualified.strip_prefix("mcp__") {
+                    if let Some((srv, tn)) = rest.split_once("__") {
+                        entry["mcp"] = json!({ "serverName": srv, "toolName": tn });
+                    }
+                }
+                catalog.push(entry);
+                schema_by_name.insert(
+                    qualified.clone(),
+                    ToolSchema {
+                        name: qualified,
+                        description: tool.description,
+                        input_schema: tool.input_schema,
+                    },
+                );
+            }
+        }
+
+        match ported_engines::search_deferred_tools(query, catalog, max_results) {
+            Ok(matched) => {
+                if matched.is_empty() {
+                    return (
+                        format!("No deferred or extended tools matched query '{query}'."),
+                        false,
+                        0,
+                    );
+                }
+                if let Ok(mut guard) = self.hydrated_tools.lock() {
+                    for name in &matched {
+                        guard.insert(name.clone());
+                    }
+                }
+                let mut lines = vec![format!(
+                    "Hydrated {} tool(s) for query '{}':",
+                    matched.len(),
+                    query
+                )];
+                for name in &matched {
+                    if let Some(schema) = schema_by_name.get(name) {
+                        lines.push(format!(
+                            "- {}: {}\n  schema: {}",
+                            schema.name, schema.description, schema.input_schema
+                        ));
+                    } else {
+                        lines.push(format!("- {name}"));
+                    }
+                }
+                (lines.join("\n"), false, 0)
+            }
+            Err(e) => (format!("tool_search failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_read_image(&self, args: &Value) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return ("missing required argument 'path'".into(), true, 1, Vec::new());
+        };
+        let max_bytes = args
+            .get("max_bytes")
+            .and_then(Value::as_u64)
+            .unwrap_or(5 * 1024 * 1024)
+            .clamp(1024, 10 * 1024 * 1024) as usize;
+        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1, Vec::new()),
+        };
+        let bytes = match std::fs::read(&canonical) {
+            Ok(b) => b,
+            Err(e) => return (format!("read_image failed for '{path_str}': {e}"), true, 1, Vec::new()),
+        };
+        if bytes.is_empty() {
+            return (format!("read_image failed: '{path_str}' is empty"), true, 1, Vec::new());
+        }
+        if bytes.len() > max_bytes {
+            return (
+                format!(
+                    "read_image failed: '{path_str}' ({} bytes) exceeds limit of {max_bytes} bytes",
+                    bytes.len()
+                ),
+                true,
+                1,
+                Vec::new(),
+            );
+        }
+        let head = &bytes[..bytes.len().min(32)];
+        let sniffed = ported_engines::sniff_attachment_raster_mime(head)
+            .ok()
+            .flatten();
+        let Some(mime) = sniffed else {
+            return (
+                format!(
+                    "read_image rejected '{path_str}': unrecognized raster image magic bytes (supported: PNG, JPEG, GIF, WebP)"
+                ),
+                true,
+                1,
+                Vec::new(),
+            );
+        };
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        (
+            format!(
+                "Loaded image '{rel_path}' ({mime}, {} bytes) into vision context.",
+                bytes.len()
+            ),
+            false,
+            0,
+            vec![CanonicalContentBlock::ImageBase64 {
+                media_type: mime,
+                data_b64: b64,
+            }],
+        )
+    }
+
+    fn exec_session_search(&self, args: &Value) -> (String, bool, i32) {
+        let Some(query) = args.get("query").and_then(Value::as_str) else {
+            return ("missing required argument 'query'".into(), true, 1);
+        };
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(10)
+            .clamp(1, 50) as u32;
+        match self.emitter.storage.search_sessions(query, limit) {
+            Ok(hits) => {
+                if hits.is_empty() {
+                    return (format!("No sessions matched query '{query}'."), false, 0);
+                }
+                let lines: Vec<String> = hits
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, h)| {
+                        format!(
+                            "{}. session_id={} | title=\"{}\" | kind={} | snippet: {}",
+                            i + 1,
+                            h.session_id,
+                            redact_secrets(&h.title),
+                            h.event_kind,
+                            redact_secrets(&h.snippet)
+                        )
+                    })
+                    .collect();
+                (lines.join("\n"), false, 0)
+            }
+            Err(e) => (format!("session_search failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_session_read(&self, args: &Value) -> (String, bool, i32) {
+        let Some(session_id) = args.get("session_id").and_then(Value::as_str) else {
+            return ("missing required argument 'session_id'".into(), true, 1);
+        };
+        let after_seq = args.get("after_seq").and_then(Value::as_u64).unwrap_or(0);
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(60)
+            .clamp(1, 200) as usize;
+        let session = match self.emitter.storage.get_session(session_id) {
+            Ok(Some(s)) => s,
+            Ok(None) => return (format!("Session '{session_id}' not found."), true, 1),
+            Err(e) => return (format!("session_read failed: {e}"), true, 1),
+        };
+        let events = match self.emitter.storage.replay_events(session_id, after_seq) {
+            Ok(evs) => evs,
+            Err(e) => return (format!("session_read replay failed: {e}"), true, 1),
+        };
+        let mut lines = vec![format!(
+            "# Session {} ({}) — model={} state={}",
+            session.id,
+            redact_secrets(&session.title),
+            session.model_id,
+            session.state
+        )];
+        let mut emitted = 0usize;
+        for row in events {
+            if emitted >= limit {
+                break;
+            }
+            if let Ok(decoded) = SessionEvent::decode(row.payload_proto.as_slice()) {
+                match decoded.detail {
+                    Some(session_event::Detail::UserPrompt(u)) if !u.text.trim().is_empty() => {
+                        lines.push(format!("[seq {}] User: {}", row.seq_id, redact_secrets(u.text.trim())));
+                        emitted += 1;
+                    }
+                    Some(session_event::Detail::AssistantDelta(a))
+                        if !a.text_chunk.trim().is_empty() =>
+                    {
+                        lines.push(format!(
+                            "[seq {}] Assistant: {}",
+                            row.seq_id,
+                            redact_secrets(a.text_chunk.trim())
+                        ));
+                        emitted += 1;
+                    }
+                    Some(session_event::Detail::ToolCompleted(tc)) => {
+                        lines.push(format!(
+                            "[seq {}] Tool {} (exit={}): {}",
+                            row.seq_id,
+                            tc.tool_name,
+                            tc.exit_code,
+                            redact_secrets(&tc.output_summary)
+                        ));
+                        emitted += 1;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        (lines.join("\n"), false, 0)
+    }
+
+    /// Stages a reversible undo back to `target_message_id` (or the previous recorded user turn)
+    /// using `ac_ported_opencode::revert_plan::build_stage_restore` + `CheckpointStore::restore_file`.
+    pub fn stage_revert_undo(
+        &mut self,
+        target_message_id: Option<&str>,
+        include_files: bool,
+    ) -> Result<(String, usize), String> {
+        if self.revert_journal.is_empty() {
+            return Err("No turn history recorded yet to undo.".to_string());
+        }
+        let target_id = match target_message_id.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(id) => id.to_string(),
+            None => self
+                .revert_journal
+                .iter()
+                .rev()
+                .find(|e| e.role == "user")
+                .or_else(|| self.revert_journal.first())
+                .map(|e| e.message_id.clone())
+                .ok_or_else(|| "No revert boundary available.".to_string())?,
+        };
+
+        let messages_json: Vec<Value> = self
+            .revert_journal
+            .iter()
+            .map(|e| {
+                let mut obj = json!({
+                    "sessionID": self.emitter.session_id,
+                    "id": e.message_id,
+                    "seq": e.seq,
+                    "type": e.role,
+                });
+                if let Some(ref cp) = e.checkpoint_id {
+                    obj["snapshot"] = json!({
+                        "start": cp,
+                        "files": e.files,
+                    });
+                }
+                obj
+            })
+            .collect();
+
+        let captured_snap = self
+            .checkpoint_store
+            .create_snapshot(&self.workspace_root, "pre-revert")
+            .map(|m| m.checkpoint_id)
+            .map_err(|e| format!("capture pre-revert snapshot failed: {e}"))?;
+
+        let prev_revert_val = self.active_revert.as_ref().map(|r| {
+            json!({
+                "messageID": r.message_id,
+                "snapshot": r.original_snapshot,
+                "files": r.files,
+            })
+        });
+
+        let mut plan_input = json!({
+            "messages": messages_json,
+            "sessionID": self.emitter.session_id,
+            "messageID": target_id,
+            "capturedSnapshot": captured_snap,
+            "files": include_files,
+        });
+        if let Some(prev) = prev_revert_val {
+            plan_input["previousRevert"] = prev;
+        }
+
+        let plan = ported_engines::build_staged_revert_restore(plan_input)?;
+        if plan.get("ok").and_then(Value::as_bool) != Some(true) {
+            let err = plan
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("RevertPlanFailed");
+            return Err(format!("Cannot stage undo to '{target_id}': {err}"));
+        }
+
+        let mut restored = 0usize;
+        if let Some(restore_arr) = plan.get("restore").and_then(Value::as_array) {
+            for item in restore_arr {
+                let Some(file) = item.get("file").and_then(Value::as_str) else {
+                    continue;
+                };
+                let Some(snap) = item.get("snapshot").and_then(Value::as_str) else {
+                    continue;
+                };
+                if self
+                    .checkpoint_store
+                    .restore_file(snap, file, &self.workspace_root)
+                    .map_err(|e| format!("restore '{file}' from {snap} failed: {e}"))?
+                {
+                    restored += 1;
+                }
+            }
+        }
+
+        let original_snapshot = plan
+            .get("original")
+            .and_then(Value::as_str)
+            .unwrap_or(&captured_snap)
+            .to_string();
+        let diff_paths: Vec<String> = plan
+            .get("diffPaths")
+            .and_then(Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        self.active_revert = Some(ActiveRevertRecord {
+            message_id: target_id.clone(),
+            original_snapshot,
+            files: diff_paths.clone(),
+        });
+        // Invalidate stale FS observations after restoring files
+        if let Ok(mut guard) = self.fs_observations.lock() {
+            guard.clear();
+        }
+
+        Ok((
+            format!(
+                "Staged reversible undo to boundary '{target_id}' ({restored} file(s) restored; tracked diff paths: {}). Run /redo or revert_redo to restore.",
+                if diff_paths.is_empty() {
+                    "none".to_string()
+                } else {
+                    diff_paths.join(", ")
+                }
+            ),
+            restored,
+        ))
+    }
+
+    /// Clears the active staged undo and restores pre-undo files via
+    /// `ac_ported_opencode::revert_plan::build_clear_restore`.
+    pub fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
+        let current = self.active_revert.as_ref().map(|r| {
+            json!({
+                "messageID": r.message_id,
+                "snapshot": r.original_snapshot,
+                "files": r.files,
+            })
+        });
+        let clear_plan = ported_engines::build_clear_revert_restore(current)?;
+        let active = clear_plan
+            .get("active")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if !active {
+            return Ok(("No active staged undo to redo.".to_string(), 0));
+        }
+
+        let mut restored = 0usize;
+        let should_restore = clear_plan
+            .get("shouldRestore")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        if should_restore {
+            if let Some(restore_arr) = clear_plan.get("restore").and_then(Value::as_array) {
+                for item in restore_arr {
+                    let Some(file) = item.get("file").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let Some(snap) = item.get("snapshot").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    if self
+                        .checkpoint_store
+                        .restore_file(snap, file, &self.workspace_root)
+                        .map_err(|e| format!("redo restore '{file}' from {snap} failed: {e}"))?
+                    {
+                        restored += 1;
+                    }
+                }
+            }
+        }
+        self.active_revert = None;
+        if let Ok(mut guard) = self.fs_observations.lock() {
+            guard.clear();
+        }
+        Ok((
+            format!("Cleared staged undo and redid workspace state ({restored} file(s) restored)."),
+            restored,
+        ))
+    }
+
+    fn exec_list_dir(&self, args: &Value) -> (String, bool, i32) {
+        let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
+        let depth = args
+            .get("max_depth")
+            .and_then(Value::as_u64)
+            .unwrap_or(3)
+            .clamp(1, 6) as usize;
+        let base_dir = if rel.trim().is_empty() || rel.trim() == "." {
+            self.workspace_root.clone()
+        } else {
+            match self.jail.resolve_in_workspace(Path::new(rel)) {
+                Ok(p) => p,
+                Err(e) => return (format!("path error: {e}"), true, 1),
+            }
+        };
+        match list_workspace_tree(&base_dir, depth, 300) {
+            Ok(entries) => {
+                if entries.is_empty() {
+                    ("Directory is empty.".into(), false, 0)
+                } else {
+                    let lines: Vec<String> = entries
+                        .into_iter()
+                        .map(|e| {
+                            if e.is_dir {
+                                format!("{}/", e.relative_path)
+                            } else {
+                                format!("{} ({} B)", e.relative_path, e.size_bytes)
+                            }
+                        })
+                        .collect();
+                    (lines.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("list_dir failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_repo_map(&self, args: &Value) -> (String, bool, i32) {
+        let max_tokens = args
+            .get("max_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(1200)
+            .clamp(200, 4000) as usize;
+        let max_files = args
+            .get("max_files")
+            .and_then(Value::as_u64)
+            .unwrap_or(60)
+            .clamp(5, 120) as usize;
+        let report = build_repo_map(&self.workspace_root, max_tokens, max_files);
+        if report.rendered.is_empty() {
+            ("No source files indexed in workspace.".into(), false, 0)
+        } else {
+            (report.rendered, false, 0)
+        }
+    }
+
+    fn exec_glob(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let max = args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(200)
+            .clamp(1, 500) as usize;
+        match glob_files(&self.workspace_root, pattern, max) {
+            Ok(files) => {
+                if files.is_empty() {
+                    (glob_miss_message(&self.workspace_root, pattern), false, 0)
+                } else {
+                    (files.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("glob failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_grep(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let ci = args
+            .get("case_insensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let max = args
+            .get("max_matches")
+            .and_then(Value::as_u64)
+            .unwrap_or(100)
+            .clamp(1, 200) as usize;
+        match grep_workspace(&self.workspace_root, pattern, ci, max) {
+            Ok(hits) => {
+                if hits.is_empty() {
+                    ("No matches found.".into(), false, 0)
+                } else {
+                    let lines: Vec<String> = hits
+                        .into_iter()
+                        .map(|h| format!("{}:{}:{}", h.relative_path, h.line_number, h.line_text))
+                        .collect();
+                    (lines.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("grep failed: {e}"), true, 1),
+        }
+    }
+
+    async fn exec_git_status(&self) -> (String, bool, i32) {
+        match git_status(self.backend.as_ref(), &self.workspace_root).await {
+            Ok(st) => {
+                if !st.is_git_repo {
+                    ("Not a git repository.".into(), false, 0)
+                } else {
+                    let mut lines = vec![format!("branch: {}", st.branch)];
+                    for c in st.changes {
+                        lines.push(format!(
+                            "{}{} {}",
+                            c.index_status, c.worktree_status, c.relative_path
+                        ));
+                    }
+                    (lines.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("git_status failed: {e}"), true, 1),
+        }
+    }
+
+    async fn exec_git_diff(&self, args: &Value) -> (String, bool, i32) {
+        let path = args.get("path").and_then(Value::as_str);
+        let staged = args.get("staged").and_then(Value::as_bool).unwrap_or(false);
+        match git_diff(self.backend.as_ref(), &self.workspace_root, path, staged).await {
+            Ok(d) => {
+                if d.trim().is_empty() {
+                    ("No diff.".into(), false, 0)
+                } else {
+                    (d, false, 0)
+                }
+            }
+            Err(e) => (format!("git_diff failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_preview_console_logs(&self, args: &Value) -> (String, bool, i32) {
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(50)
+            .clamp(1, 100) as usize;
+        let logs = self.preview_store.recent(&self.workspace_id, limit);
+        if logs.is_empty() {
+            ("No WebView preview console entries recorded.".into(), false, 0)
+        } else {
+            let lines: Vec<String> = logs
+                .into_iter()
+                .map(|l| {
+                    format!(
+                        "[{}] {}:{} — {}",
+                        l.level, l.source_url, l.line_number, l.message
+                    )
+                })
+                .collect();
+            (lines.join("\n"), false, 0)
+        }
+    }
+
+    fn exec_todoread(&self) -> (String, bool, i32) {
+        let items: Vec<TodoItem> = match self
+            .emitter
+            .storage
+            .list_session_todos(&self.emitter.session_id)
+        {
+            Ok(rows) if !rows.is_empty() => rows
+                .into_iter()
+                .map(|r| TodoItem {
+                    id: r.todo_id,
+                    content: r.content,
+                    status: r.status,
+                    priority: r.priority,
+                })
+                .collect(),
+            _ => self.todos.clone(),
+        };
+        if items.is_empty() {
+            return ("No todo items recorded for this session.".into(), false, 0);
+        }
+        let lines: Vec<String> = items
+            .iter()
+            .enumerate()
+            .map(|(idx, item)| {
+                format!(
+                    "{}. [{}] ({}, priority={}) {}",
+                    idx + 1,
+                    item.id,
+                    item.status,
+                    item.priority,
+                    item.content
+                )
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    fn exec_memory_query(&self, args: &Value) -> (String, bool, i32) {
+        let query = args.get("query").and_then(Value::as_str).unwrap_or("");
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(10)
+            .clamp(1, 50) as usize;
+        let hits = self.memory_store.query(&self.workspace_id, query, limit);
+        if hits.is_empty() {
+            ("No matching memory entries.".into(), false, 0)
+        } else {
+            let lines: Vec<String> = hits
+                .into_iter()
+                .map(|h| format!("[{} | id={}] {}: {}", h.category, h.id, h.title, h.content))
+                .collect();
+            (lines.join("\n"), false, 0)
+        }
+    }
+
+    async fn exec_list_mcp_resources(
+        &self,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
+        let Some(ref mcp) = self.mcp_manager else {
+            return ("No MCP servers configured.".into(), false, 0);
+        };
+        let requested_server = args.get("server_id").and_then(Value::as_str);
+        let include_templates = args
+            .get("include_templates")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let server_ids: Vec<String> = match requested_server {
+            Some(sid) if !sid.trim().is_empty() => vec![sid.trim().to_string()],
+            _ => mcp.server_ids().await,
+        };
+        if server_ids.is_empty() {
+            return ("No MCP servers registered.".into(), false, 0);
+        }
+        let mut lines = Vec::new();
+        for sid in server_ids {
+            if cancel.is_cancelled() {
+                return ("list_mcp_resources cancelled.".into(), true, 130);
+            }
+            match tokio::time::timeout(
+                Duration::from_secs(15),
+                mcp.list_resources(&sid, &self.workspace_root),
+            )
+            .await
+            {
+                Ok(Ok(resources)) => {
+                    for r in resources {
+                        let mime = r
+                            .mime_type
+                            .as_deref()
+                            .map(|m| format!(" [{m}]"))
+                            .unwrap_or_default();
+                        let desc = r
+                            .description
+                            .as_deref()
+                            .map(|d| format!(" — {d}"))
+                            .unwrap_or_default();
+                        lines.push(format!("- {sid} | {} ({}){mime}{desc}", r.uri, r.name));
+                    }
+                }
+                Ok(Err(e)) => {
+                    lines.push(format!("- {sid}: resources/list error: {e}"));
+                }
+                Err(_) => {
+                    lines.push(format!("- {sid}: resources/list timed out"));
+                }
+            }
+            if include_templates {
+                if let Ok(Ok(templates)) = tokio::time::timeout(
+                    Duration::from_secs(10),
+                    mcp.list_resource_templates(&sid, &self.workspace_root),
+                )
+                .await
+                {
+                    for t in templates {
+                        lines.push(format!(
+                            "- {sid} [template] | {} ({})",
+                            t.uri_template, t.name
+                        ));
+                    }
+                }
+            }
+        }
+        if lines.is_empty() {
+            ("No MCP resources available.".into(), false, 0)
+        } else {
+            (lines.join("\n"), false, 0)
+        }
+    }
+
+    async fn exec_read_mcp_resource(
+        &self,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
+        let Some(ref mcp) = self.mcp_manager else {
+            return ("No MCP servers configured.".into(), true, 1);
+        };
+        let Some(server_id) = args.get("server_id").and_then(Value::as_str) else {
+            return ("missing required argument 'server_id'".into(), true, 1);
+        };
+        let Some(uri) = args.get("uri").and_then(Value::as_str) else {
+            return ("missing required argument 'uri'".into(), true, 1);
+        };
+        let fut = tokio::time::timeout(
+            Duration::from_secs(20),
+            mcp.read_resource(server_id, uri, &self.workspace_root),
+        );
+        let res = tokio::select! {
+            _ = cancel.cancelled() => return ("read_mcp_resource cancelled.".into(), true, 130),
+            r = fut => r,
+        };
+        match res {
+            Ok(Ok(contents)) => {
+                if contents.is_empty() {
+                    return (format!("MCP resource '{uri}' returned empty content."), false, 0);
+                }
+                let mut parts = Vec::new();
+                for c in contents {
+                    let mime = c
+                        .mime_type
+                        .as_deref()
+                        .map(|m| format!(" ({m})"))
+                        .unwrap_or_default();
+                    if let Some(txt) = c.text {
+                        parts.push(format!("### {}{mime}\n{txt}", c.uri));
+                    } else if let Some(blob) = c.blob {
+                        parts.push(format!(
+                            "### {}{mime}\n[binary blob: {} base64 chars]",
+                            c.uri,
+                            blob.len()
+                        ));
+                    }
+                }
+                (parts.join("\n\n"), false, 0)
+            }
+            Ok(Err(e)) => (format!("read_mcp_resource failed: {e}"), true, 1),
+            Err(_) => (
+                format!("read_mcp_resource '{uri}' timed out after 20s."),
+                true,
+                124,
+            ),
+        }
     }
 
     async fn run_tool_inner(
@@ -870,6 +3836,10 @@ impl ToolDispatcher {
         args: &Value,
         cancel: CancellationToken,
     ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+        if tool_name == "read_image" {
+            return self.exec_read_image(args);
+        }
+
         if tool_name == "preview_screenshot" {
             let max_w = args
                 .get("max_width_px")
@@ -1001,42 +3971,7 @@ impl ToolDispatcher {
         cancel: CancellationToken,
     ) -> (String, bool, i32) {
         match tool_name {
-            "read_file" => {
-                let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-                    return ("missing required argument 'path'".into(), true, 1);
-                };
-                let canonical = match self.jail.resolve_in_workspace(Path::new(path_str)) {
-                    Ok(p) => p,
-                    Err(e) => return (format!("path error: {e}"), true, 1),
-                };
-                let range = args.get("start_line").and_then(Value::as_u64).map(|s| {
-                    let lim = args
-                        .get("limit_lines")
-                        .and_then(Value::as_u64)
-                        .unwrap_or(200)
-                        .clamp(1, 1000) as usize;
-                    LineRange {
-                        start_line: s.max(1) as usize,
-                        limit_lines: lim,
-                    }
-                });
-                let lang = gated_language_for_path(path_str)
-                    .ok()
-                    .and_then(|(lang, _)| lang)
-                    .map(|l| format!("lang={l}, "))
-                    .unwrap_or_default();
-                match self.backend.read_file(&canonical, range).await {
-                    Ok(slice) => (
-                        format!(
-                            "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
-                            slice.total_lines, slice.sha256, slice.content
-                        ),
-                        false,
-                        0,
-                    ),
-                    Err(e) => (format!("read_file failed: {e}"), true, 1),
-                }
-            }
+            "read_file" => self.exec_read_file(args).await,
             "write_file" => {
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
                     return ("missing required argument 'path'".into(), true, 1);
@@ -1044,16 +3979,31 @@ impl ToolDispatcher {
                 let Some(content) = args.get("content").and_then(Value::as_str) else {
                     return ("missing required argument 'content'".into(), true, 1);
                 };
-                let canonical = match self.jail.resolve_in_workspace(Path::new(path_str)) {
-                    Ok(p) => p,
-                    Err(e) => return (format!("path error: {e}"), true, 1),
+                let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+                    Ok(v) => v,
+                    Err(e) => return (e, true, 1),
                 };
+                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "write") {
+                    Ok(w) => w.unwrap_or_default(),
+                    Err(e) => return (e, true, 1),
+                };
+                let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+                let (lines_added, lines_removed) = compute_line_add_del(&before, content);
+                let total_lines = content.lines().count();
                 match self.backend.write_file(&canonical, content.as_bytes()).await {
-                    Ok(()) => (
-                        format!("Wrote {} bytes to {path_str}", content.len()),
-                        false,
-                        0,
-                    ),
+                    Ok(()) => {
+                        let new_sha = sha256_hex(content.as_bytes());
+                        self.record_fs_observation_present(&rel_path, &new_sha);
+                        self.record_replay_edit("Write", &rel_path, before, content.to_string());
+                        (
+                            format!(
+                                "Wrote {total_lines} lines ({} bytes) to {path_str} (+{lines_added} -{lines_removed} lines){obs_warn}",
+                                content.len()
+                            ),
+                            false,
+                            0,
+                        )
+                    }
                     Err(e) => (format!("write_file failed: {e}"), true, 1),
                 }
             }
@@ -1070,9 +4020,13 @@ impl ToolDispatcher {
                 let Some(replace) = args.get("replace").and_then(Value::as_str) else {
                     return ("missing required argument 'replace'".into(), true, 1);
                 };
-                let canonical = match self.jail.resolve_in_workspace(Path::new(path_str)) {
-                    Ok(p) => p,
-                    Err(e) => return (format!("path error: {e}"), true, 1),
+                let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+                    Ok(v) => v,
+                    Err(e) => return (e, true, 1),
+                };
+                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                    Ok(w) => w.unwrap_or_default(),
+                    Err(e) => return (e, true, 1),
                 };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
@@ -1085,16 +4039,26 @@ impl ToolDispatcher {
                             .write_file(&canonical, outcome.updated_content.as_bytes())
                             .await
                         {
-                            Ok(()) => (
-                                format!(
-                                    "Patched {path_str} (+{} -{} lines, stage={})",
-                                    outcome.lines_added,
-                                    outcome.lines_removed,
-                                    outcome.stage.as_str()
-                                ),
-                                false,
-                                0,
-                            ),
+                            Ok(()) => {
+                                let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                                self.record_fs_observation_present(&rel_path, &new_sha);
+                                self.record_replay_edit(
+                                    "Edit",
+                                    &rel_path,
+                                    original,
+                                    outcome.updated_content.clone(),
+                                );
+                                (
+                                    format!(
+                                        "Patched {path_str} (+{} -{} lines, stage={}){obs_warn}",
+                                        outcome.lines_added,
+                                        outcome.lines_removed,
+                                        outcome.stage.as_str()
+                                    ),
+                                    false,
+                                    0,
+                                )
+                            }
                             Err(e) => (format!("apply_patch write failed: {e}"), true, 1),
                         }
                     }
@@ -1121,9 +4085,13 @@ impl ToolDispatcher {
                         replace: r.to_string(),
                     });
                 }
-                let canonical = match self.jail.resolve_in_workspace(Path::new(path_str)) {
-                    Ok(p) => p,
-                    Err(e) => return (format!("path error: {e}"), true, 1),
+                let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+                    Ok(v) => v,
+                    Err(e) => return (e, true, 1),
+                };
+                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                    Ok(w) => w.unwrap_or_default(),
+                    Err(e) => return (e, true, 1),
                 };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
@@ -1136,126 +4104,36 @@ impl ToolDispatcher {
                             .write_file(&canonical, outcome.updated_content.as_bytes())
                             .await
                         {
-                            Ok(()) => (
-                                format!(
-                                    "Applied {} edits to {path_str} (+{} -{} lines)",
-                                    outcome.edits_applied,
-                                    outcome.total_lines_added,
-                                    outcome.total_lines_removed
-                                ),
-                                false,
-                                0,
-                            ),
+                            Ok(()) => {
+                                let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                                self.record_fs_observation_present(&rel_path, &new_sha);
+                                self.record_replay_edit(
+                                    "Edit",
+                                    &rel_path,
+                                    original,
+                                    outcome.updated_content.clone(),
+                                );
+                                (
+                                    format!(
+                                        "Applied {} edits to {path_str} (+{} -{} lines){obs_warn}",
+                                        outcome.edits_applied,
+                                        outcome.total_lines_added,
+                                        outcome.total_lines_removed
+                                    ),
+                                    false,
+                                    0,
+                                )
+                            }
                             Err(e) => (format!("multi_edit write failed: {e}"), true, 1),
                         }
                     }
                     Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
                 }
             }
-            "list_dir" => {
-                let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
-                let depth = args
-                    .get("max_depth")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(3)
-                    .clamp(1, 6) as usize;
-                let base_dir = if rel.trim().is_empty() || rel.trim() == "." {
-                    self.workspace_root.clone()
-                } else {
-                    match self.jail.resolve_in_workspace(Path::new(rel)) {
-                        Ok(p) => p,
-                        Err(e) => return (format!("path error: {e}"), true, 1),
-                    }
-                };
-                match list_workspace_tree(&base_dir, depth, 300) {
-                    Ok(entries) => {
-                        if entries.is_empty() {
-                            ("Directory is empty.".into(), false, 0)
-                        } else {
-                            let lines: Vec<String> = entries
-                                .into_iter()
-                                .map(|e| {
-                                    if e.is_dir {
-                                        format!("{}/", e.relative_path)
-                                    } else {
-                                        format!("{} ({} B)", e.relative_path, e.size_bytes)
-                                    }
-                                })
-                                .collect();
-                            (lines.join("\n"), false, 0)
-                        }
-                    }
-                    Err(e) => (format!("list_dir failed: {e}"), true, 1),
-                }
-            }
-            "repo_map" => {
-                let max_tokens = args
-                    .get("max_tokens")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(1200)
-                    .clamp(200, 4000) as usize;
-                let max_files = args
-                    .get("max_files")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(60)
-                    .clamp(5, 120) as usize;
-                let report = build_repo_map(&self.workspace_root, max_tokens, max_files);
-                if report.rendered.is_empty() {
-                    ("No source files indexed in workspace.".into(), false, 0)
-                } else {
-                    (report.rendered, false, 0)
-                }
-            }
-            "glob" => {
-                let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
-                    return ("missing required argument 'pattern'".into(), true, 1);
-                };
-                let max = args
-                    .get("max_results")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(200)
-                    .clamp(1, 500) as usize;
-                match glob_files(&self.workspace_root, pattern, max) {
-                    Ok(files) => {
-                        if files.is_empty() {
-                            (glob_miss_message(&self.workspace_root, pattern), false, 0)
-                        } else {
-                            (files.join("\n"), false, 0)
-                        }
-                    }
-                    Err(e) => (format!("glob failed: {e}"), true, 1),
-                }
-            }
-            "grep" => {
-                let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
-                    return ("missing required argument 'pattern'".into(), true, 1);
-                };
-                let ci = args
-                    .get("case_insensitive")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                let max = args
-                    .get("max_matches")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(100)
-                    .clamp(1, 200) as usize;
-                match grep_workspace(&self.workspace_root, pattern, ci, max) {
-                    Ok(hits) => {
-                        if hits.is_empty() {
-                            ("No matches found.".into(), false, 0)
-                        } else {
-                            let lines: Vec<String> = hits
-                                .into_iter()
-                                .map(|h| {
-                                    format!("{}:{}:{}", h.relative_path, h.line_number, h.line_text)
-                                })
-                                .collect();
-                            (lines.join("\n"), false, 0)
-                        }
-                    }
-                    Err(e) => (format!("grep failed: {e}"), true, 1),
-                }
-            }
+            "list_dir" => self.exec_list_dir(args),
+            "repo_map" => self.exec_repo_map(args),
+            "glob" => self.exec_glob(args),
+            "grep" => self.exec_grep(args),
             "shell_exec" => {
                 let Some(command) = args.get("command").and_then(Value::as_str) else {
                     return ("missing required argument 'command'".into(), true, 1);
@@ -1265,7 +4143,55 @@ impl ToolDispatcher {
                     .and_then(Value::as_u64)
                     .unwrap_or(120)
                     .clamp(1, 600);
+                let run_in_background = args
+                    .get("run_in_background")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let effective_cwd = if let Some(wd) = args
+                    .get("workdir")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    match self.resolve_path_from_cwd(wd) {
+                        Ok((p, _)) if p.is_dir() => p,
+                        Ok((p, _)) => {
+                            return (
+                                format!("shell_exec workdir '{}' is not a directory", p.display()),
+                                true,
+                                1,
+                            );
+                        }
+                        Err(e) => return (format!("shell_exec workdir {e}"), true, 1),
+                    }
+                } else {
+                    self.current_cwd.clone()
+                };
                 self.log_sel("shell_exec", "shell_exec", command, "allowed");
+
+                if run_in_background {
+                    return match self
+                        .job_registry
+                        .spawn_background(command, &effective_cwd, BTreeMap::new())
+                    {
+                        Ok(info) => {
+                            self.emit_background_jobs_changed();
+                            self.spawn_background_job_watcher(info.job_id.clone());
+                            (
+                                format!(
+                                    "Started background job {} (status={}, cwd={}). Poll with job_output(job_id=\"{}\") or stop with job_kill.",
+                                    info.job_id,
+                                    info.status.as_str(),
+                                    info.cwd,
+                                    info.job_id
+                                ),
+                                false,
+                                0,
+                            )
+                        }
+                        Err(e) => (format!("shell_exec background spawn failed: {e}"), true, 1),
+                    };
+                }
 
                 let (program, shell_args) = if cfg!(windows) {
                     ("cmd".to_string(), vec!["/C".to_string(), command.to_string()])
@@ -1274,9 +4200,9 @@ impl ToolDispatcher {
                 };
 
                 let spec = CommandSpec {
-                    program,
+                    program: program.clone(),
                     args: shell_args,
-                    cwd: self.workspace_root.clone(),
+                    cwd: effective_cwd,
                     extra_env: BTreeMap::new(),
                     timeout: Duration::from_secs(timeout_secs),
                     limits: ProcessLimits::default(),
@@ -1305,71 +4231,99 @@ impl ToolDispatcher {
                             );
                         }
 
-                        // Observe toolchain confirmations & contradictions for EnvFactsDistiller
-                        let lower_combined = combined.to_ascii_lowercase();
-                        let missing_bin = out.exit_code == 127
-                            || lower_combined.contains("command not found")
-                            || lower_combined
-                                .contains("is not recognized as an internal or external command");
-                        if out.exit_code == 0 {
-                            if command.contains("cargo") {
-                                self.env_distiller.observe_confirmation(
-                                    "toolchain.cargo",
-                                    "toolchain",
-                                    "Workspace builds/tests via cargo in local environment.",
-                                    1,
-                                    false,
-                                    true,
-                                );
-                            } else if command.contains("npm ") || command.contains("node ") {
-                                self.env_distiller.observe_confirmation(
-                                    "toolchain.node",
-                                    "toolchain",
-                                    "Node.js / npm commands execute cleanly in workspace.",
-                                    1,
-                                    false,
-                                    true,
-                                );
-                            } else if command.contains("pytest") || command.contains("python") {
-                                self.env_distiller.observe_confirmation(
-                                    "toolchain.python",
-                                    "toolchain",
-                                    "Python / pytest commands execute cleanly in workspace.",
-                                    1,
-                                    false,
-                                    true,
-                                );
-                            } else if command.contains("gradle") {
-                                self.env_distiller.observe_confirmation(
-                                    "toolchain.gradle",
-                                    "toolchain",
-                                    "Gradle builds/tests execute cleanly in workspace.",
-                                    1,
-                                    false,
-                                    true,
-                                );
-                            } else if command.contains("go ") {
-                                self.env_distiller.observe_confirmation(
-                                    "toolchain.go",
-                                    "toolchain",
-                                    "Go toolchain commands execute cleanly in workspace.",
-                                    1,
-                                    false,
-                                    true,
-                                );
+                        // 1. Gated MicroSkills observation (`observe_task` + `fold`) over JSONL trajectory
+                        let safe_output: String =
+                            redact_secrets(&combined).chars().take(8192).collect();
+                        self.append_economizer_transcript_line(json!({
+                            "type": "item.completed",
+                            "item": {
+                                "type": "command_execution",
+                                "command": command,
+                                "exit_code": out.exit_code,
+                                "aggregated_output": safe_output,
+                                "status": "completed",
                             }
-                        } else if missing_bin {
-                            if command.contains("cargo") {
-                                self.env_distiller.observe_contradiction("toolchain.cargo");
-                            } else if command.contains("npm ") || command.contains("node ") {
-                                self.env_distiller.observe_contradiction("toolchain.node");
-                            } else if command.contains("pytest") || command.contains("python") {
-                                self.env_distiller.observe_contradiction("toolchain.python");
-                            } else if command.contains("gradle") {
-                                self.env_distiller.observe_contradiction("toolchain.gradle");
-                            } else if command.contains("go ") {
-                                self.env_distiller.observe_contradiction("toolchain.go");
+                        }));
+                        self.observe_and_fold_microskills();
+
+                        // 2. Gated LoopGuard shell edit / revert target tracking
+                        let edit_targets =
+                            ported_engines::gated_loopguard_shell_targets(command)
+                                .unwrap_or_default();
+                        let revert_targets =
+                            ported_engines::gated_loopguard_shell_revert_targets(command)
+                                .unwrap_or_default();
+                        if !edit_targets.is_empty() || !revert_targets.is_empty() {
+                            self.last_edit_step = self.turn_step_counter;
+                            for target in edit_targets.iter().chain(revert_targets.iter()) {
+                                *self.turn_guard.st.edit_counts.entry(target.clone()).or_insert(0) +=
+                                    1;
+                                *self
+                                    .turn_guard
+                                    .whole
+                                    .edit_counts
+                                    .entry(target.clone())
+                                    .or_insert(0) += 1;
                             }
+                        }
+
+                        // 3. Gated LoopGuard test-runner status & verdict classification
+                        let test_status_mode =
+                            ported_engines::gated_loopguard_status_of_tests(command);
+                        let exit_covers =
+                            ported_engines::gated_loopguard_exit_status_covers(command);
+                        let runner_verdict =
+                            ported_engines::gated_loopguard_runner_verdict(&combined);
+                        if test_status_mode.is_some() || runner_verdict.is_some() {
+                            self.last_verify_step = self.turn_step_counter;
+                            let failed = match runner_verdict {
+                                Some(v) => v,
+                                None => {
+                                    if exit_covers {
+                                        out.exit_code != 0
+                                    } else {
+                                        out.exit_code != 0 || out.timed_out
+                                    }
+                                }
+                            };
+                            self.last_verify_failed = failed;
+                            self.turn_guard.st.test_runs =
+                                self.turn_guard.st.test_runs.saturating_add(1);
+                            self.turn_guard.whole.test_runs =
+                                self.turn_guard.whole.test_runs.saturating_add(1);
+                        }
+
+                        // 4. Structured crash diagnostics on phantom kill / signal exit / OOM
+                        let exit_cause = ac_ported_zcode::gated::crash_diagnostic::classify_agent_process_exit_cause(
+                            Some(f64::from(out.exit_code)),
+                        )
+                        .ok()
+                        .flatten();
+                        if out.suspected_phantom_kill
+                            || out.exit_code < 0
+                            || out.exit_code >= 128
+                            || exit_cause.is_some()
+                        {
+                            let stderr_lines: Vec<String> = out
+                                .stderr
+                                .lines()
+                                .rev()
+                                .take(25)
+                                .map(str::to_string)
+                                .collect::<Vec<_>>()
+                                .into_iter()
+                                .rev()
+                                .collect();
+                            let diag = ported_engines::build_process_exit_crash_diagnostic(
+                                Some(out.exit_code),
+                                &stderr_lines,
+                                &self.workspace_root,
+                            );
+                            self.emit_agent_event(AgentEvent::CrashDiagnostic {
+                                turn_id: turn_id.to_string(),
+                                source: "shell_exec".to_string(),
+                                diagnostic: diag,
+                            });
                         }
 
                         let mut msg = format!("exit_code={}\n{}", out.exit_code, combined);
@@ -1392,117 +4346,440 @@ impl ToolDispatcher {
                         if out.suspected_phantom_kill {
                             msg.push_str("\n[WARNING] Process terminated with SIGKILL (possible Android Phantom Process Killer).");
                         }
-                        (msg, out.exit_code != 0 || out.timed_out || out.cancelled, out.exit_code)
+                        (
+                            msg,
+                            out.exit_code != 0 || out.timed_out || out.cancelled,
+                            out.exit_code,
+                        )
                     }
-                    Err(e) => (format!("shell_exec failed: {e}"), true, 1),
+                    Err(e) => {
+                        let err_text = e.to_string();
+                        let io_err = std::io::Error::other(err_text.clone());
+                        let spawn_diag = diagnose_runner_spawn_error(
+                            &io_err,
+                            Some(&program),
+                            &self.workspace_root,
+                        );
+                        if spawn_diag.is_runner_failure {
+                            self.turn_had_fatal_error = true;
+                        }
+                        let crash_diag = ported_engines::build_process_spawn_crash_diagnostic(
+                            &program,
+                            spawn_diag.error_code.as_deref(),
+                            &err_text,
+                            &self.workspace_root,
+                        );
+                        self.emit_agent_event(AgentEvent::CrashDiagnostic {
+                            turn_id: turn_id.to_string(),
+                            source: "shell_exec_spawn".to_string(),
+                            diagnostic: crash_diag,
+                        });
+                        (format!("shell_exec failed: {err_text}"), true, 1)
+                    }
                 }
             }
-            "git_status" => match git_status(self.backend.as_ref(), &self.workspace_root).await {
-                Ok(st) => {
-                    if !st.is_git_repo {
-                        ("Not a git repository.".into(), false, 0)
+            "git_status" => self.exec_git_status().await,
+            "git_diff" => self.exec_git_diff(args).await,
+            "preview_console_logs" => self.exec_preview_console_logs(args),
+            "ask_user" => {
+                // Support OpenCode structured `fields` validated by `form_engine::validate_fields`
+                // and `form_engine::validate_answer`, while preserving 100% backwards-compatibility
+                // with classic `questions` arrays.
+                let structured_fields: Option<Vec<Value>> =
+                    if let Some(fields_val) = args.get("fields") {
+                        if let Err(err) = ported_engines::validate_form_fields(fields_val) {
+                            return (format!("Invalid ask_user form schema: {err}"), true, 1);
+                        }
+                        fields_val.as_array().cloned()
                     } else {
-                        let mut lines = vec![format!("branch: {}", st.branch)];
-                        for c in st.changes {
-                            lines.push(format!(
-                                "{}{} {}",
-                                c.index_status, c.worktree_status, c.relative_path
-                            ));
-                        }
-                        (lines.join("\n"), false, 0)
-                    }
-                }
-                Err(e) => (format!("git_status failed: {e}"), true, 1),
-            },
-            "git_diff" => {
-                let path = args.get("path").and_then(Value::as_str);
-                let staged = args.get("staged").and_then(Value::as_bool).unwrap_or(false);
-                match git_diff(self.backend.as_ref(), &self.workspace_root, path, staged).await {
-                    Ok(d) => {
-                        if d.trim().is_empty() {
-                            ("No diff.".into(), false, 0)
-                        } else {
-                            (d, false, 0)
-                        }
-                    }
-                    Err(e) => (format!("git_diff failed: {e}"), true, 1),
-                }
-            }
-            "preview_console_logs" => {
-                let limit = args
-                    .get("limit")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(50)
-                    .clamp(1, 100) as usize;
-                let logs = self.preview_store.recent(&self.workspace_id, limit);
-                if logs.is_empty() {
-                    ("No WebView preview console entries recorded.".into(), false, 0)
-                } else {
-                    let lines: Vec<String> = logs
-                        .into_iter()
-                        .map(|l| {
-                            format!(
-                                "[{}] {}:{} — {}",
-                                l.level, l.source_url, l.line_number, l.message
-                            )
+                        None
+                    };
+
+                let questions = if let Some(ref fields) = structured_fields {
+                    fields
+                        .iter()
+                        .map(|f| {
+                            let key = f.get("key").and_then(Value::as_str).unwrap_or("field");
+                            let prompt = f
+                                .get("label")
+                                .or_else(|| f.get("question"))
+                                .and_then(Value::as_str)
+                                .unwrap_or(key)
+                                .to_string();
+                            let options: Vec<String> = f
+                                .get("options")
+                                .and_then(Value::as_array)
+                                .map(|arr| {
+                                    arr.iter()
+                                        .filter_map(|o| {
+                                            o.as_str()
+                                                .or_else(|| o.get("value").and_then(Value::as_str))
+                                                .or_else(|| o.get("label").and_then(Value::as_str))
+                                                .map(str::to_string)
+                                        })
+                                        .take(MAX_OPTIONS)
+                                        .collect()
+                                })
+                                .unwrap_or_default();
+                            let multiple = f.get("type").and_then(Value::as_str)
+                                == Some("multiselect");
+                            QuestionPrompt {
+                                question: prompt,
+                                header: key.chars().take(24).collect(),
+                                options,
+                                multiple,
+                            }
                         })
-                        .collect();
-                    (lines.join("\n"), false, 0)
+                        .collect()
+                } else {
+                    match parse_ask_user_questions(args) {
+                        Ok(q) => {
+                            let projected_fields: Vec<Value> = q
+                                .iter()
+                                .enumerate()
+                                .map(|(i, item)| {
+                                    let ftype = if item.multiple {
+                                        "multiselect"
+                                    } else {
+                                        "string"
+                                    };
+                                    let mut obj = json!({
+                                        "key": format!("q{i}"),
+                                        "type": ftype,
+                                        "custom": true,
+                                    });
+                                    if !item.options.is_empty() {
+                                        let opts: Vec<Value> = item
+                                            .options
+                                            .iter()
+                                            .map(|o| json!({ "value": o, "label": o }))
+                                            .collect();
+                                        obj["options"] = Value::Array(opts);
+                                    }
+                                    obj
+                                })
+                                .collect();
+                            if let Err(err) =
+                                ported_engines::validate_form_fields(&Value::Array(projected_fields))
+                            {
+                                return (format!("Invalid ask_user questions: {err}"), true, 1);
+                            }
+                            q
+                        }
+                        Err(e) => return (e, true, 1),
+                    }
+                };
+                let req_id = Uuid::now_v7().to_string();
+                let rx = self.approval_broker.register_question(req_id.clone());
+                self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
+                self.emitter.emit(
+                    turn_id,
+                    "question_requested",
+                    session_event::Detail::QuestionRequested(QuestionRequested {
+                        request_id: req_id.clone(),
+                        call_id: call_id.to_string(),
+                        questions: questions.clone(),
+                    }),
+                );
+                let answers = tokio::select! {
+                    _ = cancel.cancelled() => {
+                        self.approval_broker.cancel_question(&req_id);
+                        return ("Question cancelled before the user answered.".into(), true, 130);
+                    }
+                    res = rx => res.unwrap_or(None),
+                };
+                self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                match answers {
+                    Some(a) => {
+                        if let Some(ref fields) = structured_fields {
+                            let mut answer_obj = serde_json::Map::new();
+                            for (i, field) in fields.iter().enumerate() {
+                                let Some(key) = field.get("key").and_then(Value::as_str) else {
+                                    continue;
+                                };
+                                let Some(raw_vals) = a.get(i).filter(|v| !v.is_empty()) else {
+                                    continue;
+                                };
+                                let ftype = field
+                                    .get("type")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("string");
+                                let coerced = match ftype {
+                                    "boolean" | "external" => {
+                                        match raw_vals[0].trim().to_ascii_lowercase().as_str() {
+                                            "true" | "yes" | "1" => Value::Bool(true),
+                                            "false" | "no" | "0" => Value::Bool(false),
+                                            _ => Value::String(raw_vals[0].clone()),
+                                        }
+                                    }
+                                    "integer" | "number" => raw_vals[0]
+                                        .trim()
+                                        .parse::<f64>()
+                                        .ok()
+                                        .and_then(serde_json::Number::from_f64)
+                                        .map(Value::Number)
+                                        .unwrap_or_else(|| Value::String(raw_vals[0].clone())),
+                                    "multiselect" => Value::Array(
+                                        raw_vals.iter().cloned().map(Value::String).collect(),
+                                    ),
+                                    _ => Value::String(raw_vals.join(", ")),
+                                };
+                                answer_obj.insert(key.to_string(), coerced);
+                            }
+                            let ans_val = Value::Object(answer_obj);
+                            if let Err(val_err) =
+                                ported_engines::validate_form_answer(fields, &ans_val)
+                            {
+                                return (
+                                    format!("ask_user answer validation failed: {val_err}"),
+                                    true,
+                                    1,
+                                );
+                            }
+                        }
+                        (format_question_answers(&questions, &a), false, 0)
+                    }
+                    None => (
+                        "The user dismissed the questions without answering. Continue with your best \
+judgement, and ask again only if it is essential."
+                            .into(),
+                        false,
+                        0,
+                    ),
                 }
             }
             "todowrite" => {
-                let Some(items) = args.get("items").and_then(Value::as_array) else {
-                    return ("missing required array 'items'".into(), true, 1);
+                let items = args
+                    .get("items")
+                    .or_else(|| args.get("todos"))
+                    .or_else(|| args.get("steps"))
+                    .or_else(|| args.get("plan"))
+                    .and_then(Value::as_array);
+                let Some(items) = items else {
+                    return ("missing required array 'items' (or 'todos')".into(), true, 1);
                 };
+                let now_ms = Utc::now().timestamp_millis();
                 self.todos.clear();
-                for item in items {
-                    self.todos.push(TodoItem {
-                        id: item
+                let mut records = Vec::with_capacity(items.len());
+                for (i, item) in items.iter().enumerate() {
+                    let (id, content, raw_status, priority) = if let Some(text) = item.as_str() {
+                        (
+                            format!("todo-{}", i + 1),
+                            text.trim().to_string(),
+                            if i == 0 { "in_progress" } else { "pending" },
+                            "medium".to_string(),
+                        )
+                    } else {
+                        let id = item
                             .get("id")
                             .and_then(Value::as_str)
-                            .unwrap_or("")
-                            .to_string(),
-                        content: item
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .map(str::to_string)
+                            .unwrap_or_else(|| format!("todo-{}", i + 1));
+                        let content = item
                             .get("content")
+                            .or_else(|| item.get("title"))
+                            .or_else(|| item.get("step"))
+                            .or_else(|| item.get("text"))
+                            .or_else(|| item.get("activeForm"))
                             .and_then(Value::as_str)
                             .unwrap_or("")
-                            .to_string(),
-                        status: item
+                            .trim()
+                            .to_string();
+                        let raw_status = item
                             .get("status")
                             .and_then(Value::as_str)
-                            .unwrap_or("pending")
-                            .to_string(),
+                            .unwrap_or("pending");
+                        let priority = item
+                            .get("priority")
+                            .and_then(Value::as_str)
+                            .unwrap_or("medium")
+                            .to_string();
+                        (id, content, raw_status, priority)
+                    };
+                    if content.is_empty() {
+                        continue;
+                    }
+                    let status = match raw_status.trim().to_ascii_lowercase().as_str() {
+                        "in_progress" | "inprogress" | "in-progress" | "running" | "active" => {
+                            "in_progress".to_string()
+                        }
+                        "completed" | "complete" | "done" => "completed".to_string(),
+                        "cancelled" | "canceled" => "cancelled".to_string(),
+                        _ => "pending".to_string(),
+                    };
+                    records.push(SessionTodoRecord {
+                        session_id: self.emitter.session_id.clone(),
+                        todo_id: id.clone(),
+                        content: content.clone(),
+                        status: status.clone(),
+                        priority: priority.clone(),
+                        position: i as i32,
+                        updated_at_ms: now_ms,
+                    });
+                    self.todos.push(TodoItem {
+                        id,
+                        content,
+                        status,
+                        priority,
                     });
                 }
+                if let Err(e) = self
+                    .emitter
+                    .storage
+                    .replace_session_todos(&self.emitter.session_id, &records)
+                {
+                    return (format!("todowrite storage failed: {e}"), true, 1);
+                }
+                self.emit_agent_event(AgentEvent::TodoUpdated {
+                    session_id: self.emitter.session_id.clone(),
+                    turn_id: turn_id.to_string(),
+                    items: self.todos.clone(),
+                });
                 (
                     format!("Updated task checklist ({} items).", self.todos.len()),
                     false,
                     0,
                 )
             }
-            "memory_query" => {
-                let query = args.get("query").and_then(Value::as_str).unwrap_or("");
-                let limit = args
-                    .get("limit")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(10)
-                    .clamp(1, 50) as usize;
-                let hits = self.memory_store.query(&self.workspace_id, query, limit);
-                if hits.is_empty() {
-                    ("No matching memory entries.".into(), false, 0)
+            "todoread" => self.exec_todoread(),
+            "memory_query" => self.exec_memory_query(args),
+            "memory_save" => {
+                let Some(title) = args
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                else {
+                    return ("missing required argument 'title'".into(), true, 1);
+                };
+                let Some(content) = args
+                    .get("content")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                else {
+                    return ("missing required argument 'content'".into(), true, 1);
+                };
+                if contains_potential_secret(title.as_bytes())
+                    || contains_potential_secret(content.as_bytes())
+                {
+                    self.log_sel(
+                        "memory_credential_blocked",
+                        "memory_save",
+                        "Blocked attempt to save credential/secret into persistent memory",
+                        "blocked",
+                    );
+                    return (
+                        "Refused to save memory entry: potential secret or credential detected."
+                            .into(),
+                        true,
+                        1,
+                    );
+                }
+                let category = args
+                    .get("category")
+                    .and_then(Value::as_str)
+                    .unwrap_or("convention");
+                let explicit_id = args
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string);
+                let tags: Vec<String> = args
+                    .get("tags")
+                    .and_then(Value::as_array)
+                    .map(|arr| {
+                        arr.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_string)
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let full_content = if tags.is_empty() {
+                    content.to_string()
                 } else {
-                    let lines: Vec<String> = hits
-                        .into_iter()
-                        .map(|h| format!("[{}] {}: {}", h.category, h.title, h.content))
-                        .collect();
-                    (lines.join("\n"), false, 0)
+                    format!("{content} [tags: {}]", tags.join(", "))
+                };
+                let saved = self.memory_store.upsert(
+                    explicit_id,
+                    &self.workspace_id,
+                    category,
+                    title,
+                    &full_content,
+                    None,
+                );
+                (
+                    format!(
+                        "Saved memory '{}' (id={}).",
+                        saved.item.title, saved.item.id
+                    ),
+                    false,
+                    0,
+                )
+            }
+            "memory_forget" => {
+                if let Some(id) = args
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    if self.memory_store.delete_memory(id) {
+                        (format!("Deleted memory entry '{id}'."), false, 0)
+                    } else {
+                        (format!("Memory entry '{id}' not found."), true, 1)
+                    }
+                } else if let Some(query) = args
+                    .get("query")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    let removed = self.memory_store.delete_matching(&self.workspace_id, query);
+                    if removed.is_empty() {
+                        (
+                            format!("No memory entries matched query '{query}'."),
+                            false,
+                            0,
+                        )
+                    } else {
+                        (
+                            format!(
+                                "Deleted {} memory entries matching '{query}': {}",
+                                removed.len(),
+                                removed.join(", ")
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                } else {
+                    (
+                        "memory_forget requires either 'id' or 'query'".into(),
+                        true,
+                        1,
+                    )
                 }
             }
+            "list_mcp_resources" => self.exec_list_mcp_resources(args, cancel).await,
+            "read_mcp_resource" => self.exec_read_mcp_resource(args, cancel).await,
             "use_skill" => {
                 let Some(skill_name) = args.get("name").and_then(Value::as_str) else {
                     return ("missing required argument 'name'".into(), true, 1);
                 };
-                let extra_dirs = self.plugins.plugin_skill_dirs();
+                let norm = skill_name.trim().to_ascii_lowercase();
+                if self.disabled_skills.contains(&norm) {
+                    return (
+                        format!("use_skill failed: skill '{skill_name}' is currently disabled"),
+                        true,
+                        1,
+                    );
+                }
+                let mut extra_dirs = self.plugins.plugin_skill_dirs();
+                extra_dirs.extend(self.extra_skill_dirs.iter().cloned());
                 match load_skill_content_with_extra_dirs(
                     &self.workspace_root,
                     skill_name,
@@ -1510,71 +4787,1058 @@ impl ToolDispatcher {
                 ) {
                     Ok(content) => {
                         self.activated_skills
-                            .insert(skill_name.trim().to_ascii_lowercase(), content.clone());
+                            .insert(norm, content.clone());
                         (content, false, 0)
                     }
                     Err(e) => (format!("use_skill failed: {e}"), true, 1),
                 }
             }
             "delegate_subagent" => {
-                let Some(role) = args.get("role").and_then(Value::as_str) else {
-                    return ("missing required argument 'role'".into(), true, 1);
+                self.run_delegate_subagent(turn_id, call_id, args, cancel)
+                    .await
+            }
+            "web_fetch" => self.exec_web_fetch(args, cancel).await,
+            "web_search" => self.exec_web_search(args, cancel).await,
+            "job_output" => self.exec_job_output(args),
+            "job_list" => self.exec_job_list(),
+            "job_kill" => {
+                let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
+                    return ("missing required argument 'job_id'".into(), true, 1);
                 };
-                let Some(task) = args.get("task").and_then(Value::as_str) else {
-                    return ("missing required argument 'task'".into(), true, 1);
+                match self.job_registry.kill_job(job_id) {
+                    Ok(info) => {
+                        self.emit_background_jobs_changed();
+                        (
+                            format!(
+                                "Terminated background job {} (status={}).",
+                                info.job_id,
+                                info.status.as_str()
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("job_kill failed: {e}"), true, 1),
+                }
+            }
+            "cd" => {
+                let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+                    return ("missing required argument 'path'".into(), true, 1);
                 };
-                let max_steps = args
-                    .get("max_steps")
+                match self.resolve_path_from_cwd(path_str) {
+                    Ok((canonical, rel_path)) => {
+                        if !canonical.is_dir() {
+                            return (
+                                format!("cd failed: '{}' is not an existing directory", path_str),
+                                true,
+                                1,
+                            );
+                        }
+                        self.current_cwd = canonical;
+                        let display_rel = if rel_path.is_empty() { "." } else { rel_path.as_str() };
+                        (
+                            format!("Changed working directory to '{display_rel}'."),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("cd failed: {e}"), true, 1),
+                }
+            }
+            "cancel" => {
+                let reason = args
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("requested by agent");
+                if let Some(job_id) = args
+                    .get("job_id")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    match self.job_registry.kill_job(job_id) {
+                        Ok(info) => (
+                            format!("Cancelled job {} ({reason}).", info.job_id),
+                            false,
+                            0,
+                        ),
+                        Err(e) => (format!("cancel failed: {e}"), true, 1),
+                    }
+                } else {
+                    let kill_all = args
+                        .get("cancel_all_jobs")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
+                    let killed = if kill_all {
+                        self.job_registry.kill_all()
+                    } else {
+                        0
+                    };
+                    self.turn_aborted = true;
+                    (
+                        format!("Cancellation acknowledged ({reason}; {killed} background job(s) stopped)."),
+                        false,
+                        0,
+                    )
+                }
+            }
+            "enter_plan_mode" => {
+                let _ = resolve_plan_mode_transition(
+                    "enter_plan_mode",
+                    &self.active_mode,
+                    Some(self.active_mode == "plan"),
+                );
+                let reason = args
+                    .get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("planning changes before implementation");
+                self.active_mode = "plan".to_string();
+                self.policy.read_only_mode = true;
+                let plans_dir = self.workspace_root.join(".androidcode").join("plans");
+                let _ = std::fs::create_dir_all(&plans_dir);
+                (
+                    format!(
+                        "Entered plan mode ({reason}). Edits are now restricted strictly to '.androidcode/plans/*'; call exit_plan_mode when ready for review."
+                    ),
+                    false,
+                    0,
+                )
+            }
+            "exit_plan_mode" => {
+                let plan_active = self.active_mode.eq_ignore_ascii_case("plan");
+                if let Ok(Some(dec)) = resolve_plan_mode_transition(
+                    "exit_plan_mode",
+                    &self.active_mode,
+                    Some(plan_active),
+                ) {
+                    if dec.get("behavior").and_then(Value::as_str) == Some("deny") {
+                        let msg = dec
+                            .get("reason")
+                            .and_then(Value::as_str)
+                            .unwrap_or("ExitPlanMode can only be used while plan mode is active");
+                        return (msg.to_string(), true, 126);
+                    }
+                }
+                let title = args
+                    .get("plan_title")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("Implementation Plan")
+                    .to_string();
+                let summary = args
+                    .get("summary")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                let requested_path = args
+                    .get("plan_path")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string);
+                let provided_content = args
+                    .get("plan_content")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+
+                let mut final_plan_path = requested_path.clone();
+                let mut final_content = String::new();
+
+                if let Some(ref p) = requested_path {
+                    if !is_plan_artifact_path(p) {
+                        return (
+                            format!(
+                                "exit_plan_mode rejected plan_path '{p}': must reside inside '.androidcode/plans/*'"
+                            ),
+                            true,
+                            1,
+                        );
+                    }
+                }
+
+                if let Some(body) = provided_content {
+                    let target_rel = final_plan_path.clone().unwrap_or_else(|| {
+                        let slug: String = title
+                            .chars()
+                            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+                            .collect();
+                        let clean_slug = slug.trim_matches('-');
+                        let fname = if clean_slug.is_empty() { "plan" } else { clean_slug };
+                        format!(".androidcode/plans/{fname}.md")
+                    });
+                    if !is_plan_artifact_path(&target_rel) {
+                        return (
+                            format!("exit_plan_mode invalid plan path '{target_rel}'"),
+                            true,
+                            1,
+                        );
+                    }
+                    let (canonical, rel_saved) = match self.resolve_path_from_cwd(&target_rel) {
+                        Ok(v) => v,
+                        Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                    };
+                    if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
+                        return (format!("exit_plan_mode write failed: {e}"), true, 1);
+                    }
+                    final_plan_path = Some(rel_saved);
+                    final_content = body;
+                } else if let Some(ref p) = final_plan_path {
+                    if let Ok((canonical, _)) = self.resolve_path_from_cwd(p) {
+                        final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
+                    }
+                }
+
+                self.emit_agent_event(AgentEvent::PlanReviewRequested {
+                    session_id: self.emitter.session_id.clone(),
+                    turn_id: turn_id.to_string(),
+                    title: title.clone(),
+                    plan_path: final_plan_path.clone(),
+                    summary: summary.clone(),
+                    content: final_content,
+                });
+
+                self.active_mode = "build".to_string();
+                self.policy.read_only_mode = self.permission_read_only;
+
+                (
+                    format!(
+                        "Exited plan mode and submitted '{}' for review (plan_path={}).",
+                        title,
+                        final_plan_path.as_deref().unwrap_or("inline")
+                    ),
+                    false,
+                    0,
+                )
+            }
+            "tool_search" => self.exec_tool_search(args).await,
+            "present" => {
+                let title = args
+                    .get("title")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("Deliverables")
+                    .to_string();
+                let summary = args
+                    .get("summary")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                let raw_items = args
+                    .get("deliverables")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let mut deliverables = Vec::with_capacity(raw_items.len());
+                for item in raw_items {
+                    let path_opt = item.get("path").and_then(Value::as_str);
+                    let mut entry = item.clone();
+                    if let Some(p) = path_opt {
+                        match self.resolve_path_from_cwd(p) {
+                            Ok((canonical, rel_path)) => {
+                                let (mime, kind) = gated_classify_artifact(&rel_path)
+                                    .unwrap_or((None, "file".to_string()));
+                                if let Some(obj) = entry.as_object_mut() {
+                                    obj.insert("path".into(), Value::String(rel_path));
+                                    obj.insert("exists".into(), Value::Bool(canonical.exists()));
+                                    obj.insert("kind".into(), Value::String(kind));
+                                    if let Some(m) = mime {
+                                        obj.insert("mime".into(), Value::String(m));
+                                    }
+                                }
+                            }
+                            Err(e) => {
+                                return (
+                                    format!("present rejected deliverable path '{p}': {e}"),
+                                    true,
+                                    1,
+                                );
+                            }
+                        }
+                    }
+                    deliverables.push(entry);
+                }
+                let count = deliverables.len();
+                self.emit_agent_event(AgentEvent::DeliverablesPresented {
+                    session_id: self.emitter.session_id.clone(),
+                    turn_id: turn_id.to_string(),
+                    title: title.clone(),
+                    summary: summary.clone(),
+                    deliverables,
+                });
+                (
+                    format!("Presented '{title}' ({count} deliverable(s))."),
+                    false,
+                    0,
+                )
+            }
+            "session_search" => self.exec_session_search(args),
+            "session_read" => self.exec_session_read(args),
+            "revert_stage" => {
+                let target_id = args.get("message_id").and_then(Value::as_str);
+                let include_files = args.get("files").and_then(Value::as_bool).unwrap_or(true);
+                match self.stage_revert_undo(target_id, include_files) {
+                    Ok((msg, _)) => (msg, false, 0),
+                    Err(e) => (e, true, 1),
+                }
+            }
+            "revert_redo" => match self.clear_revert_redo() {
+                Ok((msg, _)) => (msg, false, 0),
+                Err(e) => (e, true, 1),
+            },
+            "lsp" => self.exec_lsp(args).await,
+            "open_document" => self.exec_open_document(args),
+            "search_document" => self.exec_search_document(args),
+            "propose_change" => self.exec_propose_change(turn_id, args),
+            "work_brief" => self.exec_work_brief(args),
+            "work_report" => self.exec_work_report(args),
+            "team_task_create" => self.exec_team_task_create(args),
+            "team_task_list" => self.exec_team_task_list(args),
+            "team_task_update" => self.exec_team_task_update(args),
+            "timeline_tasks" => self.exec_timeline_tasks(args),
+            "cron_create" => self.exec_cron_create(args),
+            "cron_list" => self.exec_cron_list(),
+            "cron_delete" => self.exec_cron_delete(args),
+            "enter_worktree" => self.exec_enter_worktree(args).await,
+            "exit_worktree" => self.exec_exit_worktree(args).await,
+            "ralph" => self.exec_ralph(args, cancel).await,
+            unknown => (format!("Unknown tool '{unknown}'"), true, 1),
+        }
+    }
+
+    async fn exec_lsp(&self, args: &Value) -> (String, bool, i32) {
+        let Some(op_raw) = args.get("operation").and_then(Value::as_str) else {
+            return ("lsp requires 'operation' (goToDefinition|findReferences|hover|diagnostics)".into(), true, 1);
+        };
+        let Some(operation) = LspOperation::parse(op_raw) else {
+            return (format!("unsupported lsp operation '{op_raw}'"), true, 1);
+        };
+        let Some(path_raw) = args.get("path").and_then(Value::as_str) else {
+            return ("lsp requires 'path'".into(), true, 1);
+        };
+        let (canonical, _rel) = match self.resolve_path_from_cwd(path_raw) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
+        let line = args.get("line").and_then(Value::as_u64).unwrap_or(1).max(1) as u32;
+        let character = args
+            .get("character")
+            .and_then(Value::as_u64)
+            .unwrap_or(1)
+            .max(1) as u32;
+        let timeout_ms = args
+            .get("timeout_ms")
+            .and_then(Value::as_u64)
+            .unwrap_or(DEFAULT_LSP_TIMEOUT_MS);
+        let req = LspRequest {
+            operation,
+            file_path: canonical,
+            workspace_root: self.workspace_root.clone(),
+            line,
+            character,
+            timeout_ms,
+            server_override: None,
+        };
+        match run_lsp_operation(&req).await {
+            Ok(res) => (
+                serde_json::to_string_pretty(&res).unwrap_or(res.summary),
+                false,
+                0,
+            ),
+            Err(e) => (format!("lsp {op_raw} failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_open_document(&self, args: &Value) -> (String, bool, i32) {
+        let Some(anchor) = args
+            .get("anchor")
+            .or_else(|| args.get("path"))
+            .and_then(Value::as_str)
+        else {
+            return ("open_document requires 'anchor' (e.g. 'doc.docx#p:1-5')".into(), true, 1);
+        };
+        let path_part = anchor.split('#').next().unwrap_or(anchor).trim();
+        let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
+        let max_chars = args
+            .get("max_chars")
+            .and_then(Value::as_u64)
+            .unwrap_or(16_384) as usize;
+        match open_document_anchor(&canonical, &rel, anchor, max_chars) {
+            Ok(view) => (
+                serde_json::to_string_pretty(&view)
+                    .unwrap_or_else(|_| format!("Opened {} ({} section(s))", view.anchor, view.sections.len())),
+                false,
+                0,
+            ),
+            Err(e) => (format!("open_document failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_search_document(&self, args: &Value) -> (String, bool, i32) {
+        let Some(path_raw) = args.get("path").and_then(Value::as_str) else {
+            return ("search_document requires 'path'".into(), true, 1);
+        };
+        let Some(query) = args.get("query").and_then(Value::as_str) else {
+            return ("search_document requires 'query'".into(), true, 1);
+        };
+        let (canonical, rel) = match self.resolve_path_from_cwd(path_raw) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
+        let max_matches = args
+            .get("max_matches")
+            .and_then(Value::as_u64)
+            .unwrap_or(20) as usize;
+        match search_document_content(&canonical, &rel, query, max_matches) {
+            Ok(res) => (
+                serde_json::to_string_pretty(&res)
+                    .unwrap_or_else(|_| format!("{} match(es)", res.hits.len())),
+                false,
+                0,
+            ),
+            Err(e) => (format!("search_document failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_propose_change(&self, turn_id: &str, args: &Value) -> (String, bool, i32) {
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("propose");
+        match action {
+            "list_kinds" => {
+                let kinds = list_change_card_kinds();
+                (
+                    serde_json::to_string_pretty(&json!({ "kinds": kinds }))
+                        .unwrap_or_else(|_| format!("{} change card kinds", kinds.len())),
+                    false,
+                    0,
+                )
+            }
+            "propose" => {
+                let Some(kind) = args.get("kind").and_then(Value::as_str) else {
+                    return ("propose_change requires 'kind'".into(), true, 1);
+                };
+                let params = args.get("params").cloned().unwrap_or_else(|| json!({}));
+                let snapshot = args.get("snapshot").cloned().unwrap_or_else(|| json!({}));
+                let context = args.get("context").cloned().unwrap_or_else(|| json!({}));
+                match self.crew.propose_change(kind, &params, &snapshot, &context) {
+                    Ok(rec) => {
+                        self.emit_agent_event(AgentEvent::ChangeCardProposed {
+                            session_id: self.emitter.session_id.clone(),
+                            turn_id: turn_id.to_string(),
+                            card_id: rec.card_id.clone(),
+                            kind: rec.kind.clone(),
+                            preview: rec.preview.clone(),
+                        });
+                        (
+                            serde_json::to_string_pretty(&rec)
+                                .unwrap_or_else(|_| format!("Proposed change card {}", rec.card_id)),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("propose_change rejected: {e}"), true, 1),
+                }
+            }
+            "apply" => {
+                let Some(card_id) = args.get("card_id").and_then(Value::as_str) else {
+                    return ("propose_change apply requires 'card_id'".into(), true, 1);
+                };
+                match self.crew.apply_change(card_id, args.get("evidence")) {
+                    Ok(rec) => (
+                        serde_json::to_string_pretty(&rec)
+                            .unwrap_or_else(|_| format!("Applied change card {}", rec.card_id)),
+                        false,
+                        0,
+                    ),
+                    Err(e) => (format!("propose_change apply failed: {e}"), true, 1),
+                }
+            }
+            "undo" => {
+                let Some(card_id) = args.get("card_id").and_then(Value::as_str) else {
+                    return ("propose_change undo requires 'card_id'".into(), true, 1);
+                };
+                match self.crew.undo_change(card_id) {
+                    Ok(rec) => (
+                        serde_json::to_string_pretty(&rec)
+                            .unwrap_or_else(|_| format!("Undid change card {}", rec.card_id)),
+                        false,
+                        0,
+                    ),
+                    Err(e) => (format!("propose_change undo failed: {e}"), true, 1),
+                }
+            }
+            other => (format!("unsupported propose_change action '{other}'"), true, 1),
+        }
+    }
+
+    fn exec_work_brief(&self, args: &Value) -> (String, bool, i32) {
+        let now_ms = Utc::now().timestamp_millis();
+        match self.crew.work_brief(args, now_ms) {
+            Ok(val) => (
+                serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                false,
+                0,
+            ),
+            Err(e) => (format!("work_brief failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_work_report(&self, args: &Value) -> (String, bool, i32) {
+        let now_ms = Utc::now().timestamp_millis();
+        match self
+            .crew
+            .work_report(&self.emitter.session_id, args, now_ms)
+        {
+            Ok(val) => (
+                serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                false,
+                0,
+            ),
+            Err(e) => (format!("work_report failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_team_task_create(&self, args: &Value) -> (String, bool, i32) {
+        let Some(subject) = args.get("subject").and_then(Value::as_str) else {
+            return ("team_task_create requires 'subject'".into(), true, 1);
+        };
+        let Some(description) = args.get("description").and_then(Value::as_str) else {
+            return ("team_task_create requires 'description'".into(), true, 1);
+        };
+        let blocked_by: Vec<String> = args
+            .get("blocked_by")
+            .or_else(|| args.get("blockedBy"))
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let write_scopes: Vec<String> = args
+            .get("write_scopes")
+            .or_else(|| args.get("writeScopes"))
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        match self
+            .crew
+            .team_task_create(subject, description, &blocked_by, &write_scopes)
+        {
+            Ok(val) => {
+                let ok = val.get("ok").and_then(Value::as_bool).unwrap_or(false);
+                (
+                    serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                    !ok,
+                    if ok { 0 } else { 1 },
+                )
+            }
+            Err(e) => (format!("team_task_create failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_team_task_list(&self, args: &Value) -> (String, bool, i32) {
+        let task_id = args
+            .get("task_id")
+            .or_else(|| args.get("id"))
+            .and_then(Value::as_str);
+        match self.crew.team_task_list(task_id) {
+            Ok(val) => {
+                let ok = val.get("ok").and_then(Value::as_bool).unwrap_or(true);
+                (
+                    serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                    !ok,
+                    if ok { 0 } else { 1 },
+                )
+            }
+            Err(e) => (format!("team_task_list failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_team_task_update(&self, args: &Value) -> (String, bool, i32) {
+        let Some(task_id) = args
+            .get("task_id")
+            .or_else(|| args.get("taskId"))
+            .and_then(Value::as_str)
+        else {
+            return ("team_task_update requires 'task_id'".into(), true, 1);
+        };
+        let Some(expected_rev) = args
+            .get("expected_revision")
+            .or_else(|| args.get("expectedRevision"))
+            .and_then(Value::as_i64)
+        else {
+            return ("team_task_update requires 'expected_revision'".into(), true, 1);
+        };
+        let inferred_action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| {
+                args.get("status").and_then(Value::as_str).map(|s| match s {
+                    "in_progress" => "claim".to_string(),
+                    "completed" => "complete".to_string(),
+                    "deleted" => "delete".to_string(),
+                    "pending" => "reopen".to_string(),
+                    other => other.to_string(),
+                })
+            })
+            .or_else(|| {
+                if args.get("blocked_by").is_some()
+                    || args.get("blockedBy").is_some()
+                    || args.get("add_blocked_by").is_some()
+                {
+                    Some("set_dependencies".to_string())
+                } else if args.get("owner").is_some() {
+                    Some("reassign".to_string())
+                } else {
+                    Some("edit".to_string())
+                }
+            })
+            .unwrap_or_else(|| "edit".to_string());
+        let mut req = json!({
+            "taskId": task_id,
+            "expectedRevision": expected_rev,
+            "action": inferred_action,
+        });
+        if let Some(obj) = req.as_object_mut() {
+            if let Some(v) = args.get("owner") {
+                obj.insert("owner".into(), v.clone());
+            }
+            if let Some(v) = args.get("subject") {
+                obj.insert("subject".into(), v.clone());
+            }
+            if let Some(v) = args.get("description") {
+                obj.insert("description".into(), v.clone());
+            }
+            if let Some(v) = args
+                .get("blocked_by")
+                .or_else(|| args.get("blockedBy"))
+                .or_else(|| args.get("add_blocked_by"))
+                .or_else(|| args.get("addBlockedBy"))
+            {
+                obj.insert("blockedBy".into(), v.clone());
+            }
+            if let Some(v) = args.get("write_scopes").or_else(|| args.get("writeScopes")) {
+                obj.insert("writeScopes".into(), v.clone());
+            }
+        }
+        match self
+            .crew
+            .team_task_update(&self.emitter.session_id, "agent", req)
+        {
+            Ok(val) => {
+                let ok = val.get("ok").and_then(Value::as_bool).unwrap_or(false);
+                (
+                    serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                    !ok,
+                    if ok { 0 } else { 1 },
+                )
+            }
+            Err(e) => (format!("team_task_update failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_timeline_tasks(&self, args: &Value) -> (String, bool, i32) {
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("measure");
+        let limit = args.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize;
+        let res = match action {
+            "patch" => {
+                let patches = args.get("patches").cloned().unwrap_or_else(|| json!([]));
+                let now_ms = Utc::now().timestamp_millis();
+                self.crew
+                    .timeline_patch(patches, now_ms, limit)
+                    .map(|tasks| json!({ "ok": true, "tasks": tasks }))
+            }
+            "measure" => self
+                .crew
+                .timeline_measure(true)
+                .map(|trees| json!({ "ok": true, "trees": trees })),
+            "prioritize" => self
+                .crew
+                .timeline_prioritize(limit)
+                .map(|prioritized| json!({ "ok": true, "prioritized": prioritized })),
+            "history" => Ok(json!({ "ok": true, "history": self.crew.timeline_history() })),
+            "periods" => self.crew.timeline_periods(),
+            other => Err(format!("unsupported timeline_tasks action '{other}'")),
+        };
+        match res {
+            Ok(val) => (
+                serde_json::to_string_pretty(&val).unwrap_or_else(|_| val.to_string()),
+                false,
+                0,
+            ),
+            Err(e) => (format!("timeline_tasks failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_cron_create(&self, args: &Value) -> (String, bool, i32) {
+        let Some(name) = args.get("name").and_then(Value::as_str) else {
+            return ("cron_create requires 'name'".into(), true, 1);
+        };
+        let Some(schedule) = args.get("schedule").and_then(Value::as_str) else {
+            return ("cron_create requires 'schedule'".into(), true, 1);
+        };
+        let Some(prompt) = args.get("prompt").and_then(Value::as_str) else {
+            return ("cron_create requires 'prompt'".into(), true, 1);
+        };
+        let tz = args
+            .get("time_zone")
+            .or_else(|| args.get("timeZone"))
+            .and_then(Value::as_str)
+            .unwrap_or("UTC");
+        let now_ms = Utc::now().timestamp_millis();
+        match self.crew.cron_create(name, schedule, tz, prompt, now_ms) {
+            Ok(entry) => (
+                serde_json::to_string_pretty(&entry).unwrap_or(entry.id),
+                false,
+                0,
+            ),
+            Err(e) => (format!("cron_create failed: {e}"), true, 1),
+        }
+    }
+
+    fn exec_cron_list(&self) -> (String, bool, i32) {
+        let entries = self.crew.cron_list();
+        (
+            serde_json::to_string_pretty(&json!({ "schedules": entries }))
+                .unwrap_or_else(|_| format!("{} schedule(s)", entries.len())),
+            false,
+            0,
+        )
+    }
+
+    fn exec_cron_delete(&self, args: &Value) -> (String, bool, i32) {
+        let Some(id) = args.get("id").and_then(Value::as_str) else {
+            return ("cron_delete requires 'id'".into(), true, 1);
+        };
+        if self.crew.cron_delete(id) {
+            (format!("Deleted cron schedule '{id}'."), false, 0)
+        } else {
+            (format!("Cron schedule '{id}' not found."), true, 1)
+        }
+    }
+
+    async fn exec_enter_worktree(&mut self, args: &Value) -> (String, bool, i32) {
+        let Some(raw_name) = args.get("name").and_then(Value::as_str) else {
+            return ("enter_worktree requires 'name'".into(), true, 1);
+        };
+        let name = raw_name.trim();
+        if name.is_empty()
+            || name.contains('/')
+            || name.contains('\\')
+            || name.contains("..")
+            || name.starts_with('.')
+        {
+            return (
+                format!("invalid worktree name '{raw_name}': use a simple alphanumeric/hyphen name"),
+                true,
+                1,
+            );
+        }
+        let target_rel = PathBuf::from(".androidcode").join("worktrees").join(name);
+        let target_path = match self.jail.resolve_in_workspace(&target_rel) {
+            Ok(p) => p,
+            Err(e) => return (format!("worktree path rejected by jail: {e}"), true, 1),
+        };
+        if target_path.is_dir() {
+            if self.pre_worktree_cwd.is_none() {
+                self.pre_worktree_cwd = Some(self.current_cwd.clone());
+            }
+            self.active_worktree = Some(target_path.clone());
+            self.current_cwd = target_path.clone();
+            return (
+                serde_json::to_string_pretty(&json!({
+                    "entered": true,
+                    "reused": true,
+                    "path": target_path.display().to_string(),
+                }))
+                .unwrap_or_else(|_| format!("Entered existing worktree '{}'", target_path.display())),
+                false,
+                0,
+            );
+        }
+        let branch = args
+            .get("branch")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let create_branch = args
+            .get("create_branch")
+            .and_then(Value::as_bool)
+            .unwrap_or(branch.is_some());
+        let start_ref = args
+            .get("start_ref")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let opts = WorktreeCreateOptions {
+            worktree_path: target_path.clone(),
+            branch,
+            start_ref,
+            create_branch,
+            apply_worktree_include: true,
+        };
+        match git_worktree_create(&*self.backend, &self.workspace_root, &opts).await {
+            Ok(res) => {
+                if self.pre_worktree_cwd.is_none() {
+                    self.pre_worktree_cwd = Some(self.current_cwd.clone());
+                }
+                self.active_worktree = Some(target_path.clone());
+                self.current_cwd = target_path;
+                (
+                    serde_json::to_string_pretty(&res).unwrap_or(res.path),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => (format!("enter_worktree failed: {e}"), true, 1),
+        }
+    }
+
+    async fn exec_exit_worktree(&mut self, args: &Value) -> (String, bool, i32) {
+        let Some(wt_path) = self.active_worktree.clone() else {
+            return ("Not currently inside a worktree.".into(), true, 1);
+        };
+        let restore_cwd = self
+            .pre_worktree_cwd
+            .take()
+            .unwrap_or_else(|| self.jail.workspace_root().to_path_buf());
+        self.current_cwd = restore_cwd.clone();
+        self.active_worktree = None;
+
+        let remove = args.get("remove").and_then(Value::as_bool).unwrap_or(false);
+        if !remove {
+            return (
+                serde_json::to_string_pretty(&json!({
+                    "exited": true,
+                    "removed": false,
+                    "cwd": restore_cwd.display().to_string(),
+                }))
+                .unwrap_or_else(|_| format!("Exited worktree back to {}", restore_cwd.display())),
+                false,
+                0,
+            );
+        }
+        let force = args.get("force").and_then(Value::as_bool).unwrap_or(false);
+        let confirmed_task_ids: Vec<String> = args
+            .get("confirmed_task_ids")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default();
+        let opts = WorktreeRemoveOptions {
+            worktree_path: wt_path,
+            force,
+            confirmed_task_ids,
+            ..WorktreeRemoveOptions::default()
+        };
+        match git_worktree_remove(
+            &*self.backend,
+            &self.workspace_root,
+            &opts,
+            &mut self.worktree_gate,
+        )
+        .await
+        {
+            Ok(res) => (
+                serde_json::to_string_pretty(&res).unwrap_or(res.message.clone()),
+                !res.removed,
+                if res.removed { 0 } else { 1 },
+            ),
+            Err(e) => (format!("exit_worktree removal failed: {e}"), true, 1),
+        }
+    }
+
+    async fn exec_ralph(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+        let action = args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("status");
+        match action {
+            "start" => {
+                let objective = args
+                    .get("objective")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
+                if objective.is_empty() {
+                    return ("ralph start requires non-empty 'objective'".into(), true, 1);
+                }
+                let verify_commands: Vec<String> = args
+                    .get("verify_commands")
+                    .and_then(Value::as_array)
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .map(|s| s.trim().to_string())
+                            .filter(|s| !s.is_empty())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                let max_iterations = args
+                    .get("max_iterations")
                     .and_then(Value::as_u64)
-                    .map(|n| (n as usize).clamp(1, 16));
-                let (Some(llm), Some(cfg)) = (&self.llm_for_subagents, &self.subagent_cfg) else {
+                    .unwrap_or(10)
+                    .clamp(1, 50) as usize;
+                let completion_promise = args
+                    .get("completion_promise")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                let st = self.crew.ralph_update(|r| {
+                    r.active = true;
+                    r.objective = objective;
+                    r.verify_commands = verify_commands;
+                    r.max_iterations = max_iterations;
+                    r.current_iteration = 0;
+                    r.completion_promise = completion_promise;
+                    r.last_status = "started".to_string();
+                    r.history.clear();
+                });
+                (
+                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop started.".into()),
+                    false,
+                    0,
+                )
+            }
+            "verify" => {
+                let state = self.crew.ralph_state();
+                if !state.active {
+                    return ("Ralph loop is not active; call ralph(action='start') first.".into(), true, 1);
+                }
+                if state.current_iteration >= state.max_iterations {
+                    let st = self.crew.ralph_update(|r| {
+                        r.active = false;
+                        r.last_status = "max_iterations_reached".to_string();
+                    });
                     return (
-                        "Subagent runtime is not attached in this dispatcher.".into(),
+                        serde_json::to_string_pretty(&st)
+                            .unwrap_or_else(|_| "Ralph loop reached max iterations.".into()),
                         true,
                         1,
                     );
-                };
-                let runner = SubagentRunner::new(
-                    self.workspace_id.clone(),
-                    self.workspace_root.clone(),
-                    self.forbidden_roots.clone(),
-                    Arc::clone(&self.backend),
-                    Arc::clone(&self.checkpoint_store),
-                    self.approval_broker.clone(),
-                    self.policy.clone(),
-                    self.preview_store.clone(),
-                    self.memory_store.clone(),
-                    self.sel.clone(),
-                    Arc::clone(llm),
-                    self.emitter.clone(),
-                )
-                .with_depth(self.subagent_depth, MAX_SUBAGENT_DEPTH)
-                .with_parent_read_only(self.is_read_only_active())
-                .with_extra_agent_dirs(self.plugins.plugin_agent_dirs());
-
-                let req = SubagentRequest {
-                    role: role.to_string(),
-                    task: task.to_string(),
-                    max_steps,
-                    model_override: None,
-                };
-                match Box::pin(runner.run(turn_id, &req, cfg, cancel)).await {
-                    Ok(out) => (
-                        format!(
-                            "[subagent role={} depth={} steps={} blocked_mutating={}]\n{}",
-                            out.role,
-                            out.depth,
-                            out.steps_executed,
-                            out.blocked_mutating_attempts,
-                            out.summary
-                        ),
-                        out.cancelled,
-                        if out.cancelled { 130 } else { 0 },
-                    ),
-                    Err(e) => (format!("delegate_subagent failed: {e}"), true, 1),
                 }
+                let mut all_passed = true;
+                let mut cmd_results = Vec::new();
+                for cmd in &state.verify_commands {
+                    let hardened = ac_sandbox::evaluate_hardened_shell_command(cmd);
+                    if !hardened.allowed {
+                        all_passed = false;
+                        cmd_results.push(json!({
+                            "command": cmd,
+                            "exit_code": 126,
+                            "blocked": true,
+                            "reason": hardened.refusal_diagnostic,
+                        }));
+                        break;
+                    }
+                    let (prog, prog_args) = if cfg!(windows) {
+                        ("cmd".to_string(), vec!["/C".to_string(), cmd.clone()])
+                    } else {
+                        ("sh".to_string(), vec!["-lc".to_string(), cmd.clone()])
+                    };
+                    let spec = CommandSpec {
+                        program: prog,
+                        args: prog_args,
+                        cwd: self.current_cwd.clone(),
+                        extra_env: BTreeMap::new(),
+                        timeout: Duration::from_secs(120),
+                        limits: ProcessLimits::default(),
+                    };
+                    match self.backend.exec_command(spec, cancel.child_token()).await {
+                        Ok(out) => {
+                            if out.exit_code != 0 {
+                                all_passed = false;
+                            }
+                            cmd_results.push(json!({
+                                "command": cmd,
+                                "exit_code": out.exit_code,
+                                "stdout_tail": redact_secrets(&out.stdout).chars().take(600).collect::<String>(),
+                                "stderr_tail": redact_secrets(&out.stderr).chars().take(600).collect::<String>(),
+                            }));
+                        }
+                        Err(e) => {
+                            all_passed = false;
+                            cmd_results.push(json!({
+                                "command": cmd,
+                                "exit_code": 1,
+                                "error": e.to_string(),
+                            }));
+                        }
+                    }
+                }
+                let note = args.get("note").and_then(Value::as_str).unwrap_or("");
+                let st = self.crew.ralph_update(|r| {
+                    r.current_iteration += 1;
+                    if all_passed {
+                        r.active = false;
+                        r.last_status = "passed".to_string();
+                    } else if r.current_iteration >= r.max_iterations {
+                        r.active = false;
+                        r.last_status = "failed_max_iterations".to_string();
+                    } else {
+                        r.last_status = "retry_required".to_string();
+                    }
+                    r.history.push(format!(
+                        "iter {}: {} {}",
+                        r.current_iteration,
+                        r.last_status,
+                        note.trim()
+                    ));
+                });
+                (
+                    serde_json::to_string_pretty(&json!({
+                        "all_passed": all_passed,
+                        "state": st,
+                        "checks": cmd_results,
+                    }))
+                    .unwrap_or_else(|_| format!("ralph verify: passed={all_passed}")),
+                    !all_passed,
+                    if all_passed { 0 } else { 1 },
+                )
             }
-            unknown => (format!("Unknown tool '{unknown}'"), true, 1),
+            "stop" => {
+                let note = args.get("note").and_then(Value::as_str).unwrap_or("stopped");
+                let st = self.crew.ralph_update(|r| {
+                    r.active = false;
+                    r.last_status = "stopped".to_string();
+                    r.history.push(format!("stopped: {note}"));
+                });
+                (
+                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop stopped.".into()),
+                    false,
+                    0,
+                )
+            }
+            "status" => {
+                let st = self.crew.ralph_state();
+                (
+                    serde_json::to_string_pretty(&st).unwrap_or(st.last_status),
+                    false,
+                    0,
+                )
+            }
+            other => (format!("unsupported ralph action '{other}'"), true, 1),
         }
     }
 
@@ -1594,17 +5858,21 @@ impl ToolDispatcher {
             Write {
                 rel: String,
                 canonical: PathBuf,
+                before: String,
                 bytes: Vec<u8>,
                 kind: &'static str,
             },
             Delete {
                 rel: String,
                 canonical: PathBuf,
+                before: String,
             },
             Move {
                 rel: String,
+                dest_rel: String,
                 from: PathBuf,
                 to: PathBuf,
+                before: String,
                 bytes: Vec<u8>,
             },
         }
@@ -1615,22 +5883,29 @@ impl ToolDispatcher {
         for hunk in hunks {
             match hunk {
                 Hunk::Add { path, contents } => {
-                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
-                        Ok(p) => p,
+                    let (canonical, rel_norm) = match self.resolve_path_from_cwd(&path) {
+                        Ok(v) => v,
                         Err(e) => {
                             return (format!("apply_patch path error for '{path}': {e}"), true, 1)
                         }
                     };
+                    if let Err(e) =
+                        self.check_fs_observation_before_mutate(&rel_norm, &canonical, "write")
+                    {
+                        return (e, true, 1);
+                    }
+                    let before = std::fs::read_to_string(&canonical).unwrap_or_default();
                     staged.push(StagedOp::Write {
-                        rel: path,
+                        rel: rel_norm,
                         canonical,
+                        before,
                         bytes: contents.into_bytes(),
                         kind: "added",
                     });
                 }
                 Hunk::Delete { path } => {
-                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
-                        Ok(p) => p,
+                    let (canonical, rel_norm) = match self.resolve_path_from_cwd(&path) {
+                        Ok(v) => v,
                         Err(e) => {
                             return (format!("apply_patch path error for '{path}': {e}"), true, 1)
                         }
@@ -1642,9 +5917,16 @@ impl ToolDispatcher {
                             1,
                         );
                     }
+                    if let Err(e) =
+                        self.check_fs_observation_before_mutate(&rel_norm, &canonical, "delete")
+                    {
+                        return (e, true, 1);
+                    }
+                    let before = std::fs::read_to_string(&canonical).unwrap_or_default();
                     staged.push(StagedOp::Delete {
-                        rel: path,
+                        rel: rel_norm,
                         canonical,
+                        before,
                     });
                 }
                 Hunk::Update {
@@ -1652,12 +5934,17 @@ impl ToolDispatcher {
                     move_path,
                     chunks,
                 } => {
-                    let canonical = match self.jail.resolve_in_workspace(Path::new(&path)) {
-                        Ok(p) => p,
+                    let (canonical, rel_norm) = match self.resolve_path_from_cwd(&path) {
+                        Ok(v) => v,
                         Err(e) => {
                             return (format!("apply_patch path error for '{path}': {e}"), true, 1)
                         }
                     };
+                    if let Err(e) =
+                        self.check_fs_observation_before_mutate(&rel_norm, &canonical, "edit")
+                    {
+                        return (e, true, 1);
+                    }
                     let original = match self.backend.read_file(&canonical, None).await {
                         Ok(s) => s.content,
                         Err(e) => {
@@ -1680,8 +5967,8 @@ impl ToolDispatcher {
                     }
 
                     if let Some(dest_rel) = move_path {
-                        let dest_canon = match self.jail.resolve_in_workspace(Path::new(&dest_rel)) {
-                            Ok(p) => p,
+                        let (dest_canon, dest_norm) = match self.resolve_path_from_cwd(&dest_rel) {
+                            Ok(v) => v,
                             Err(e) => {
                                 return (
                                     format!(
@@ -1693,15 +5980,18 @@ impl ToolDispatcher {
                             }
                         };
                         staged.push(StagedOp::Move {
-                            rel: format!("{path} -> {dest_rel}"),
+                            rel: format!("{rel_norm} -> {dest_norm}"),
+                            dest_rel: dest_norm,
                             from: canonical,
                             to: dest_canon,
+                            before: original,
                             bytes: final_text.into_bytes(),
                         });
                     } else {
                         staged.push(StagedOp::Write {
-                            rel: path,
+                            rel: rel_norm,
                             canonical,
+                            before: original,
                             bytes: final_text.into_bytes(),
                             kind: "updated",
                         });
@@ -1714,6 +6004,8 @@ impl ToolDispatcher {
         let mut updated = 0usize;
         let mut deleted = 0usize;
         let mut moved = 0usize;
+        let mut total_lines_added = 0usize;
+        let mut total_lines_removed = 0usize;
         let mut touched = Vec::with_capacity(staged.len());
 
         for op in staged {
@@ -1721,12 +6013,25 @@ impl ToolDispatcher {
                 StagedOp::Write {
                     rel,
                     canonical,
+                    before,
                     bytes,
                     kind,
                 } => {
                     if let Err(e) = self.backend.write_file(&canonical, &bytes).await {
                         return (format!("apply_patch write failed for '{rel}': {e}"), true, 1);
                     }
+                    let new_sha = sha256_hex(&bytes);
+                    self.record_fs_observation_present(&rel, &new_sha);
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit(
+                        if kind == "added" { "Write" } else { "Edit" },
+                        &rel,
+                        before,
+                        after,
+                    );
                     if kind == "added" {
                         added += 1;
                     } else {
@@ -1734,17 +6039,28 @@ impl ToolDispatcher {
                     }
                     touched.push(rel);
                 }
-                StagedOp::Delete { rel, canonical } => {
+                StagedOp::Delete {
+                    rel,
+                    canonical,
+                    before,
+                } => {
                     if let Err(e) = std::fs::remove_file(&canonical) {
                         return (format!("apply_patch delete failed for '{rel}': {e}"), true, 1);
                     }
+                    self.record_fs_observation_absent(&rel);
+                    let (la, lr) = compute_line_add_del(&before, "");
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &rel, before, String::new());
                     deleted += 1;
                     touched.push(rel);
                 }
                 StagedOp::Move {
                     rel,
+                    dest_rel,
                     from,
                     to,
+                    before,
                     bytes,
                 } => {
                     if let Err(e) = self.backend.write_file(&to, &bytes).await {
@@ -1753,15 +6069,22 @@ impl ToolDispatcher {
                     if from != to && from.exists() {
                         let _ = std::fs::remove_file(&from);
                     }
+                    let new_sha = sha256_hex(&bytes);
+                    self.record_fs_observation_present(&dest_rel, &new_sha);
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &dest_rel, before, after);
                     moved += 1;
-                    touched.push(rel);
+                    touched.push(dest_rel);
                 }
             }
         }
 
         (
             format!(
-                "Applied unified patch ({updated} updated, {added} added, {deleted} deleted, {moved} moved): {}",
+                "Applied unified patch ({updated} updated, {added} added, {deleted} deleted, {moved} moved, +{total_lines_added} -{total_lines_removed} lines): {}",
                 touched.join(", ")
             ),
             false,
@@ -1777,6 +6100,7 @@ impl ToolDispatcher {
         tool_name: &str,
         target_summary: &str,
         edited_basename: Option<&str>,
+        parsed_args: &Value,
         raw_arguments: &str,
         raw_output: String,
         is_error: bool,
@@ -1823,15 +6147,19 @@ impl ToolDispatcher {
             final_text.push_str(&format!("\n<hook_context>\n{ctx_note}\n</hook_context>"));
         }
 
-        // 4. repeat-tool-reminder ([3, 5, 8])
-        if let Some(reminder) = self.repeat_tracker.record(tool_name, raw_arguments) {
+        // 4. DeepSeek RepeatToolGuard ([3, 5, 8], canonical key-order-insensitive JSON)
+        if let Some(reminder) = self
+            .repeat_tracker
+            .record_value(tool_name, parsed_args, is_error)
+        {
             final_text.push_str(&reminder);
         }
 
-        // 5. TokenEconomizer TurnGuard / LoopGuard (UTF-8 char-boundary clipped <= 20,000 bytes
-        //    so multi-byte UTF-8 text NEVER panics inside LoopGuard's byte-length slice!)
+        // 5. TokenEconomizer TurnGuard / Gated LoopGuard (`is_stuck`, `thresholds`, `nudge_text`)
+        //    (UTF-8 char-boundary clipped <= 20,000 bytes so multi-byte text never panics)
         let safe_for_guard = floor_char_boundary_str(&final_text, LOOPGUARD_RESULT_SAFE_BYTES);
-        let guard_action = self.turn_guard.fold_tool_call(
+        let pre_fold_state = self.turn_guard.st.clone();
+        let mut guard_action = self.turn_guard.fold_tool_call(
             tool_name,
             target_summary,
             edited_basename,
@@ -1839,9 +6167,25 @@ impl ToolDispatcher {
             safe_for_guard,
             &self.envelope_tracker,
         );
+        if matches!(guard_action, GuardAction::Continue)
+            && self.turn_guard.nudges_done < self.turn_guard.nudge_budget
+            && ported_engines::gated_loopguard_is_stuck(&self.turn_guard.st, &self.envelope_tracker)
+        {
+            let prompt = ported_engines::gated_loopguard_nudge_text(&self.turn_guard.st);
+            self.turn_guard.nudges_done = self.turn_guard.nudges_done.saturating_add(1);
+            self.turn_guard.st = SpiralState::default();
+            guard_action = GuardAction::Nudge {
+                reason: "gated_loopguard_stuck".to_string(),
+                prompt,
+            };
+        }
         match &guard_action {
-            GuardAction::Nudge { prompt, .. } => {
-                final_text.push_str(&format!("\n\n<loop_guard_nudge>\n{prompt}\n</loop_guard_nudge>"));
+            GuardAction::Nudge { .. } => {
+                self.turn_nudges_emitted = self.turn_nudges_emitted.saturating_add(1);
+                let nudge_prompt = ported_engines::gated_loopguard_nudge_text(&pre_fold_state);
+                final_text.push_str(&format!(
+                    "\n\n<loop_guard_nudge>\n{nudge_prompt}\n</loop_guard_nudge>"
+                ));
             }
             GuardAction::NoticeStillStuck { reason } => {
                 final_text.push_str(&format!(
@@ -1851,7 +6195,16 @@ impl ToolDispatcher {
             GuardAction::Continue => {}
         }
 
-        // 6. Emit ToolCallCompleted event
+        // 6. Emit ToolCallCompleted event (plus compact ZCode tool summary for UI diagnostics)
+        let _compact_summary = ported_engines::summarize_tool_call(
+            tool_name,
+            if is_error {
+                "output-error"
+            } else {
+                "output-available"
+            },
+            parsed_args.clone(),
+        );
         let summary_preview: String = final_text.chars().take(320).collect();
         self.emitter.emit(
             turn_id,
@@ -1874,6 +6227,225 @@ impl ToolDispatcher {
             tokens_saved,
             loop_guard_action: guard_action,
             extra_blocks: Vec::new(),
+        }
+    }
+
+    /// Counts currently active (promoted) MicroSkills facts.
+    pub fn active_microskills_count(&self) -> usize {
+        self.env_distiller
+            .facts
+            .values()
+            .filter(|f| f.life.state == ac_ported_economizer::FactState::Active)
+            .count()
+    }
+
+    /// Formats `/economizer <status|explain|microskills|forget|toolprune|untool|config>` responses
+    /// and mutates persistent economizer state when requested.
+    pub fn format_economizer_command(
+        &mut self,
+        subcommand: &str,
+        args: &[String],
+        model: &str,
+        session_usage_records: &[Value],
+    ) -> String {
+        match subcommand.trim().to_ascii_lowercase().as_str() {
+            "" | "status" => {
+                let ledger = ported_engines::gated_accounting_summarize(session_usage_records)
+                    .unwrap_or(ported_engines::LedgerSummary {
+                        sessions: 0,
+                        imported_sessions: 0,
+                        priced_sessions: 0,
+                        fallback_sessions: 0,
+                        effective_tokens: 0.0,
+                        overhead_tokens: 0.0,
+                        overhead_frac: 0.0,
+                        requests: 0,
+                        nudges: 0,
+                        aborts: 0,
+                        turns: 0,
+                        injected_sessions: 0,
+                    });
+                let active_ms = self.active_microskills_count();
+                let total_ms = self.env_distiller.facts.len();
+                let pruned = self.tool_prune.applied_pruned.len();
+                let thr = ported_engines::gated_loopguard_thresholds(&self.envelope_tracker)
+                    .unwrap_or_else(|_| json!({}));
+                let level_name = format!("{:?}", self.envelope_tracker.level).to_ascii_lowercase();
+                format!(
+                    "TokenEconomizer status (model={model}):\n\
+                     - Ledger: requests={} | effective={} | overhead={}\n\
+                     - LoopGuard: level={level_name} | resolved_samples={} | nudge_budget={} | turn_nudges={} | thresholds={}\n\
+                     - MicroSkills: active={active_ms} / total={total_ms} | forgotten={}\n\
+                     - ToolPrune: pending={} | currently_pruned={pruned} | user_kept={}",
+                    ledger.requests,
+                    ported_engines::format_tokens_hud(Some(
+                        ledger.effective_tokens.round().max(0.0) as u64
+                    )),
+                    ported_engines::format_tokens_hud(Some(
+                        ledger.overhead_tokens.round().max(0.0) as u64
+                    )),
+                    self.envelope_tracker.resolved_turns.len(),
+                    self.turn_guard.nudge_budget,
+                    self.turn_nudges_emitted,
+                    thr,
+                    self.env_distiller.forgotten.len(),
+                    self.tool_prune.pending_items.len(),
+                    self.tool_prune.user_kept.len(),
+                )
+            }
+            "explain" => {
+                let thr = ported_engines::gated_loopguard_thresholds(&self.envelope_tracker)
+                    .unwrap_or_else(|_| json!({}));
+                let (env_block, _) = self.env_distiller.render_block();
+                let pruned: Vec<String> = self.tool_prune.applied_pruned.iter().cloned().collect();
+                format!(
+                    "TokenEconomizer explanation:\n\
+                     1. Cache-aware pricing weights cache reads (~0.1x), cache writes (~1.25x), and output tokens (~5x).\n\
+                     2. Per-session start context (`env_block` + `repo_map`) is frozen at session start to keep provider prompt caches warm.\n\
+                     3. LoopGuard active thresholds (p90 envelope samples={}): {}\n\
+                     4. Active MicroSkills block:\n{}\n\
+                     5. ToolPrune hidden tools ({}): {}",
+                    self.envelope_tracker.resolved_turns.len(),
+                    thr,
+                    if env_block.is_empty() {
+                        "(none yet)"
+                    } else {
+                        env_block.as_str()
+                    },
+                    pruned.len(),
+                    if pruned.is_empty() {
+                        "(none)".to_string()
+                    } else {
+                        pruned.join(", ")
+                    }
+                )
+            }
+            "microskills" => {
+                if self.env_distiller.facts.is_empty() {
+                    return "No MicroSkills facts recorded yet for this workspace.".to_string();
+                }
+                let mut lines = vec![format!(
+                    "MicroSkills facts ({} total, {} active):",
+                    self.env_distiller.facts.len(),
+                    self.active_microskills_count()
+                )];
+                for (i, (fid, fact)) in self.env_distiller.facts.iter().enumerate() {
+                    lines.push(format!(
+                        "{}. [{}] {:?} ({}) — {}",
+                        i + 1,
+                        fid,
+                        fact.life.state,
+                        fact.family,
+                        fact.claim
+                    ));
+                }
+                lines.join("\n")
+            }
+            "forget" => {
+                let selector = args.first().map(String::as_str).unwrap_or("");
+                match self.forget_microskill(selector) {
+                    Ok(fid) => format!("Forgot MicroSkill '{fid}' and persisted state."),
+                    Err(e) => e,
+                }
+            }
+            "toolprune" => {
+                let pruned: Vec<String> = self.tool_prune.applied_pruned.iter().cloned().collect();
+                let pending: Vec<String> = self.tool_prune.pending_items.iter().cloned().collect();
+                let kept: Vec<String> = self.tool_prune.user_kept.iter().cloned().collect();
+                format!(
+                    "ToolPrune state:\n\
+                     - Pending tools ({}): {}\n\
+                     - Pruned tools ({}): {}\n\
+                     - User-kept/restored tools ({}): {}\n\
+                     - Used this session ({}): {}",
+                    pending.len(),
+                    if pending.is_empty() {
+                        "(none)".to_string()
+                    } else {
+                        pending.join(", ")
+                    },
+                    pruned.len(),
+                    if pruned.is_empty() {
+                        "(none)".to_string()
+                    } else {
+                        pruned.join(", ")
+                    },
+                    kept.len(),
+                    if kept.is_empty() {
+                        "(none)".to_string()
+                    } else {
+                        kept.join(", ")
+                    },
+                    self.used_tools_in_session.len(),
+                    self.used_tools_in_session
+                        .iter()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            }
+            "untool" => {
+                let Some(tool_name) = args.first().map(|s| s.trim()).filter(|s| !s.is_empty())
+                else {
+                    return "Usage: /economizer untool <tool_name>".to_string();
+                };
+                self.tool_prune.restore_tool(tool_name);
+                self.persist_economizer_state();
+                format!("Restored & pinned tool '{tool_name}' in ToolPrune.")
+            }
+            "config" => {
+                if args.len() >= 2 {
+                    match args[0].to_ascii_lowercase().as_str() {
+                        "level" => match args[1].to_ascii_lowercase().as_str() {
+                            "conservative" => {
+                                self.envelope_tracker.level = LoopGuardLevel::Conservative;
+                                self.persist_economizer_state();
+                                return "Updated LoopGuard level to 'conservative'.".to_string();
+                            }
+                            "default" => {
+                                self.envelope_tracker.level = LoopGuardLevel::Default;
+                                self.persist_economizer_state();
+                                return "Updated LoopGuard level to 'default'.".to_string();
+                            }
+                            "aggressive" => {
+                                self.envelope_tracker.level = LoopGuardLevel::Aggressive;
+                                self.persist_economizer_state();
+                                return "Updated LoopGuard level to 'aggressive'.".to_string();
+                            }
+                            other => {
+                                return format!(
+                                    "Unknown LoopGuard level '{other}'. Choose conservative|default|aggressive."
+                                );
+                            }
+                        },
+                        "budget" => match args[1].parse::<u32>() {
+                            Ok(b) => {
+                                let clamped = b.clamp(0, 10);
+                                self.turn_guard.nudge_budget = clamped;
+                                self.persist_economizer_state();
+                                return format!("Updated LoopGuard nudge budget to {clamped}.");
+                            }
+                            Err(_) => {
+                                return "Usage: /economizer config budget <0..10>".to_string();
+                            }
+                        },
+                        _ => {}
+                    }
+                }
+                format!(
+                    "Economizer config:\n\
+                     - loopguard.level = {:?}\n\
+                     - loopguard.nudge_budget = {}\n\
+                     - state_file = {}\n\
+                     Tip: `/economizer config level <conservative|default|aggressive>` or `/economizer config budget <n>`",
+                    self.envelope_tracker.level,
+                    self.turn_guard.nudge_budget,
+                    self.economizer_state_path.display()
+                )
+            }
+            other => format!(
+                "Unknown /economizer subcommand '{other}'. Available: status, explain, microskills, forget <idx>, toolprune, untool <name>, config"
+            ),
         }
     }
 }
@@ -1947,8 +6519,79 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
             }
             args.to_string()
         }
-        "read_file" | "write_file" | "multi_edit" | "list_dir" => args
+        "read_file" | "write_file" | "multi_edit" | "list_dir" | "read_image" | "cd" | "lsp"
+        | "search_document" => args
             .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "open_document" => args
+            .get("anchor")
+            .or_else(|| args.get("path"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "propose_change" => args
+            .get("kind")
+            .or_else(|| args.get("card_id"))
+            .or_else(|| args.get("action"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "work_brief" | "timeline_tasks" | "ralph" => args
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "work_report" => args
+            .get("summary")
+            .or_else(|| args.get("status"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "team_task_create" => args
+            .get("subject")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "team_task_list" | "team_task_update" => args
+            .get("task_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "cron_create" | "enter_worktree" => args
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "cron_delete" => args
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "web_fetch" => args
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "web_search" | "tool_search" | "session_search" => args
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "session_read" => args
+            .get("session_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "job_output" | "job_kill" => args
+            .get("job_id")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string(),
+        "exit_plan_mode" => args
+            .get("plan_path")
+            .or_else(|| args.get("plan_title"))
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
@@ -1962,34 +6605,297 @@ fn extract_target_summary(tool_name: &str, args: &Value) -> String {
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string(),
+        "ask_user" => args
+            .get("questions")
+            .and_then(Value::as_array)
+            .and_then(|q| q.first())
+            .and_then(|q| q.get("question"))
+            .and_then(Value::as_str)
+            .or_else(|| {
+                args.get("fields")
+                    .and_then(Value::as_array)
+                    .and_then(|f| f.first())
+                    .and_then(|f| f.get("label").or_else(|| f.get("key")))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or("")
+            .to_string(),
         "delegate_subagent" => {
-            let role = args.get("role").and_then(Value::as_str).unwrap_or("");
-            let task = args.get("task").and_then(Value::as_str).unwrap_or("");
-            format!("{role}: {task}")
+            let role = args
+                .get("role")
+                .or_else(|| args.get("subagent_type"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let desc = args
+                .get("description")
+                .or_else(|| args.get("task"))
+                .or_else(|| args.get("prompt"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            format!("{role}: {desc}")
         }
         _ => args.to_string(),
     }
 }
 
-fn check_path_outside_workspace(jail: &WorkspaceJail, tool_name: &str, args: &Value) -> bool {
+fn format_tool_started_arguments_summary(
+    eff_name: &str,
+    parsed_args: &Value,
+    safe_target_summary: &str,
+) -> String {
+    match eff_name {
+        "delegate_subagent" => {
+            let role = parsed_args
+                .get("role")
+                .or_else(|| parsed_args.get("subagent_type"))
+                .or_else(|| parsed_args.get("agent_type"))
+                .and_then(Value::as_str)
+                .unwrap_or("general-purpose")
+                .trim();
+            let subagent_type = match role.to_ascii_lowercase().as_str() {
+                "explore" => "Explore".to_string(),
+                "code" | "general" | "general-purpose" | "general_purpose" => {
+                    "general-purpose".to_string()
+                }
+                _ if !role.is_empty() => role.to_string(),
+                _ => "general-purpose".to_string(),
+            };
+            let raw_task = parsed_args
+                .get("task")
+                .or_else(|| parsed_args.get("prompt"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let desc = parsed_args
+                .get("description")
+                .or_else(|| parsed_args.get("title"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(redact_secrets)
+                .unwrap_or_else(|| {
+                    redact_secrets(raw_task)
+                        .lines()
+                        .map(str::trim)
+                        .find(|l| !l.is_empty())
+                        .unwrap_or(&subagent_type)
+                        .chars()
+                        .take(80)
+                        .collect()
+                });
+            let prompt_preview: String = redact_secrets(raw_task).chars().take(400).collect();
+            json!({
+                "subagent_type": subagent_type,
+                "description": desc,
+                "prompt": prompt_preview,
+            })
+            .to_string()
+        }
+        "write_file" | "edit_file" | "apply_patch" | "multi_edit" | "read_file" | "list_dir" => {
+            let path = parsed_args
+                .get("path")
+                .or_else(|| parsed_args.get("file_path"))
+                .or_else(|| parsed_args.get("filePath"))
+                .and_then(Value::as_str)
+                .map(redact_secrets)
+                .filter(|s| !s.trim().is_empty());
+            if let Some(p) = path {
+                json!({
+                    "file_path": p,
+                    "path": p,
+                    "summary": safe_target_summary.chars().take(200).collect::<String>(),
+                })
+                .to_string()
+            } else if eff_name == "apply_patch" {
+                let mut patch_files: Vec<String> = Vec::new();
+                if let Some(patch_text) = extract_unified_patch_arg(parsed_args) {
+                    if let Ok(hunks) = gated_parse_apply_patch(patch_text) {
+                        for h in hunks {
+                            let target = match h {
+                                Hunk::Add { path, .. } | Hunk::Delete { path } => path,
+                                Hunk::Update {
+                                    path, move_path, ..
+                                } => move_path.unwrap_or(path),
+                            };
+                            let cleaned = redact_secrets(&target);
+                            if !cleaned.trim().is_empty() && !patch_files.contains(&cleaned) {
+                                patch_files.push(cleaned);
+                            }
+                        }
+                    }
+                }
+                if let Some(first) = patch_files.first().cloned() {
+                    json!({
+                        "file_path": first,
+                        "path": first,
+                        "files": patch_files,
+                        "summary": safe_target_summary.chars().take(200).collect::<String>(),
+                    })
+                    .to_string()
+                } else {
+                    safe_target_summary.chars().take(240).collect()
+                }
+            } else {
+                safe_target_summary.chars().take(240).collect()
+            }
+        }
+        "use_skill" => {
+            let skill = parsed_args
+                .get("name")
+                .or_else(|| parsed_args.get("skill"))
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(120).collect::<String>())
+                .unwrap_or_default();
+            let skill_args = parsed_args
+                .get("args")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(160).collect::<String>());
+            let mut obj = serde_json::Map::new();
+            if !skill.is_empty() {
+                obj.insert("skill".to_string(), json!(skill));
+                obj.insert("name".to_string(), json!(skill));
+            }
+            if let Some(a) = skill_args.filter(|s| !s.is_empty()) {
+                obj.insert("args".to_string(), json!(a));
+            }
+            Value::Object(obj).to_string()
+        }
+        "web_fetch" => {
+            let url = parsed_args
+                .get("url")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(300).collect::<String>())
+                .unwrap_or_default();
+            let prompt = parsed_args
+                .get("prompt")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(200).collect::<String>());
+            json!({ "url": url, "prompt": prompt }).to_string()
+        }
+        "web_search" => {
+            let query = parsed_args
+                .get("query")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(240).collect::<String>())
+                .unwrap_or_default();
+            json!({ "query": query }).to_string()
+        }
+        "todowrite" => {
+            let items = parsed_args
+                .get("items")
+                .or_else(|| parsed_args.get("todos"))
+                .or_else(|| parsed_args.get("steps"))
+                .or_else(|| parsed_args.get("plan"))
+                .cloned()
+                .unwrap_or_else(|| json!([]));
+            let serialized = json!({ "todos": items }).to_string();
+            if serialized.len() <= 2048 {
+                serialized
+            } else {
+                safe_target_summary.chars().take(240).collect()
+            }
+        }
+        "shell_exec" => {
+            let cmd = parsed_args
+                .get("command")
+                .and_then(Value::as_str)
+                .map(|c| redact_secrets(c).chars().take(300).collect::<String>())
+                .unwrap_or_else(|| safe_target_summary.chars().take(240).collect());
+            let bg = parsed_args
+                .get("run_in_background")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            json!({
+                "command": cmd,
+                "run_in_background": bg,
+            })
+            .to_string()
+        }
+        "glob" | "grep" => {
+            let pat = parsed_args
+                .get("pattern")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(160).collect::<String>())
+                .unwrap_or_default();
+            let path = parsed_args
+                .get("path")
+                .and_then(Value::as_str)
+                .map(|s| redact_secrets(s).chars().take(160).collect::<String>());
+            json!({
+                "pattern": pat,
+                "path": path,
+            })
+            .to_string()
+        }
+        _ => safe_target_summary.chars().take(240).collect(),
+    }
+}
+
+fn compute_line_add_del(before: &str, after: &str) -> (usize, usize) {
+    if before.is_empty() {
+        return (after.lines().count(), 0);
+    }
+    if after.is_empty() {
+        return (0, before.lines().count());
+    }
+    let old_lines: Vec<&str> = before.lines().collect();
+    let new_lines: Vec<&str> = after.lines().collect();
+    let mut prefix = 0usize;
+    while prefix < old_lines.len()
+        && prefix < new_lines.len()
+        && old_lines[prefix] == new_lines[prefix]
+    {
+        prefix += 1;
+    }
+    let mut suffix = 0usize;
+    while suffix + prefix < old_lines.len()
+        && suffix + prefix < new_lines.len()
+        && old_lines[old_lines.len() - 1 - suffix] == new_lines[new_lines.len() - 1 - suffix]
+    {
+        suffix += 1;
+    }
+    let removed = old_lines.len().saturating_sub(prefix + suffix);
+    let added = new_lines.len().saturating_sub(prefix + suffix);
+    (added, removed)
+}
+
+fn resolve_candidate_with_cwd(jail: &WorkspaceJail, current_cwd: &Path, raw: &str) -> bool {
+    let p = Path::new(raw);
+    let candidate = if p.is_absolute()
+        || raw.starts_with(".androidcode/")
+        || raw.starts_with(".androidcode\\")
+        || raw == ".androidcode"
+    {
+        p.to_path_buf()
+    } else {
+        current_cwd.join(p)
+    };
+    jail.resolve_in_workspace(&candidate).is_err()
+}
+
+fn check_path_outside_workspace(
+    jail: &WorkspaceJail,
+    current_cwd: &Path,
+    tool_name: &str,
+    args: &Value,
+) -> bool {
     if tool_name == "apply_patch" {
         if let Some(patch_text) = extract_unified_patch_arg(args) {
             if let Ok(hunks) = gated_parse_apply_patch(patch_text) {
                 for h in hunks {
                     match h {
                         Hunk::Add { path, .. } | Hunk::Delete { path } => {
-                            if jail.resolve_in_workspace(Path::new(&path)).is_err() {
+                            if resolve_candidate_with_cwd(jail, current_cwd, &path) {
                                 return true;
                             }
                         }
                         Hunk::Update {
                             path, move_path, ..
                         } => {
-                            if jail.resolve_in_workspace(Path::new(&path)).is_err() {
+                            if resolve_candidate_with_cwd(jail, current_cwd, &path) {
                                 return true;
                             }
                             if let Some(dest) = move_path {
-                                if jail.resolve_in_workspace(Path::new(&dest)).is_err() {
+                                if resolve_candidate_with_cwd(jail, current_cwd, &dest) {
                                     return true;
                                 }
                             }
@@ -2001,9 +6907,28 @@ fn check_path_outside_workspace(jail: &WorkspaceJail, tool_name: &str, args: &Va
         }
     }
 
+    if tool_name == "shell_exec" {
+        if let Some(wd) = args
+            .get("workdir")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            return resolve_candidate_with_cwd(jail, current_cwd, wd);
+        }
+        return false;
+    }
+
     if !matches!(
         tool_name,
-        "read_file" | "write_file" | "apply_patch" | "multi_edit" | "list_dir" | "git_diff"
+        "read_file"
+            | "write_file"
+            | "apply_patch"
+            | "multi_edit"
+            | "list_dir"
+            | "git_diff"
+            | "read_image"
+            | "cd"
     ) {
         return false;
     }
@@ -2015,7 +6940,7 @@ fn check_path_outside_workspace(jail: &WorkspaceJail, tool_name: &str, args: &Va
     {
         return false;
     }
-    jail.resolve_in_workspace(Path::new(path_str)).is_err()
+    resolve_candidate_with_cwd(jail, current_cwd, path_str)
 }
 
 /// On a glob miss, suggests close file names through the gated ZCode fuzzy workspace file ranker,
@@ -2061,5 +6986,41 @@ mod glob_miss_tests {
         assert!(msg.contains("src/agent/session.rs"), "{msg}");
 
         assert_eq!(glob_miss_message(dir.path(), "**/*"), "No matching files found.");
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod ask_user_tests {
+    use super::{format_question_answers, parse_ask_user_questions};
+    use serde_json::json;
+
+    #[test]
+    fn parse_validates_and_caps_model_input() {
+        assert!(parse_ask_user_questions(&json!({})).is_err());
+        assert!(parse_ask_user_questions(&json!({ "questions": [] })).is_err());
+        assert!(parse_ask_user_questions(&json!({ "questions": [{ "question": " " }] })).is_err());
+        let five = json!({ "questions": vec![json!({ "question": "q" }); 5] });
+        assert!(parse_ask_user_questions(&five).is_err());
+
+        let opts: Vec<String> = (0..9).map(|i| format!("o{i}")).collect();
+        let q = parse_ask_user_questions(&json!({ "questions": [{
+            "question": "x".repeat(900), "options": opts, "multiple": true
+        }]}))
+        .unwrap();
+        assert_eq!(q[0].question.chars().count(), 500);
+        assert_eq!(q[0].options.len(), 6);
+        assert!(q[0].multiple);
+    }
+
+    #[test]
+    fn answers_render_per_question_with_unanswered_gaps() {
+        let q = parse_ask_user_questions(&json!({ "questions": [
+            { "question": "A?" }, { "question": "B?" }
+        ]}))
+        .unwrap();
+        let text = format_question_answers(&q, &[vec!["one".into(), "two".into()]]);
+        assert!(text.contains("\"A?\" = \"one, two\""), "{text}");
+        assert!(text.contains("\"B?\" = \"Unanswered\""), "{text}");
     }
 }

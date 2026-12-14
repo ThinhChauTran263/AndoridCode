@@ -1,0 +1,2517 @@
+{
+  "generatedAt": "2026-12-13T17:15:53.837Z",
+  "upstreamPath": "RepoPhanTich/ZCode (v4.2.0 @ 82a618d4)",
+  "summary": {
+    "localCoreChannels": 38,
+    "offlineDefaultChannels": 29,
+    "v4CommandsTotal": 39,
+    "v4CommandsHandled": 39,
+    "v4CommandsMissing": [],
+    "channelsWithMissingUiUsedMethods": [],
+    "channelsWithWildcardOk": [
+      {
+        "channel": "zcode-session",
+        "rustFn": "call_zcode_session",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "project",
+        "rustFn": "call_project",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "window-project",
+        "rustFn": "call_project",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "task-groups",
+        "rustFn": "call_task_groups",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "managed-worktrees",
+        "rustFn": "call_managed_worktrees",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "managed-worktree-inventory",
+        "rustFn": "call_managed_worktree_inventory",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "terminal",
+        "rustFn": "call_terminal",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "provider-settings",
+        "rustFn": "call_provider_settings",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "model-selection",
+        "rustFn": "call_model_selection",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "credential",
+        "rustFn": "call_credential",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "usage-stats",
+        "rustFn": "call_usage_stats",
+        "wildcardLine": "_ => Ok(RpcValue::from_json("
+      },
+      {
+        "channel": "skills",
+        "rustFn": "call_skills",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "subagents",
+        "rustFn": "call_subagents",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "commands",
+        "rustFn": "call_commands",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "hooks",
+        "rustFn": "call_hooks",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "memory",
+        "rustFn": "call_memory",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "file-watcher",
+        "rustFn": "call_file_watcher",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "system",
+        "rustFn": "call_system",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "onboarding-record",
+        "rustFn": "call_onboarding_record",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      },
+      {
+        "channel": "window-controller",
+        "rustFn": "call_window_controller",
+        "wildcardLine": "_ => Ok(RpcValue::Object(Value::Null)),"
+      },
+      {
+        "channel": "prompt-attachment-transfer",
+        "rustFn": "call_prompt_attachment_transfer",
+        "wildcardLine": "_ => Ok(RpcValue::Undefined),"
+      }
+    ],
+    "rowKindsMissingFromAdapter": [],
+    "toolNamesNotNormalized": [],
+    "pkgDiffSummary": [
+      {
+        "pkg": "ui",
+        "upstream": 2265,
+        "current": 2267,
+        "missingCount": 0,
+        "addedCount": 2,
+        "modifiedCount": 106
+      },
+      {
+        "pkg": "shared",
+        "upstream": 428,
+        "current": 428,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 3
+      },
+      {
+        "pkg": "services",
+        "upstream": 602,
+        "current": 111,
+        "missingCount": 491,
+        "addedCount": 0,
+        "modifiedCount": 7
+      },
+      {
+        "pkg": "rpc",
+        "upstream": 16,
+        "current": 16,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      },
+      {
+        "pkg": "client",
+        "upstream": 13,
+        "current": 13,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      },
+      {
+        "pkg": "provider",
+        "upstream": 23,
+        "current": 23,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      },
+      {
+        "pkg": "session-control",
+        "upstream": 16,
+        "current": 16,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      },
+      {
+        "pkg": "design-runtime",
+        "upstream": 11,
+        "current": 11,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      },
+      {
+        "pkg": "model-option-map",
+        "upstream": 8,
+        "current": 8,
+        "missingCount": 0,
+        "addedCount": 0,
+        "modifiedCount": 0
+      }
+    ]
+  },
+  "channelAudit": [
+    {
+      "channel": "zcode-agent",
+      "interfaceName": "IZCodeAgentService",
+      "rustFn": "call_zcode_agent",
+      "implStartLine": 10006,
+      "excludedReason": null,
+      "totalMethods": 144,
+      "implementedCount": 109,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "previewSessionDeletion",
+        "previewSessionDeletions",
+        "executeSessionDeletion",
+        "measureSessionData",
+        "purgeSessionData",
+        "readSessionMessages",
+        "readSessionEvents",
+        "grantWorkspaceHookTrust",
+        "openMcpUiInstance",
+        "validateMcpUiInstance",
+        "recycleMcpUiInstance",
+        "closeMcpUiInstance",
+        "readMcpResource",
+        "sampleMcpApp",
+        "cancelMcpAppSampling",
+        "callMcpToolForUi",
+        "cancelMcpToolCallForUi",
+        "readMcpResourceForUi",
+        "listMcpResourcesForUi",
+        "listMcpResourceTemplatesForUi",
+        "subscribeMcpResourceForUi",
+        "unsubscribeMcpResourceForUi",
+        "registerAppToolsForUi",
+        "unregisterAppToolsForUi",
+        "claimAppToolCallForUi",
+        "resolveAppToolCallForUi",
+        "generateWorkspaceText",
+        "releaseSessionsUnderDirectory",
+        "queryCommandResult",
+        "setModel",
+        "setThoughtLevel",
+        "setConnectionFlowStateV4",
+        "getPluginMentionItems",
+        "controlOffPeakExecutionV4",
+        "resyncWorkspaceConfigV4"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "previewSessionDeletion",
+        "previewSessionDeletions",
+        "executeSessionDeletion",
+        "measureSessionData",
+        "purgeSessionData",
+        "readSessionMessages",
+        "readSessionEvents",
+        "grantWorkspaceHookTrust",
+        "openMcpUiInstance",
+        "validateMcpUiInstance",
+        "recycleMcpUiInstance",
+        "closeMcpUiInstance",
+        "readMcpResource",
+        "sampleMcpApp",
+        "cancelMcpAppSampling",
+        "callMcpToolForUi",
+        "cancelMcpToolCallForUi",
+        "readMcpResourceForUi",
+        "listMcpResourcesForUi",
+        "listMcpResourceTemplatesForUi",
+        "subscribeMcpResourceForUi",
+        "unsubscribeMcpResourceForUi",
+        "registerAppToolsForUi",
+        "unregisterAppToolsForUi",
+        "claimAppToolCallForUi",
+        "resolveAppToolCallForUi",
+        "generateWorkspaceText",
+        "releaseSessionsUnderDirectory",
+        "queryCommandResult",
+        "setModel",
+        "setThoughtLevel",
+        "setConnectionFlowStateV4",
+        "getPluginMentionItems",
+        "controlOffPeakExecutionV4",
+        "resyncWorkspaceConfigV4"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "zcode-session",
+      "interfaceName": "IZCodeSessionService",
+      "rustFn": "call_zcode_session",
+      "implStartLine": 12412,
+      "excludedReason": null,
+      "totalMethods": 16,
+      "implementedCount": 16,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "zcode-task",
+      "interfaceName": "IZCodeTaskService",
+      "rustFn": "call_zcode_task",
+      "implStartLine": 12782,
+      "excludedReason": null,
+      "totalMethods": 66,
+      "implementedCount": 42,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "checkCodexConnectivity",
+        "readBotTopicSummaries",
+        "invalidateBotTopicInputs",
+        "readBotTopicExecution",
+        "stopBotTopicExecution",
+        "getBotGroupTaskBlockReason",
+        "cancelBotGroupInput",
+        "submitBotGroupInput",
+        "deliverSessionMessage",
+        "sendSessionMessageDeliveryResult",
+        "enqueueTaskCommand",
+        "promoteTaskCommand",
+        "cancelTaskCommand",
+        "getTaskSnapshotBody",
+        "getTaskSnapshotRef",
+        "getTaskSnapshotToolCallsSlice",
+        "getTaskConfigOptions",
+        "getTaskModelSelection",
+        "setAssistantMessageFeedback",
+        "syncTaskSessionBinding",
+        "switchAgent",
+        "setConfigOption",
+        "setModel",
+        "setAutomationSessionConfig"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "checkCodexConnectivity",
+        "readBotTopicSummaries",
+        "invalidateBotTopicInputs",
+        "readBotTopicExecution",
+        "stopBotTopicExecution",
+        "getBotGroupTaskBlockReason",
+        "cancelBotGroupInput",
+        "submitBotGroupInput",
+        "deliverSessionMessage",
+        "sendSessionMessageDeliveryResult",
+        "enqueueTaskCommand",
+        "promoteTaskCommand",
+        "cancelTaskCommand",
+        "getTaskSnapshotBody",
+        "getTaskSnapshotRef",
+        "getTaskSnapshotToolCallsSlice",
+        "getTaskConfigOptions",
+        "getTaskModelSelection",
+        "setAssistantMessageFeedback",
+        "syncTaskSessionBinding",
+        "switchAgent",
+        "setConfigOption",
+        "setModel",
+        "setAutomationSessionConfig"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "project",
+      "interfaceName": "IProjectService",
+      "rustFn": "call_project",
+      "implStartLine": 12015,
+      "excludedReason": null,
+      "totalMethods": 12,
+      "implementedCount": 12,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "window-project",
+      "interfaceName": "IWindowProjectService",
+      "rustFn": "call_project",
+      "implStartLine": 12015,
+      "excludedReason": null,
+      "totalMethods": 0,
+      "implementedCount": 0,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "window-project-changes",
+      "interfaceName": "IWindowProjectChangesService",
+      "rustFn": "call_git",
+      "implStartLine": 13573,
+      "excludedReason": null,
+      "totalMethods": 1,
+      "implementedCount": 0,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "getCapabilities"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "getCapabilities"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "task-groups",
+      "interfaceName": "ITaskGroupService",
+      "rustFn": "call_task_groups",
+      "implStartLine": 13086,
+      "excludedReason": null,
+      "totalMethods": 5,
+      "implementedCount": 5,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "file",
+      "interfaceName": "IFileService",
+      "rustFn": "call_file",
+      "implStartLine": 13221,
+      "excludedReason": null,
+      "totalMethods": 19,
+      "implementedCount": 19,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "media-preview",
+      "interfaceName": "IMediaPreviewService",
+      "rustFn": "call_media_preview",
+      "implStartLine": 13561,
+      "excludedReason": null,
+      "totalMethods": 3,
+      "implementedCount": 2,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "refreshPlaybackUrl"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "refreshPlaybackUrl"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "git",
+      "interfaceName": "IGitService",
+      "rustFn": "call_git",
+      "implStartLine": 13573,
+      "excludedReason": null,
+      "totalMethods": 18,
+      "implementedCount": 18,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "git-checkpoint",
+      "interfaceName": "IGitCheckpointService",
+      "rustFn": "call_git_checkpoint",
+      "implStartLine": 14076,
+      "excludedReason": null,
+      "totalMethods": 4,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "managed-worktrees",
+      "interfaceName": "IManagedWorktreeService",
+      "rustFn": "call_managed_worktrees",
+      "implStartLine": 14154,
+      "excludedReason": null,
+      "totalMethods": 9,
+      "implementedCount": 9,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "managed-worktree-inventory",
+      "interfaceName": "IManagedWorktreeInventoryService",
+      "rustFn": "call_managed_worktree_inventory",
+      "implStartLine": 14514,
+      "excludedReason": null,
+      "totalMethods": 4,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "terminal",
+      "interfaceName": "ITerminalService",
+      "rustFn": "call_terminal",
+      "implStartLine": 14757,
+      "excludedReason": null,
+      "totalMethods": 4,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "setting",
+      "interfaceName": "ISettingService",
+      "rustFn": "call_setting",
+      "implStartLine": 15027,
+      "excludedReason": null,
+      "totalMethods": 5,
+      "implementedCount": 5,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "provider-settings",
+      "interfaceName": "IProviderSettingsService",
+      "rustFn": "call_provider_settings",
+      "implStartLine": 15106,
+      "excludedReason": null,
+      "totalMethods": 14,
+      "implementedCount": 14,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "model-selection",
+      "interfaceName": "IModelSelectionService",
+      "rustFn": "call_model_selection",
+      "implStartLine": 15905,
+      "excludedReason": null,
+      "totalMethods": 1,
+      "implementedCount": 1,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "credential",
+      "interfaceName": "ICredentialService",
+      "rustFn": "call_credential",
+      "implStartLine": 15993,
+      "excludedReason": null,
+      "totalMethods": 5,
+      "implementedCount": 5,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "usage-stats",
+      "interfaceName": "IUsageStatsService",
+      "rustFn": "call_usage_stats",
+      "implStartLine": 16071,
+      "excludedReason": null,
+      "totalMethods": 10,
+      "implementedCount": 10,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::from_json(",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "skills",
+      "interfaceName": "ISkillsService",
+      "rustFn": "call_skills",
+      "implStartLine": 16130,
+      "excludedReason": null,
+      "totalMethods": 6,
+      "implementedCount": 3,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "buildPromptContext",
+        "copyToCommon",
+        "removeFromCommon"
+      ],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "buildPromptContext",
+        "copyToCommon",
+        "removeFromCommon"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "plugins",
+      "interfaceName": "IPluginsService",
+      "rustFn": "call_plugins",
+      "implStartLine": 16285,
+      "excludedReason": null,
+      "totalMethods": 7,
+      "implementedCount": 7,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "plugin-management",
+      "interfaceName": "IPluginManagementService",
+      "rustFn": "call_plugin_management",
+      "implStartLine": 16289,
+      "excludedReason": null,
+      "totalMethods": 18,
+      "implementedCount": 18,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "subagents",
+      "interfaceName": "ISubagentsService",
+      "rustFn": "call_subagents",
+      "implStartLine": 16649,
+      "excludedReason": null,
+      "totalMethods": 8,
+      "implementedCount": 8,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "commands",
+      "interfaceName": "ICommandsService",
+      "rustFn": "call_commands",
+      "implStartLine": 17000,
+      "excludedReason": null,
+      "totalMethods": 6,
+      "implementedCount": 6,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "hooks",
+      "interfaceName": "IHooksService",
+      "rustFn": "call_hooks",
+      "implStartLine": 17250,
+      "excludedReason": null,
+      "totalMethods": 3,
+      "implementedCount": 3,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "memory",
+      "interfaceName": "IMemoryService",
+      "rustFn": "call_memory",
+      "implStartLine": 17330,
+      "excludedReason": null,
+      "totalMethods": 6,
+      "implementedCount": 6,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "output-style",
+      "interfaceName": "IOutputStyleService",
+      "rustFn": "call_output_style",
+      "implStartLine": 17473,
+      "excludedReason": null,
+      "totalMethods": 7,
+      "implementedCount": 7,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "gen-ui",
+      "interfaceName": "IGenUiService",
+      "rustFn": "call_gen_ui",
+      "implStartLine": 17625,
+      "excludedReason": null,
+      "totalMethods": 5,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "prepareSandbox"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "prepareSandbox"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "plugin-ui-bridge",
+      "interfaceName": "IPluginUiBridgeService",
+      "rustFn": "call_plugin_ui_bridge",
+      "implStartLine": null,
+      "excludedReason": "Electron App Plugins (BrowserWindow sandbox) — hidden on Android",
+      "totalMethods": 12,
+      "implementedCount": 0,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "validateInstance",
+        "recycleInstance",
+        "closeInstance",
+        "prepareSandbox",
+        "callTool",
+        "cancelToolCall",
+        "readResource",
+        "listResources",
+        "listResourceTemplates",
+        "subscribeResource",
+        "unsubscribeResource",
+        "listSurfaces"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "validateInstance",
+        "recycleInstance",
+        "closeInstance",
+        "prepareSandbox",
+        "callTool",
+        "cancelToolCall",
+        "readResource",
+        "listResources",
+        "listResourceTemplates",
+        "subscribeResource",
+        "unsubscribeResource",
+        "listSurfaces"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "file-watcher",
+      "interfaceName": "IFileWatcherService",
+      "rustFn": "call_file_watcher",
+      "implStartLine": 14994,
+      "excludedReason": null,
+      "totalMethods": 3,
+      "implementedCount": 2,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "disposeAll"
+      ],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "disposeAll"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "broadcast",
+      "interfaceName": "IBroadcastService",
+      "rustFn": "call_broadcast",
+      "implStartLine": 17710,
+      "excludedReason": null,
+      "totalMethods": 5,
+      "implementedCount": 5,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "system",
+      "interfaceName": "ISystemService",
+      "rustFn": "call_system",
+      "implStartLine": 17755,
+      "excludedReason": null,
+      "totalMethods": 3,
+      "implementedCount": 3,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "voice-input",
+      "interfaceName": "IVoiceInputService",
+      "rustFn": "call_voice_input",
+      "implStartLine": null,
+      "excludedReason": "Replaced by native Android SpeechRecognizer (androidPlatform.requestNativeVoiceTranscript)",
+      "totalMethods": 4,
+      "implementedCount": 0,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "start",
+        "sendAudio",
+        "finish",
+        "cancel"
+      ],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "start",
+        "sendAudio",
+        "finish",
+        "cancel"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "onboarding-record",
+      "interfaceName": "IOnboardingRecordService",
+      "rustFn": "call_onboarding_record",
+      "implStartLine": 17786,
+      "excludedReason": "Wrapped by offline safeOnboarding proxy in wsConnection.ts (no ZCode Cloud onboarding)",
+      "totalMethods": 9,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [
+        "appendRecord",
+        "dismissOnboarding",
+        "claimAnonymousRecord",
+        "updateRecordPreferences",
+        "clearRecords"
+      ],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [
+        "appendRecord",
+        "dismissOnboarding",
+        "claimAnonymousRecord",
+        "updateRecordPreferences",
+        "clearRecords"
+      ],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "client-config",
+      "interfaceName": "IClientConfigService",
+      "rustFn": "call_client_config",
+      "implStartLine": 17803,
+      "excludedReason": null,
+      "totalMethods": 1,
+      "implementedCount": 1,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "window-controller",
+      "interfaceName": "IWindowControllerService",
+      "rustFn": "call_window_controller",
+      "implStartLine": 17818,
+      "excludedReason": null,
+      "totalMethods": 12,
+      "implementedCount": 12,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Object(Value::Null)),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "prompt-attachment-transfer",
+      "interfaceName": "IPromptAttachmentTransferService",
+      "rustFn": "call_prompt_attachment_transfer",
+      "implStartLine": 17945,
+      "excludedReason": null,
+      "totalMethods": 4,
+      "implementedCount": 4,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": true,
+      "wildcardLine": "_ => Ok(RpcValue::Undefined),",
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    },
+    {
+      "channel": "androidcode-extensions",
+      "interfaceName": "(custom/none)",
+      "rustFn": "call_androidcode_extensions",
+      "implStartLine": 18023,
+      "excludedReason": null,
+      "totalMethods": 0,
+      "implementedCount": 0,
+      "defaultOnlyMethods": [],
+      "missingMethods": [],
+      "hasWildcardOk": false,
+      "wildcardLine": null,
+      "missingUsedByUi": [],
+      "missingUnusedByUi": [],
+      "defaultOnlyUsedByUi": []
+    }
+  ],
+  "v4CmdDetails": [
+    {
+      "cmd": "createSession",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "createSelectionSideSession",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "sendText",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "sendGoalCommand",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "stop",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "stopSubagent",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "compact",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "forkAssistant",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "applyFileRewind",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "editUserQuery",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "retryTurn",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "setAssistantFeedback",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "setHighspeedMetrics",
+      "handled": true,
+      "note": "NOOP_ONLY"
+    },
+    {
+      "cmd": "sendQueuedNow",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "lockQueueItemEdit",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "releaseQueueItemEdit",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "editQueueItem",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "applyQueueItemsConfig",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "reorderQueueItem",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "deleteQueueItem",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "setAutoDrain",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "resolveInteraction",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "respondWorkspaceHookReview",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "toggleWorkspaceHookReviewItem",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "revokeWorkspaceHookTrust",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "requestWorkspaceHookReview",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "snoozeInteractionAutoResolution",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "switchModelConfig",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "switchCollaborationMode",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "setFollowupMode",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "pauseGoal",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "resumeGoal",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "cancelBackgroundWork",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "resumeWorkflowRun",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "startSavedWorkflow",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "amendWorkflowRunSettings",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "renameSession",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "deleteSession",
+      "handled": true,
+      "note": "handled"
+    },
+    {
+      "cmd": "discardSharedContext",
+      "handled": true,
+      "note": "NOOP_ONLY"
+    }
+  ],
+  "rowKindAudit": [
+    {
+      "kind": "turnHeader",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "userInput",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "assistantText",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "reasoning",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "toolCall",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "artifact",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "subagent",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "hookInvocation",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    },
+    {
+      "kind": "timelineMarker",
+      "inRustSchema": true,
+      "emittedByAdapter": true
+    }
+  ],
+  "toolAudit": [],
+  "platformStubs": [
+    {
+      "name": "getPathForFile",
+      "rhs": "() => null,",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/settings/AddMarketplaceSourceDialog.tsx",
+        "packages/ui/src/v4/composer/attachmentUpload.ts",
+        "packages/ui/src/v4/composer/useComposerAttachments.ts"
+      ]
+    },
+    {
+      "name": "onRemoteConnectionLog",
+      "rhs": "noopDisposer,",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useRemoteConnectionLogs.ts",
+        "packages/ui/src/root/useReconnectingRemoteWorkspaceLogs.ts"
+      ]
+    },
+    {
+      "name": "onRemoteSessionClosed",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRemoteWorkspaceHistory.ts"
+      ]
+    },
+    {
+      "name": "cancelPendingRemoteConnection",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useCancelPendingRemoteConnection.ts",
+        "packages/ui/src/remote-connection-flow/index.ts",
+        "packages/ui/src/root/useRemoteWorkspaceHistory.ts"
+      ]
+    },
+    {
+      "name": "stopWebRemoteControl",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/web-remote-control/WebRemoteControlDialog.tsx"
+      ]
+    },
+    {
+      "name": "disposeRemoteSession",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/root/useRemoteWorkspaceHistory.ts",
+        "packages/ui/src/root/useRemoteWorkspaceTabLifecycle.ts"
+      ]
+    },
+    {
+      "name": "isDockerAvailable",
+      "rhs": "() => Promise.resolve(false),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/lib/remoteConnectionDockerOptions.ts"
+      ]
+    },
+    {
+      "name": "listWSLDistros",
+      "rhs": "() => Promise.resolve([]),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useRemoteConnectionForm.ts"
+      ]
+    },
+    {
+      "name": "listDockerContainers",
+      "rhs": "() => Promise.resolve([]),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/lib/remoteConnectionDockerOptions.ts"
+      ]
+    },
+    {
+      "name": "listSSHConfigAliases",
+      "rhs": "() => Promise.resolve([]),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useRemoteConnectionForm.ts"
+      ]
+    },
+    {
+      "name": "openFeedback",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/App.tsx",
+        "packages/ui/src/quickpick/quickPickCommands.ts"
+      ]
+    },
+    {
+      "name": "openCommunity",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 4,
+      "sampleCallers": [
+        "packages/ui/src/App.tsx",
+        "packages/ui/src/i18n/IntlProvider.tsx",
+        "packages/ui/src/quickpick/quickPickCommands.ts",
+        "packages/ui/src/WorkspaceHelpMenuButton.tsx"
+      ]
+    },
+    {
+      "name": "canOpenCommunity",
+      "rhs": "() => Promise.resolve(false),",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/App.tsx",
+        "packages/ui/src/quickpick/quickPickCommands.ts",
+        "packages/ui/src/WindowsCaptionMenuButton.tsx"
+      ]
+    },
+    {
+      "name": "registerOAuthState",
+      "rhs": "() => {},",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useOAuth.ts",
+        "packages/ui/src/settings/model-provider-section/oauthActions.ts"
+      ]
+    },
+    {
+      "name": "onOAuthCallback",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootOAuthEffects.ts"
+      ]
+    },
+    {
+      "name": "onPaymentCallback",
+      "rhs": "noopDisposer,",
+      "callerCount": 0,
+      "sampleCallers": []
+    },
+    {
+      "name": "onShareImport",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "reportTelemetryEvent",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 12,
+      "sampleCallers": [
+        "packages/ui/src/data-sync/app/marketplacePluginSync.ts",
+        "packages/ui/src/lib/appTelemetry.ts",
+        "packages/ui/src/lib/automationTelemetry.ts",
+        "packages/ui/src/lib/codingPlanFunnelTelemetry.ts",
+        "packages/ui/src/lib/conversationTelemetryLegacyParityE2E.ts"
+      ]
+    },
+    {
+      "name": "reportArmsCustomEvent",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 10,
+      "sampleCallers": [
+        "packages/ui/src/lib/chatErrorBannerTelemetry.ts",
+        "packages/ui/src/lib/conversationTelemetryLegacyParityE2E.ts",
+        "packages/ui/src/lib/planUsageArmsTelemetry.ts",
+        "packages/ui/src/lib/reactErrorArmsTelemetry.ts",
+        "packages/ui/src/lib/sendFunnelArmsTelemetry.ts"
+      ]
+    },
+    {
+      "name": "syncWindowTabs",
+      "rhs": "() => {},",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "syncWindowUnreadCount",
+      "rhs": "() => {},",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/project-sidebar/ProjectDirectoryProvider.tsx"
+      ]
+    },
+    {
+      "name": "syncActiveTaskSession",
+      "rhs": "() => {},",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "syncAppSettings",
+      "rhs": "() => {},",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useSettingService.ts",
+        "packages/ui/src/RemoteConnectionDialogContent.tsx",
+        "packages/ui/src/SettingsPage.tsx"
+      ]
+    },
+    {
+      "name": "setShortcutRecordingActive",
+      "rhs": "() => {},",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useAppKeyboard.ts",
+        "packages/ui/src/settings/ShortcutSettingsSection.tsx",
+        "packages/ui/src/shortcuts/bindings.ts"
+      ]
+    },
+    {
+      "name": "setAutoDownloadAndInstallUpdates",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/SettingsPage.tsx",
+        "packages/ui/src/UpdateStatusDialogController.tsx"
+      ]
+    },
+    {
+      "name": "onFocusTab",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "onNewTab",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "onCloseActiveContextRequest",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/Root.tsx"
+      ]
+    },
+    {
+      "name": "onOpenBrowserUrl",
+      "rhs": "noopDisposer,",
+      "callerCount": 62,
+      "sampleCallers": [
+        "packages/ui/src/app-shell/AnimatedSidePanePanel.tsx",
+        "packages/ui/src/app-shell/AnimatedTerminalPanel.tsx",
+        "packages/ui/src/app-shell/PlanDetailSidePane.tsx",
+        "packages/ui/src/app-shell/SelectionSideChatPane.tsx",
+        "packages/ui/src/app-shell/SubagentSessionSidePane.tsx"
+      ]
+    },
+    {
+      "name": "onNewTask",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "onOpenWorkspace",
+      "rhs": "noopDisposer,",
+      "callerCount": 18,
+      "sampleCallers": [
+        "packages/ui/src/app-shell/types.ts",
+        "packages/ui/src/app-shell/WorkflowRunPhaseList.tsx",
+        "packages/ui/src/app-shell/WorkflowRunPhasePills.tsx",
+        "packages/ui/src/app-shell/WorkflowRunSidePane.tsx",
+        "packages/ui/src/app-shell/WorkspaceShellLayout.tsx"
+      ]
+    },
+    {
+      "name": "onWindowFullscreenChanged",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/app-shell/useAppChromeState.ts"
+      ]
+    },
+    {
+      "name": "onTaskNotificationClick",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "captureWindowScreenshot",
+      "rhs": "() => Promise.resolve(null),",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/feedback/feedbackScreenshotDraft.ts",
+        "packages/ui/src/lib/helpMenuActions.ts"
+      ]
+    },
+    {
+      "name": "onUpdateReady",
+      "rhs": "noopDisposer,",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/app-shell/useAppChromeState.ts",
+        "packages/ui/src/UpdateStatusWindowRoot.tsx"
+      ]
+    },
+    {
+      "name": "onUpdateCheckResult",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    },
+    {
+      "name": "onUpdateStateChanged",
+      "rhs": "noopDisposer,",
+      "callerCount": 4,
+      "sampleCallers": [
+        "packages/ui/src/app-shell/useAppChromeState.ts",
+        "packages/ui/src/hooks/useDesktopUpdateMenu.ts",
+        "packages/ui/src/UpdateStatusWindowRoot.tsx",
+        "packages/ui/src/WindowsCaptionMenuButton.tsx"
+      ]
+    },
+    {
+      "name": "downloadUpdate",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/UpdateStatusDialogController.tsx"
+      ]
+    },
+    {
+      "name": "cancelUpdateDownload",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/UpdateStatusDialogController.tsx"
+      ]
+    },
+    {
+      "name": "skipUpdateVersion",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/UpdateStatusDialogController.tsx"
+      ]
+    },
+    {
+      "name": "quitAndInstallUpdate",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/UpdateStatusDialogController.tsx"
+      ]
+    },
+    {
+      "name": "onPostUpdateReleaseNotes",
+      "rhs": "noopDisposer,",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/Root.tsx"
+      ]
+    },
+    {
+      "name": "acknowledgePostUpdateReleaseNotes",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/Root.tsx"
+      ]
+    },
+    {
+      "name": "onDesktopZoomLevelChanged",
+      "rhs": "noopDisposer,",
+      "callerCount": 2,
+      "sampleCallers": [
+        "packages/ui/src/browser-use/useDesktopZoomFactor.ts",
+        "packages/ui/src/WorkspaceSidebarFooter.tsx"
+      ]
+    },
+    {
+      "name": "getInstalledEditors",
+      "rhs": "() => Promise.resolve([]),",
+      "callerCount": 6,
+      "sampleCallers": [
+        "packages/ui/src/components/ai-elements/message.tsx",
+        "packages/ui/src/managed-worktrees/WorktreeInventoryRow.tsx",
+        "packages/ui/src/OpenSplitButton.tsx",
+        "packages/ui/src/useTaskListItemContextActions.ts",
+        "packages/ui/src/workspace-file-tree/useInstalledFileTreeEditors.ts"
+      ]
+    },
+    {
+      "name": "getFileApplications",
+      "rhs": "() => Promise.resolve([]),",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/file-menu/ArtifactOpenAsFileButton.tsx",
+        "packages/ui/src/file-menu/useFileApplications.ts",
+        "packages/ui/src/image-preview-editor/ImagePreviewActions.tsx"
+      ]
+    },
+    {
+      "name": "openFileWithApplication",
+      "rhs": "() => Promise.resolve({ success: false, error: \"not_supported\" }),",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/file-menu/ArtifactOpenAsFileButton.tsx",
+        "packages/ui/src/file-menu/useFileApplications.ts",
+        "packages/ui/src/image-preview-editor/ImagePreviewActions.tsx"
+      ]
+    },
+    {
+      "name": "openInEditor",
+      "rhs": "() => Promise.resolve({ success: false, error: \"not_supported\" }),",
+      "callerCount": 19,
+      "sampleCallers": [
+        "packages/ui/src/components/ai-elements/message.tsx",
+        "packages/ui/src/hooks/useFileContextActions.ts",
+        "packages/ui/src/i18n/locales/en-US.ts",
+        "packages/ui/src/i18n/locales/es-ES.ts",
+        "packages/ui/src/i18n/locales/hi-IN.ts"
+      ]
+    },
+    {
+      "name": "executeDesktopCommand",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 14,
+      "sampleCallers": [
+        "packages/ui/src/DesktopWindowControls.tsx",
+        "packages/ui/src/hooks/useDesktopUpdateMenu.ts",
+        "packages/ui/src/lib/cuaPlatform.ts",
+        "packages/ui/src/remote-connection/RemoteConnectionConnectingStep.tsx",
+        "packages/ui/src/root/useRootWorkspaceActions.ts"
+      ]
+    },
+    {
+      "name": "setApplicationLocale",
+      "rhs": "() => Promise.resolve(),",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/root/useRootPlatformEffects.ts"
+      ]
+    }
+  ],
+  "offlineServiceUsage": [
+    {
+      "service": "oauthService",
+      "callerCount": 14,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useCodingPlanEntryPlanList.ts",
+        "packages/ui/src/hooks/useCredentials.ts",
+        "packages/ui/src/hooks/useOAuth.ts",
+        "packages/ui/src/hooks/useTokenRefresh.ts",
+        "packages/ui/src/lib/providerFamilyDomainMigration.ts"
+      ]
+    },
+    {
+      "service": "onboardingRecordService",
+      "callerCount": 4,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useOnboardingRecordService.ts",
+        "packages/ui/src/settings/MemorySettingsSection.tsx",
+        "packages/ui/src/settings/ProactiveSuggestionsSetting.tsx",
+        "packages/ui/src/v4/ConversationDraftSuggestedPromptsContainer.tsx"
+      ]
+    },
+    {
+      "service": "marketingTouchService",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/components/marketing-touch/MarketingTouchProvider.tsx"
+      ]
+    },
+    {
+      "service": "cloudContentService",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/components/marketing-touch/MarketingTouchProvider.tsx"
+      ]
+    },
+    {
+      "service": "codingPlanSubscriptionService",
+      "callerCount": 13,
+      "sampleCallers": [
+        "packages/ui/src/CodingPlanBillingDiscount.tsx",
+        "packages/ui/src/components/marketing-touch/MarketingTouchProvider.tsx",
+        "packages/ui/src/hooks/useCodingPlanEntryPlanList.ts",
+        "packages/ui/src/hooks/useDynamicWorkflowAvailability.ts",
+        "packages/ui/src/hooks/useOffPeakEligibility.ts"
+      ]
+    },
+    {
+      "service": "cuaPermissionService",
+      "callerCount": 5,
+      "sampleCallers": [
+        "packages/ui/src/cua-permission/CuaPermissionObservationAttachment.tsx",
+        "packages/ui/src/hooks/useCuaComposerEntry.ts",
+        "packages/ui/src/hooks/useCuaPermissionStatus.ts",
+        "packages/ui/src/lib/cuaComposerEntryState.ts",
+        "packages/ui/src/settings/ComputerUseSection.tsx"
+      ]
+    },
+    {
+      "service": "highspeedCardService",
+      "callerCount": 1,
+      "sampleCallers": [
+        "packages/ui/src/v4/SessionPane.tsx"
+      ]
+    },
+    {
+      "service": "offPeakTaskService",
+      "callerCount": 5,
+      "sampleCallers": [
+        "packages/ui/src/App.tsx",
+        "packages/ui/src/hooks/useOffPeakEligibility.ts",
+        "packages/ui/src/hooks/useOffPeakTaskNotifications.ts",
+        "packages/ui/src/settings/AutomationsSection.tsx",
+        "packages/ui/src/store/offPeakTaskStore.ts"
+      ]
+    },
+    {
+      "service": "feedbackService",
+      "callerCount": 11,
+      "sampleCallers": [
+        "packages/ui/src/App.tsx",
+        "packages/ui/src/feedback/FeatureRequestDialog.tsx",
+        "packages/ui/src/feedback/FeedbackCenter.tsx",
+        "packages/ui/src/feedback/FeedbackProcessView.tsx",
+        "packages/ui/src/feedback/feedbackSubmissionJob.ts"
+      ]
+    },
+    {
+      "service": "conversationShareService",
+      "callerCount": 4,
+      "sampleCallers": [
+        "packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx",
+        "packages/ui/src/root/useRootPlatformEffects.ts",
+        "packages/ui/src/v4/ConversationShareReadonlyTimeline.tsx",
+        "packages/ui/src/v4/SessionPane.tsx"
+      ]
+    },
+    {
+      "service": "sourceServerManagementService",
+      "callerCount": 10,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useRemoteConnectionProfileEditor.ts",
+        "packages/ui/src/hooks/useSourceServerDisplayNames.ts",
+        "packages/ui/src/hooks/useSourceServerStatuses.ts",
+        "packages/ui/src/project-sidebar/ChatRemoteFolderSelection.tsx",
+        "packages/ui/src/project-sidebar/ProjectCreation.tsx"
+      ]
+    },
+    {
+      "service": "deviceSyncStateService",
+      "callerCount": 3,
+      "sampleCallers": [
+        "packages/ui/src/data-sync/ui/DataSyncDialogProvider.tsx",
+        "packages/ui/src/data-sync/ui/DataSyncSection.tsx",
+        "packages/ui/src/SettingsPage.tsx"
+      ]
+    },
+    {
+      "service": "settingsSyncService",
+      "callerCount": 7,
+      "sampleCallers": [
+        "packages/ui/src/hooks/useSettingsSync.ts",
+        "packages/ui/src/onboarding/OnboardingDialog.tsx",
+        "packages/ui/src/onboarding/useOnboardingAgentsFileMigration.ts",
+        "packages/ui/src/settings/CommandsSection.tsx",
+        "packages/ui/src/settings/ExternalAgentImportDialog.tsx"
+      ]
+    }
+  ],
+  "pkgDiffs": [
+    {
+      "pkg": "ui",
+      "upstreamFiles": 2265,
+      "currentFiles": 2267,
+      "missing": [],
+      "added": [
+        "chat-input-toolbar/effortVisuals.ts",
+        "lib/webViewPolyfills.ts"
+      ],
+      "modified": [
+        "app-shell/AnimatedSidePanePanel.tsx",
+        "app-shell/AnimatedTerminalPanel.tsx",
+        "app-shell/SidePaneTabTrigger.tsx",
+        "app-shell/WorkspaceShellLayout.tsx",
+        "AssistantPreviewCards.tsx",
+        "chat-input-toolbar/composer-thought-slider.css",
+        "chat-input-toolbar/ComposerEffortHeading.tsx",
+        "chat-input-toolbar/ComposerModelMenu.tsx",
+        "ChatErrorBanner.tsx",
+        "components/marketing-touch/MarketingTouchProvider.tsx",
+        "components/PluginIcon.tsx",
+        "components/ui/diff-viewer.tsx",
+        "components/ui/dropdown-menu.tsx",
+        "components/ui/lightweight-diff-preview.tsx",
+        "components/ui/popover.tsx",
+        "composer-edit-mode/ComposerEditBar.tsx",
+        "ConfirmDialog.tsx",
+        "conversation-workspace-target/PluginAddMenu.tsx",
+        "DesktopTopOverlay.tsx",
+        "hooks/useAppPanels.ts",
+        "i18n/locales/en-US.ts",
+        "i18n/locales/zh-CN.ts",
+        "LexicalChatInput.tsx",
+        "lib/codeViewer.ts",
+        "lib/fileDisplay.tsx",
+        "lib/fileDisplayHelpers.ts",
+        "lib/pluginIconSource.ts",
+        "lib/productDocs.ts",
+        "lib/settingsNavigation.ts",
+        "lib/shikiHighlighter.ts",
+        "mentions/components/MentionPanel.tsx",
+        "mentions/mentionMarkdown.ts",
+        "mentions/PromptClipboardPlugin.tsx",
+        "ModelConfigSelect.tsx",
+        "NewTaskButtonGroup.tsx",
+        "onboarding/OccupationOnboarding.tsx",
+        "OpenSplitButton.tsx",
+        "previewPaneContent.tsx",
+        "previewPanePatchFallbackContent.tsx",
+        "project-sidebar/index.tsx",
+        "project-sidebar/ProjectComposerMenu.tsx",
+        "project-sidebar/ProjectEditor.tsx",
+        "project-sidebar/ProjectSidebarNavigation.tsx",
+        "prompt-editor/ChatPromptActionMenu.tsx",
+        "root/types.ts",
+        "root/useRootOAuthEffects.ts",
+        "Root.tsx",
+        "settings/AutomationEditView.tsx",
+        "settings/AutomationsSection.tsx",
+        "settings/DataBaseDirControl.tsx",
+        "settings/DynamicWorkflowModeSetting.tsx",
+        "settings/McpSettingsSection.tsx",
+        "settings/model-provider-section/modelProviderActions.ts",
+        "settings/model-provider-section/Navigation.tsx",
+        "settings/model-provider-section/ProviderCardSections.tsx",
+        "settings/model-provider-section/ProviderLogo.tsx",
+        "settings/model-provider-section/ProviderTemplatePicker.tsx",
+        "settings/model-provider-section/SectionLayout.tsx",
+        "settings/model-provider-section/useModelProviderNavigation.ts",
+        "settings/ModelProviderSection.tsx",
+        "settings/PluginAutoRecommendationSetting.tsx",
+        "settings/pluginCapabilityProjection.ts",
+        "settings/PluginScopeMenu.tsx",
+        "settings/PluginsSection.tsx",
+        "settings/PluginStoreAvatar.tsx",
+        "settings/PluginStoreCard.tsx",
+        "settings/PluginStoreDetailView.tsx",
+        "settings/PluginStoreListView.tsx",
+        "settings/PluginStorePage.tsx",
+        "settings/settingsPageConfig.ts",
+        "settings/SettingsPageParts.tsx",
+        "settings/SkillsSection.tsx",
+        "settings/usage-stats/AppUsagePanel.tsx",
+        "settings/usage-stats/UsageHeatmap.tsx",
+        "settings/WorkspaceFileSearchSection.tsx",
+        "settings-search/SettingsSearch.tsx",
+        "settingsCodePreview.tsx",
+        "SettingsPage.tsx",
+        "settingsPageHelpers.tsx",
+        "store/pluginManagementStoreLoading.ts",
+        "terminal/TerminalSession.tsx",
+        "terminal/TerminalTabTrigger.tsx",
+        "Terminal.tsx",
+        "ToolCallBlocks/fileSummaries.ts",
+        "ToolCallBlocks/QueuedSummaryContent.tsx",
+        "ToolCallBlocks/ToolSummaryRow.tsx",
+        "v4/composer/useDraftConfigControl.ts",
+        "v4/composer/V4ComposerModeControls.tsx",
+        "v4/composer/V4ComposerToolbar.tsx",
+        "v4/ConversationComposer.tsx",
+        "v4/ConversationDraftEmptyState.tsx",
+        "v4/ConversationFileSummaryPanel.tsx",
+        "v4/ConversationRowView.tsx",
+        "v4/ConversationStatusPanel.tsx",
+        "v4/ConversationTimeline.tsx",
+        "v4/ConversationTurnGroup.tsx",
+        "v4/featureSuggestedPrompts.ts",
+        "v4/officeSuggestedPrompts.ts",
+        "v4/SessionPane.tsx",
+        "v4/WorkflowToolSummary.tsx",
+        "voice-input/ui/useComposerVoiceInput.ts",
+        "WelcomeScreen.tsx",
+        "workers/diffs.worker.ts",
+        "WorkspaceFileTree.tsx",
+        "WorkspaceHeader.tsx",
+        "WorkspaceSidebarFooter.tsx"
+      ]
+    },
+    {
+      "pkg": "shared",
+      "upstreamFiles": 428,
+      "currentFiles": 428,
+      "missing": [],
+      "added": [],
+      "modified": [
+        "plugin-marketplaces.ts",
+        "rewardsEmbedded.ts",
+        "zcodeEndpoint.ts"
+      ]
+    },
+    {
+      "pkg": "services",
+      "upstreamFiles": 602,
+      "currentFiles": 111,
+      "missing": [
+        "app-control/context.ts",
+        "app-control/contract.example.ts",
+        "app-control/CONTRACT.md",
+        "app-control/contract.ts",
+        "app-control/discovery-directory.ts",
+        "app-control/discovery.ts",
+        "app-control/execution.ts",
+        "app-control/index.ts",
+        "app-control/module.ts",
+        "app-control/observation.ts",
+        "app-control/reverseRpc.ts",
+        "bigmodel/codingPlanEntitlement.ts",
+        "bigmodel/teamPlanApiKey.ts",
+        "bot-project-runtime/contract.example.ts",
+        "bot-project-runtime/CONTRACT.md",
+        "bot-project-runtime/contract.ts",
+        "bot-project-runtime/index.ts",
+        "bot-project-runtime/module.ts",
+        "bots/botConfigHelpers.ts",
+        "bots/botsService.ts",
+        "bots/channelMentionResolver.ts",
+        "bots/channelReply.ts",
+        "bots/channelRuntime.ts",
+        "bots/commandOrder.ts",
+        "bots/commandParser.ts",
+        "bots/config.ts",
+        "bots/feishuChannelRuntime.ts",
+        "bots/groupAdminAttention.ts",
+        "bots/groupDeliveryThrottle.ts",
+        "bots/groupQueueCard.ts",
+        "bots/groupReply.ts",
+        "bots/groupResultDelivery.ts",
+        "bots/groupSessions.ts",
+        "bots/messages.ts",
+        "bots/modelSelectionHelpers.ts",
+        "bots/providers/feishuAppRegistration.ts",
+        "bots/providers/feishuGroupMessages.ts",
+        "bots/providers/feishuProvider.ts",
+        "bots/providers/groupInputReaction.ts",
+        "bots/providers/groupMemberDirectory.ts",
+        "bots/providers/providerRequest.ts",
+        "bots/providers/telegramProvider.ts",
+        "bots/providers/types.ts",
+        "bots/providers/webhookProvider.ts",
+        "bots/providers/weixinProvider.ts",
+        "bots/providers/weixinRegistration.ts",
+        "bots/replyFormatter.ts",
+        "bots/repo.ts",
+        "bots/statusFormatting.ts",
+        "bots/storageMigration.ts",
+        "bots/taskStreamHub.ts",
+        "bots/telegramChannelRuntime.ts",
+        "bots/topic-history-attachment/contract.example.ts",
+        "bots/topic-history-attachment/CONTRACT.md",
+        "bots/topic-history-attachment/contract.ts",
+        "bots/topic-history-attachment/module.ts",
+        "bots/topicContinuation.ts",
+        "bots/topicHistory.ts",
+        "bots/topicHistoryAttachment.ts",
+        "bots/topicPreparationState.ts",
+        "bots/weixinChannelRuntime.ts",
+        "bots/workspaceHelpers.ts",
+        "broadcast/broadcastService.ts",
+        "client-config/clientConfigService.ts",
+        "client-scenes/clientScenesService.ts",
+        "cloud-content/cloudContentService.ts",
+        "cloud-content/contentBundleCache.ts",
+        "coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts",
+        "coding-plan-subscription/codingPlanSubscriptionService.ts",
+        "coding-plan-subscription/zaiCodingPlanSubscriptionProvider.ts",
+        "commands/commandFileParser.ts",
+        "commands/commandsService.ts",
+        "conversation-share/conversationShareArtifactDiscovery.ts",
+        "conversation-share/conversationShareArtifactSource.ts",
+        "conversation-share/conversationShareConnectionScope.ts",
+        "conversation-share/conversationShareInlineImages.ts",
+        "conversation-share/conversationSharePublicProjection.ts",
+        "conversation-share/conversationShareService.ts",
+        "conversation-share/conversationShareWorkflowSnapshot.ts",
+        "conversation-share/sharedContextFormatter.ts",
+        "conversation-telemetry/contract.example.ts",
+        "conversation-telemetry/CONTRACT.md",
+        "conversation-telemetry/contract.ts",
+        "conversation-telemetry/module.ts",
+        "conversation-telemetry/remoteConversationTelemetry.ts",
+        "credential/credentialService.ts",
+        "credential/providers/credentialCipherProvider.ts",
+        "cua-permission-broker/cuaAgentAdmissionGate.ts",
+        "cua-permission-broker/cuaPipSessionService.ts",
+        "cua-permission-broker/cuaStandaloneStatusLaunch.ts",
+        "cua-permission-broker/index.ts",
+        "cua-permission-broker/stableCuaTransport.ts",
+        "cua-permission-broker/windowsCuaDevHelperHost.ts",
+        "cua-permission-broker/windowsCuaDevRuntime.ts",
+        "cua-permission-broker/windowsCuaHelperHostSupport.ts",
+        "data-sync/commandDataSync.ts",
+        "data-sync/contract.example.ts",
+        "data-sync/CONTRACT.md",
+        "data-sync/deviceSyncStateService.ts",
+        "data-sync/directoryContent.ts",
+        "data-sync/hookDataSync.ts",
+        "data-sync/inlinePluginDataSync.ts",
+        "data-sync/mcpDataSync.ts",
+        "data-sync/module.ts",
+        "data-sync/node.ts",
+        "data-sync/skillDataSync.ts",
+        "data-sync/subagentDataSync.ts",
+        "data-sync/syncUtils.ts",
+        "data-sync/userConfigSyncService.ts",
+        "extensions/auditLog.ts",
+        "extensions/capabilityGateway.ts",
+        "extensions/capabilityTypes.ts",
+        "extensions/contextPump.ts",
+        "extensions/contract.example.ts",
+        "extensions/CONTRACT.md",
+        "extensions/draftRelay.ts",
+        "extensions/envState.ts",
+        "extensions/generationPump.ts",
+        "extensions/grantRequestRelay.ts",
+        "extensions/grantsStore.ts",
+        "extensions/manifestReader.ts",
+        "extensions/mentionItems.ts",
+        "extensions/modelsBackend.ts",
+        "extensions/module.ts",
+        "extensions/node.ts",
+        "extensions/notificationRelay.ts",
+        "extensions/pluginProjects.ts",
+        "extensions/sessionControls.ts",
+        "extensions/sessionListPump.ts",
+        "extensions/sessionReads.ts",
+        "extensions/sessionsAudit.ts",
+        "extensions/sessionsBackend.ts",
+        "extensions/settingsBackend.ts",
+        "extensions/viewRelay.ts",
+        "extensions/windowHostExtensions.ts",
+        "extensions/workbenchState.ts",
+        "feedback/compactLogArchive.ts",
+        "feedback/feedbackHttpClient.ts",
+        "feedback/feedbackLogArchive.ts",
+        "feedback/feedbackService.ts",
+        "file/fileService.ts",
+        "file/workspaceFileIgnore.ts",
+        "file/workspaceFileMentionFilter.ts",
+        "file/workspaceFileSearch.ts",
+        "fileWatcher/fileWatcherService.ts",
+        "fs/atomicFileUtils.ts",
+        "fs/fsFaultInjection.ts",
+        "gen-ui/adapters/files.ts",
+        "gen-ui/adapters/service.ts",
+        "gen-ui/adapters/stateStorage.ts",
+        "gen-ui/app/ports.ts",
+        "gen-ui/contract.example.ts",
+        "gen-ui/CONTRACT.md",
+        "gen-ui/index.ts",
+        "gen-ui/module.ts",
+        "gen-ui/node.ts",
+        "git/commitMessageFileScope.ts",
+        "git/config.ts",
+        "git/gitCheckpointService.ts",
+        "git/gitCommitMessageGenerator.ts",
+        "git/gitService.ts",
+        "git/managed-worktree/contract.example.ts",
+        "git/managed-worktree/CONTRACT.md",
+        "git/managed-worktree/contract.ts",
+        "git/managed-worktree/gitWorktreeRepo.ts",
+        "git/managed-worktree/index.ts",
+        "git/managed-worktree/module.ts",
+        "git/managed-worktree/worktreeSupport.ts",
+        "git/providers/gitCommandProvider.ts",
+        "git/providers/gitEnvironmentProvider.ts",
+        "git/repo/gitCheckpointHelpers.ts",
+        "git/repo/gitCheckpointRepo.ts",
+        "git/repo/gitCheckpointStore.ts",
+        "git/repo/gitCliHelpers.ts",
+        "git/repo/gitCliRepo.ts",
+        "git/repo/gitCliTypes.ts",
+        "hooks/hooksService.ts",
+        "hooks/index.ts",
+        "hooks/workspaceHookConfigMutation.ts",
+        "hooks/workspaceHookSettingsModel.ts",
+        "managed-worktree-tasks/contract.example.ts",
+        "managed-worktree-tasks/CONTRACT.md",
+        "managed-worktree-tasks/index.ts",
+        "managed-worktree-tasks/inventory.ts",
+        "managed-worktree-tasks/module.ts",
+        "managed-worktree-tasks/ports.ts",
+        "managed-worktree-tasks/removal-gate.ts",
+        "managed-worktree-tasks/removal.ts",
+        "managed-worktree-tasks/router.ts",
+        "managed-worktree-tasks/service.ts",
+        "marketing-touch/marketingAssetRegistry.ts",
+        "marketing-touch/marketingTouchService.ts",
+        "mcp-sync/mcpSyncService.ts",
+        "memory/index.ts",
+        "memory/memoryService.ts",
+        "memory/projectMemoryStableRead.ts",
+        "model-provider/accountProjectTokenClient.ts",
+        "model-provider/accountProviderApiClient.ts",
+        "model-provider/accountProviderApiKeyResolver.ts",
+        "model-provider/accountProviderApiTypes.ts",
+        "model-provider/accountProviderConnectionResolver.ts",
+        "model-provider/accountProviderCredentialKey.ts",
+        "model-provider/accountProviderCredentialService.ts",
+        "model-provider/accountProviderCredentialStore.ts",
+        "model-provider/accountProviderInvalidation.ts",
+        "model-provider/accountProviderTeamPlanRequestKey.ts",
+        "model-provider/bigmodelStartPlanZcodeJwt.ts",
+        "model-provider/codingPlanProviderAvailability.ts",
+        "model-provider/legacyModelProviderSerialized.ts",
+        "model-provider/legacyPersonalProviderConfigImporter.ts",
+        "model-provider/legacyTeamOrganizationResolver.ts",
+        "model-provider/legacyZCodeConfigProviderReader.ts",
+        "model-provider/offPeakModelSelectionView.ts",
+        "model-provider/providerConfigRuntime.ts",
+        "model-provider/providerProvisioningSource.ts",
+        "model-provider/providerProvisioningTarget.ts",
+        "model-provider/providerRuntime.ts",
+        "model-provider/providerSettingsConnectivity.ts",
+        "model-provider/zaiStartPlanBilling.ts",
+        "model-provider/zcodeBuiltinRemoteConfig.ts",
+        "node.ts",
+        "oauth/callbackAttribution.ts",
+        "oauth/oauthProfileSchema.ts",
+        "oauth/oauthProviderLogout.ts",
+        "oauth/oauthService.ts",
+        "oauth/oauthUnauthorizedRequest.ts",
+        "oauth/providers/bigmodelProviderAdapter.ts",
+        "oauth/providers/bigmodelProviderConfig.ts",
+        "oauth/providers/configUtils.ts",
+        "oauth/providers/index.ts",
+        "oauth/providers/providerAdapter.ts",
+        "oauth/providers/zaiProviderAdapter.ts",
+        "oauth/providers/zaiProviderConfig.ts",
+        "oauth/repo/oauthCredentialRepo.ts",
+        "oauth/runtimeConfig.ts",
+        "official-mcp/officialMcpCredentials.ts",
+        "official-mcp/officialMcpIssuanceAudit.ts",
+        "onboarding/localUsageEvidence.ts",
+        "onboarding/onboardingRecordService.ts",
+        "output-style/index.ts",
+        "output-style/outputStyleService.ts",
+        "paths.ts",
+        "plugin-sync/pluginSyncArchive.ts",
+        "plugin-sync/pluginSyncPath.ts",
+        "plugin-sync/pluginSyncService.ts",
+        "plugin-ui-bridge/contract.example.ts",
+        "plugin-ui-bridge/CONTRACT.md",
+        "plugin-ui-bridge/instanceAccounts.ts",
+        "plugin-ui-bridge/module.ts",
+        "plugins/installedPluginRoots.ts",
+        "plugins/officialPluginCache.ts",
+        "plugins/pluginManagementService.ts",
+        "plugins/pluginsService.ts",
+        "process/processResourceSampler.ts",
+        "process/processTreeOwnership.ts",
+        "process/processTreeSnapshot.ts",
+        "process/processTreeSnapshotAsync.ts",
+        "process/processTreeTerminator.ts",
+        "process/processTreeTypes.ts",
+        "process/processTreeWaiter.ts",
+        "process/runtimeProcessLifecycle.ts",
+        "process/windowsProcessListAsync.ts",
+        "process/windowsTaskkillRunner.ts",
+        "project/autoArchiveScheduler.ts",
+        "project/contract.example.ts",
+        "project/CONTRACT.md",
+        "project/data/project-data-port.ts",
+        "project/data/project-data.ts",
+        "project/index.ts",
+        "project/legacy-single-root.ts",
+        "project/module.ts",
+        "project-catalog/contract.example.ts",
+        "project-catalog/CONTRACT.md",
+        "project-catalog/module.ts",
+        "project-storage/contract.example.ts",
+        "project-storage/CONTRACT.md",
+        "project-storage/default-workspace/migration.ts",
+        "project-storage/host-mismatch.ts",
+        "project-storage/index.ts",
+        "project-storage/legacy-tasks.ts",
+        "project-storage/migrate-projects.ts",
+        "project-storage/migration-order/migration.ts",
+        "project-storage/migration-source-walk.ts",
+        "project-storage/module.ts",
+        "project-storage/project-repository.ts",
+        "project-storage/purge/contract.ts",
+        "project-storage/remote-policy.ts",
+        "project-storage/schema.baseline.sql",
+        "project-storage/schema.ts",
+        "project-storage/startup-entry.ts",
+        "project-storage/startup-integrity.ts",
+        "project-storage/startup.ts",
+        "project-storage/task-index-file-recovery.ts",
+        "project-workspace-navigation/contract.example.ts",
+        "project-workspace-navigation/CONTRACT.md",
+        "project-workspace-navigation/contract.ts",
+        "project-workspace-navigation/index.ts",
+        "project-workspace-navigation/module.ts",
+        "prompt-attachment-transfer/promptAttachmentTransferService.ts",
+        "provider-provisioning-status/contract.example.ts",
+        "provider-provisioning-status/CONTRACT.md",
+        "provider-provisioning-status/hostProviderProvisioningStatus.ts",
+        "provider-provisioning-status/module.ts",
+        "provider-provisioning-status/node.ts",
+        "providers/api/apiEndpoints.ts",
+        "providers/api/apiJson.ts",
+        "providers/api/apiKeyHeaders.ts",
+        "providers/api/index.ts",
+        "providers/api/networkErrorClassifier.ts",
+        "providers/api/nodeApiClient.ts",
+        "providers/api/nodeApiNetwork.ts",
+        "providers/codexConfigToml.ts",
+        "providers/sourceHeaders.ts",
+        "providers/zaiBusinessTokenResolver.ts",
+        "remote-projects/connection-membership.ts",
+        "remote-projects/contract.example.ts",
+        "remote-projects/CONTRACT.md",
+        "remote-projects/index.ts",
+        "remote-projects/module.ts",
+        "remote-projects/server-update.ts",
+        "remote-projects/validation.ts",
+        "remote-projects/workspace-settings.ts",
+        "remote-sync/remoteSyncWriteAccess.ts",
+        "runtime-tools/agentProxyEnv.ts",
+        "runtime-tools/appCaCert.ts",
+        "runtime-tools/clientPlatform.ts",
+        "runtime-tools/node-forge.d.ts",
+        "runtime-tools/providerRuntimeResolver.ts",
+        "runtime-tools/runtimeCommandEnv.ts",
+        "runtime-tools/runtimeLoginShellEnvCapture.ts",
+        "runtime-tools/runtimeToolResolver.ts",
+        "session/automationCron.ts",
+        "session/automationIntervalCarrier.ts",
+        "session/automationRepo.ts",
+        "session/automationService.ts",
+        "session/claude-native/buildImportedClaudeTaskFile.ts",
+        "session/claude-native/claudeNativeImportedSessionTypes.ts",
+        "session/claude-native/claudeNativeSessionHeadParser.ts",
+        "session/claude-native/claudeNativeSessionImportParser.ts",
+        "session/claude-native/claudeNativeSessionImportRepo.ts",
+        "session/claude-native/claudeNativeSessionImportService.ts",
+        "session/claude-native/importedClaudeHistoryRepair.ts",
+        "session/claude-native/importedClaudeTaskFileFilter.ts",
+        "session/claude-native/jsonLineRecord.ts",
+        "session/claude-native/persistImportedClaudeTask.ts",
+        "session/claude-native/sessionHistoryJsonl.ts",
+        "session/continuousStreamCoalescer.ts",
+        "session/controllerRemoteIdentityMigration.ts",
+        "session/fileChangeTracker.ts",
+        "session/legacyTaskSessionFile.ts",
+        "session/mcpWorkspaceScope.ts",
+        "session/offPeakMockGateway.ts",
+        "session/offPeakResidentExecutions.ts",
+        "session/offPeakRuntimeModel.ts",
+        "session/offPeakServerClient.ts",
+        "session/offPeakTaskRepo.ts",
+        "session/offPeakTaskService.ts",
+        "session/offPeakWorkspaceIdentityMigration.ts",
+        "session/sessionModeOptions.ts",
+        "session/sessionTitle.ts",
+        "session/sourceServerWorkspaceAliasRepo.ts",
+        "session/taskChangeSummary.ts",
+        "session/taskIndexRepo.ts",
+        "session/tasksDatabase/controller-remote-schema-v4.ts",
+        "session/tasksDatabase/migrations.ts",
+        "session/tasksDatabase/official-glm-selection-v3.ts",
+        "session/tasksDatabase/prepared.ts",
+        "session/tasksDatabase/provider-selection-v2.ts",
+        "session/tasksDatabase/schema-v1.ts",
+        "session/tasksDatabase/source-server-schema-v5.ts",
+        "session/toolPlanAdapter.ts",
+        "setting/legacyAccountConnectionSettings.ts",
+        "setting/normalizeSettingsPatch.ts",
+        "setting/observableSettingService.ts",
+        "setting/settingService.ts",
+        "setting/settingsWriteQueue.ts",
+        "settings-sync/settingsSyncService.ts",
+        "settings-sync/types.ts",
+        "skill-sync/skillSyncArchive.ts",
+        "skill-sync/skillSyncErrors.ts",
+        "skill-sync/skillSyncPath.ts",
+        "skill-sync/skillSyncService.ts",
+        "skills/skillDiscoveryWalk.ts",
+        "skills/skillsService.ts",
+        "source-server-workspace/sourceServerWorkspaceIdentityChannelServer.ts",
+        "source-server-workspace/sourceServerWorkspaceService.ts",
+        "startup-storage/contract.example.ts",
+        "startup-storage/CONTRACT.md",
+        "startup-storage/contract.ts",
+        "startup-storage/index.ts",
+        "startup-storage/module.ts",
+        "storage/adapters/fsCleaner.ts",
+        "storage/adapters/fsWalker.ts",
+        "storage/adapters/inProcessScanRunner.ts",
+        "storage/adapters/rootsResolver.ts",
+        "storage/adapters/volumeProbe.ts",
+        "storage/app/ports.ts",
+        "storage/app/scanJob.ts",
+        "storage/app/storageService.ts",
+        "storage/contract.example.ts",
+        "storage/CONTRACT.md",
+        "storage/domain/cleanPlan.ts",
+        "storage/domain/storageCatalog.ts",
+        "storage/domain/usageAggregate.ts",
+        "storage/module.ts",
+        "subagents/subagentConfigScope.ts",
+        "subagents/subagentMarkdown.ts",
+        "subagents/subagentModelSelection.ts",
+        "subagents/subagentRuntimeConfig.ts",
+        "subagents/subagentsService.ts",
+        "subagents/subagentStorage.ts",
+        "symlinkPointsToTarget.ts",
+        "system/integratedTerminalShells.ts",
+        "system/sshConfigAlias.ts",
+        "system/systemService.ts",
+        "task-facts/contract.example.ts",
+        "task-facts/CONTRACT.md",
+        "task-facts/contract.ts",
+        "task-facts/index.ts",
+        "task-facts/module.ts",
+        "task-facts/repairSubagentTaskIndex.ts",
+        "task-groups/contract.example.ts",
+        "task-groups/CONTRACT.md",
+        "task-groups/index.ts",
+        "task-groups/migration-v6.ts",
+        "task-groups/module.ts",
+        "task-groups/repository.ts",
+        "telemetry/telemetryCore.ts",
+        "terminal/terminalProfile.ts",
+        "terminal/terminalProfileMacOs.ts",
+        "terminal/terminalService.ts",
+        "types/yazl.d.ts",
+        "usage-stats/providers/bigmodelSubscriptionProvider.ts",
+        "usage-stats/providers/bigmodelUsageMonitorMapper.ts",
+        "usage-stats/providers/bigmodelUsageMonitorRange.ts",
+        "usage-stats/providers/bigmodelUsageQuotaMapper.ts",
+        "usage-stats/providers/bigmodelUsageQuotaProvider.ts",
+        "usage-stats/providers/zcodeMcpQuotaProvider.ts",
+        "usage-stats/usageStatsConfig.ts",
+        "usage-stats/usageStatsService.ts",
+        "voice-input/contract.example.ts",
+        "voice-input/CONTRACT.md",
+        "voice-input/module.ts",
+        "voice-input/node.ts",
+        "voice-input/voiceInputService.ts",
+        "window-project-directory/contract.example.ts",
+        "window-project-directory/CONTRACT.md",
+        "window-project-directory/module.ts",
+        "windows-runtime-host/contract.example.ts",
+        "windows-runtime-host/CONTRACT.md",
+        "windows-runtime-host/contract.ts",
+        "windows-runtime-host/index.ts",
+        "windows-runtime-host/module.ts",
+        "zcode-agent/agentStderrCollector.ts",
+        "zcode-agent/agentTelemetryEnv.ts",
+        "zcode-agent/automationToolPolicy.ts",
+        "zcode-agent/botTopicAdmission.ts",
+        "zcode-agent/cuaOperationTurnTracker.ts",
+        "zcode-agent/groupAttachmentUpload.ts",
+        "zcode-agent/groupRuntimeSnapshot.ts",
+        "zcode-agent/independentPlanSupport.ts",
+        "zcode-agent/localRuntimeNetworkCapture.ts",
+        "zcode-agent/modelTrajectory.ts",
+        "zcode-agent/modelTrajectoryFileTail.ts",
+        "zcode-agent/pluginReferenceCatalogRequest.ts",
+        "zcode-agent/resident-rows-range/contract.example.ts",
+        "zcode-agent/resident-rows-range/CONTRACT.md",
+        "zcode-agent/resident-rows-range/contract.ts",
+        "zcode-agent/resident-rows-range/module.ts",
+        "zcode-agent/topicResourceBridge.ts",
+        "zcode-agent/topicResourcePeers.ts",
+        "zcode-agent/topicResourceRelay.ts",
+        "zcode-agent/topicResourceRelayChannel.ts",
+        "zcode-agent/topicResourceRelayClient.ts",
+        "zcode-agent/topicResourceUpload.ts",
+        "zcode-agent/zcodeAgentBrowserAmbientContext.ts",
+        "zcode-agent/zcodeAgentPresentationSurface.ts",
+        "zcode-agent/zcodeAgentProcessManager.ts",
+        "zcode-agent/zcodeAgentService.ts",
+        "zcode-agent/zcodeAgentSpawnCwd.ts",
+        "zcode-agent/zcodeConfigOptions.ts",
+        "zcode-agent/zcodeSessionEventCoalescer.ts",
+        "zcode-agent/zcodeStdioTapDevConfig.ts",
+        "zcode-agent/zcodeStdioTransport.ts",
+        "zcode-agent/zcodeTaskIndexSyncer.ts",
+        "zcode-agent/zcodeTaskServiceAdapter.ts",
+        "zcode-agent/zcodeV4HostCommand.ts",
+        "zcode-session/importedClaudeSessionRepair.ts",
+        "zcode-session/zcodeSessionApiRetry.ts",
+        "zcode-session/zcodeSessionDraftRegistry.ts",
+        "zcode-session/zcodeSessionService.ts"
+      ],
+      "added": [],
+      "modified": [
+        "conversation-share/conversationShareIntegrity.ts",
+        "cua-permission-broker/cuaPermissionService.ts",
+        "cua-permission-broker/cuaPipSession.ts",
+        "model-provider/accountProviderRequestAuthService.ts",
+        "project-storage/contract.ts",
+        "terminal/terminal.ts",
+        "zcode-agent/zcodeStorageStartupGate.ts"
+      ]
+    },
+    {
+      "pkg": "rpc",
+      "upstreamFiles": 16,
+      "currentFiles": 16,
+      "missing": [],
+      "added": [],
+      "modified": []
+    },
+    {
+      "pkg": "client",
+      "upstreamFiles": 13,
+      "currentFiles": 13,
+      "missing": [],
+      "added": [],
+      "modified": []
+    },
+    {
+      "pkg": "provider",
+      "upstreamFiles": 23,
+      "currentFiles": 23,
+      "missing": [],
+      "added": [],
+      "modified": []
+    },
+    {
+      "pkg": "session-control",
+      "upstreamFiles": 16,
+      "currentFiles": 16,
+      "missing": [],
+      "added": [],
+      "modified": []
+    },
+    {
+      "pkg": "design-runtime",
+      "upstreamFiles": 11,
+      "currentFiles": 11,
+      "missing": [],
+      "added": [],
+      "modified": []
+    },
+    {
+      "pkg": "model-option-map",
+      "upstreamFiles": 8,
+      "currentFiles": 8,
+      "missing": [],
+      "added": [],
+      "modified": []
+    }
+  ]
+}

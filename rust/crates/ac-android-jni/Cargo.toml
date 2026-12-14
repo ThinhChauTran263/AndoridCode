@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 ac-backend = { path = "../ac-backend" }
 ac-daemon = { path = "../ac-daemon" }
 ac-protocol = { path = "../ac-protocol" }
+ac-zcode-bridge = { path = "../ac-zcode-bridge" }
 tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true

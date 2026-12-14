@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use ac_backend::AndroidRuntimePaths;
 use ac_daemon::CoreDaemon;
 use ac_protocol::v1::SystemHealthEvent;
+use ac_zcode_bridge::BridgeHandle;
 use tokio::runtime::Runtime;
 use tokio_util::sync::CancellationToken;
 use zeroize::{Zeroize, Zeroizing};
@@ -25,6 +26,7 @@ struct RunningCore {
     shutdown: CancellationToken,
     bound_tcp_addr: Option<SocketAddr>,
     socket_path: Option<PathBuf>,
+    ws_bridge: Option<BridgeHandle>,
 }
 
 /// Lifecycle handle managing the background Tokio runtime and `CoreDaemon` instance.
@@ -66,6 +68,25 @@ impl CoreRuntimeHandle {
             .and_then(|g| g.as_ref().and_then(|r| r.socket_path.clone()))
     }
 
+    pub fn ws_bridge_port(&self) -> u16 {
+        self.state
+            .lock()
+            .ok()
+            .and_then(|g| g.as_ref().and_then(|r| r.ws_bridge.as_ref().map(|b| b.port)))
+            .unwrap_or(0)
+    }
+
+    pub fn ws_bridge_token(&self) -> String {
+        self.state
+            .lock()
+            .ok()
+            .and_then(|g| {
+                g.as_ref()
+                    .and_then(|r| r.ws_bridge.as_ref().map(|b| b.token.clone()))
+            })
+            .unwrap_or_default()
+    }
+
     /// Starts the embedded `CoreDaemon` on Unix domain socket (`#[cfg(unix)]`) or loopback TCP
     /// (`#[cfg(not(unix))]` host fallback).
     pub fn start_core(
@@ -99,8 +120,20 @@ impl CoreRuntimeHandle {
             native_lib_dir,
         };
         let daemon = CoreDaemon::new(paths).map_err(|_| JNI_ERR_RUNTIME)?;
-        let _ = daemon.ensure_starter_workspace();
         let shutdown = CancellationToken::new();
+
+        #[cfg(not(unix))]
+        let (tcp_listener, bound_tcp_addr) = {
+            let listener = runtime
+                .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
+                .map_err(|_| JNI_ERR_RUNTIME)?;
+            let addr = listener.local_addr().ok();
+            (listener, addr)
+        };
+
+        let ws_bridge = runtime
+            .block_on(daemon.start_zcode_bridge())
+            .map_err(|_| JNI_ERR_RUNTIME)?;
 
         #[cfg(unix)]
         let bound_tcp_addr = {
@@ -116,20 +149,15 @@ impl CoreRuntimeHandle {
         };
 
         #[cfg(not(unix))]
-        let bound_tcp_addr = {
-            let listener = runtime
-                .block_on(tokio::net::TcpListener::bind("127.0.0.1:0"))
-                .map_err(|_| JNI_ERR_RUNTIME)?;
-            let addr = listener.local_addr().ok();
+        {
             let d = Arc::clone(&daemon);
             let s = shutdown.clone();
             runtime.spawn(async move {
-                if let Err(e) = d.serve_tcp(listener, s).await {
+                if let Err(e) = d.serve_tcp(tcp_listener, s).await {
                     tracing::error!("TCP IPC server exited with error: {e}");
                 }
             });
-            addr
-        };
+        }
 
         *guard = Some(RunningCore {
             runtime,
@@ -137,6 +165,7 @@ impl CoreRuntimeHandle {
             shutdown,
             bound_tcp_addr,
             socket_path: Some(socket_path),
+            ws_bridge: Some(ws_bridge),
         });
         Ok(())
     }
@@ -164,6 +193,9 @@ impl CoreRuntimeHandle {
             .block_on(tokio::net::TcpListener::bind(bind_addr))
             .map_err(|_| JNI_ERR_RUNTIME)?;
         let addr = listener.local_addr().map_err(|_| JNI_ERR_RUNTIME)?;
+        let ws_bridge = runtime
+            .block_on(daemon.start_zcode_bridge())
+            .map_err(|_| JNI_ERR_RUNTIME)?;
         let shutdown = CancellationToken::new();
 
         let d = Arc::clone(&daemon);
@@ -178,6 +210,7 @@ impl CoreRuntimeHandle {
             shutdown,
             bound_tcp_addr: Some(addr),
             socket_path: None,
+            ws_bridge: Some(ws_bridge),
         });
         Ok(addr)
     }
@@ -185,6 +218,9 @@ impl CoreRuntimeHandle {
     pub fn stop_core(&self) {
         let running = self.state.lock().ok().and_then(|mut g| g.take());
         if let Some(core) = running {
+            if let Some(ref bridge) = core.ws_bridge {
+                bridge.stop();
+            }
             core.shutdown.cancel();
             core.runtime.block_on(core.daemon.shutdown_sessions());
             core.runtime
@@ -256,7 +292,7 @@ mod android_jni_exports {
     use std::path::PathBuf;
 
     use jni::objects::{JByteArray, JObject, JObjectArray, JString};
-    use jni::sys::{jboolean, jbyte, jint};
+    use jni::sys::{jboolean, jbyte, jint, jstring};
     use jni::JNIEnv;
     use zeroize::Zeroizing;
 
@@ -424,6 +460,33 @@ mod android_jni_exports {
             );
         });
     }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeGetWsBridgePort<
+        'local,
+    >(
+        _env: JNIEnv<'local>,
+        _this: JObject<'local>,
+    ) -> jint {
+        let res = std::panic::catch_unwind(|| global_runtime().ws_bridge_port() as jint);
+        res.unwrap_or(0)
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeGetWsBridgeToken<
+        'local,
+    >(
+        env: JNIEnv<'local>,
+        _this: JObject<'local>,
+    ) -> jstring {
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let token = global_runtime().ws_bridge_token();
+            env.new_string(token)
+                .map(|s| s.into_raw())
+                .unwrap_or(std::ptr::null_mut())
+        }));
+        res.unwrap_or(std::ptr::null_mut())
+    }
 }
 
 #[cfg(test)]
@@ -452,6 +515,10 @@ mod tests {
             "secret buffer must be zeroized even on error"
         );
 
+        // Before start, WS bridge port is 0 and token is empty
+        assert_eq!(handle.ws_bridge_port(), 0);
+        assert!(handle.ws_bridge_token().is_empty());
+
         handle
             .start_core(
                 tmp.path().join("files"),
@@ -462,6 +529,16 @@ mod tests {
             )
             .expect("start_core");
         assert!(handle.is_running());
+
+        // WS bridge started automatically with non-zero port and 64-char hex token
+        let ws_port = handle.ws_bridge_port();
+        let ws_token = handle.ws_bridge_token();
+        assert!(ws_port > 0, "ws_bridge_port must be non-zero");
+        assert_eq!(ws_token.len(), 64, "ws_bridge_token must be 64-char hex");
+        assert!(
+            ws_token.chars().all(|c| c.is_ascii_hexdigit()),
+            "ws_bridge_token must be valid hex"
+        );
 
         // Double start returns JNI_ERR_ALREADY_RUNNING
         assert_eq!(
@@ -545,6 +622,8 @@ mod tests {
 
         handle.stop_core();
         assert!(!handle.is_running());
+        assert_eq!(handle.ws_bridge_port(), 0);
+        assert!(handle.ws_bridge_token().is_empty());
 
         // Verify clean restartability after stop_core
         handle
@@ -557,6 +636,8 @@ mod tests {
             )
             .expect("restart start_core");
         assert!(handle.is_running());
+        assert!(handle.ws_bridge_port() > 0);
+        assert_eq!(handle.ws_bridge_token().len(), 64);
         handle.stop_core();
         assert!(!handle.is_running());
     }

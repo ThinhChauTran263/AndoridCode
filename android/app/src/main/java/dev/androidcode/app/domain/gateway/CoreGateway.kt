@@ -1,6 +1,7 @@
 package dev.androidcode.app.domain.gateway
 
 import dev.androidcode.app.domain.model.AgentMode
+import dev.androidcode.app.domain.model.QuestionFormData
 import dev.androidcode.app.domain.model.ApprovalChoice
 import dev.androidcode.app.domain.model.ApprovalPromptData
 import dev.androidcode.app.domain.model.CheckpointCardData
@@ -84,6 +85,20 @@ sealed interface CoreDomainEvent {
         val truncated: Boolean,
         val tokensSaved: Long,
         val outputSummary: String,
+    ) : CoreDomainEvent
+
+    data class QuestionAsked(
+        val sessionId: String,
+        val turnId: String,
+        val seqId: Long,
+        val form: QuestionFormData,
+    ) : CoreDomainEvent
+
+    /** The core cut the conversation back to the user prompt at [userPromptIndex] (prompt edit). */
+    data class ConversationTruncated(
+        val sessionId: String,
+        val seqId: Long,
+        val userPromptIndex: Int,
     ) : CoreDomainEvent
 
     data class ApprovalRequested(
@@ -219,6 +234,18 @@ interface CoreGateway {
         maxTokenBudget: Long = 200_000L,
     ): Result<Unit>
     suspend fun respondApproval(requestId: String, choice: ApprovalChoice): Result<Unit>
+
+    /** Answers an `ask_user` form: one list per question, or `null` when the user skipped it. */
+    suspend fun answerQuestion(requestId: String, answers: List<List<String>>?): Result<Unit>
+
+    /** Replaces the sent prompt at [promptIndex] (of [promptCount] shown) with [text] and reruns it. */
+    suspend fun editPrompt(
+        sessionId: String,
+        promptIndex: Int,
+        promptCount: Int,
+        text: String,
+        mode: AgentMode,
+    ): Result<Unit>
     suspend fun getCheckpointDiff(checkpointId: String): Result<String>
     suspend fun rollbackCheckpoint(checkpointId: String): Result<Int>
 

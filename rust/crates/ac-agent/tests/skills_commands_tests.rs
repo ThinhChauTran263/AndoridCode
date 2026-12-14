@@ -64,8 +64,8 @@ fn skills_scanner_respects_max_depth_6_and_neutralizes_injection() {
 }
 
 #[test]
-fn slash_commands_cover_all_16_builtins_and_custom_positional_expansion() {
-    assert_eq!(BUILTIN_COMMANDS.len(), 19);
+fn slash_commands_cover_all_builtins_and_custom_positional_expansion() {
+    assert_eq!(BUILTIN_COMMANDS.len(), 28);
 
     let tmp = TempDir::new().expect("tempdir");
     let ws = tmp.path();
@@ -79,11 +79,45 @@ fn slash_commands_cover_all_16_builtins_and_custom_positional_expansion() {
 
     let reg = SlashCommandRegistry::new();
     let all = reg.list_all(ws);
-    assert!(all.len() >= 20);
+    assert!(all.len() >= 21);
+    assert!(all.iter().any(|c| c.name == "workflow" && c.source == "builtin"));
     assert!(all.iter().any(|c| c.name == "migrate" && c.source == "workspace"));
+    assert!(all.iter().any(|c| c.name == "skill:pdf" && c.source == "skill"));
     assert!(matches!(reg.resolve(ws, "/skills"), Some(SlashCommandAction::ListSkills)));
     assert!(matches!(reg.resolve(ws, "/plugins"), Some(SlashCommandAction::ListPlugins)));
     assert!(matches!(reg.resolve(ws, "/hooks"), Some(SlashCommandAction::ListHooks)));
+    assert!(matches!(
+        reg.resolve(ws, "/workflow build login flow"),
+        Some(SlashCommandAction::WorkflowRun { ref task }) if task == "build login flow"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/workflow status"),
+        Some(SlashCommandAction::WorkflowStatus)
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/workflow cancel"),
+        Some(SlashCommandAction::WorkflowCancel)
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/guide"),
+        Some(SlashCommandAction::GuideSelfDiagnosis { topic: None })
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/plugin pdf"),
+        Some(SlashCommandAction::ActivatePlugin { ref name, prompt: None }) if name == "pdf"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/effort extra_high"),
+        Some(SlashCommandAction::SetEffort { ref effort }) if effort == "extra_high"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/effort default"),
+        Some(SlashCommandAction::SetEffort { ref effort }) if effort == "default"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/permission full"),
+        Some(SlashCommandAction::SetPermission { ref mode }) if mode == "full"
+    ));
     assert!(matches!(
         reg.resolve(ws, "/mode ask"),
         Some(SlashCommandAction::SetMode { ref mode }) if mode == "ask"
@@ -118,14 +152,42 @@ fn slash_commands_cover_all_16_builtins_and_custom_positional_expansion() {
     assert!(matches!(reg.resolve(ws, "/new"), Some(SlashCommandAction::NewSession)));
     assert!(matches!(
         reg.resolve(ws, "/rewind cp-1"),
-        Some(SlashCommandAction::Rewind { checkpoint_id: Some(ref id) }) if id == "cp-1"
+        Some(SlashCommandAction::Rewind { checkpoint_id: Some(ref id), scope: None }) if id == "cp-1"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/rewind cp-1 files"),
+        Some(SlashCommandAction::Rewind { checkpoint_id: Some(ref id), scope: Some(ref sc) })
+            if id == "cp-1" && sc == "files"
     ));
     assert!(matches!(reg.resolve(ws, "/init"), Some(SlashCommandAction::InitWorkspace { .. })));
     assert!(matches!(reg.resolve(ws, "/review"), Some(SlashCommandAction::ReviewChanges { .. })));
     assert!(matches!(reg.resolve(ws, "/mcp"), Some(SlashCommandAction::McpStatus)));
     assert!(matches!(
         reg.resolve(ws, "/side what port?"),
-        Some(SlashCommandAction::SideQuestion { .. })
+        Some(SlashCommandAction::SideQuestion { ref question }) if question == "what port?"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/btw quick check"),
+        Some(SlashCommandAction::SideQuestion { ref question }) if question == "quick check"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/economizer status"),
+        Some(SlashCommandAction::Economizer { ref subcommand, .. }) if subcommand == "status"
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/economizer forget 2"),
+        Some(SlashCommandAction::Economizer { ref subcommand, ref args })
+            if subcommand == "forget" && args == &vec!["2".to_string()]
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/optimize please fix `src/main.rs`"),
+        Some(SlashCommandAction::OptimizePrompt { ref raw_prompt })
+            if raw_prompt.contains("src/main.rs")
+    ));
+    assert!(matches!(
+        reg.resolve(ws, "/github:review_pr pr=42"),
+        Some(SlashCommandAction::McpPrompt { ref server_id, ref prompt_name, .. })
+            if server_id == "github" && prompt_name == "review_pr"
     ));
     assert!(matches!(reg.resolve(ws, "/export"), Some(SlashCommandAction::ExportSession)));
     assert!(matches!(

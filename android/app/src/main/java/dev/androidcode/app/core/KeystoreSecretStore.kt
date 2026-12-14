@@ -2,10 +2,12 @@ package dev.androidcode.app.core
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import java.io.File
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -21,9 +23,15 @@ class KeystoreSecretStore(context: Context) {
         if (!exists()) mkdirs()
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    private fun getOrCreateKey(recreateOnInvalid: Boolean = false): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
+        val existing = try {
+            ks.getKey(KEY_ALIAS, null) as? SecretKey
+        } catch (err: UnrecoverableKeyException) {
+            if (!recreateOnInvalid) throw err
+            runCatching { ks.deleteEntry(KEY_ALIAS) }
+            null
+        }
         if (existing != null) return existing
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
@@ -40,12 +48,27 @@ class KeystoreSecretStore(context: Context) {
         return generator.generateKey()
     }
 
+    private fun initEncryptCipher(): Cipher {
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        return try {
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(recreateOnInvalid = true))
+            cipher
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            runCatching {
+                val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+                ks.deleteEntry(KEY_ALIAS)
+            }
+            val retryCipher = Cipher.getInstance(TRANSFORMATION)
+            retryCipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(recreateOnInvalid = true))
+            retryCipher
+        }
+    }
+
     fun putSecret(credentialRef: String, secretChars: CharArray): Boolean {
         val sanitizedRef = sanitizeRef(credentialRef)
         val plainBytes = String(secretChars).toByteArray(Charsets.UTF_8)
         return try {
-            val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+            val cipher = initEncryptCipher()
             val iv = cipher.iv
             val ciphertext = cipher.doFinal(plainBytes)
 

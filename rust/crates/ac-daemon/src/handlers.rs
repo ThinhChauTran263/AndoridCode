@@ -1,13 +1,14 @@
 //! Exhaustive RPC handlers for all 39 `ClientEnvelope` payloads from `proto/androidcode.proto`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ac_agent::{
-    scan_skills, GoalConfig, InboxMode, PreviewScreenshotRequester, PreviewScreenshotResult,
-    RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig, SessionHandle,
-    SlashCommandRegistry,
+    scan_skills_with_extra_dirs, GoalConfig, InboxMode, PluginRegistry,
+    PreviewScreenshotRequester, PreviewScreenshotResult, RouterLlmClient, SessionActor,
+    SessionActorDeps, SessionConfig, SessionHandle, SessionRuntimeOverrides,
+    SlashCommandRegistry, UserCommandHook,
 };
 use ac_backend::{
     build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange, PackInstaller,
@@ -27,7 +28,8 @@ use ac_protocol::v1::{
     PackInstallProgress, PackInstallRequest, PackStatusListResponse, PreviewConsoleEvent,
     PreviewScreenshotReply, PreviewScreenshotRequest, PromptSubmitRequest, ProviderCatalogResponse,
     ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
-    ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
+    PromptEditRequest, ProviderProfileTestRequest, ProviderProfileTestResponse,
+    ProviderProfileUpsertRequest,
     PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
     PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
     SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
@@ -127,7 +129,7 @@ fn api_format_proto_to_str(v: i32) -> &'static str {
     }
 }
 
-fn api_format_str_to_zcode(s: &str) -> ZCodeApiType {
+pub(crate) fn api_format_str_to_zcode(s: &str) -> ZCodeApiType {
     match s {
         "anthropic_messages" => ZCodeApiType::AnthropicMessages,
         "openai_responses" => ZCodeApiType::OpenAiResponses,
@@ -153,7 +155,7 @@ fn auth_mode_proto_to_str(v: i32) -> &'static str {
     }
 }
 
-fn build_auth_strategy(auth_mode: &str, credential_ref: &str) -> AuthStrategy {
+pub(crate) fn build_auth_strategy(auth_mode: &str, credential_ref: &str) -> AuthStrategy {
     match auth_mode {
         "oauth_pkce" => AuthStrategy::OAuthPkce {
             credential_ref: credential_ref.to_string(),
@@ -169,7 +171,7 @@ fn build_auth_strategy(auth_mode: &str, credential_ref: &str) -> AuthStrategy {
     }
 }
 
-fn infer_provider_kind(preset_id: &str, api_format: &str) -> &'static str {
+pub(crate) fn infer_provider_kind(preset_id: &str, api_format: &str) -> &'static str {
     let p = preset_id.to_ascii_lowercase();
     if p.contains("zcode") || p.contains("zai") || p.contains("bigmodel") {
         "zcode"
@@ -230,24 +232,28 @@ pub fn session_record_to_proto(r: SessionRecord) -> SessionInfo {
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
-struct StoredModelJson {
-    id: String,
+pub(crate) struct StoredModelJson {
+    pub(crate) id: String,
     #[serde(default)]
-    display_name: String,
+    pub(crate) display_name: String,
     #[serde(default = "default_ctx")]
-    context_window: u64,
+    pub(crate) context_window: u64,
     #[serde(default = "default_max_out")]
-    max_output_tokens: u64,
+    pub(crate) max_output_tokens: u64,
     #[serde(default)]
-    supports_vision: bool,
+    pub(crate) supports_vision: bool,
     #[serde(default = "default_true")]
-    supports_tools: bool,
+    pub(crate) supports_tools: bool,
     #[serde(default)]
-    supports_reasoning: bool,
+    pub(crate) supports_reasoning: bool,
     #[serde(default = "default_true")]
-    supports_prompt_cache: bool,
+    pub(crate) supports_prompt_cache: bool,
     #[serde(default = "default_true")]
-    enabled: bool,
+    pub(crate) enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) use_recommended_config: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) personal_config: Option<serde_json::Value>,
 }
 
 fn default_ctx() -> u64 {
@@ -272,7 +278,7 @@ fn default_true() -> bool {
     true
 }
 
-fn slugify(name: &str) -> String {
+pub(crate) fn slugify(name: &str) -> String {
     let mut out = String::new();
     let mut last_dash = false;
     for ch in name.trim().chars() {
@@ -345,12 +351,123 @@ impl PreviewScreenshotRequester for DaemonScreenshotBridge {
     }
 }
 
+/// Resolves the effective `(prompt_text, agent_mode, InboxMode)` for a prompt submission.
+///
+/// Supports `InboxMode::Steer` when either:
+/// - `agent_mode` is `"steer"`, `"<mode>:steer"`, or `"<mode>+steer"`, OR
+/// - `text` begins with a steer prefix (`"/steer "` or `"[steer]"`).
+pub fn parse_prompt_delivery_and_mode(text: String, agent_mode: String) -> (String, String, InboxMode) {
+    let mode_trimmed = agent_mode.trim();
+    let mode_lower = mode_trimmed.to_ascii_lowercase();
+
+    if mode_lower == "cancel" {
+        return (text, "build".to_string(), InboxMode::Cancel);
+    }
+
+    if mode_lower == "steer" {
+        return (text, "build".to_string(), InboxMode::Steer);
+    }
+
+    if let Some(base) = mode_lower
+        .strip_suffix(":steer")
+        .or_else(|| mode_lower.strip_suffix("+steer"))
+        .or_else(|| mode_lower.strip_suffix("/steer"))
+    {
+        let resolved_mode = if base.trim().is_empty() {
+            "build".to_string()
+        } else {
+            base.trim().to_string()
+        };
+        return (text, resolved_mode, InboxMode::Steer);
+    }
+
+    let resolved_mode = if mode_trimmed.is_empty() {
+        "build".to_string()
+    } else {
+        mode_trimmed.to_string()
+    };
+
+    let text_trimmed = text.trim_start();
+    let lower_prefix = text_trimmed.to_ascii_lowercase();
+    if lower_prefix.starts_with("/steer ") || lower_prefix.starts_with("/steer\t") {
+        let stripped = text_trimmed[6..].trim_start().to_string();
+        if !stripped.is_empty() {
+            return (stripped, resolved_mode, InboxMode::Steer);
+        }
+    } else if lower_prefix.starts_with("[steer]") {
+        let stripped = text_trimmed[7..].trim_start().to_string();
+        if !stripped.is_empty() {
+            return (stripped, resolved_mode, InboxMode::Steer);
+        }
+    }
+
+    (text, resolved_mode, InboxMode::Queue)
+}
+
+/// Parses stored `mcp_servers.env_json`, supporting both structured
+/// `{ "env": { ... }, "headers": { ... } }` and legacy flat `{ "KEY": "VAL" }` formats.
+pub fn parse_mcp_env_and_headers(
+    env_json: &str,
+) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(env_json) else {
+        return (BTreeMap::new(), BTreeMap::new());
+    };
+    let Some(obj) = val.as_object() else {
+        return (BTreeMap::new(), BTreeMap::new());
+    };
+
+    let has_structured_env = obj.get("env").is_some_and(serde_json::Value::is_object);
+    let has_structured_headers = obj.get("headers").is_some_and(serde_json::Value::is_object);
+    if has_structured_env || has_structured_headers {
+        let env = obj
+            .get("env")
+            .and_then(serde_json::Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let headers = obj
+            .get("headers")
+            .and_then(serde_json::Value::as_object)
+            .map(|m| {
+                m.iter()
+                    .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default();
+        return (env, headers);
+    }
+
+    let flat_env: BTreeMap<String, String> = obj
+        .iter()
+        .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+        .collect();
+    (flat_env, BTreeMap::new())
+}
+
+/// Serializes MCP `env` and `headers` into `mcp_servers.env_json`.
+pub fn serialize_mcp_env_and_headers(
+    env: &BTreeMap<String, String>,
+    headers: &BTreeMap<String, String>,
+) -> String {
+    if env.is_empty() && headers.is_empty() {
+        return "{}".to_string();
+    }
+    serde_json::to_string(&serde_json::json!({
+        "env": env,
+        "headers": headers,
+    }))
+    .unwrap_or_else(|_| "{}".to_string())
+}
+
 impl CoreDaemon {
-    fn forbidden_roots(&self) -> Vec<PathBuf> {
+    pub(crate) fn forbidden_roots(&self) -> Vec<PathBuf> {
         vec![self.paths.files_dir.join("db"), self.paths.run_dir()]
     }
 
-    fn resolve_workspace_root(&self, workspace_id: &str) -> Result<PathBuf, String> {
+    pub(crate) fn resolve_workspace_root(&self, workspace_id: &str) -> Result<PathBuf, String> {
         let ws = self
             .storage
             .get_workspace(workspace_id)
@@ -393,9 +510,21 @@ impl CoreDaemon {
 
         let mut extra_headers: BTreeMap<String, String> =
             serde_json::from_str(&profile.extra_headers_json).unwrap_or_default();
-        let reasoning_effort = extra_headers
+        let header_reasoning = extra_headers
             .remove("x-androidcode-reasoning-effort")
-            .filter(|v| !v.trim().is_empty());
+            .filter(|v| !v.trim().is_empty() && !v.trim().eq_ignore_ascii_case("default"));
+        let session_reasoning = self
+            .zcode_state
+            .load_session_config(session_id)
+            .and_then(|c| c.thought)
+            .map(|t| t.trim().to_string())
+            .filter(|t| {
+                !t.is_empty()
+                    && !t.eq_ignore_ascii_case("default")
+                    && !t.eq_ignore_ascii_case("off")
+                    && !t.eq_ignore_ascii_case("none")
+            });
+        let reasoning_effort = session_reasoning.or(header_reasoning);
 
         let auth = build_auth_strategy(&profile.auth_mode, &profile.credential_ref);
 
@@ -406,6 +535,9 @@ impl CoreDaemon {
         };
 
         let context_window = model_context_window(&profile.models_json, &resolved_model).max(16_384);
+
+        self.sync_persisted_mcp_servers(Some(&rec.workspace_id)).await;
+        let (extra_skill_dirs, disabled_skills) = self.effective_skill_overrides(&ws_root);
 
         let cfg = SessionConfig {
             session_id: rec.id.clone(),
@@ -423,7 +555,9 @@ impl CoreDaemon {
             prompt_cache_enabled: true,
             extra_headers,
             max_tool_steps: ac_agent::DEFAULT_MAX_TOOL_STEPS,
-            base_system_prompt: SessionConfig::default_system_prompt(),
+            base_system_prompt: self.compose_personalized_system_prompt(),
+            extra_skill_dirs,
+            disabled_skills,
         };
 
         let screenshot_bridge: Arc<dyn PreviewScreenshotRequester> =
@@ -432,7 +566,8 @@ impl CoreDaemon {
                 waiters: Arc::clone(&self.screenshot_waiters),
             });
 
-        let (handle, _recovery) = SessionActor::spawn_with_screenshot(
+        let runtime_overrides = self.effective_runtime_overrides();
+        let (handle, _recovery) = SessionActor::spawn_with_options(
             cfg,
             SessionActorDeps {
                 storage: self.storage.clone(),
@@ -450,6 +585,7 @@ impl CoreDaemon {
                 },
             },
             Some(screenshot_bridge),
+            runtime_overrides,
         )?;
 
         // Double-check under write lock so concurrent callers never leak duplicate SessionActors
@@ -469,9 +605,9 @@ impl CoreDaemon {
             return Ok(existing);
         }
 
-        // Pipe this SessionActor's live events into the daemon-wide persistent channel so
-        // subscribed clients never lose their stream when actors are evicted/respawned on
-        // provider configuration changes.
+        // Pipe this SessionActor's live SessionEvents and AgentEvents into daemon-wide persistent
+        // buses so subscribed clients (both Protobuf IPC and ZCode V4 WS bridge) never lose their
+        // stream when actors are evicted/respawned on provider configuration changes.
         let mut actor_rx = handle.subscribe();
         let daemon_events_tx = self.session_events_tx.clone();
         tokio::spawn(async move {
@@ -479,6 +615,21 @@ impl CoreDaemon {
                 match actor_rx.recv().await {
                     Ok(ev) => {
                         let _ = daemon_events_tx.send(ev);
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                }
+            }
+        });
+
+        let mut agent_rx = handle.subscribe_agent_events();
+        let daemon_agent_tx = self.agent_events_tx.clone();
+        let actor_session_id = session_id.to_string();
+        tokio::spawn(async move {
+            loop {
+                match agent_rx.recv().await {
+                    Ok(ev) => {
+                        let _ = daemon_agent_tx.send((actor_session_id.clone(), ev));
                     }
                     Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
                     Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
@@ -571,6 +722,21 @@ impl CoreDaemon {
                     },
                 )
             }
+            client_envelope::Payload::QuestionAnswer(req) => {
+                let answers = (!req.dismissed)
+                    .then(|| req.answers.into_iter().map(|a| a.selected).collect());
+                let ok = self.approval_broker.answer_question(&req.request_id, answers);
+                ack_envelope(
+                    req_id,
+                    ok,
+                    if ok {
+                        "question answered"
+                    } else {
+                        "question not pending"
+                    },
+                )
+            }
+            client_envelope::Payload::PromptEdit(req) => self.handle_prompt_edit(req_id, req).await,
             client_envelope::Payload::CheckpointDiff(req) => {
                 self.handle_checkpoint_diff(req_id, req)
             }
@@ -794,24 +960,49 @@ impl CoreDaemon {
         } else {
             Some(req.model_override)
         };
-        let agent_mode = if req.agent_mode.trim().is_empty() {
-            "build".to_string()
-        } else {
-            req.agent_mode
-        };
+        let (prompt_text, agent_mode, delivery) =
+            parse_prompt_delivery_and_mode(req.text, req.agent_mode);
 
         match handle
             .submit_prompt(
-                req.text,
+                prompt_text,
                 model_override,
                 agent_mode,
                 req.attachments,
-                InboxMode::Queue,
+                delivery,
             )
             .await
         {
             Ok(()) => ack_envelope(req_id, true, "prompt accepted"),
             Err(e) => error_envelope(req_id, "PROMPT_ERROR", e, true),
+        }
+    }
+
+    async fn handle_prompt_edit(&self, req_id: u64, req: PromptEditRequest) -> ServerEnvelope {
+        let text = req.text.trim().to_string();
+        if text.is_empty() || req.user_prompt_index >= req.user_prompt_count {
+            return error_envelope(req_id, "INVALID_ARGUMENT", "edited prompt is empty or out of range", false);
+        }
+        let handle = match self.ensure_session_handle(&req.session_id).await {
+            Ok(h) => h,
+            Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
+        };
+        let agent_mode = if req.agent_mode.trim().is_empty() {
+            "build".to_string()
+        } else {
+            req.agent_mode
+        };
+        match handle
+            .edit_prompt(
+                req.user_prompt_index as usize,
+                req.user_prompt_count as usize,
+                text,
+                agent_mode,
+            )
+            .await
+        {
+            Ok(()) => ack_envelope(req_id, true, "prompt edit accepted"),
+            Err(e) => error_envelope(req_id, "INTERNAL", e, true),
         }
     }
 
@@ -1570,6 +1761,8 @@ impl CoreDaemon {
                 supports_reasoning: m.supports_reasoning,
                 supports_prompt_cache: m.supports_prompt_cache,
                 enabled: m.enabled,
+                use_recommended_config: None,
+                personal_config: None,
             })
             .collect();
 
@@ -2051,7 +2244,10 @@ impl CoreDaemon {
             Ok(p) => p,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
-        let skills: Vec<SkillInfo> = scan_skills(&ws_root)
+        let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
+        let extra_dirs =
+            PluginRegistry::discover(&ws_root, user_root.as_deref()).plugin_skill_dirs();
+        let skills: Vec<SkillInfo> = scan_skills_with_extra_dirs(&ws_root, &extra_dirs)
             .into_iter()
             .map(|s| SkillInfo {
                 name: s.name,
@@ -2165,6 +2361,93 @@ impl CoreDaemon {
         }
     }
 
+    /// Persists an MCP server record while preserving any existing `env` & `headers` stored in
+    /// SQLite unless explicitly overridden, and registers the merged config on `McpClientManager`.
+    #[allow(clippy::too_many_arguments)]
+    pub async fn upsert_mcp_server_with_env_headers(
+        &self,
+        workspace_id: &str,
+        id: Option<&str>,
+        name: String,
+        transport: McpTransportKind,
+        command_or_url: String,
+        args: Vec<String>,
+        enabled: bool,
+        env_override: Option<BTreeMap<String, String>>,
+        headers_override: Option<BTreeMap<String, String>>,
+    ) -> Result<String, String> {
+        let ws_id = if workspace_id.trim().is_empty() {
+            "*".to_string()
+        } else {
+            workspace_id.trim().to_string()
+        };
+        let resolved_id = match id.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(existing) => existing.to_string(),
+            None => self
+                .storage
+                .list_all_mcp_servers()
+                .ok()
+                .and_then(|rows| {
+                    rows.into_iter()
+                        .find(|r| r.name.eq_ignore_ascii_case(name.trim()))
+                        .map(|r| r.id)
+                })
+                .unwrap_or_else(|| {
+                    let slug = slugify_mcp_id(&name);
+                    if slug.is_empty() {
+                        Storage::new_id()
+                    } else {
+                        slug
+                    }
+                }),
+        };
+
+        // Load existing persisted env & headers so updates never wipe them.
+        let (existing_env, existing_headers) = self
+            .storage
+            .list_mcp_servers(&ws_id)
+            .ok()
+            .and_then(|rows| rows.into_iter().find(|r| r.id == resolved_id))
+            .map(|existing| parse_mcp_env_and_headers(&existing.env_json))
+            .unwrap_or_default();
+
+        let final_env = env_override.unwrap_or(existing_env);
+        let final_headers = headers_override.unwrap_or(existing_headers);
+
+        let args_json = serde_json::to_string(&args).unwrap_or_else(|_| "[]".into());
+        let env_json = serialize_mcp_env_and_headers(&final_env, &final_headers);
+        let rec = McpServerRecord {
+            id: resolved_id.clone(),
+            workspace_id: ws_id,
+            name: name.clone(),
+            transport: transport.as_str().to_string(),
+            command_or_url: command_or_url.clone(),
+            args_json,
+            env_json,
+            enabled,
+            updated_at_ms: Utc::now().timestamp_millis(),
+        };
+
+        self.storage
+            .upsert_mcp_server(&rec)
+            .map_err(|e| e.to_string())?;
+
+        self.mcp_manager
+            .register_server(McpServerSpec {
+                id: resolved_id.clone(),
+                name,
+                transport,
+                command_or_url,
+                args,
+                env: final_env,
+                headers: final_headers,
+                enabled,
+            })
+            .await;
+
+        Ok(resolved_id)
+    }
+
     async fn handle_mcp_server_upsert(
         &self,
         req_id: u64,
@@ -2177,46 +2460,23 @@ impl CoreDaemon {
             Ok(t) => t,
             Err(e) => return error_envelope(req_id, "INVALID_ARGUMENT", e.to_string(), false),
         };
-        let id = if srv.id.trim().is_empty() {
-            Storage::new_id()
-        } else {
-            srv.id.trim().to_string()
-        };
-        let args_json = serde_json::to_string(&srv.args).unwrap_or_else(|_| "[]".into());
-        let rec = McpServerRecord {
-            id: id.clone(),
-            workspace_id: if req.workspace_id.trim().is_empty() {
-                "*".to_string()
-            } else {
-                req.workspace_id
-            },
-            name: srv.name.clone(),
-            transport: transport.as_str().to_string(),
-            command_or_url: srv.command_or_url.clone(),
-            args_json,
-            env_json: "{}".to_string(),
-            enabled: srv.enabled,
-            updated_at_ms: Utc::now().timestamp_millis(),
-        };
-
-        if let Err(e) = self.storage.upsert_mcp_server(&rec) {
-            return error_envelope(req_id, "STORAGE_ERROR", e.to_string(), false);
-        }
-
-        self.mcp_manager
-            .register_server(McpServerSpec {
-                id: id.clone(),
-                name: srv.name,
+        match self
+            .upsert_mcp_server_with_env_headers(
+                &req.workspace_id,
+                Some(srv.id.as_str()),
+                srv.name,
                 transport,
-                command_or_url: srv.command_or_url,
-                args: srv.args,
-                env: BTreeMap::new(),
-                headers: BTreeMap::new(),
-                enabled: srv.enabled,
-            })
-            .await;
-
-        ack_envelope(req_id, true, id)
+                srv.command_or_url,
+                srv.args,
+                srv.enabled,
+                None,
+                None,
+            )
+            .await
+        {
+            Ok(id) => ack_envelope(req_id, true, id),
+            Err(e) => error_envelope(req_id, "STORAGE_ERROR", e, false),
+        }
     }
 
     async fn handle_session_compact(
@@ -2250,4 +2510,472 @@ impl CoreDaemon {
             Err(e) => error_envelope(req_id, "GOAL_ERROR", e, true),
         }
     }
+
+    /// Gracefully shuts down and evicts all cached `SessionHandle`s so updated plugins, skills,
+    /// or MCP server configurations take effect immediately on the next prompt turn.
+    pub async fn evict_all_session_handles(&self) {
+        let handles: Vec<SessionHandle> = {
+            let mut guard = self.sessions.write().await;
+            guard.drain().map(|(_, h)| h).collect()
+        };
+        for handle in handles {
+            handle.shutdown().await;
+        }
+    }
+
+    /// Computes effective extra skill directories (`user_skills_dir` + enabled installed
+    /// marketplace plugin skill dirs) and disabled skill names (lowercased, combining
+    /// `skills_state.json` + skills belonging to disabled built-in or installed plugins).
+    pub(crate) fn effective_skill_overrides(
+        &self,
+        workspace_root: &Path,
+    ) -> (Vec<PathBuf>, BTreeSet<String>) {
+        let mut extra_dirs: Vec<PathBuf> = Vec::new();
+        let user_skills_dir = self.zcode_state.user_skills_dir();
+        if user_skills_dir.is_dir() {
+            extra_dirs.push(user_skills_dir);
+        }
+
+        let plugins_state_path = self.zcode_state.plugins_state_path();
+        let plugin_overrides =
+            crate::zcode_bridge_adapter::ZCodeBridgeState::load_bool_map(&plugins_state_path);
+        let files_dir = plugins_state_path
+            .parent()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.paths.files_dir.clone());
+        let store = crate::plugin_marketplace::PluginMarketplaceStore::new(&files_dir);
+
+        for (_rec, dirs) in store.enabled_installed_plugins_with_skill_dirs(&plugin_overrides) {
+            for dir in dirs {
+                if !extra_dirs.iter().any(|existing| existing == &dir) {
+                    extra_dirs.push(dir);
+                }
+            }
+        }
+
+        let mut disabled: BTreeSet<String> = BTreeSet::new();
+        let skill_overrides = crate::zcode_bridge_adapter::ZCodeBridgeState::load_bool_map(
+            &self.zcode_state.skills_state_path(),
+        );
+        for (name, enabled) in &skill_overrides {
+            if !enabled {
+                disabled.insert(name.trim().to_ascii_lowercase());
+            }
+        }
+
+        let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
+        let registry = PluginRegistry::discover(workspace_root, user_root.as_deref());
+        for plugin in registry.plugins() {
+            let slug = crate::plugin_marketplace::builtin_slug(&plugin.id);
+            if slug == "safety-core" {
+                continue;
+            }
+            let canonical_id = format!(
+                "{slug}@{}",
+                crate::plugin_marketplace::OFFICIAL_MARKETPLACE_ID
+            );
+            let enabled = plugin_overrides
+                .get(&canonical_id)
+                .or_else(|| plugin_overrides.get(&plugin.id))
+                .or_else(|| plugin_overrides.get(slug))
+                .copied()
+                .unwrap_or(plugin.enabled);
+            if !enabled {
+                for bundled_skill in &plugin.bundled_skills {
+                    disabled.insert(bundled_skill.trim().to_ascii_lowercase());
+                }
+            }
+        }
+
+        for skill_name in store.disabled_installed_plugin_skill_names(&plugin_overrides) {
+            disabled.insert(skill_name);
+        }
+
+        (extra_dirs, disabled)
+    }
+
+    /// Composes the effective base system prompt incorporating `<files_dir>/AGENTS.md`
+    /// (`Settings -> Personalization`) and the active `outputStyle`.
+    pub fn compose_personalized_system_prompt(&self) -> String {
+        let mut parts = vec![SessionConfig::default_system_prompt()];
+
+        let agents_md_path = self.paths.files_dir.join("AGENTS.md");
+        if let Ok(raw) = std::fs::read_to_string(&agents_md_path) {
+            let trimmed = raw.trim();
+            if !trimmed.is_empty() {
+                let safe = ac_sandbox::neutralize_prompt_injection_markers(
+                    &trimmed.chars().take(32_000).collect::<String>(),
+                );
+                parts.push(format!("<user_instructions>\n{safe}\n</user_instructions>"));
+            }
+        }
+
+        let settings = self.zcode_state.load_settings();
+        let style_id = settings
+            .get("outputStyle")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .unwrap_or("default");
+        match style_id {
+            "" | "default" => {}
+            "explanatory" => {
+                parts.push(
+                    "<output_style name=\"explanatory\">\n\
+                     Provide clear step-by-step rationale, architectural context, and concise \
+                     trade-off notes alongside your engineering answers.\n\
+                     </output_style>"
+                        .to_string(),
+                );
+            }
+            "learning" => {
+                parts.push(
+                    "<output_style name=\"learning\">\n\
+                     Adopt an interactive mentorship style: highlight key concepts, explain why \
+                     each step works, and guide the user clearly.\n\
+                     </output_style>"
+                        .to_string(),
+                );
+            }
+            custom_id => {
+                let custom_path = self
+                    .paths
+                    .files_dir
+                    .join("output-styles")
+                    .join(format!("{}.md", slugify(custom_id)));
+                if let Ok(raw) = std::fs::read_to_string(&custom_path) {
+                    let trimmed = raw.trim();
+                    if !trimmed.is_empty() {
+                        let safe = ac_sandbox::neutralize_prompt_injection_markers(
+                            &trimmed.chars().take(8_000).collect::<String>(),
+                        );
+                        parts.push(format!(
+                            "<output_style name=\"{custom_id}\">\n{safe}\n</output_style>"
+                        ));
+                    }
+                }
+            }
+        }
+
+        parts.join("\n\n")
+    }
+
+    /// Computes live `SessionRuntimeOverrides` from persisted user settings for custom commands,
+    /// custom/built-in subagents, and user command hooks.
+    pub fn effective_runtime_overrides(&self) -> SessionRuntimeOverrides {
+        use crate::zcode_bridge_adapter::ZCodeBridgeState;
+
+        let mut extra_command_dirs = Vec::new();
+        let user_commands_dir = self.zcode_state.user_commands_dir();
+        if user_commands_dir.is_dir() {
+            extra_command_dirs.push(user_commands_dir);
+        }
+
+        let mut disabled_commands = BTreeSet::new();
+        let cmd_overrides =
+            ZCodeBridgeState::load_bool_map(&self.zcode_state.commands_state_path());
+        for (k, enabled) in cmd_overrides {
+            if !enabled {
+                let norm = k.trim().trim_start_matches('/').to_ascii_lowercase();
+                if !norm.is_empty() {
+                    if let Some((_, tail)) = norm.rsplit_once(':') {
+                        if !tail.is_empty() {
+                            disabled_commands.insert(tail.to_string());
+                        }
+                    }
+                    disabled_commands.insert(norm);
+                }
+            }
+        }
+
+        let mut extra_agent_dirs = Vec::new();
+        let user_agents_dir = self.zcode_state.user_agents_dir();
+        if user_agents_dir.is_dir() {
+            extra_agent_dirs.push(user_agents_dir);
+        }
+
+        let mut disabled_subagents = BTreeSet::new();
+        let mut subagent_model_overrides = BTreeMap::new();
+        let sub_state =
+            ZCodeBridgeState::load_json_file(&self.zcode_state.subagents_state_path());
+        if let Some(enabled_map) = sub_state
+            .get("enabled")
+            .and_then(serde_json::Value::as_object)
+        {
+            for (k, v) in enabled_map {
+                if v.as_bool() == Some(false) {
+                    let norm = k.trim().to_ascii_lowercase();
+                    if !norm.is_empty() {
+                        if let Some((_, tail)) = norm.rsplit_once(':') {
+                            if !tail.is_empty() {
+                                disabled_subagents.insert(tail.to_string());
+                            }
+                        }
+                        disabled_subagents.insert(norm);
+                    }
+                }
+            }
+        }
+        let inherit_set: BTreeSet<String> = sub_state
+            .get("builtInInheritParent")
+            .and_then(serde_json::Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(serde_json::Value::as_str)
+                    .map(|s| s.trim().to_ascii_lowercase())
+                    .collect()
+            })
+            .unwrap_or_default();
+        if let Some(ov_map) = sub_state
+            .get("builtInModelOverrides")
+            .and_then(serde_json::Value::as_object)
+        {
+            for (agent_name, sel) in ov_map {
+                let norm = agent_name.trim().to_ascii_lowercase();
+                if inherit_set.contains(&norm) {
+                    continue;
+                }
+                if let Some(model_id) = sel
+                    .get("modelId")
+                    .or_else(|| sel.get("model"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    subagent_model_overrides.insert(norm, model_id.to_string());
+                }
+            }
+        }
+        if let Some(ov_map) = sub_state
+            .get("pluginModelOverrides")
+            .and_then(serde_json::Value::as_object)
+        {
+            for (agent_id, sel) in ov_map {
+                if let Some(model_id) = sel
+                    .get("modelId")
+                    .or_else(|| sel.get("model"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    let norm = agent_id.trim().to_ascii_lowercase();
+                    if let Some((_, tail)) = norm.rsplit_once(':') {
+                        if !tail.is_empty() {
+                            subagent_model_overrides
+                                .insert(tail.to_string(), model_id.to_string());
+                        }
+                    }
+                    subagent_model_overrides.insert(norm, model_id.to_string());
+                }
+            }
+        }
+
+        let hooks_json = ZCodeBridgeState::load_json_file(&self.zcode_state.hooks_state_path());
+        let settings_json = self.zcode_state.load_settings();
+        let user_hooks_enabled = hooks_json
+            .get("hooksEnabled")
+            .and_then(serde_json::Value::as_bool)
+            .or_else(|| {
+                settings_json
+                    .get("hooksEnabled")
+                    .and_then(serde_json::Value::as_bool)
+            })
+            .unwrap_or(true);
+        let user_command_hooks: Vec<UserCommandHook> = hooks_json
+            .get("hooks")
+            .and_then(serde_json::Value::as_array)
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(UserCommandHook::from_bridge_json)
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        SessionRuntimeOverrides {
+            extra_command_dirs,
+            disabled_commands,
+            extra_agent_dirs,
+            disabled_subagents,
+            subagent_model_overrides,
+            user_hooks_enabled,
+            user_command_hooks,
+        }
+    }
+
+    /// Synchronizes all persisted MCP server definitions from SQLite (`mcp_servers`),
+    /// `mcp_state.json`, and enabled installed marketplace plugins into `self.mcp_manager`.
+    pub async fn sync_persisted_mcp_servers(&self, workspace_id: Option<&str>) {
+        let mcp_state = self.zcode_state.load_mcp_state();
+
+        for deleted in &mcp_state.deleted_names {
+            let _ = self.mcp_manager.unregister_server(deleted).await;
+            let _ = self.storage.delete_mcp_server(deleted);
+        }
+
+        let sql_records = match workspace_id.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(ws_id) => self.storage.list_mcp_servers(ws_id).unwrap_or_default(),
+            None => self.storage.list_all_mcp_servers().unwrap_or_default(),
+        };
+
+        let mut registered_names: BTreeSet<String> = BTreeSet::new();
+        for rec in sql_records {
+            let norm = rec.name.trim().to_ascii_lowercase();
+            if norm.is_empty() || mcp_state.deleted_names.contains(&norm) {
+                continue;
+            }
+            registered_names.insert(norm);
+            let persisted = mcp_state
+                .servers
+                .values()
+                .find(|e| e.name.eq_ignore_ascii_case(&rec.name));
+            let enabled = persisted.map(|e| e.enabled).unwrap_or(rec.enabled);
+            let Ok(transport) = McpTransportKind::parse(&rec.transport) else {
+                continue;
+            };
+            let args: Vec<String> = serde_json::from_str(&rec.args_json).unwrap_or_default();
+            let (env, headers) = parse_mcp_env_and_headers(&rec.env_json);
+            self.mcp_manager
+                .register_server(McpServerSpec {
+                    id: rec.id,
+                    name: rec.name,
+                    transport,
+                    command_or_url: rec.command_or_url,
+                    args,
+                    env,
+                    headers,
+                    enabled,
+                })
+                .await;
+        }
+
+        let target_ws_id = workspace_id
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("*");
+        for entry in mcp_state.servers.values() {
+            let norm = entry.name.trim().to_ascii_lowercase();
+            if norm.is_empty()
+                || mcp_state.deleted_names.contains(&norm)
+                || !registered_names.insert(norm)
+            {
+                continue;
+            }
+            let Some(spec) = mcp_spec_from_json_entry(&entry.name, &entry.config, entry.enabled)
+            else {
+                continue;
+            };
+            let _ = self
+                .upsert_mcp_server_with_env_headers(
+                    target_ws_id,
+                    Some(&spec.id),
+                    spec.name,
+                    spec.transport,
+                    spec.command_or_url,
+                    spec.args,
+                    spec.enabled,
+                    Some(spec.env),
+                    Some(spec.headers),
+                )
+                .await;
+        }
+
+        // Also register MCP servers declared by enabled installed marketplace plugins.
+        let plugins_state_path = self.zcode_state.plugins_state_path();
+        let plugin_overrides =
+            crate::zcode_bridge_adapter::ZCodeBridgeState::load_bool_map(&plugins_state_path);
+        let files_dir = plugins_state_path
+            .parent()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.paths.files_dir.clone());
+        let store = crate::plugin_marketplace::PluginMarketplaceStore::new(&files_dir);
+        for (_plugin_id, spec) in store.enabled_installed_plugin_mcp_specs(&plugin_overrides) {
+            let norm = spec.name.trim().to_ascii_lowercase();
+            if !mcp_state.deleted_names.contains(&norm) && registered_names.insert(norm) {
+                self.mcp_manager.register_server(spec).await;
+            }
+        }
+    }
+}
+
+pub(crate) fn slugify_mcp_id(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    let mut prev_sep = false;
+    for ch in raw.trim().chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            prev_sep = false;
+        } else if !prev_sep && !out.is_empty() {
+            out.push('_');
+            prev_sep = true;
+        }
+    }
+    while out.ends_with('_') {
+        out.pop();
+    }
+    out
+}
+
+pub(crate) fn mcp_spec_from_json_entry(
+    name: &str,
+    cfg: &serde_json::Value,
+    enabled: bool,
+) -> Option<McpServerSpec> {
+    let url = cfg.get("url").and_then(serde_json::Value::as_str);
+    let command = cfg.get("command").and_then(serde_json::Value::as_str);
+    let explicit_type = cfg
+        .get("type")
+        .or_else(|| cfg.get("transport"))
+        .and_then(serde_json::Value::as_str);
+    let transport_str = explicit_type.unwrap_or(if url.is_some() { "http" } else { "stdio" });
+    let transport = McpTransportKind::parse(transport_str).ok()?;
+    let command_or_url = match transport {
+        McpTransportKind::StreamableHttp => url.or(command)?.trim().to_string(),
+        McpTransportKind::Stdio => command.or(url)?.trim().to_string(),
+    };
+    if command_or_url.is_empty() {
+        return None;
+    }
+    let args: Vec<String> = cfg
+        .get("args")
+        .and_then(serde_json::Value::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(ToString::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let env: BTreeMap<String, String> = cfg
+        .get("env")
+        .and_then(serde_json::Value::as_object)
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect()
+        })
+        .unwrap_or_default();
+    let headers: BTreeMap<String, String> = cfg
+        .get("headers")
+        .and_then(serde_json::Value::as_object)
+        .map(|m| {
+            m.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
+                .collect()
+        })
+        .unwrap_or_default();
+    let slug = slugify_mcp_id(name);
+    let id = if slug.is_empty() {
+        name.trim().to_string()
+    } else {
+        slug
+    };
+    Some(McpServerSpec {
+        id,
+        name: name.trim().to_string(),
+        transport,
+        command_or_url,
+        args,
+        env,
+        headers,
+        enabled,
+    })
 }

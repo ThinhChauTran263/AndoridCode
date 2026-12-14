@@ -62,6 +62,7 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Web
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
@@ -95,6 +96,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.androidcode.app.R
 import dev.androidcode.app.data.preferences.AppThemeMode
+import dev.androidcode.app.data.preferences.UiShellMode
 import dev.androidcode.app.designsystem.AdeCodeTextStyles
 import dev.androidcode.app.designsystem.AdeMotion
 import dev.androidcode.app.designsystem.AdeRadii
@@ -116,6 +118,7 @@ import dev.androidcode.app.designsystem.TactileIconButton
 import dev.androidcode.app.designsystem.tactilePressScale
 import dev.androidcode.app.presentation.chat.AgentChatScreen
 import dev.androidcode.app.presentation.editor.CodeEditorScreen
+import dev.androidcode.app.presentation.panels.DocumentViewerSheet
 import dev.androidcode.app.presentation.panels.LicensesOverlay
 import dev.androidcode.app.presentation.panels.OnboardingOverlay
 import dev.androidcode.app.presentation.panels.WorkspaceHubOverlay
@@ -139,14 +142,29 @@ fun AdaptiveAdeScaffold(
     onImportSafFolder: () -> Unit,
     onExportSafFolder: () -> Unit,
     onPickImageAttachment: () -> Unit = {},
+    onStartVoiceInput: () -> Unit = {},
+    webShellAvailable: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val coroutineScope = rememberCoroutineScope()
     var showNewWorkspaceDialog by rememberSaveable { mutableStateOf(false) }
 
+    fun handleOpenPluginViewer(plugin: dev.androidcode.app.domain.model.BuiltinPluginItem) {
+        val opened = viewModel.openViewerForPlugin(plugin)
+        if (!opened) {
+            val extLabel = plugin.viewerExtensions.firstOrNull()?.uppercase()?.let { ".$it" } ?: plugin.name
+            viewModel.notifyStatusMessage(
+                context.getString(R.string.plugins_no_matching_file_toast, extLabel, plugin.skillCommand),
+            )
+            viewModel.updateComposerText("${plugin.skillCommand} ")
+            viewModel.selectTab(PrimaryTab.AGENT)
+        }
+    }
+
     // System back / swipe-back LIFO priority (last enabled BackHandler wins):
-    // Overlay panels (Workspace Hub, Provider Settings, Onboarding, Licenses) -> Side Chat -> Drawer.
+    // Document Viewer -> Overlay panels (Workspace Hub, Provider Settings, Onboarding, Licenses) -> Side Chat -> Drawer.
     BackHandler(enabled = drawerState.isOpen) {
         coroutineScope.launch { drawerState.close() }
     }
@@ -155,6 +173,9 @@ fun AdaptiveAdeScaffold(
     }
     BackHandler(enabled = state.overlayPanel != OverlayPanel.NONE) {
         viewModel.closeOverlay()
+    }
+    BackHandler(enabled = state.activeDocumentViewerPath != null) {
+        viewModel.closeDocumentViewer()
     }
 
     ModalNavigationDrawer(
@@ -197,6 +218,11 @@ fun AdaptiveAdeScaffold(
                 },
                 onSetLanguage = { tag -> viewModel.setLanguageTag(tag) },
                 onSetTheme = { mode -> viewModel.setThemeMode(mode) },
+                webShellAvailable = webShellAvailable,
+                onSetUiShellMode = { shellMode ->
+                    viewModel.setUiShellMode(shellMode)
+                    coroutineScope.launch { drawerState.close() }
+                },
             )
         },
         modifier = modifier.fillMaxSize(),
@@ -292,6 +318,8 @@ fun AdaptiveAdeScaffold(
                                         onImportSafFolder = onImportSafFolder,
                                         onExportSafFolder = onExportSafFolder,
                                         onPickImageAttachment = onPickImageAttachment,
+                                        onStartVoiceInput = onStartVoiceInput,
+                                        onOpenPluginViewer = ::handleOpenPluginViewer,
                                     )
                                 }
                                 ConcentricPaneFrame(
@@ -306,6 +334,8 @@ fun AdaptiveAdeScaffold(
                                         onImportSafFolder = onImportSafFolder,
                                         onExportSafFolder = onExportSafFolder,
                                         onPickImageAttachment = onPickImageAttachment,
+                                        onStartVoiceInput = onStartVoiceInput,
+                                        onOpenPluginViewer = ::handleOpenPluginViewer,
                                     )
                                 }
                             }
@@ -323,6 +353,8 @@ fun AdaptiveAdeScaffold(
                                     onImportSafFolder = onImportSafFolder,
                                     onExportSafFolder = onExportSafFolder,
                                     onPickImageAttachment = onPickImageAttachment,
+                                    onStartVoiceInput = onStartVoiceInput,
+                                    onOpenPluginViewer = ::handleOpenPluginViewer,
                                 )
                             }
                         } else {
@@ -338,6 +370,8 @@ fun AdaptiveAdeScaffold(
                                     onImportSafFolder = onImportSafFolder,
                                     onExportSafFolder = onExportSafFolder,
                                     onPickImageAttachment = onPickImageAttachment,
+                                    onStartVoiceInput = onStartVoiceInput,
+                                    onOpenPluginViewer = ::handleOpenPluginViewer,
                                 )
                             }
                         }
@@ -379,6 +413,19 @@ fun AdaptiveAdeScaffold(
                                         viewModel.openFile(path)
                                         viewModel.selectTab(PrimaryTab.CODE)
                                     },
+                                    onOpenDocumentViewer = { path ->
+                                        viewModel.openDocumentViewer(path)
+                                    },
+                                    onToggleBuiltinPlugin = viewModel::toggleBuiltinPlugin,
+                                    onActivateBuiltinPlugin = { plugin ->
+                                        if (plugin.opensPreviewTab) {
+                                            viewModel.selectTab(PrimaryTab.PREVIEW)
+                                        } else {
+                                            viewModel.updateComposerText("${plugin.skillCommand} ")
+                                            viewModel.selectTab(PrimaryTab.AGENT)
+                                        }
+                                    },
+                                    onOpenPluginViewer = ::handleOpenPluginViewer,
                                     onRefreshFiles = viewModel::refreshFileTree,
                                     onImportSaf = onImportSafFolder,
                                     onExportSaf = onExportSafFolder,
@@ -413,6 +460,19 @@ fun AdaptiveAdeScaffold(
                             }
                         }
                     }
+                }
+                // Native On-Device Document & Artifact Viewer Overlay (PDF, XLSX/CSV, DOCX/MD, PPTX, HTML/SVG)
+                state.activeDocumentViewerPath?.let { viewerRelPath ->
+                    DocumentViewerSheet(
+                        workspaceRootPath = state.activeWorkspace?.rootPath.orEmpty(),
+                        relativePath = viewerRelPath,
+                        onClose = viewModel::closeDocumentViewer,
+                        onOpenInCodeEditor = { path ->
+                            viewModel.openFile(path)
+                            viewModel.selectTab(PrimaryTab.CODE)
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }
@@ -522,6 +582,8 @@ private fun RenderPrimaryPane(
     onImportSafFolder: () -> Unit,
     onExportSafFolder: () -> Unit,
     onPickImageAttachment: () -> Unit,
+    onStartVoiceInput: () -> Unit,
+    onOpenPluginViewer: (dev.androidcode.app.domain.model.BuiltinPluginItem) -> Unit,
 ) {
     when (tab) {
         PrimaryTab.AGENT -> AgentChatScreen(
@@ -540,6 +602,16 @@ private fun RenderPrimaryPane(
             onRemoveAttachment = viewModel::removeImageAttachment,
             onOpenWorkspaceHub = viewModel::openWorkspaceHub,
             onOpenProviders = { viewModel.openOverlay(OverlayPanel.PROVIDERS) },
+            onAnswerQuestion = viewModel::answerQuestion,
+            onEditUserMessage = viewModel::editUserMessage,
+            onComposerTextChanged = viewModel::updateComposerText,
+            onSetPermissionMode = viewModel::setPermissionMode,
+            onSetReasoningEffort = viewModel::setReasoningEffort,
+            onSelectActiveModel = viewModel::selectActiveModel,
+            onStartVoiceInput = onStartVoiceInput,
+            onOpenPluginViewer = onOpenPluginViewer,
+            onOpenDocumentViewer = viewModel::openDocumentViewer,
+            onSelectSession = viewModel::selectSession,
         )
         PrimaryTab.CODE -> CodeEditorScreen(
             state = state,
@@ -558,7 +630,7 @@ private fun RenderPrimaryPane(
         PrimaryTab.TERMINAL -> TerminalScreen(
             state = state,
             sessionProvider = viewModel::getTerminalSession,
-            onCreateTab = viewModel::createTerminalTab,
+            onCreateTab = { viewModel.createTerminalTab() },
             onSelectTab = viewModel::selectTerminalTab,
             onCloseTab = viewModel::closeTerminalTab,
             onSendSignal = viewModel::sendTerminalSignal,
@@ -956,6 +1028,8 @@ private fun AdeNavigationDrawerContent(
     onOpenWorkspaceHub: (WorkspaceHubTab) -> Unit,
     onSetLanguage: (String) -> Unit,
     onSetTheme: (AppThemeMode) -> Unit,
+    webShellAvailable: Boolean,
+    onSetUiShellMode: (UiShellMode) -> Unit,
 ) {
     val colors = AdeTheme.colors
 
@@ -1330,6 +1404,40 @@ private fun AdeNavigationDrawerContent(
                         compact = true,
                         onClick = { onSetTheme(AppThemeMode.SYSTEM) },
                     )
+                }
+
+                if (webShellAvailable) {
+                    Text(
+                        text = stringResource(R.string.shell_mode_title),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LiquidGlassChip(
+                            label = stringResource(R.string.shell_mode_zcode_web),
+                            selected = state.uiShellMode == UiShellMode.ZCODE_WEB,
+                            leadingIcon = Icons.Rounded.Web,
+                            compact = true,
+                            onClick = { onSetUiShellMode(UiShellMode.ZCODE_WEB) },
+                        )
+                        LiquidGlassChip(
+                            label = stringResource(R.string.shell_mode_classic),
+                            selected = state.uiShellMode == UiShellMode.NATIVE_COMPOSE,
+                            leadingIcon = Icons.Rounded.DashboardCustomize,
+                            compact = true,
+                            onClick = { onSetUiShellMode(UiShellMode.NATIVE_COMPOSE) },
+                        )
+                    }
                 }
             }
 

@@ -3,20 +3,79 @@ pub mod gemini;
 pub mod openai;
 pub mod prefix_binding;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
 use ac_ported_economizer::pricing::TokenUsageBreakdown;
-use ac_ported_zcode::ZCodeApiType;
+use ac_ported_zcode::{
+    cel::{evaluate_option_map, json_merge_patch},
+    gated::merge_patch::apply_ordered_json_merge_patches,
+    resolver::ResolvedModelConfig,
+    ZCodeApiType,
+};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{json, Value};
 use thiserror::Error;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use zeroize::Zeroizing;
 
 pub use prefix_binding::compute_prefix_digest;
+
+/// Applies ZCode Restricted CEL `maxOutputTokens` and `reasoningLevel` option maps onto a
+/// provider request payload using the gated ordered RFC 7396 merge-patch engine (falling back
+/// to sequential merge patch only if a custom rule writes overlapping JSON paths).
+pub(crate) fn apply_model_option_maps(
+    mut body: Value,
+    resolved: &ResolvedModelConfig,
+    max_tokens: u64,
+    reasoning_effort: Option<&str>,
+) -> Value {
+    let mut named_patches: Vec<Value> = Vec::new();
+    let mut raw_patches: Vec<Value> = Vec::new();
+
+    if !resolved.max_output_tokens_map_cel.is_empty() {
+        let mut vars = HashMap::new();
+        vars.insert("maxOutputTokens".to_string(), json!(max_tokens));
+        if let Ok(patch) = evaluate_option_map(&resolved.max_output_tokens_map_cel, &vars) {
+            if patch.as_object().is_some_and(|m| !m.is_empty()) {
+                named_patches.push(json!({ "option": "maxOutputTokens", "patch": patch }));
+                raw_patches.push(patch);
+            }
+        }
+    }
+
+    if let Some(effort) = reasoning_effort {
+        if !resolved.reasoning_map_cel.is_empty() {
+            let mut vars = HashMap::new();
+            vars.insert(
+                "reasoningLevel".to_string(),
+                Value::String(effort.to_string()),
+            );
+            if let Ok(patch) = evaluate_option_map(&resolved.reasoning_map_cel, &vars) {
+                if patch.as_object().is_some_and(|m| !m.is_empty()) {
+                    named_patches.push(json!({ "option": "reasoningLevel", "patch": patch }));
+                    raw_patches.push(patch);
+                }
+            }
+        }
+    }
+
+    if named_patches.is_empty() {
+        return body;
+    }
+
+    match apply_ordered_json_merge_patches(body.clone(), Value::Array(named_patches)) {
+        Ok(merged) => merged,
+        Err(_) => {
+            for patch in &raw_patches {
+                json_merge_patch(&mut body, patch);
+            }
+            body
+        }
+    }
+}
 
 pub const DEFAULT_MAX_RETRIES: u32 = 5;
 pub const INITIAL_RETRY_DELAY_MS: u64 = 500;
