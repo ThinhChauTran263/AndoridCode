@@ -18,6 +18,7 @@ import androidx.core.app.ServiceCompat
 import dev.androidcode.app.BuildConfig
 import dev.androidcode.app.MainActivity
 import dev.androidcode.app.R
+import dev.androidcode.app.connectors.DeviceConnectorHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -185,6 +186,9 @@ class CoreForegroundService : Service() {
                 CoreNativeBridge.safePushCaCertsDer(caCerts)
             }
             secretStore.pushAllSecretsToNative()
+            val deviceHost = DeviceConnectorHost(applicationContext, secretStore)
+            CoreNativeBridge.safeAttachDeviceBridge(deviceHost, BuildConfig.LOCAL_PACKS_ENABLED)
+            CoreNativeBridge.safeSyncConnectors()
             startNotificationEventLoop()
         }
 

@@ -766,6 +766,15 @@ export function App({
     },
     [openSettingsTab],
   );
+  useEffect(() => {
+    const onOpenConnectors = () => {
+      handleOpenSettingsSection("appConnectors");
+    };
+    window.addEventListener("androidcode:open-connectors", onOpenConnectors);
+    return () => {
+      window.removeEventListener("androidcode:open-connectors", onOpenConnectors);
+    };
+  }, [handleOpenSettingsSection]);
   const { reloadSessionPending, handleReloadSession } = useWorkspaceSessionReload({
     intl,
     services,

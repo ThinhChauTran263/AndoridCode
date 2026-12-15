@@ -91,6 +91,12 @@ export interface AndroidCodeNativeBridge {
   requestOverlayPermission?(): boolean;
   /** Sync ZCode task notification toggles into `:core` CoreForegroundService. */
   syncTaskNotificationPrefs?(enabled: boolean, soundEnabled: boolean): void;
+  /** Open an OAuth 2.1 URL in Android Chrome Custom Tabs. */
+  openOAuthCustomTab?(url: string): boolean;
+  /** Request Android runtime permissions or open special system settings; resolves via callback. */
+  requestAndroidPermissions?(permissionsCsv: string, callbackId: string): void;
+  /** Open Android system settings screen (`notification_listener` | `accessibility` | `overlay` | `app_details`). */
+  openSystemSettings?(kind: string): boolean;
 }
 
 declare global {
@@ -117,6 +123,8 @@ declare global {
     }) => void;
     /** Called by Kotlin (notification tap / mini popup) to focus a specific session ID. */
     __androidCodeOpenSession?: (sessionId: string) => void;
+    /** Calls a method on Rust `:core`'s `androidcode-extensions` RPC channel (App Connectors, Audit Log, etc.). */
+    __androidCodeExtensionsCall?: <T = unknown>(method: string, payload?: unknown) => Promise<T>;
   }
 }
 

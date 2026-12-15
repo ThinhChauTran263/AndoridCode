@@ -76,6 +76,10 @@ class AppForegroundTracker(
     }
 
     private fun maybeShowFloatingIconOnBackground() {
+        if (suppressNextBackgroundBubble) {
+            suppressNextBackgroundBubble = false
+            return
+        }
         if (!preferences.isFloatingPopupEnabled()) return
         if (!AgentNotificationCenter.canDrawOverlays(app)) return
         if (preferences.isFloatingPopupOnlyWhenActive()) {
@@ -86,8 +90,19 @@ class AppForegroundTracker(
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-    override fun onActivityResumed(activity: Activity) {}
+    override fun onActivityResumed(activity: Activity) {
+        suppressNextBackgroundBubble = false
+    }
     override fun onActivityPaused(activity: Activity) {}
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
     override fun onActivityDestroyed(activity: Activity) {}
+
+    companion object {
+        @Volatile
+        private var suppressNextBackgroundBubble: Boolean = false
+
+        fun suppressNextBackgroundBubble() {
+            suppressNextBackgroundBubble = true
+        }
+    }
 }

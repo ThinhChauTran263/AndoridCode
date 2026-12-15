@@ -38,17 +38,22 @@ use ac_sandbox::{
     redact_secrets, resolve_plan_mode_transition, sha256_hex, ApprovalPolicy, ApprovalRequirement,
     PermissionRule, RiskLevel as SandboxRiskLevel, SafetyOverride, SecurityEventLog, WorkspaceJail,
 };
-use ac_storage::{ApprovalRecord, CheckpointRecord, SessionTodoRecord, Storage};
+use ac_storage::{ApprovalRecord, CheckpointRecord, SessionTodoRecord, Storage, ToolAuditRecord};
 use ac_tools::{
     apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions,
-    gated_classify_artifact, gated_language_for_path, gated_parse_apply_patch,
-    gated_rank_workspace_files, git_diff, git_status, git_worktree_create, git_worktree_remove,
-    glob_files, grep_workspace, is_concurrency_safe_tool, list_workspace_tree,
-    open_document_anchor, retain_or_spill, run_lsp_operation, search_document_content, web_fetch,
-    web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore, JobRegistry, JobStatus,
-    LspOperation, LspRequest, PreviewFeedbackStore, SearchReplaceEdit, WebFetchRequest,
-    WebSearchConfig, WebSearchRequest, WorktreeCreateOptions, WorktreeRemovalGate,
-    WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS, DEFAULT_MAX_INLINE_CHARS,
+    classify_connector_tool_risk, connector_tool_definitions_for_enabled,
+    evaluate_connector_policy, execute_google_rest_tool, execute_microsoft_graph_tool,
+    execute_social_api_tool, gated_classify_artifact,
+    gated_language_for_path, gated_parse_apply_patch, gated_rank_workspace_files, git_diff,
+    git_status, git_worktree_create, git_worktree_remove, glob_files, grep_workspace,
+    is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, redact_audit_args,
+    retain_or_spill, run_lsp_operation, search_document_content, sha256_args_hex,
+    tool_produces_untrusted_content, web_fetch, web_search, web_search_with_config,
+    BackgroundJobInfo, CheckpointStore, ConnectorPolicyDecision, ConnectorRisk, DeviceBridge,
+    DeviceBridgeError, JobRegistry, JobStatus, LspOperation, LspRequest, PreviewFeedbackStore,
+    SearchReplaceEdit, TurnTaintTracker, WebFetchRequest, WebSearchConfig, WebSearchRequest,
+    WorktreeCreateOptions, WorktreeRemovalGate, WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS,
+    DEFAULT_MAX_INLINE_CHARS,
 };
 use base64::Engine;
 use chrono::Utc;
@@ -632,6 +637,10 @@ pub struct ToolDispatcher {
     pub worktree_gate: WorktreeRemovalGate,
     pub active_worktree: Option<PathBuf>,
     pub pre_worktree_cwd: Option<PathBuf>,
+    pub device_bridge: Option<Arc<dyn DeviceBridge>>,
+    pub connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    pub taint_tracker: TurnTaintTracker,
+    pub session_approved_connector_writes: BTreeSet<String>,
     forbidden_roots: Vec<PathBuf>,
     llm_for_subagents: Option<Arc<dyn LlmClient>>,
     subagent_cfg: Option<ExploreSubagentConfig>,
@@ -771,6 +780,10 @@ impl ToolDispatcher {
             worktree_gate: WorktreeRemovalGate::default(),
             active_worktree: None,
             pre_worktree_cwd: None,
+            device_bridge: None,
+            connector_token_resolver: None,
+            taint_tracker: TurnTaintTracker::new(),
+            session_approved_connector_writes: BTreeSet::new(),
             forbidden_roots,
             llm_for_subagents: None,
             subagent_cfg: None,
@@ -778,6 +791,17 @@ impl ToolDispatcher {
             economizer_transcript_path,
             microskills_root,
         })
+    }
+
+    /// Attaches Android JNI `DeviceBridge` and live OAuth token resolver for App Connectors.
+    pub fn with_connector_bridges(
+        mut self,
+        device_bridge: Option<Arc<dyn DeviceBridge>>,
+        connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    ) -> Self {
+        self.device_bridge = device_bridge;
+        self.connector_token_resolver = connector_token_resolver;
+        self
     }
 
     /// Registers additional deferred extended tools searchable and hydratable via `tool_search`.
@@ -1774,10 +1798,37 @@ impl ToolDispatcher {
             }
         }
 
+        // Inject enabled on-device Android & Microsoft 365 connector tools from SQLite
+        if let Ok(configs) = self.emitter.storage.list_connector_configs() {
+            let enabled: std::collections::HashSet<String> = configs
+                .into_iter()
+                .filter(|c| c.enabled)
+                .map(|c| c.connector_id)
+                .collect();
+            for tool in connector_tool_definitions_for_enabled(&enabled) {
+                if !(read_only && Self::is_mutating_tool(&tool.name))
+                    && !schemas.iter().any(|s| s.name == tool.name)
+                {
+                    schemas.push(ToolSchema {
+                        name: tool.name,
+                        description: tool.description,
+                        input_schema: tool.input_schema,
+                    });
+                }
+            }
+        }
+
         schemas
     }
 
     fn is_mutating_tool(tool_name: &str) -> bool {
+        if tool_name.starts_with("android.")
+            || tool_name.starts_with("microsoft.")
+            || tool_name.starts_with("google.")
+            || tool_name.starts_with("social.")
+        {
+            return classify_connector_tool_risk(tool_name) != ConnectorRisk::Read;
+        }
         matches!(
             tool_name,
             "write_file"
@@ -2037,21 +2088,85 @@ impl ToolDispatcher {
         };
         let policy_mode = self.effective_policy_mode().to_string();
         let now_mono = Utc::now().timestamp_millis() as f64 / 1000.0;
-        let req = self.policy.evaluate_with_safety_override(
-            &eff_name,
-            &target_summary,
-            outside_workspace,
-            Some(policy_mode.as_str()),
-            &extra_rules,
-            &[],
-            Some(&mut self.safety_override),
-            now_mono,
-            None,
-        );
+        let is_connector_tool = eff_name.starts_with("android.")
+            || eff_name.starts_with("microsoft.")
+            || eff_name.starts_with("google.")
+            || eff_name.starts_with("social.")
+            || eff_name.starts_with("mcp__");
+        let connector_id = connector_id_for_tool(&eff_name);
+        let connector_risk = classify_connector_tool_risk(&eff_name);
+        let turn_tainted = self.taint_tracker.is_tainted(turn_id);
+        let tool_exec_start_ms = Utc::now().timestamp_millis();
+
+        let req = if is_connector_tool {
+            let session_approved = self
+                .session_approved_connector_writes
+                .contains(&connector_id);
+            match evaluate_connector_policy(
+                connector_risk,
+                turn_tainted,
+                &policy_mode,
+                session_approved,
+            ) {
+                ConnectorPolicyDecision::AutoAllow => ApprovalRequirement::AutoApprove,
+                ConnectorPolicyDecision::Deny { reason } => ApprovalRequirement::Forbidden { reason },
+                ConnectorPolicyDecision::RequireApproval {
+                    risk,
+                    require_biometric,
+                    forced_by_taint,
+                    reason,
+                } => {
+                    let s_risk = match risk {
+                        ConnectorRisk::Read => SandboxRiskLevel::Low,
+                        ConnectorRisk::Write => SandboxRiskLevel::Medium,
+                        ConnectorRisk::External | ConnectorRisk::Money => SandboxRiskLevel::High,
+                    };
+                    let prefix = match (require_biometric, forced_by_taint) {
+                        (true, true) => "[MONEY+TAINT][BIOMETRIC] ",
+                        (true, false) => "[MONEY][BIOMETRIC] ",
+                        (false, true) => "[TAINT-GUARD] ",
+                        (false, false) => "",
+                    };
+                    ApprovalRequirement::NeedsApproval {
+                        risk: s_risk,
+                        reason: format!("{prefix}{reason}"),
+                    }
+                }
+            }
+        } else {
+            self.policy.evaluate_with_safety_override(
+                &eff_name,
+                &target_summary,
+                outside_workspace,
+                Some(policy_mode.as_str()),
+                &extra_rules,
+                &[],
+                Some(&mut self.safety_override),
+                now_mono,
+                None,
+            )
+        };
+        let mut audit_decision = "auto";
 
         match req {
             ApprovalRequirement::Forbidden { reason } => {
                 self.log_sel("tool_forbidden", &eff_name, &reason, "forbidden");
+                if is_connector_tool {
+                    let _ = self.emitter.storage.append_tool_audit(&ToolAuditRecord {
+                        id: 0,
+                        ts_ms: Utc::now().timestamp_millis(),
+                        session_id: self.emitter.session_id.clone(),
+                        connector_id: connector_id.clone(),
+                        tool_name: eff_name.clone(),
+                        risk: connector_risk.as_str().to_string(),
+                        tainted: turn_tainted,
+                        args_redacted: redact_audit_args(&parsed_args),
+                        args_sha256: sha256_args_hex(&repaired_args_json),
+                        decision: "policy_denied".to_string(),
+                        result: "denied".to_string(),
+                        duration_ms: 0,
+                    });
+                }
                 return self.finish_tool(
                     turn_id,
                     call_id,
@@ -2150,14 +2265,41 @@ impl ToolDispatcher {
 
                 match decision {
                     ApprovalDecision::AllowSession => {
-                        self.policy.session_auto_approve_shell = true;
-                        let _ = self
-                            .emitter
-                            .storage
-                            .set_session_auto_approve(&self.emitter.session_id, true);
+                        audit_decision = "user_allowed";
+                        if is_connector_tool {
+                            if connector_risk == ConnectorRisk::Write {
+                                self.session_approved_connector_writes
+                                    .insert(connector_id.clone());
+                            }
+                        } else {
+                            self.policy.session_auto_approve_shell = true;
+                            let _ = self
+                                .emitter
+                                .storage
+                                .set_session_auto_approve(&self.emitter.session_id, true);
+                        }
                     }
-                    ApprovalDecision::AllowOnce => {}
+                    ApprovalDecision::AllowOnce => {
+                        audit_decision = "user_allowed";
+                    }
                     ApprovalDecision::Deny | ApprovalDecision::Unspecified => {
+                        if is_connector_tool {
+                            let _ = self.emitter.storage.append_tool_audit(&ToolAuditRecord {
+                                id: 0,
+                                ts_ms: Utc::now().timestamp_millis(),
+                                session_id: self.emitter.session_id.clone(),
+                                connector_id: connector_id.clone(),
+                                tool_name: eff_name.clone(),
+                                risk: connector_risk.as_str().to_string(),
+                                tainted: turn_tainted,
+                                args_redacted: redact_audit_args(&parsed_args),
+                                args_sha256: sha256_args_hex(&repaired_args_json),
+                                decision: "user_denied".to_string(),
+                                result: "denied".to_string(),
+                                duration_ms: (Utc::now().timestamp_millis() - tool_exec_start_ms)
+                                    .max(0),
+                            });
+                        }
                         self.emitter.emit_state(turn_id, SessionState::Streaming);
                         let deny_msg = if eff_name == "shell_exec" {
                             if let Some(br) = classify_blast_radius(&target_summary) {
@@ -2218,6 +2360,42 @@ impl ToolDispatcher {
         let (raw_output, is_error, exit_code, extra_blocks) = self
             .run_tool_inner(turn_id, call_id, &eff_name, &parsed_args, cancel.clone())
             .await;
+
+        // Taint Rule: mark this turn tainted whenever untrusted external data was ingested.
+        if !is_error && tool_produces_untrusted_content(&eff_name) {
+            self.taint_tracker.mark_tainted(turn_id);
+        }
+
+        // Write redacted audit trail for every App Connector invocation.
+        if is_connector_tool {
+            let needs_perm = raw_output.contains("NEEDS_ANDROID_PERMISSION:");
+            let audit_result = if needs_perm {
+                "needs_permission"
+            } else if is_error {
+                "error"
+            } else {
+                "ok"
+            };
+            let final_decision = if needs_perm {
+                "needs_permission"
+            } else {
+                audit_decision
+            };
+            let _ = self.emitter.storage.append_tool_audit(&ToolAuditRecord {
+                id: 0,
+                ts_ms: Utc::now().timestamp_millis(),
+                session_id: self.emitter.session_id.clone(),
+                connector_id,
+                tool_name: eff_name.clone(),
+                risk: connector_risk.as_str().to_string(),
+                tainted: turn_tainted,
+                args_redacted: redact_audit_args(&parsed_args),
+                args_sha256: sha256_args_hex(&repaired_args_json),
+                decision: final_decision.to_string(),
+                result: audit_result.to_string(),
+                duration_ms: (Utc::now().timestamp_millis() - tool_exec_start_ms).max(0),
+            });
+        }
 
         let (_, _, _, user_post_injected) = self
             .evaluate_user_command_hooks(
@@ -3885,6 +4063,130 @@ impl ToolDispatcher {
                     1,
                     Vec::new(),
                 ),
+            };
+        }
+
+        if tool_name.starts_with("android.") {
+            let Some(ref bridge) = self.device_bridge else {
+                return (
+                    format!("Android device bridge unavailable for tool '{tool_name}'."),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            let bridge_clone = Arc::clone(bridge);
+            let tname = tool_name.to_string();
+            let args_str = serde_json::to_string(args).unwrap_or_else(|_| "{}".to_string());
+            let fut = tokio::task::spawn_blocking(move || {
+                bridge_clone.invoke_device_tool(&tname, &args_str)
+            });
+            let joined = tokio::select! {
+                _ = cancel.cancelled() => {
+                    return (format!("Device connector '{tool_name}' cancelled."), true, 130, Vec::new());
+                }
+                res = tokio::time::timeout(Duration::from_secs(20), fut) => res,
+            };
+            return match joined {
+                Ok(Ok(Ok(json_out))) => (json_out, false, 0, Vec::new()),
+                Ok(Ok(Err(DeviceBridgeError::NeedsPermission { permission, rationale }))) => (
+                    format!(
+                        "NEEDS_ANDROID_PERMISSION:{permission} — {rationale}. Ask the user to grant this permission in App Connectors."
+                    ),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
+                Ok(Ok(Err(err))) => (err.to_string(), true, 1, Vec::new()),
+                Ok(Err(join_err)) => (
+                    format!("Device connector thread error: {join_err}"),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
+                Err(_) => (
+                    format!("Device connector '{tool_name}' timed out after 20s."),
+                    true,
+                    124,
+                    Vec::new(),
+                ),
+            };
+        }
+
+        if tool_name.starts_with("microsoft.") {
+            let cid = connector_id_for_tool(tool_name);
+            let token = self
+                .connector_token_resolver
+                .as_ref()
+                .and_then(|resolver| resolver(&cid).or_else(|| resolver("microsoft_365")));
+            let Some(access_token) = token.filter(|t| !t.trim().is_empty()) else {
+                return (
+                    format!(
+                        "Microsoft 365 connector '{cid}' is not authorized yet. Ask the user to connect Microsoft 365 in Settings -> App Connectors."
+                    ),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            let fut = execute_microsoft_graph_tool(tool_name, args, &access_token);
+            let outcome = tokio::select! {
+                _ = cancel.cancelled() => {
+                    return (format!("Microsoft Graph tool '{tool_name}' cancelled."), true, 130, Vec::new());
+                }
+                res = fut => res,
+            };
+            return match outcome {
+                Ok(json_out) => (json_out, false, 0, Vec::new()),
+                Err(err) => (err, true, 1, Vec::new()),
+            };
+        }
+
+        if tool_name.starts_with("google.") {
+            let cid = connector_id_for_tool(tool_name);
+            let token = self
+                .connector_token_resolver
+                .as_ref()
+                .and_then(|resolver| resolver(&cid).or_else(|| resolver("google_workspace")));
+            let Some(access_token) = token.filter(|t| !t.trim().is_empty()) else {
+                return (
+                    format!(
+                        "Google connector '{cid}' is not authorized yet. Ask the user to connect Google Workspace in Settings -> App Connectors."
+                    ),
+                    true,
+                    1,
+                    Vec::new(),
+                );
+            };
+            let fut = execute_google_rest_tool(tool_name, args, &access_token);
+            let outcome = tokio::select! {
+                _ = cancel.cancelled() => {
+                    return (format!("Google API tool '{tool_name}' cancelled."), true, 130, Vec::new());
+                }
+                res = fut => res,
+            };
+            return match outcome {
+                Ok(json_out) => (json_out, false, 0, Vec::new()),
+                Err(err) => (err, true, 1, Vec::new()),
+            };
+        }
+
+        if tool_name.starts_with("social.") {
+            let cid = connector_id_for_tool(tool_name);
+            let token = self
+                .connector_token_resolver
+                .as_ref()
+                .and_then(|resolver| resolver(&cid));
+            let fut = execute_social_api_tool(tool_name, args, token.as_deref());
+            let outcome = tokio::select! {
+                _ = cancel.cancelled() => {
+                    return (format!("Social API tool '{tool_name}' cancelled."), true, 130, Vec::new());
+                }
+                res = fut => res,
+            };
+            return match outcome {
+                Ok(json_out) => (json_out, false, 0, Vec::new()),
+                Err(err) => (err, true, 1, Vec::new()),
             };
         }
 
@@ -6966,6 +7268,18 @@ fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
         NO_MATCH.into()
     } else {
         format!("{NO_MATCH} Closest files:\n{}", names.join("\n"))
+    }
+}
+
+fn connector_id_for_tool(tool_name: &str) -> String {
+    if let Some(rest) = tool_name.strip_prefix("mcp__") {
+        let server = rest.split("__").next().unwrap_or(rest);
+        return format!("mcp.{server}");
+    }
+    let mut parts = tool_name.split('.');
+    match (parts.next(), parts.next()) {
+        (Some(ns), Some(svc)) if !ns.is_empty() && !svc.is_empty() => format!("{ns}.{svc}"),
+        _ => tool_name.to_string(),
     }
 }
 

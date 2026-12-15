@@ -34,3 +34,17 @@
 -keep class dev.androidcode.app.core.AutomationTickWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# Keep App Connectors JNI callbacks and Android system services
+-keep class dev.androidcode.app.connectors.DeviceConnectorHost {
+    *;
+}
+-keep class dev.androidcode.app.connectors.AgentNotificationListener {
+    *;
+}
+-keep class dev.androidcode.app.connectors.AgentAccessibilityService {
+    *;
+}
+-keep class dev.androidcode.app.connectors.AccessibilityConnectorBridge {
+    *;
+}

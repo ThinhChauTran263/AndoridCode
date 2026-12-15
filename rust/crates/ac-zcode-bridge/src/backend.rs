@@ -28,6 +28,16 @@ pub struct LocalPreviewFile {
     pub content_type: &'static str,
 }
 
+/// Outcome returned by [`ZCodeBridgeBackend::handle_oauth_callback`] for loopback
+/// RFC 8252 OAuth 2.1 redirect (`GET /oauth/callback?code=...&state=...`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OAuthCallbackOutcome {
+    pub ok: bool,
+    pub state: String,
+    pub connector_name: String,
+    pub message: String,
+}
+
 /// Default bounded capacity for per-subscription event streams.
 pub const DEFAULT_EVENT_CHANNEL_CAPACITY: usize = 256;
 
@@ -1118,6 +1128,17 @@ pub trait ZCodeBridgeBackend: Send + Sync {
         _request_path: &str,
     ) -> Result<Option<LocalPreviewFile>, RpcError> {
         Ok(None)
+    }
+
+    /// Handle RFC 8252 loopback OAuth 2.1 redirect (`GET /oauth/callback?code=...&state=...`)
+    /// from Android Chrome Custom Tabs without exposing any external server.
+    async fn handle_oauth_callback(&self, _query: &str) -> OAuthCallbackOutcome {
+        OAuthCallbackOutcome {
+            ok: false,
+            state: String::new(),
+            connector_name: "AndroidCode".to_string(),
+            message: "OAuth callback handler not configured".to_string(),
+        }
     }
 }
 

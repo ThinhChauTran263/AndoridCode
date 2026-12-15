@@ -1033,6 +1033,23 @@ pub struct SessionConfig {
     pub disabled_skills: BTreeSet<String>,
 }
 
+/// Optional runtime connector bridges injected by `CoreDaemon` (Android JNI device bridge
+/// and live OAuth access-token resolver for Microsoft Graph / cloud connectors).
+#[derive(Clone, Default)]
+pub struct ConnectorRuntimeBridges {
+    pub device_bridge: Option<Arc<dyn ac_tools::DeviceBridge>>,
+    pub token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+}
+
+impl std::fmt::Debug for ConnectorRuntimeBridges {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ConnectorRuntimeBridges")
+            .field("has_device_bridge", &self.device_bridge.is_some())
+            .field("has_token_resolver", &self.token_resolver.is_some())
+            .finish()
+    }
+}
+
 /// Optional user/daemon runtime overrides for custom commands, subagents, and user command hooks.
 #[derive(Debug, Clone)]
 pub struct SessionRuntimeOverrides {
@@ -1559,6 +1576,22 @@ impl SessionActor {
         screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
         overrides: SessionRuntimeOverrides,
     ) -> Result<(SessionHandle, RecoveryReport), String> {
+        Self::spawn_with_connectors(
+            cfg,
+            deps,
+            screenshot_requester,
+            overrides,
+            ConnectorRuntimeBridges::default(),
+        )
+    }
+
+    pub fn spawn_with_connectors(
+        cfg: SessionConfig,
+        deps: SessionActorDeps,
+        screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
+        overrides: SessionRuntimeOverrides,
+        connectors: ConnectorRuntimeBridges,
+    ) -> Result<(SessionHandle, RecoveryReport), String> {
         let recovery = ToolCallRecovery::recover_storage_session(&deps.storage, &cfg.session_id)?;
         let _interruption = check_interrupted_session(
             &deps.storage,
@@ -1621,7 +1654,8 @@ impl SessionActor {
             overrides.subagent_model_overrides.clone(),
             overrides.user_hooks_enabled,
             overrides.user_command_hooks.clone(),
-        );
+        )
+        .with_connector_bridges(connectors.device_bridge, connectors.token_resolver);
 
         // Freeze start-of-session repo_map and env_block once to preserve prompt caches
         let frozen_repo_map = build_repo_map(&cfg.workspace_root, 700, 32).rendered;

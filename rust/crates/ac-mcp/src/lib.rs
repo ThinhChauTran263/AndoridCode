@@ -3,6 +3,7 @@
 
 pub mod backoff;
 pub mod config;
+pub mod oauth;
 pub mod transport;
 
 use std::collections::BTreeMap;
@@ -20,12 +21,20 @@ pub use backoff::{
     DROP_MAX_SECS,
 };
 pub use config::{interpolate_config_value, interpolate_server_spec};
+pub use oauth::{
+    build_authorize_url, discover_mcp_oauth, exchange_code_for_token, generate_pkce_pair,
+    parse_query_string, parse_www_authenticate, percent_decode_query, percent_encode_query,
+    pkce_s256_challenge, refresh_access_token, register_dynamic_client,
+    AuthorizationServerMetadata, McpOAuthDiscovery, OAuthFlowManager, OAuthFlowPollResult,
+    OAuthFlowStatus, PkcePair, ProtectedResourceMetadata, StartOAuthRequest, StartedOAuthFlow,
+    StoredOAuthCredentials, WwwAuthenticateChallenge,
+};
 pub use transport::{
     parse_sse_jsonrpc_response, JsonRpcErrorObj, JsonRpcRequest, JsonRpcResponse, NdJsonRpcIo,
     StdioTransport, StreamableHttpTransport, DEFAULT_RPC_TIMEOUT,
 };
 
-pub const MCP_PROTOCOL_VERSION: &str = "2025-03-26";
+pub const MCP_PROTOCOL_VERSION: &str = "2025-11-25";
 
 #[derive(Debug, Error)]
 pub enum McpError {

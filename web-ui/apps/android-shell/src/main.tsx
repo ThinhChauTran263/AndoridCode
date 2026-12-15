@@ -665,6 +665,22 @@ function AndroidShellApp({ boot }: { boot: AndroidCodeBootConfig }) {
     return () => window.clearTimeout(timer);
   }, [connection, resolvedWorkspace]);
 
+  useEffect(() => {
+    if (!connection) {
+      delete window.__androidCodeExtensionsCall;
+      return;
+    }
+    window.__androidCodeExtensionsCall = <T = unknown,>(
+      method: string,
+      payload?: unknown,
+    ): Promise<T> => {
+      return connection.extensionsChannel.call<T>(method, payload ?? {});
+    };
+    return () => {
+      delete window.__androidCodeExtensionsCall;
+    };
+  }, [connection]);
+
   const handleManualRetry = useCallback(() => {
     setLastError(null);
     setStatus("connecting");

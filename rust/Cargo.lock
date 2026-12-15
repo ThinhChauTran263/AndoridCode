@@ -41,9 +41,11 @@ dependencies = [
  "ac-backend",
  "ac-daemon",
  "ac-protocol",
+ "ac-tools",
  "ac-zcode-bridge",
  "android_logger",
  "jni",
+ "serde_json",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -116,16 +118,19 @@ name = "ac-mcp"
 version = "0.1.0"
 dependencies = [
  "ac-sandbox",
+ "base64 0.22.1",
  "chrono",
  "regex",
  "reqwest",
  "rustls",
  "serde",
  "serde_json",
+ "sha2",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "uuid",
 ]
 
 [[package]]

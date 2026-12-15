@@ -44,6 +44,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import dev.androidcode.app.connectors.OAuthCustomTabLauncher
 import dev.androidcode.app.core.AgentNotificationCenter
 import dev.androidcode.app.core.AutomationWorkScheduler
 import dev.androidcode.app.core.CoreForegroundService
@@ -93,6 +94,7 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingJsDirectoryCallbackId: String? = null
     private var pendingJsFileCallbackId: String? = null
+    private var pendingJsPermissionsCallbackId: String? = null
     private var pendingJsVoiceCallbackId: String? = null
     private var pendingVoiceAfterPermission: Pair<String?, String?>? = null
     private var pendingWebAudioPermissionCallback: ((Boolean) -> Unit)? = null
@@ -287,6 +289,19 @@ class MainActivity : AppCompatActivity() {
                     adeViewModel.addImageAttachment(label, jpegBytes)
                 }
             }
+        }
+
+    private val connectorPermissionsLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+            val cbId = pendingJsPermissionsCallbackId
+            pendingJsPermissionsCallbackId = null
+            val json = org.json.JSONObject().apply {
+                results.forEach { (k, v) -> put(k, v) }
+            }.toString()
+            if (cbId != null) {
+                webCallbackDispatcher.resolveCallback(cbId, value = json, error = null)
+            }
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
         }
 
     private val recordAudioPermissionLauncher =
@@ -1210,6 +1225,50 @@ class MainActivity : AppCompatActivity() {
                 preferences.setNotificationSoundEnabled(soundEnabled)
                 FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
             }
+
+            override fun onOpenOAuthCustomTab(url: String): Boolean {
+                dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+                return OAuthCustomTabLauncher.launch(this@MainActivity, url)
+            }
+
+            override fun onRequestAndroidPermissions(permissions: Array<String>, callbackId: String) {
+                val standardPerms = permissions.filter { !it.startsWith("special:") }.toTypedArray()
+                val specialPerm = permissions.firstOrNull { it.startsWith("special:") }
+                if (specialPerm != null) {
+                    val kind = specialPerm.removePrefix("special:")
+                    onOpenSystemSettings(kind)
+                    webCallbackDispatcher.resolveCallback(callbackId, value = "{\"openedSettings\":true}", error = null)
+                    return
+                }
+                if (standardPerms.isEmpty()) {
+                    webCallbackDispatcher.resolveCallback(callbackId, value = "{}", error = null)
+                    return
+                }
+                pendingJsPermissionsCallbackId = callbackId
+                connectorPermissionsLauncher.launch(standardPerms)
+            }
+
+            override fun onOpenSystemSettings(kind: String): Boolean {
+                val intent = when (kind.lowercase(Locale.ROOT)) {
+                    "notification_listener" -> Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    "accessibility" -> Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                    "overlay" -> Intent(
+                        android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName"),
+                    )
+                    else -> Intent(
+                        android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:$packageName"),
+                    )
+                }.apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                return runCatching {
+                    dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+                    startActivity(intent)
+                    true
+                }.getOrDefault(false)
+            }
         }
         return AndroidCodeJsBridge(host)
     }
@@ -1369,6 +1428,10 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.data?.scheme == "androidcode" && intent.data?.host == "oauth") {
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:oauth-completed")
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
+        }
         val sid = intent.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
         if (!sid.isNullOrBlank()) {
             webCallbackDispatcher.openSession(sid)
@@ -1380,6 +1443,7 @@ class MainActivity : AppCompatActivity() {
         if (::preferences.isInitialized) {
             FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
             webCallbackDispatcher.dispatchWindowEvent("androidcode:floating-config-changed")
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
         }
         val deepSessionId = intent?.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
         if (!deepSessionId.isNullOrBlank()) {

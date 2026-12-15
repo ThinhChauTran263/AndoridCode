@@ -32,6 +32,9 @@ const OUTGOING_QUEUE_CAPACITY: usize = 512;
 /// Path prefix for authenticated loopback HTTP file previews (local HTML/SVG/CSS/JS).
 pub const LOCAL_PREVIEW_PATH_PREFIX: &str = "/local-preview/";
 
+/// Loopback RFC 8252 OAuth 2.1 callback path served for Chrome Custom Tabs redirects.
+pub const OAUTH_CALLBACK_PATH: &str = "/oauth/callback";
+
 /// Maximum HTTP request header size accepted on the local preview endpoint.
 const MAX_HTTP_HEADER_BYTES: usize = 16 * 1024;
 
@@ -93,6 +96,11 @@ impl BridgeHandle {
             self.token,
             local_prefix = LOCAL_PREVIEW_PATH_PREFIX,
         )
+    }
+
+    /// Format the RFC 8252 loopback OAuth 2.1 callback URL for native Chrome Custom Tabs redirects.
+    pub fn oauth_callback_url(&self) -> String {
+        format!("http://127.0.0.1:{}{}", self.port, OAUTH_CALLBACK_PATH)
     }
 
     /// Trigger graceful shutdown of the bridge server and all open client connections.
@@ -369,6 +377,9 @@ async fn handle_connection(
         if head.starts_with(b"GET /local-preview/") || head.starts_with(b"HEAD /local-preview/") {
             return handle_local_preview_http(stream, expected_token, router).await;
         }
+        if head.starts_with(b"GET /oauth/callback") {
+            return handle_oauth_callback_http(stream, router).await;
+        }
     }
 
     let expected = Arc::clone(&expected_token);
@@ -600,6 +611,81 @@ fn dispatch_rpc_request(state: &Arc<ConnectionState>, request: RpcRequest) {
             });
         }
     }
+}
+
+/// Handle RFC 8252 loopback OAuth 2.1 callback (`GET /oauth/callback?code=...&state=...`)
+/// and return an auto-closing HTML page redirecting back into AndroidCode via deep link.
+async fn handle_oauth_callback_http(
+    mut stream: TcpStream,
+    router: ChannelRouter,
+) -> anyhow::Result<()> {
+    let mut raw = Vec::with_capacity(2048);
+    let mut chunk = [0u8; 1024];
+    loop {
+        let n = tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.read(&mut chunk))
+            .await
+            .context("timed out reading OAuth callback headers")??;
+        if n == 0 {
+            break;
+        }
+        raw.extend_from_slice(&chunk[..n]);
+        if raw.windows(4).any(|w| w == b"\r\n\r\n") || raw.len() >= MAX_HTTP_HEADER_BYTES {
+            break;
+        }
+    }
+
+    let req_text = String::from_utf8_lossy(&raw);
+    let target = req_text
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .unwrap_or("");
+    let query = target.split_once('?').map(|(_, q)| q).unwrap_or("");
+    let outcome = router.backend().handle_oauth_callback(query).await;
+
+    let status_param = if outcome.ok { "ok" } else { "error" };
+    let deep_link = format!(
+        "androidcode://oauth/done?state={}&status={}",
+        percent_encode_path_segment(&outcome.state),
+        status_param
+    );
+    let title = if outcome.ok {
+        format!("Connected to {}", html_escape(&outcome.connector_name))
+    } else {
+        "Connection failed".to_string()
+    };
+    let subtitle = html_escape(&outcome.message);
+    let accent = if outcome.ok { "#22c55e" } else { "#ef4444" };
+    let badge = if outcome.ok { "✓" } else { "!" };
+
+    let html = format!(
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{title}</title>\
+        <style>body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f0f12;color:#f4f4f5;font-family:system-ui,-apple-system,sans-serif;padding:24px}}\
+        .card{{max-width:360px;width:100%;background:#18181d;border:1px solid #2b2b34;border-radius:20px;padding:28px;text-align:center}}\
+        .badge{{width:52px;height:52px;border-radius:999px;background:{accent}22;color:{accent};font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}}\
+        h1{{font-size:19px;margin:0 0 8px}}p{{font-size:14px;color:#a1a1aa;margin:0 0 20px;line-height:1.5}}\
+        a.btn{{display:inline-block;padding:12px 22px;border-radius:999px;background:#3b82f6;color:#fff;text-decoration:none;font-weight:600;font-size:14px}}</style></head>\
+        <body><div class=\"card\"><div class=\"badge\">{badge}</div><h1>{title}</h1><p>{subtitle}</p>\
+        <a class=\"btn\" href=\"{deep_link}\">Return to AndroidCode</a></div>\
+        <script>setTimeout(function(){{window.location.href=\"{deep_link}\";}},180);</script></body></html>"
+    );
+
+    let response = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{}",
+        html.len(),
+        html
+    );
+    let _ = stream.write_all(response.as_bytes()).await;
+    let _ = stream.shutdown().await;
+    Ok(())
+}
+
+fn html_escape(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// Serve a workspace-jailed local preview file over authenticated loopback HTTP/1.1:
