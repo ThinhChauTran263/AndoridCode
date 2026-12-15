@@ -54,6 +54,7 @@ import androidx.core.content.ContextCompat
 import androidx.webkit.WebViewAssetLoader
 import dev.androidcode.app.MainActivity
 import dev.androidcode.app.R
+import dev.androidcode.app.connectors.OAuthCustomTabLauncher
 import dev.androidcode.app.core.AgentNotificationCenter
 import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.core.CoreProcessManager
@@ -1457,6 +1458,25 @@ class FloatingPopupService : Service() {
             preferences.setTaskNotificationsEnabled(enabled)
             preferences.setNotificationSoundEnabled(soundEnabled)
             syncAllPrefsToCore(this@FloatingPopupService, preferences)
+        }
+
+        override fun onOpenOAuthCustomTab(url: String): Boolean {
+            return OAuthCustomTabLauncher.launch(this@FloatingPopupService, url)
+        }
+
+        override fun onOpenSystemSettings(kind: String): Boolean {
+            val intent = when (kind.lowercase()) {
+                "notification_listener" -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                "accessibility" -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                "overlay" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+                else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            }.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            return runCatching {
+                startActivity(intent)
+                true
+            }.getOrDefault(false)
         }
     }
 

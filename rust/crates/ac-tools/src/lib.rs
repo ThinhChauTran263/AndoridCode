@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 pub mod checkpoint;
+pub mod connectors;
+pub mod connectors_executors;
 pub mod document;
 pub mod formatters;
 pub mod git;
@@ -31,6 +33,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 pub use checkpoint::{CheckpointDiffReport, CheckpointManifest, CheckpointStore, FileDiffStat};
+pub use connectors::{
+    builtin_connector_catalog, classify_connector_tool_risk, connector_tool_definitions_for_enabled,
+    contains_otp_or_verification_code, evaluate_connector_policy, execute_microsoft_graph_tool,
+    redact_audit_args, sha256_args_hex, tool_produces_untrusted_content, ConnectorAuthMode,
+    ConnectorCatalogEntry, ConnectorCategory, ConnectorKind, ConnectorPolicyDecision,
+    ConnectorRisk, DeviceBridge, DeviceBridgeError, TurnTaintTracker, UnavailableDeviceBridge,
+};
+pub use connectors_executors::{execute_google_rest_tool, execute_social_api_tool};
 pub use document::{
     document_kind_of, format_office_anchor, format_office_locator, office_column_name,
     open_document_anchor, parse_office_anchor, parse_office_locator, search_document_content,

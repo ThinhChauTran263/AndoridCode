@@ -20,6 +20,7 @@ import {
   Blocks,
   Globe2,
   Cable,
+  Plug2,
   WandSparkles,
   HardDrive,
   Keyboard,
@@ -105,6 +106,12 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     id: "subagents",
     icon: Bot,
     titleId: "settings.subagents.title",
+    groupId: "agentCapabilities",
+  },
+  {
+    id: "appConnectors",
+    icon: Plug2,
+    titleId: "settings.appConnectors.title",
     groupId: "agentCapabilities",
   },
   {

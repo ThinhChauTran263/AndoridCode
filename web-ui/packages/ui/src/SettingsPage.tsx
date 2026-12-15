@@ -96,6 +96,7 @@ import { SubagentsSection } from "@/settings/SubagentsSection.js";
 import { AutomationsSection } from "@/settings/AutomationsSection.js";
 import { SegmentPill } from "@/settings/PluginStoreListView.js";
 import { PluginsSection } from "@/settings/PluginsSection.js";
+import { AppConnectorsSection } from "@/settings/AppConnectorsSection.js";
 import { HooksSection } from "@/settings/HooksSection.js";
 import { WorkspaceFileSearchSection } from "@/settings/WorkspaceFileSearchSection.js";
 import { MemorySettingsPage } from "@/settings/MemorySettingsSection.js";
@@ -2350,6 +2351,8 @@ export function SettingsPage({
                               workspacePath={activeWorkspacePath}
                               workspaceIdentity={activeWorkspaceIdentity}
                             />
+                          ) : activeSection === "appConnectors" ? (
+                            <AppConnectorsSection />
                           ) : activeSection === "browser" ? (
                             <BrowserSettingsSection
                               isDesktop={Boolean(isDesktop)}

@@ -359,6 +359,9 @@ interface AndroidCodeBridgeHost {
     fun onSetFloatingPopupOnlyWhenActive(onlyWhenActive: Boolean): String = onGetFloatingPopupConfigJson()
     fun onRequestOverlayPermission(): Boolean = false
     fun onSyncTaskNotificationPrefs(enabled: Boolean, soundEnabled: Boolean) {}
+    fun onOpenOAuthCustomTab(url: String): Boolean = false
+    fun onRequestAndroidPermissions(permissions: Array<String>, callbackId: String) {}
+    fun onOpenSystemSettings(kind: String): Boolean = false
 }
 
 /**
@@ -756,6 +759,35 @@ class AndroidCodeJsBridge(
     @JavascriptInterface
     fun syncTaskNotificationPrefs(enabled: Boolean, soundEnabled: Boolean) {
         runOnMain { host.onSyncTaskNotificationPrefs(enabled, soundEnabled) }
+    }
+
+    @JavascriptInterface
+    fun openOAuthCustomTab(url: String?): Boolean {
+        val cleaned = AndroidCodeBridgeSecurity.normalizeJsOptionalString(url) ?: return false
+        if (!AndroidCodeBridgeSecurity.isSafeExternalUrl(cleaned)) return false
+        return runSyncOnMain(defaultValue = false) {
+            host.onOpenOAuthCustomTab(cleaned)
+        }
+    }
+
+    @JavascriptInterface
+    fun requestAndroidPermissions(permissionsCsv: String?, callbackId: String?) {
+        val cbId = AndroidCodeBridgeSecurity.normalizeJsOptionalString(callbackId) ?: return
+        val perms = AndroidCodeBridgeSecurity.normalizeJsOptionalString(permissionsCsv)
+            ?.split(',')
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.toTypedArray()
+            ?: emptyArray()
+        runOnMain { host.onRequestAndroidPermissions(perms, cbId) }
+    }
+
+    @JavascriptInterface
+    fun openSystemSettings(kind: String?): Boolean {
+        val cleaned = AndroidCodeBridgeSecurity.normalizeJsOptionalString(kind) ?: return false
+        return runSyncOnMain(defaultValue = false) {
+            host.onOpenSystemSettings(cleaned)
+        }
     }
 
     private fun <T> runSyncOnMain(defaultValue: T, block: () -> T): T {

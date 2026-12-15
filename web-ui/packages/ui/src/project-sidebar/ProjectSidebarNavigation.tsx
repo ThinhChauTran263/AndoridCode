@@ -1,4 +1,4 @@
-import { Blocks, CalendarClock, Terminal } from "lucide-react";
+import { Blocks, CalendarClock, Plug2, Terminal } from "lucide-react";
 import { memo } from "react";
 import { TID_AUTOMATIONS_OPEN } from "@zcode/shared/test-ids";
 import type { ProjectSidebarProps } from "@/project-sidebar/contract.js";
@@ -89,6 +89,21 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
         >
           <Blocks className="size-4 shrink-0" />
           {intl.formatMessage({ id: "workspace.openPluginsSettings" })}
+        </Button>
+      ) : null}
+      {!props.isDesktop && !props.isWebRemoteControl ? (
+        <Button
+          variant="ghost"
+          size="lg"
+          className="min-h-10 lg:min-h-8 h-10 lg:h-8 w-full justify-start gap-2.5 rounded-xl lg:rounded-lg transition-[transform,background-color] duration-150 active:scale-[0.98]"
+          data-testid="androidcode-sidebar-connectors"
+          onClick={() => {
+            closeMobileDrawerIfNeeded();
+            window.dispatchEvent(new CustomEvent("androidcode:open-connectors"));
+          }}
+        >
+          <Plug2 className="size-4 shrink-0" aria-hidden="true" />
+          <span>{intl.formatMessage({ id: "settings.appConnectors.title" })}</span>
         </Button>
       ) : null}
       {!props.isDesktop && !props.isWebRemoteControl ? (

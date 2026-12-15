@@ -316,6 +316,26 @@ impl CoreRuntimeHandle {
         let daemon = self.daemon()?;
         Some(daemon.notify_system_state(thermal_status, is_network_available, avail_mem_mb))
     }
+
+    pub fn set_device_bridge(&self, bridge: Arc<dyn ac_tools::DeviceBridge>) -> bool {
+        let Some(daemon) = self.daemon() else {
+            return false;
+        };
+        daemon.connectors.set_device_bridge(bridge);
+        true
+    }
+
+    pub fn sync_connectors(&self) {
+        let Ok(guard) = self.state.lock() else {
+            return;
+        };
+        if let Some(running) = guard.as_ref() {
+            let daemon = Arc::clone(&running.daemon);
+            running.runtime.spawn(async move {
+                daemon.connectors.sync_connected_mcp_connectors().await;
+            });
+        }
+    }
 }
 
 #[cfg(target_os = "android")]
@@ -327,6 +347,7 @@ fn global_runtime() -> &'static CoreRuntimeHandle {
 #[cfg(target_os = "android")]
 mod android_jni_exports {
     use std::path::PathBuf;
+    use std::sync::Arc;
 
     use jni::objects::{JByteArray, JObject, JObjectArray, JString};
     use jni::sys::{jboolean, jbyte, jint, jstring};
@@ -580,6 +601,214 @@ mod android_jni_exports {
     ) -> jint {
         let res = std::panic::catch_unwind(|| global_runtime().active_agent_count() as jint);
         res.unwrap_or(0)
+    }
+
+    struct JniDeviceBridge {
+        jvm: jni::JavaVM,
+        host_ref: jni::objects::GlobalRef,
+        sideload: bool,
+    }
+
+    impl ac_tools::DeviceBridge for JniDeviceBridge {
+        fn invoke_device_tool(
+            &self,
+            tool_name: &str,
+            args_json: &str,
+        ) -> Result<String, ac_tools::DeviceBridgeError> {
+            let mut env = self.jvm.attach_current_thread().map_err(|e| {
+                ac_tools::DeviceBridgeError::Failed {
+                    message: format!("JNI attach thread failed: {e}"),
+                }
+            })?;
+            let j_tool = env.new_string(tool_name).map_err(|e| {
+                ac_tools::DeviceBridgeError::Failed {
+                    message: format!("JNI new_string(tool): {e}"),
+                }
+            })?;
+            let j_args = env.new_string(args_json).map_err(|e| {
+                ac_tools::DeviceBridgeError::Failed {
+                    message: format!("JNI new_string(args): {e}"),
+                }
+            })?;
+            let val = env
+                .call_method(
+                    self.host_ref.as_obj(),
+                    "invokeToolFromNative",
+                    "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                    &[(&j_tool).into(), (&j_args).into()],
+                )
+                .map_err(|e| {
+                    let _ = env.exception_clear();
+                    ac_tools::DeviceBridgeError::Failed {
+                        message: format!("JNI invokeToolFromNative failed: {e}"),
+                    }
+                })?;
+            let obj = val.l().map_err(|e| ac_tools::DeviceBridgeError::Failed {
+                message: format!("JNI return type mismatch: {e}"),
+            })?;
+            let raw = extract_jstring(&mut env, &JString::from(obj)).unwrap_or_default();
+            if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(&raw) {
+                if parsed.get("ok").and_then(|v| v.as_bool()) == Some(true) {
+                    if let Some(data) = parsed.get("data") {
+                        return Ok(if let Some(s) = data.as_str() {
+                            s.to_string()
+                        } else {
+                            data.to_string()
+                        });
+                    }
+                    return Ok(raw);
+                }
+                let kind = parsed.get("kind").and_then(|v| v.as_str()).unwrap_or("failed");
+                let msg = parsed
+                    .get("message")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("Device connector call failed")
+                    .to_string();
+                return match kind {
+                    "needs_permission" => Err(ac_tools::DeviceBridgeError::NeedsPermission {
+                        permission: parsed
+                            .get("permission")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                        rationale: msg,
+                    }),
+                    "unavailable" => Err(ac_tools::DeviceBridgeError::Unavailable { reason: msg }),
+                    _ => Err(ac_tools::DeviceBridgeError::Failed { message: msg }),
+                };
+            }
+            Ok(raw)
+        }
+
+        fn check_permissions(
+            &self,
+            permissions: &[String],
+        ) -> std::collections::BTreeMap<String, bool> {
+            let mut out = std::collections::BTreeMap::new();
+            if permissions.is_empty() {
+                return out;
+            }
+            let Ok(mut env) = self.jvm.attach_current_thread() else {
+                return out;
+            };
+            let csv = permissions.join(",");
+            let Ok(j_csv) = env.new_string(&csv) else {
+                return out;
+            };
+            let res = env.call_method(
+                self.host_ref.as_obj(),
+                "checkPermissionsFromNative",
+                "(Ljava/lang/String;)Ljava/lang/String;",
+                &[(&j_csv).into()],
+            );
+            let Ok(val) = res else {
+                let _ = env.exception_clear();
+                return out;
+            };
+            let Ok(obj) = val.l() else {
+                return out;
+            };
+            let raw = extract_jstring(&mut env, &JString::from(obj)).unwrap_or_default();
+            if let Ok(serde_json::Value::Object(map)) = serde_json::from_str(&raw) {
+                for (k, v) in map {
+                    out.insert(k, v.as_bool().unwrap_or(false));
+                }
+            }
+            out
+        }
+
+        fn is_sideload_build(&self) -> bool {
+            self.sideload
+        }
+
+        fn persist_secret(&self, credential_ref: &str, value_json: &str) -> bool {
+            let Ok(mut env) = self.jvm.attach_current_thread() else {
+                return false;
+            };
+            let (Ok(j_ref), Ok(j_val)) = (env.new_string(credential_ref), env.new_string(value_json)) else {
+                return false;
+            };
+            let res = env.call_method(
+                self.host_ref.as_obj(),
+                "persistSecretFromNative",
+                "(Ljava/lang/String;Ljava/lang/String;)Z",
+                &[(&j_ref).into(), (&j_val).into()],
+            );
+            match res {
+                Ok(v) => v.z().unwrap_or(false),
+                Err(_) => {
+                    let _ = env.exception_clear();
+                    false
+                }
+            }
+        }
+
+        fn delete_persisted_secret(&self, credential_ref: &str) -> bool {
+            let Ok(mut env) = self.jvm.attach_current_thread() else {
+                return false;
+            };
+            let Ok(j_ref) = env.new_string(credential_ref) else {
+                return false;
+            };
+            let res = env.call_method(
+                self.host_ref.as_obj(),
+                "deleteSecretFromNative",
+                "(Ljava/lang/String;)Z",
+                &[(&j_ref).into()],
+            );
+            match res {
+                Ok(v) => v.z().unwrap_or(false),
+                Err(_) => {
+                    let _ = env.exception_clear();
+                    false
+                }
+            }
+        }
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeAttachDeviceBridge<
+        'local,
+    >(
+        env: JNIEnv<'local>,
+        _this: JObject<'local>,
+        host: JObject<'local>,
+        is_sideload: jboolean,
+    ) -> jboolean {
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if host.is_null() {
+                return 0;
+            }
+            let Ok(jvm) = env.get_java_vm() else {
+                return 0;
+            };
+            let Ok(global_ref) = env.new_global_ref(host) else {
+                return 0;
+            };
+            let bridge: Arc<dyn ac_tools::DeviceBridge> = Arc::new(JniDeviceBridge {
+                jvm,
+                host_ref: global_ref,
+                sideload: is_sideload != 0,
+            });
+            if global_runtime().set_device_bridge(bridge) {
+                1
+            } else {
+                0
+            }
+        }));
+        res.unwrap_or(0)
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeSyncConnectors<
+        'local,
+    >(
+        _env: JNIEnv<'local>,
+        _this: JObject<'local>,
+    ) {
+        let _ = std::panic::catch_unwind(|| {
+            global_runtime().sync_connectors();
+        });
     }
 }
 

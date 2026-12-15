@@ -567,7 +567,14 @@ impl CoreDaemon {
             });
 
         let runtime_overrides = self.effective_runtime_overrides();
-        let (handle, _recovery) = SessionActor::spawn_with_options(
+        let connectors_ref = Arc::clone(&self.connectors);
+        let connector_bridges = ac_agent::ConnectorRuntimeBridges {
+            device_bridge: Some(self.connectors.device_bridge()),
+            token_resolver: Some(Arc::new(move |cid: &str| {
+                connectors_ref.resolve_cached_access_token(cid)
+            })),
+        };
+        let (handle, _recovery) = SessionActor::spawn_with_connectors(
             cfg,
             SessionActorDeps {
                 storage: self.storage.clone(),
@@ -586,6 +593,7 @@ impl CoreDaemon {
             },
             Some(screenshot_bridge),
             runtime_overrides,
+            connector_bridges,
         )?;
 
         // Double-check under write lock so concurrent callers never leak duplicate SessionActors

@@ -97,6 +97,35 @@ pub struct ApprovalRecord {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ConnectorConfigRecord {
+    pub connector_id: String,
+    pub enabled: bool,
+    pub auth_status: String,
+    pub account_label: String,
+    pub endpoint_url: String,
+    pub client_id: String,
+    pub policy_json: String,
+    pub scopes_json: String,
+    pub updated_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ToolAuditRecord {
+    pub id: i64,
+    pub ts_ms: i64,
+    pub session_id: String,
+    pub connector_id: String,
+    pub tool_name: String,
+    pub risk: String,
+    pub tainted: bool,
+    pub args_redacted: String,
+    pub args_sha256: String,
+    pub decision: String,
+    pub result: String,
+    pub duration_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CheckpointRecord {
     pub id: String,
     pub session_id: String,
@@ -2217,5 +2246,228 @@ impl Storage {
         }
 
         Ok(hits)
+    }
+
+    // =========================================================================
+    // App Connectors & Tool Audit Log (V3)
+    // =========================================================================
+
+    pub fn upsert_connector_config(
+        &self,
+        rec: &ConnectorConfigRecord,
+    ) -> StorageResult<ConnectorConfigRecord> {
+        let now = if rec.updated_at_ms > 0 {
+            rec.updated_at_ms
+        } else {
+            Utc::now().timestamp_millis()
+        };
+        let auth_status = match rec.auth_status.as_str() {
+            "disconnected" | "connected" | "needs_auth" | "error" => rec.auth_status.as_str(),
+            _ => "disconnected",
+        };
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO connector_configs
+                (connector_id, enabled, auth_status, account_label, endpoint_url, client_id, policy_json, scopes_json, updated_at_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(connector_id) DO UPDATE SET
+                enabled = excluded.enabled,
+                auth_status = excluded.auth_status,
+                account_label = excluded.account_label,
+                endpoint_url = excluded.endpoint_url,
+                client_id = excluded.client_id,
+                policy_json = excluded.policy_json,
+                scopes_json = excluded.scopes_json,
+                updated_at_ms = excluded.updated_at_ms",
+            params![
+                rec.connector_id,
+                if rec.enabled { 1 } else { 0 },
+                auth_status,
+                rec.account_label,
+                rec.endpoint_url,
+                rec.client_id,
+                if rec.policy_json.trim().is_empty() { "{}" } else { rec.policy_json.as_str() },
+                if rec.scopes_json.trim().is_empty() { "[]" } else { rec.scopes_json.as_str() },
+                now,
+            ],
+        )?;
+        let mut saved = rec.clone();
+        saved.auth_status = auth_status.to_string();
+        saved.updated_at_ms = now;
+        Ok(saved)
+    }
+
+    pub fn get_connector_config(
+        &self,
+        connector_id: &str,
+    ) -> StorageResult<Option<ConnectorConfigRecord>> {
+        let conn = self.lock()?;
+        let row = conn
+            .query_row(
+                "SELECT connector_id, enabled, auth_status, account_label, endpoint_url, client_id, policy_json, scopes_json, updated_at_ms
+                 FROM connector_configs WHERE connector_id = ?1",
+                [connector_id],
+                |r| {
+                    Ok(ConnectorConfigRecord {
+                        connector_id: r.get(0)?,
+                        enabled: r.get::<_, i64>(1)? != 0,
+                        auth_status: r.get(2)?,
+                        account_label: r.get(3)?,
+                        endpoint_url: r.get(4)?,
+                        client_id: r.get(5)?,
+                        policy_json: r.get(6)?,
+                        scopes_json: r.get(7)?,
+                        updated_at_ms: r.get(8)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn list_connector_configs(&self) -> StorageResult<Vec<ConnectorConfigRecord>> {
+        let conn = self.lock()?;
+        let mut stmt = conn.prepare(
+            "SELECT connector_id, enabled, auth_status, account_label, endpoint_url, client_id, policy_json, scopes_json, updated_at_ms
+             FROM connector_configs ORDER BY connector_id ASC",
+        )?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(ConnectorConfigRecord {
+                    connector_id: r.get(0)?,
+                    enabled: r.get::<_, i64>(1)? != 0,
+                    auth_status: r.get(2)?,
+                    account_label: r.get(3)?,
+                    endpoint_url: r.get(4)?,
+                    client_id: r.get(5)?,
+                    policy_json: r.get(6)?,
+                    scopes_json: r.get(7)?,
+                    updated_at_ms: r.get(8)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn delete_connector_config(&self, connector_id: &str) -> StorageResult<bool> {
+        let conn = self.lock()?;
+        let n = conn.execute(
+            "DELETE FROM connector_configs WHERE connector_id = ?1",
+            [connector_id],
+        )?;
+        Ok(n > 0)
+    }
+
+    pub fn append_tool_audit(&self, rec: &ToolAuditRecord) -> StorageResult<i64> {
+        let ts_ms = if rec.ts_ms > 0 {
+            rec.ts_ms
+        } else {
+            Utc::now().timestamp_millis()
+        };
+        let risk = match rec.risk.as_str() {
+            "read" | "write" | "external" | "money" => rec.risk.as_str(),
+            _ => "read",
+        };
+        let decision = match rec.decision.as_str() {
+            "auto" | "user_allowed" | "user_denied" | "policy_denied" | "needs_permission" => {
+                rec.decision.as_str()
+            }
+            _ => "auto",
+        };
+        let result = match rec.result.as_str() {
+            "ok" | "error" | "needs_permission" | "denied" => rec.result.as_str(),
+            _ => "ok",
+        };
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO tool_audit_log
+                (ts_ms, session_id, connector_id, tool_name, risk, tainted, args_redacted, args_sha256, decision, result, duration_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+            params![
+                ts_ms,
+                rec.session_id,
+                rec.connector_id,
+                rec.tool_name,
+                risk,
+                if rec.tainted { 1 } else { 0 },
+                rec.args_redacted,
+                rec.args_sha256,
+                decision,
+                result,
+                rec.duration_ms.max(0),
+            ],
+        )?;
+        Ok(conn.last_insert_rowid())
+    }
+
+    pub fn list_tool_audit(
+        &self,
+        connector_filter: Option<&str>,
+        limit: u32,
+    ) -> StorageResult<Vec<ToolAuditRecord>> {
+        let lim = limit.clamp(1, 500) as i64;
+        let conn = self.lock()?;
+        let mut out = Vec::new();
+        if let Some(cid) = connector_filter.filter(|s| !s.trim().is_empty()) {
+            let mut stmt = conn.prepare(
+                "SELECT id, ts_ms, session_id, connector_id, tool_name, risk, tainted, args_redacted, args_sha256, decision, result, duration_ms
+                 FROM tool_audit_log
+                 WHERE connector_id = ?1
+                 ORDER BY ts_ms DESC, id DESC
+                 LIMIT ?2",
+            )?;
+            let rows = stmt.query_map(params![cid.trim(), lim], |r| {
+                Ok(ToolAuditRecord {
+                    id: r.get(0)?,
+                    ts_ms: r.get(1)?,
+                    session_id: r.get(2)?,
+                    connector_id: r.get(3)?,
+                    tool_name: r.get(4)?,
+                    risk: r.get(5)?,
+                    tainted: r.get::<_, i64>(6)? != 0,
+                    args_redacted: r.get(7)?,
+                    args_sha256: r.get(8)?,
+                    decision: r.get(9)?,
+                    result: r.get(10)?,
+                    duration_ms: r.get(11)?,
+                })
+            })?;
+            for row in rows {
+                out.push(row?);
+            }
+        } else {
+            let mut stmt = conn.prepare(
+                "SELECT id, ts_ms, session_id, connector_id, tool_name, risk, tainted, args_redacted, args_sha256, decision, result, duration_ms
+                 FROM tool_audit_log
+                 ORDER BY ts_ms DESC, id DESC
+                 LIMIT ?1",
+            )?;
+            let rows = stmt.query_map(params![lim], |r| {
+                Ok(ToolAuditRecord {
+                    id: r.get(0)?,
+                    ts_ms: r.get(1)?,
+                    session_id: r.get(2)?,
+                    connector_id: r.get(3)?,
+                    tool_name: r.get(4)?,
+                    risk: r.get(5)?,
+                    tainted: r.get::<_, i64>(6)? != 0,
+                    args_redacted: r.get(7)?,
+                    args_sha256: r.get(8)?,
+                    decision: r.get(9)?,
+                    result: r.get(10)?,
+                    duration_ms: r.get(11)?,
+                })
+            })?;
+            for row in rows {
+                out.push(row?);
+            }
+        }
+        Ok(out)
+    }
+
+    pub fn clear_tool_audit(&self) -> StorageResult<usize> {
+        let conn = self.lock()?;
+        let n = conn.execute("DELETE FROM tool_audit_log", [])?;
+        Ok(n)
     }
 }

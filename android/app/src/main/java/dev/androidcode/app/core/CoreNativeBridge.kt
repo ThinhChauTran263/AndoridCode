@@ -73,6 +73,10 @@ object CoreNativeBridge {
 
     external fun nativeGetActiveAgentCount(): Int
 
+    external fun nativeAttachDeviceBridge(host: Any, isSideload: Boolean): Boolean
+
+    external fun nativeSyncConnectors()
+
     fun safeStartCore(
         filesDir: String,
         cacheDir: String,
@@ -192,6 +196,24 @@ object CoreNativeBridge {
             nativeGetActiveAgentCount().coerceAtLeast(0)
         } catch (_: UnsatisfiedLinkError) {
             0
+        }
+    }
+
+    fun safeAttachDeviceBridge(host: Any, isSideload: Boolean): Boolean {
+        if (!isNativeLoaded) return false
+        return try {
+            nativeAttachDeviceBridge(host, isSideload)
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        }
+    }
+
+    fun safeSyncConnectors() {
+        if (!isNativeLoaded) return
+        try {
+            nativeSyncConnectors()
+        } catch (_: UnsatisfiedLinkError) {
+            // Ignored when native bridge is not loaded
         }
     }
 

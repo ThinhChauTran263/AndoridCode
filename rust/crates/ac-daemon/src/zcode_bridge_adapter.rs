@@ -18524,6 +18524,58 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let _ = self.zcode_state.extensions_tx.send(snap.clone());
                 Ok(RpcValue::from_json(snap))
             }
+            "connectors.listCatalog" => {
+                let res = self.connectors.list_catalog().await;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.toggle" => {
+                let cid = arg_str(&param, &["connectorId", "id"]).unwrap_or("");
+                let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+                let res = self.connectors.toggle_connector(cid, enabled).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.startOAuth" => {
+                let res = self.connectors.start_oauth(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.pollOAuth" => {
+                let state = arg_str(&param, &["state"]).unwrap_or("");
+                let res = self.connectors.poll_oauth(state).await;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.connectManual" => {
+                let res = self.connectors.connect_manual(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.addCustomMcp" => {
+                let res = self.connectors.add_custom_mcp(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.disconnect" => {
+                let cid = arg_str(&param, &["connectorId", "id"]).unwrap_or("");
+                let res = self.connectors.disconnect(cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.searchRegistry" => {
+                let q = arg_str(&param, &["query", "q"]).unwrap_or("");
+                let res = self.connectors.search_registry(q).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.listAuditLog" => {
+                let filter = arg_str(&param, &["connectorId", "connector"]);
+                let limit = param.get("limit").and_then(Value::as_u64).unwrap_or(100) as u32;
+                let res = self.connectors.list_audit_log(filter, limit);
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.clearAuditLog" => {
+                let res = self.connectors.clear_audit_log();
+                Ok(RpcValue::from_json(res))
+            }
+            "connectors.testTool" => {
+                let cid = arg_str(&param, &["connectorId", "id"]).unwrap_or("");
+                let res = self.connectors.test_connector(cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
             _ => Err(RpcError::method_not_found(method)),
         }
     }
@@ -18693,6 +18745,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             bytes,
             content_type: preview_mime_for_path(&canonical),
         }))
+    }
+
+    async fn handle_oauth_callback(&self, query: &str) -> ac_zcode_bridge::OAuthCallbackOutcome {
+        self.connectors.handle_oauth_callback(query).await
     }
 }
 

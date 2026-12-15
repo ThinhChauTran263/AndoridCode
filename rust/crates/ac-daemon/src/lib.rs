@@ -1,6 +1,7 @@
 //! AndroidCode core daemon library shared between Android `libandroidcode.so` (`ac-android-jni`)
 //! and desktop/host binary `androidcode-cored`.
 
+pub mod connectors_manager;
 pub mod handlers;
 pub mod notifications;
 pub mod plugin_marketplace;
@@ -32,6 +33,7 @@ use chrono::Utc;
 use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
 
+pub use connectors_manager::ConnectorsManager;
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
@@ -64,6 +66,7 @@ pub struct CoreDaemon {
     pub agent_events_tx: broadcast::Sender<(String, AgentEvent)>,
     pub zcode_state: Arc<ZCodeBridgeState>,
     pub notification_hub: Arc<NotificationHub>,
+    pub connectors: Arc<ConnectorsManager>,
 }
 
 impl CoreDaemon {
@@ -113,6 +116,11 @@ impl CoreDaemon {
         let memory_store = MemoryStore::new(Some(storage.clone()));
         let mcp_cache = paths.files_dir.join("db").join("mcp-tool-cache.json");
         let mcp_manager = Arc::new(McpClientManager::new(Some(mcp_cache)));
+        let connectors = Arc::new(ConnectorsManager::new(
+            storage.clone(),
+            secrets.clone(),
+            Arc::clone(&mcp_manager),
+        ));
         let resource_guard = ResourceGuard::new(Arc::clone(&backend));
         let approval_broker = ApprovalBroker::default();
 
@@ -152,6 +160,7 @@ impl CoreDaemon {
             agent_events_tx,
             zcode_state,
             notification_hub,
+            connectors,
         }))
     }
 
@@ -169,8 +178,11 @@ impl CoreDaemon {
     ) -> anyhow::Result<BridgeHandle> {
         self.ensure_notification_listener();
         self.sync_persisted_mcp_servers(None).await;
+        self.connectors.sync_connected_mcp_connectors().await;
         let daemon: Arc<Self> = Arc::clone(self);
-        ZCodeBridgeServer::start_with_config(daemon, config).await
+        let handle = ZCodeBridgeServer::start_with_config(daemon, config).await?;
+        self.connectors.set_bridge_port(handle.port);
+        Ok(handle)
     }
 
     /// Resolves a workspace's stored record together with a dynamically routed `ExecutionBackend`

@@ -1,6 +1,6 @@
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 2;
+pub const SCHEMA_VERSION: i32 = 3;
 
 const MIGRATION_V1: &str = r#"
 PRAGMA foreign_keys = ON;
@@ -277,6 +277,37 @@ CREATE VIRTUAL TABLE IF NOT EXISTS session_events_fts USING fts5(
 );
 "#;
 
+const MIGRATION_V3_TABLES: &str = r#"
+CREATE TABLE IF NOT EXISTS connector_configs (
+    connector_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0 CHECK (enabled IN (0,1)),
+    auth_status TEXT NOT NULL DEFAULT 'disconnected' CHECK (auth_status IN ('disconnected','connected','needs_auth','error')),
+    account_label TEXT NOT NULL DEFAULT '',
+    endpoint_url TEXT NOT NULL DEFAULT '',
+    client_id TEXT NOT NULL DEFAULT '',
+    policy_json TEXT NOT NULL DEFAULT '{}',
+    scopes_json TEXT NOT NULL DEFAULT '[]',
+    updated_at_ms INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tool_audit_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts_ms INTEGER NOT NULL,
+    session_id TEXT NOT NULL DEFAULT '',
+    connector_id TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    risk TEXT NOT NULL CHECK (risk IN ('read','write','external','money')),
+    tainted INTEGER NOT NULL DEFAULT 0 CHECK (tainted IN (0,1)),
+    args_redacted TEXT NOT NULL DEFAULT '{}',
+    args_sha256 TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('auto','user_allowed','user_denied','policy_denied','needs_permission')),
+    result TEXT NOT NULL CHECK (result IN ('ok','error','needs_permission','denied')),
+    duration_ms INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_tool_audit_ts ON tool_audit_log(ts_ms DESC);
+CREATE INDEX IF NOT EXISTS idx_tool_audit_connector ON tool_audit_log(connector_id, ts_ms DESC);
+"#;
+
 fn table_has_column(
     conn: &Connection,
     table_name: &str,
@@ -328,6 +359,9 @@ pub fn apply_migrations(conn: &Connection) -> Result<(), rusqlite::Error> {
 
     // Idempotent V2 tables + FTS5 index
     conn.execute_batch(MIGRATION_V2_TABLES)?;
+
+    // Idempotent V3 tables: App Connectors config + Tool Audit Log
+    conn.execute_batch(MIGRATION_V3_TABLES)?;
 
     conn.execute(
         "INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', ?1)",

@@ -2,6 +2,9 @@
 <resources>
     <!-- App & Core Service Notification -->
     <string name="app_name">AndroidCode</string>
+    <string name="notification_listener_label">Cầu nối Thông báo &amp; Nhạc AndroidCode</string>
+    <string name="accessibility_service_label">Tự động hóa giao diện AndroidCode (Sideload)</string>
+    <string name="accessibility_service_desc">Cho phép Agent AndroidCode đọc và thao tác trên các ứng dụng bạn cho phép. Chặn cứng hoàn toàn ứng dụng ngân hàng, ví điện tử và trình quản lý mật khẩu.</string>
     <string name="notification_channel_core_name">Tiến trình Lõi Workspace</string>
     <string name="notification_channel_core_desc">Giữ AI Agent, phiên Terminal và máy chủ phát triển cục bộ chạy ổn định ở nền.</string>
     <string name="notification_core_title">AndroidCode Core đang chạy</string>

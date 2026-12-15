@@ -11,7 +11,7 @@ pub mod v4_protocol;
 
 pub use backend::{
     current_unix_ms, event_channel, EventSender, EventStream, LocalPreviewFile, NoopLocalBackend,
-    RpcError, ZCodeBridgeBackend, DEFAULT_EVENT_CHANNEL_CAPACITY,
+    OAuthCallbackOutcome, RpcError, ZCodeBridgeBackend, DEFAULT_EVENT_CHANNEL_CAPACITY,
 };
 pub use channels::{
     channel_names, classify_channel, dispatch_offline_default_call, ChannelKind, ChannelRouter,
@@ -29,7 +29,7 @@ pub use rpc_codec::{
 };
 pub use server::{
     constant_time_eq, extract_query_token, generate_secret_token, BridgeHandle, BridgeServerConfig,
-    ZCodeBridgeServer,
+    ZCodeBridgeServer, OAUTH_CALLBACK_PATH,
 };
 pub use v4_protocol::{
     conversation_topic, crc32_wire_bytes, encode_topic_wire_frames, sessions_index_topic,

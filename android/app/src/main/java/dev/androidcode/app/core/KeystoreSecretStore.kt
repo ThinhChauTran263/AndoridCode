@@ -19,8 +19,24 @@ import javax.crypto.spec.GCMParameterSpec
  * Plaintext [ByteArray]s are zeroed with `fill(0)` immediately after JNI ingestion.
  */
 class KeystoreSecretStore(context: Context) {
-    private val secretDir: File = File(context.filesDir, SECRET_DIR_NAME).apply {
+    private val secretDir: File = File(context.noBackupFilesDir, SECRET_DIR_NAME).apply {
         if (!exists()) mkdirs()
+    }
+    private val legacySecretDir: File = File(context.filesDir, SECRET_DIR_NAME)
+
+    private fun resolveExistingFile(sanitizedRef: String): File? {
+        val primary = File(secretDir, "$sanitizedRef.enc")
+        if (primary.exists()) return primary
+        val legacy = File(legacySecretDir, "$sanitizedRef.enc")
+        if (legacy.exists()) {
+            // Migrate transparently from legacy filesDir -> noBackupFilesDir
+            runCatching {
+                legacy.copyTo(primary, overwrite = true)
+                legacy.delete()
+            }
+            return if (primary.exists()) primary else legacy
+        }
+        return null
     }
 
     private fun getOrCreateKey(recreateOnInvalid: Boolean = false): SecretKey {
@@ -95,20 +111,25 @@ class KeystoreSecretStore(context: Context) {
 
     fun hasSecret(credentialRef: String): Boolean {
         val sanitizedRef = sanitizeRef(credentialRef)
-        return File(secretDir, "$sanitizedRef.enc").exists()
+        return resolveExistingFile(sanitizedRef) != null
     }
 
     fun listCredentialRefs(): List<String> {
-        return secretDir.listFiles { file -> file.isFile && file.name.endsWith(".enc") }
-            ?.map { it.name.removeSuffix(".enc") }
-            ?.sorted()
-            .orEmpty()
+        val refs = linkedSetOf<String>()
+        for (dir in listOf(secretDir, legacySecretDir)) {
+            dir.listFiles { file -> file.isFile && file.name.endsWith(".enc") }
+                ?.forEach { refs.add(it.name.removeSuffix(".enc")) }
+        }
+        return refs.sorted()
     }
 
     fun deleteSecret(credentialRef: String): Boolean {
         val sanitizedRef = sanitizeRef(credentialRef)
-        val target = File(secretDir, "$sanitizedRef.enc")
-        return !target.exists() || target.delete()
+        val primary = File(secretDir, "$sanitizedRef.enc")
+        val legacy = File(legacySecretDir, "$sanitizedRef.enc")
+        val ok1 = !primary.exists() || primary.delete()
+        val ok2 = !legacy.exists() || legacy.delete()
+        return ok1 && ok2
     }
 
     /**
@@ -117,8 +138,7 @@ class KeystoreSecretStore(context: Context) {
      */
     fun withDecryptedSecretBytes(credentialRef: String, consumer: (ByteArray) -> Int): Int {
         val sanitizedRef = sanitizeRef(credentialRef)
-        val target = File(secretDir, "$sanitizedRef.enc")
-        if (!target.exists()) return -1
+        val target = resolveExistingFile(sanitizedRef) ?: return -1
 
         var decrypted: ByteArray? = null
         return try {
