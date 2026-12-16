@@ -550,13 +550,19 @@ def main() -> int:
 
     if not args.skip_webp and args.phase == "all":
         import export_animations as ea
+        import export_actor_sprites as eas
+        import motion_spec as ms
+        ms.write_motion_spec_json()
         print("[Anim] Exporting 390 multi-frame looping Animated WebPs (192px)...")
         n_anim, total_anim_b = ea.export_all_animated_webps(size=192)
         print(f"      Exported {n_anim} Animated WebPs ({total_anim_b / (1024 * 1024):.2f} MB)")
+        print("[Actor] Exporting 889 clean ringless actor sprites (256px) for 54-expression engine...")
+        n_act, total_act_b = eas.export_all_actor_sprites(size=256)
+        print(f"      Exported {n_act} actor sprites ({total_act_b / (1024 * 1024):.2f} MB)")
 
     import build_gallery as bg
     gal = bg.build_gallery()
-    print(f"[Gallery] Updated live 60fps interactive studio gallery -> {gal}")
+    print(f"[Gallery] Updated 56-set 54-expression Studio -> {gal}")
     return 0 if overall_ok else 1
 
 

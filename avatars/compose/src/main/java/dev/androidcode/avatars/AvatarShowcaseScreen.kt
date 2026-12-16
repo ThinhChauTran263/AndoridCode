@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -24,7 +25,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,11 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Interactive production Compose screen demonstrating live 60fps animated AndroidCode avatars:
- * - All 6 states (`idle`, `thinking`, `working`, `success`, `error`, `sleeping`) + `disabled`
- * - Evolution Levels 0..5 + Dust 0..2 + 3 live Medals
- * - Live gyroscope parallax ([rememberGyroParallax]) + Haptic feedback ([AvatarHapticEffect])
- * - Multi-size preview (16dp / 24dp / 32dp / 48dp / 96dp / 192dp)
+ * Interactive production Compose screen demonstrating ALL 54 [BotExpression]s,
+ * 14 [MorphIndicator]s, 4 interactive [PokeKind]s, Evolution Levels 0..5,
+ * live Gyroscope Parallax ([rememberGyroParallax]), Haptic feedback ([AvatarHapticEffect]),
+ * and skin switching across Core Đội Hình + all 46 public skins.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -48,16 +47,18 @@ fun AvatarShowcaseScreen(
     modifier: Modifier = Modifier,
     darkTheme: Boolean = isSystemInDarkTheme(),
 ) {
+    var selectedSkinId by remember { mutableStateOf("doi-hinh") }
     var selectedRole by remember { mutableStateOf("deployer") }
-    var selectedState by remember { mutableStateOf(BotState.WORKING) }
+    var selectedGroup by remember { mutableStateOf(ExpressionGroup.WORK) }
+    var selectedExpression by remember { mutableStateOf(BotExpression.WORKING) }
     var disabled by remember { mutableStateOf(false) }
     var reduceMotion by remember { mutableStateOf(false) }
     var level by remember { mutableIntStateOf(3) }
-    var dustDays by remember { mutableIntStateOf(0) }
-    var progress by remember { mutableFloatStateOf(0.68f) }
+    var pokeNonce by remember { mutableIntStateOf(0) }
+    var pokeKind by remember { mutableStateOf(PokeKind.BOUNCE) }
 
     val now = 1_765_800_000_000L
-    val stats = remember(level, dustDays) {
+    val stats = remember(level) {
         val xp = when (level) {
             5 -> 9000; 4 -> 3500; 3 -> 1500; 2 -> 500; 1 -> 150; else -> 0
         }
@@ -71,19 +72,19 @@ fun AvatarShowcaseScreen(
             streakDays = when {
                 level >= 5 -> 35; level >= 4 -> 10; else -> 0
             },
-            lastActiveAt = now - dustDays * EvolutionEngine.DAY_MILLIS,
+            lastActiveAt = now,
         )
     }
 
-    val params = remember(selectedRole, selectedState, disabled, stats, progress) {
+    val params = remember(selectedSkinId, selectedRole, selectedExpression, disabled, stats) {
         AvatarGenerator.generateAvatar(
             bot = BotConfig(
                 botId = "showcase-$selectedRole",
                 name = "AndroidCode Bot",
                 role = selectedRole,
                 repoId = "androidcode",
-                state = selectedState,
-                progress = progress,
+                skinId = selectedSkinId,
+                state = selectedExpression.coreState,
                 disabled = disabled,
                 stats = stats,
             ),
@@ -92,7 +93,7 @@ fun AvatarShowcaseScreen(
     }
 
     val gyro = rememberGyroParallax(sizeDp = 192.dp, active = true, reduceMotionOverride = reduceMotion)
-    AvatarHapticEffect(state = selectedState, evolutionLevel = params.evolution.level)
+    AvatarHapticEffect(state = selectedExpression.coreState, evolutionLevel = params.evolution.level)
 
     val bg = if (darkTheme) AvatarTokens.BgAppDark else AvatarTokens.BgAppLight
     val surface = if (darkTheme) AvatarTokens.BgSurfaceDark else AvatarTokens.BgSurfaceLight
@@ -108,7 +109,7 @@ fun AvatarShowcaseScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            text = "AndroidCode Live Avatar Studio",
+            text = "AndroidCode 54-Expression Avatar Studio",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = textCol,
@@ -123,28 +124,43 @@ fun AvatarShowcaseScreen(
                 modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                BotAvatar(
+                ExpressiveBotAvatar(
                     params = params,
+                    expression = selectedExpression,
                     sizeDp = 192.dp,
                     darkTheme = darkTheme,
                     reduceMotionOverride = reduceMotion,
-                    parallaxOffsetX = gyro.x,
-                    parallaxOffsetY = gyro.y,
+                    gazeX = gyro.x,
+                    gazeY = gyro.y,
+                    pokeNonce = pokeNonce,
+                    pokeKind = pokeKind,
+                    modifier = Modifier.clickable {
+                        pokeKind = PokeKind.BOUNCE
+                        pokeNonce++
+                    },
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "${params.figure.displayNameVi} · Lv.${params.evolution.level} (${params.evolution.levelNameVi})",
+                    text = "${selectedExpression.displayNameVi} (${selectedExpression.slug}) · Lv.${params.evolution.level}",
                     color = textCol,
                     fontWeight = FontWeight.SemiBold,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(8.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { pokeKind = PokeKind.SPIN; pokeNonce++ }) { Text("↻ Xoay") }
+                    Button(onClick = { pokeKind = PokeKind.BOUNCE; pokeNonce++ }) { Text("⤴ Nảy") }
+                    Button(onClick = { pokeKind = PokeKind.NOD; pokeNonce++ }) { Text("✓ Gật") }
+                    Button(onClick = { pokeKind = PokeKind.SPARK; pokeNonce++ }) { Text("✨ Nháy") }
+                }
+                Spacer(Modifier.height(10.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(16.dp, 24.dp, 32.dp, 48.dp, 96.dp).forEach { sz ->
-                        BotAvatar(
+                    listOf(16.dp, 24.dp, 32.dp, 48.dp, 72.dp).forEach { sz ->
+                        ExpressiveBotAvatar(
                             params = params,
+                            expression = selectedExpression,
                             sizeDp = sz,
                             darkTheme = darkTheme,
                             reduceMotionOverride = reduceMotion,
@@ -154,13 +170,24 @@ fun AvatarShowcaseScreen(
             }
         }
 
-        // State selector
+        // Expression group tabs
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotState.entries.forEach { st ->
+            ExpressionGroup.entries.forEach { grp ->
                 FilterChip(
-                    selected = !disabled && selectedState == st,
-                    onClick = { disabled = false; selectedState = st },
-                    label = { Text(st.displayNameVi) },
+                    selected = selectedGroup == grp,
+                    onClick = { selectedGroup = grp },
+                    label = { Text(grp.titleVi) },
+                )
+            }
+        }
+
+        // Expressions in selected group
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BotExpression.entries.filter { it.group == selectedGroup }.forEach { expr ->
+                FilterChip(
+                    selected = !disabled && selectedExpression == expr,
+                    onClick = { disabled = false; selectedExpression = expr },
+                    label = { Text(expr.displayNameVi) },
                 )
             }
             FilterChip(
@@ -170,13 +197,13 @@ fun AvatarShowcaseScreen(
             )
         }
 
-        // Role selector
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("security", "qa", "planner", "frontend", "deployer", "lead", "subagent", "reviewer", "pm").forEach { role ->
+        // Featured skin switcher
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("doi-hinh", "gom-lam", "giay-xep", "son-mai", "roi-nuoc", "vu-tru", "mecha", "h-mask").forEach { sk ->
                 FilterChip(
-                    selected = selectedRole == role,
-                    onClick = { selectedRole = role },
-                    label = { Text(role) },
+                    selected = selectedSkinId == sk,
+                    onClick = { selectedSkinId = sk },
+                    label = { Text(sk) },
                 )
             }
         }

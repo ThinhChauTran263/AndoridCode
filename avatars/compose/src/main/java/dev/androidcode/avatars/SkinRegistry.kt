@@ -53,6 +53,18 @@ data class SkinDefinition(
     /** Relative path inside `assets/` for the multi-frame looping Animated WebP export. */
     fun webpAnimatedAssetPath(params: AvatarParams): String =
         "avatars/skins/${tier.slug}/${id}/export/webp-animated/${webpAnimatedAssetName(params)}"
+
+    /** Clean ringless actor WebP sprite filename (`256px`) for 60fps spring-physics & morph compositing. */
+    fun actorAssetName(params: AvatarParams): String {
+        val member = resolveMemberSlug(params)
+        val st = params.effectiveState
+        val effectiveMember = if (st == BotState.IDLE) member else representative
+        return "actor_${id}_${effectiveMember}_${st.slug}_256.webp"
+    }
+
+    /** Relative path inside `assets/` for the clean ringless actor WebP sprite. */
+    fun actorAssetPath(params: AvatarParams): String =
+        "avatars/skins/${tier.slug}/${id}/export/actor/${actorAssetName(params)}"
 }
 
 object SkinRegistry {
