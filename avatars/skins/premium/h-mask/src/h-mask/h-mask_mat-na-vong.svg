@@ -17,7 +17,7 @@
     <circle cx="256" cy="256" r="184" fill="#0B1020" stroke="#FF3B5C" stroke-width="9"/><path d="M 142 384 C 142 292 178 242 256 242 C 334 242 370 292 370 384 Z" fill="#1E2430" stroke="#1A1D24" stroke-width="7"/><path d="M 164 268 C 154 174 192 114 256 114 C 320 114 358 174 348 268 C 340 318 302 346 256 346 C 210 346 172 318 164 268 Z" fill="#232A38" stroke="#FF3B5C" stroke-width="5"/><ellipse cx="256" cy="236" rx="68" ry="82" fill="#0B0E14" stroke="#1A1D24" stroke-width="6"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <circle cx="256" cy="236" r="50" fill="none" stroke="#FF3B5C" stroke-width="10"/><circle cx="256" cy="236" r="24" fill="none" stroke="#FF3B5C" stroke-width="8"/>
+    <circle cx="256" cy="236" r="56" fill="none" stroke="#FF3B5C" stroke-width="12"/><circle cx="256" cy="236" r="30" fill="none" stroke="#FF3B5C" stroke-width="9"/><circle cx="256" cy="236" r="10" fill="#FF3B5C"/>
   </g>
   <g id="jersey" opacity="1.0">
     

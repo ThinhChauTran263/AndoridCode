@@ -27,7 +27,7 @@
     <polygon points="256.0,78.0 291.7,122.7 345.0,101.8 353.6,158.4 410.2,167.0 389.3,220.3 434.0,256.0 389.3,291.7 410.2,345.0 353.6,353.6 345.0,410.2 291.7,389.3 256.0,434.0 220.3,389.3 167.0,410.2 158.4,353.6 101.8,345.0 122.7,291.7 78.0,256.0 122.7,220.3 101.8,167.0 158.4,158.4 167.0,101.8 220.3,122.7" fill="#FDE047" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <rect x="164" y="168" width="184" height="196" rx="30" fill="#DC2626" stroke="#1A1D24" stroke-width="9"/><rect x="164" y="294" width="184" height="28" fill="#FDE047" stroke="#1A1D24" stroke-width="6"/>
+    <rect x="132" y="216" width="248" height="118" rx="22" fill="#DC2626" stroke="#1A1D24" stroke-width="9"/><line x1="154" y1="186" x2="366" y2="146" stroke="#E2E8F0" stroke-width="18" stroke-linecap="round"/><circle cx="184" cy="348" r="26" fill="#1E293B" stroke="#1A1D24" stroke-width="7"/><circle cx="328" cy="348" r="26" fill="#1E293B" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
     
@@ -39,7 +39,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <g data-rig="eyes" data-px="256.0" data-py="246.0"><path d="M 219.2 237.2 L 236.8 254.8 M 236.8 237.2 L 219.2 254.8 M 275.2 237.2 L 292.8 254.8 M 292.8 237.2 L 275.2 254.8" stroke="#1A1D24" stroke-width="6.1" stroke-linecap="round"/></g>
+    <g data-rig="eyes" data-px="256.0" data-py="262.0"><path d="M 222.0 254.0 L 238.0 270.0 M 238.0 254.0 L 222.0 270.0 M 274.0 254.0 L 290.0 270.0 M 290.0 254.0 L 274.0 270.0" stroke="#1A1D24" stroke-width="5.5" stroke-linecap="round"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

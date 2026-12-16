@@ -1,7 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <clipPath id="hm_3"><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z"/></clipPath>
-  </defs>
   <style>
     @keyframes acIdleActor {
       0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
@@ -20,19 +17,19 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="#2563EB" stroke="#E6B83A" stroke-width="14" stroke-linejoin="round"/><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="none" stroke="#1A1D24" stroke-width="5"/>
+    <rect x="132" y="164" width="248" height="176" rx="18" fill="#1E293B" stroke="#E6B83A" stroke-width="12"/><line x1="256" y1="340" x2="256" y2="392" stroke="#E6B83A" stroke-width="14" stroke-linecap="round"/>
   </g>
   <g id="jersey" opacity="1.0">
     
   </g>
   <g id="pattern" opacity="1.0">
-    <g clip-path="url(#hm_3)"><polygon points="120,164 268,236 120,308 120,264 218,236 120,208" fill="#FFD100"/></g>
+    
   </g>
   <g id="number" opacity="1.0">
     
   </g>
   <g id="accessory" opacity="1.0">
-    <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#F97316" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
+    <rect x="156" y="190" width="200" height="36" rx="8" fill="#F97316"/><rect x="156" y="242" width="136" height="28" rx="6" fill="#2563EB"/><rect x="156" y="284" width="172" height="28" rx="6" fill="#FFFFFF"/><circle cx="184" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

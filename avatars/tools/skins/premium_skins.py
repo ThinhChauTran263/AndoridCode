@@ -50,8 +50,12 @@ def _animal_face(kind: str, c1: str, c2: str, c3: str, state: str = "idle") -> s
         b = f'<polygon points="330,256 388,196 374,256 388,316" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/><ellipse cx="238" cy="256" rx="102" ry="70" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><path d="M 218 188 Q 256 146 294 192 Z" fill="{c2}" stroke="{OUTLINE}" stroke-width="6"/>'
     elif kind in ("rua",):
         b = f'<circle cx="256" cy="158" r="32" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="274" rx="96" ry="84" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><polygon points="{poly_pts(256, 274, 48, 6, 0)}" fill="none" stroke="{c3}" stroke-width="6"/>'
-    elif kind in ("hac", "diec", "hong-hoang"):
+    elif kind == "hac":
         b = f'<path d="M 176 346 Q 214 298 228 226 Q 238 158 288 164 L 368 188 L 296 212 Q 292 290 332 346 Z" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/><polygon points="296,174 374,190 294,206" fill="{c2}" stroke="{OUTLINE}" stroke-width="5.5" stroke-linejoin="round"/>'
+    elif kind == "diec":  # Heron with swept head crest & long spear bill
+        b = f'<path d="M 192 162 L 136 138 L 198 182 Z" fill="{c2}" stroke="{OUTLINE}" stroke-width="5.5" stroke-linejoin="round"/><path d="M 186 356 Q 212 288 220 220 C 224 156 276 146 300 184 L 382 174 L 296 214 Q 284 288 318 356 Z" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/><polygon points="294,174 388,176 296,204" fill="{c2}" stroke="{OUTLINE}" stroke-width="5.5" stroke-linejoin="round"/>'
+    elif kind == "hong-hoang":  # Great Hornbill with huge curved golden casque beak!
+        b = f'<circle cx="216" cy="248" r="72" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><path d="M 248 184 C 316 144 382 184 394 242 C 350 232 318 242 276 264 Z" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/><path d="M 272 260 Q 340 282 384 248 L 272 288 Z" fill="{c3}" stroke="{OUTLINE}" stroke-width="5.5" stroke-linejoin="round"/>'
     elif kind in ("rong-nho",):
         b = f'<path d="M 168 296 C 164 196 226 154 276 164 C 334 176 352 246 312 296 C 282 332 216 336 196 364" fill="none" stroke="{c1}" stroke-width="46" stroke-linecap="round"/><path d="M 168 296 C 164 196 226 154 276 164 C 334 176 352 246 312 296" fill="none" stroke="{c2}" stroke-width="12" stroke-linecap="round"/><circle cx="268" cy="196" r="46" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/>'
     elif kind in ("cu",):
@@ -66,8 +70,12 @@ def _animal_face(kind: str, c1: str, c2: str, c3: str, state: str = "idle") -> s
         b = f'<polygon points="{star_pts(256, 256, 118, 62, 7)}" fill="{c2}" stroke="{OUTLINE}" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="242" r="56" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><polygon points="244,264 268,264 256,288" fill="{c3}"/>'
     elif kind in ("tac-ke",):
         b = f'<ellipse cx="256" cy="256" rx="78" ry="96" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><circle cx="220" cy="222" r="24" fill="{c2}" stroke="{OUTLINE}" stroke-width="5"/><circle cx="292" cy="222" r="24" fill="{c2}" stroke="{OUTLINE}" stroke-width="5"/><path d="M 224 294 Q 256 320 288 294" fill="none" stroke="{OUTLINE}" stroke-width="7" stroke-linecap="round"/>'
-    elif kind in ("rai-ca", "gau-cho", "vooc-cha-va"):
-        b = f'<circle cx="182" cy="186" r="28" fill="{c2}" stroke="{OUTLINE}" stroke-width="6"/><circle cx="330" cy="186" r="28" fill="{c2}" stroke="{OUTLINE}" stroke-width="6"/><ellipse cx="256" cy="264" rx="92" ry="86" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="296" rx="46" ry="32" fill="{c3}" stroke="{OUTLINE}" stroke-width="5"/>'
+    elif kind == "rai-ca":  # Otter with small side ears, oval nose & whiskers
+        b = f'<circle cx="176" cy="206" r="22" fill="{c2}" stroke="{OUTLINE}" stroke-width="6"/><circle cx="336" cy="206" r="22" fill="{c2}" stroke="{OUTLINE}" stroke-width="6"/><ellipse cx="256" cy="268" rx="94" ry="82" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="296" rx="44" ry="28" fill="{c3}" stroke="{OUTLINE}" stroke-width="5"/><ellipse cx="256" cy="284" rx="16" ry="11" fill="{OUTLINE}"/><path d="M 168 284 L 210 290 M 168 302 L 210 298 M 344 284 L 302 290 M 344 302 L 302 298" stroke="{OUTLINE}" stroke-width="5" stroke-linecap="round"/>'
+    elif kind == "gau-cho":  # Sun bear with high rounded ears & golden chest crescent!
+        b = f'<circle cx="184" cy="176" r="30" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><circle cx="328" cy="176" r="30" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="264" rx="94" ry="88" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="288" rx="46" ry="34" fill="{c3}" stroke="{OUTLINE}" stroke-width="5"/><path d="M 212 332 Q 256 364 300 332" fill="none" stroke="{c2}" stroke-width="14" stroke-linecap="round"/>'
+    elif kind == "vooc-cha-va":  # Red-shanked douc langur with wide fluffy cheek ruffs!
+        b = f'<polygon points="140,262 184,218 184,316" fill="{c3}" stroke="{OUTLINE}" stroke-width="6" stroke-linejoin="round"/><polygon points="372,262 328,218 328,316" fill="{c3}" stroke="{OUTLINE}" stroke-width="6" stroke-linejoin="round"/><circle cx="256" cy="256" r="82" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><path d="M 184 226 C 194 164 318 164 328 226 Z" fill="{c1}" stroke="{OUTLINE}" stroke-width="6"/>'
     else:  # te-te (pangolin)
         b = f'<ellipse cx="256" cy="266" rx="94" ry="88" fill="{c1}" stroke="{OUTLINE}" stroke-width="6.5"/><path d="M 180 226 Q 256 266 332 226 M 176 266 Q 256 306 336 266 M 192 308 Q 256 342 320 308" fill="none" stroke="{c2}" stroke-width="9" stroke-linecap="round"/>'
     return b + cute_eyes(256, 244, spread=28, r=9.5, col=OUTLINE, state=state)
@@ -429,14 +437,30 @@ def render_via_he(variant: str, idx: int, state: str) -> str:
         f'<path d="M 196 198 Q 256 112 316 198 Z" fill="#FFF7EC" stroke="{OUTLINE}" stroke-width="5"/>'
         f'</g></g>'
     )
-    # Distinct food stall body (pole baskets vs wheeled cart vs soup pot stool)
-    if variant in ("ganh-pho", "noi-bun", "noi-che"):
+    # 10 distinct Vietnamese street food stalls!
+    if variant == "ganh-pho":
         stall = (
-            f'<line x1="128" y1="264" x2="384" y2="264" stroke="#92400E" stroke-width="14" stroke-linecap="round"/>'
+            f'<line x1="126" y1="264" x2="386" y2="264" stroke="#92400E" stroke-width="14" stroke-linecap="round"/>'
             f'<rect x="148" y="276" width="88" height="92" rx="26" fill="{cart_c}" stroke="{OUTLINE}" stroke-width="7"/>'
             f'<rect x="276" y="276" width="88" height="92" rx="26" fill="#CBD5E1" stroke="{OUTLINE}" stroke-width="7"/>'
             f'<ellipse cx="320" cy="276" rx="42" ry="14" fill="#F97316" stroke="{OUTLINE}" stroke-width="5"/>'
         )
+        food_dots = '<ellipse cx="192" cy="276" rx="36" ry="12" fill="#FFF7EC" stroke="#1A1D24" stroke-width="4.5"/>'
+    elif variant == "noi-bun":
+        stall = (
+            f'<path d="M 152 262 H 360 C 356 356 320 384 256 384 C 192 384 156 356 152 262 Z" fill="#CBD5E1" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<ellipse cx="256" cy="262" rx="104" ry="22" fill="#EA580C" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'<line x1="296" y1="262" x2="346" y2="206" stroke="#475569" stroke-width="11" stroke-linecap="round"/>'
+        )
+        food_dots = '<circle cx="222" cy="262" r="14" fill="#FFF7EC"/><circle cx="268" cy="266" r="11" fill="#22C55E"/>'
+    elif variant == "noi-che":
+        stall = (
+            f'<rect x="146" y="274" width="220" height="96" rx="20" fill="{cart_c}" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<rect x="166" y="226" width="48" height="54" rx="12" fill="#F472B6" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<rect x="232" y="226" width="48" height="54" rx="12" fill="#FACC15" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<rect x="298" y="226" width="48" height="54" rx="12" fill="#34D399" stroke="{OUTLINE}" stroke-width="5.5"/>'
+        )
+        food_dots = '<circle cx="190" cy="242" r="9" fill="#FFFFFF"/><circle cx="256" cy="242" r="9" fill="#FFFFFF"/><circle cx="322" cy="242" r="9" fill="#FFFFFF"/>'
     elif variant == "tra-da":
         stall = (
             f'<rect x="164" y="264" width="184" height="96" rx="18" fill="{cart_c}" stroke="{OUTLINE}" stroke-width="7"/>'
@@ -445,18 +469,61 @@ def render_via_he(variant: str, idx: int, state: str) -> str:
             f'<rect x="176" y="360" width="22" height="34" rx="6" fill="#2563EB" stroke="{OUTLINE}" stroke-width="5"/>'
             f'<rect x="314" y="360" width="22" height="34" rx="6" fill="#2563EB" stroke="{OUTLINE}" stroke-width="5"/>'
         )
-    else:
+        food_dots = '<circle cx="218" cy="236" r="8" fill="#FFFFFF" opacity="0.7"/>'
+    elif variant == "xe-nuoc-mia":
         stall = (
-            f'<rect x="154" y="246" width="204" height="114" rx="22" fill="{cart_c}" stroke="{OUTLINE}" stroke-width="7"/>'
-            f'<rect x="172" y="222" width="168" height="38" rx="10" fill="#FFF7EC" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<rect x="158" y="246" width="196" height="114" rx="20" fill="#22C55E" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<rect x="196" y="206" width="96" height="54" rx="10" fill="#CBD5E1" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'<line x1="316" y1="196" x2="344" y2="294" stroke="#84CC16" stroke-width="14" stroke-linecap="round"/>'
+            f'<line x1="334" y1="202" x2="362" y2="294" stroke="#65A30D" stroke-width="14" stroke-linecap="round"/>'
+            f'<circle cx="196" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/><circle cx="316" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/>'
+        )
+        food_dots = '<circle cx="244" cy="232" r="14" fill="#94A3B8" stroke="#1A1D24" stroke-width="4"/>'
+    elif variant == "xe-ca-phe":
+        stall = (
+            f'<rect x="156" y="252" width="200" height="108" rx="18" fill="#78350F" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<rect x="184" y="216" width="52" height="44" rx="6" fill="#CBD5E1" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<rect x="272" y="212" width="56" height="48" rx="10" fill="#FDE68A" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<circle cx="196" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/><circle cx="316" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/>'
+        )
+        food_dots = '<rect x="196" y="204" width="28" height="14" rx="4" fill="#94A3B8" stroke="#1A1D24" stroke-width="4"/>'
+    elif variant == "xe-xoi":
+        stall = (
+            f'<path d="M 148 272 H 364 C 352 356 312 384 256 384 C 200 384 160 356 148 272 Z" fill="#D99B52" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<ellipse cx="256" cy="272" rx="112" ry="28" fill="#16A34A" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'<ellipse cx="256" cy="264" rx="84" ry="22" fill="#FEF08A" stroke="{OUTLINE}" stroke-width="5"/>'
+        )
+        food_dots = '<circle cx="236" cy="262" r="10" fill="#D97706"/><circle cx="276" cy="266" r="10" fill="#EF4444"/>'
+    elif variant == "xe-kem":
+        stall = (
+            f'<rect x="154" y="256" width="204" height="104" rx="22" fill="#38BDF8" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<polygon points="222,256 244,256 233,292" fill="#D99B52" stroke="{OUTLINE}" stroke-width="4"/>'
+            f'<circle cx="233" cy="242" r="20" fill="#F472B6" stroke="{OUTLINE}" stroke-width="5"/>'
+            f'<circle cx="282" cy="242" r="20" fill="#FEF08A" stroke="{OUTLINE}" stroke-width="5"/>'
+            f'<circle cx="196" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/><circle cx="316" cy="374" r="22" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/>'
+        )
+        food_dots = '<circle cx="233" cy="222" r="8" fill="#EF4444"/>'
+    elif variant == "bap-nuong":
+        stall = (
+            f'<rect x="148" y="284" width="216" height="72" rx="16" fill="#475569" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<rect x="164" y="268" width="184" height="24" rx="8" fill="#EF4444" stroke="{OUTLINE}" stroke-width="5"/>'
+            f'<ellipse cx="212" cy="248" rx="34" ry="15" transform="rotate(-12 212 248)" fill="#FACC15" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<ellipse cx="300" cy="248" rx="34" ry="15" transform="rotate(12 300 248)" fill="#FACC15" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'<line x1="176" y1="356" x2="164" y2="394" stroke="#1E293B" stroke-width="11" stroke-linecap="round"/><line x1="336" y1="356" x2="348" y2="394" stroke="#1E293B" stroke-width="11" stroke-linecap="round"/>'
+        )
+        food_dots = '<circle cx="256" cy="264" r="9" fill="#F97316"/>'
+    else:  # xe-banh-mi: classic glass display cabinet cart with golden baguettes!
+        stall = (
+            f'<rect x="154" y="256" width="204" height="104" rx="20" fill="{cart_c}" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<rect x="172" y="212" width="168" height="52" rx="10" fill="#E0F2FE" stroke="{OUTLINE}" stroke-width="5.5"/>'
             f'<circle cx="196" cy="374" r="24" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/>'
             f'<circle cx="316" cy="374" r="24" fill="#1E293B" stroke="{OUTLINE}" stroke-width="6"/>'
             f'<circle cx="196" cy="374" r="9" fill="#E2E8F0"/><circle cx="316" cy="374" r="9" fill="#E2E8F0"/>'
         )
-    food_dots = (
-        '<ellipse cx="222" cy="240" rx="24" ry="12" fill="#D97706" stroke="#1A1D24" stroke-width="4"/>'
-        '<ellipse cx="288" cy="240" rx="22" ry="11" fill="#16A34A" stroke="#1A1D24" stroke-width="4"/>'
-    )
+        food_dots = (
+            '<ellipse cx="222" cy="240" rx="28" ry="13" fill="#D97706" stroke="#1A1D24" stroke-width="4.5"/>'
+            '<ellipse cx="290" cy="240" rx="28" ry="13" fill="#D97706" stroke="#1A1D24" stroke-width="4.5"/>'
+        )
     return wrap_skin_svg(state=state, base=base, body=umbrella + stall, accessory=food_dots, state_accent=umb_c)
 
 
@@ -475,10 +542,10 @@ def render_h_mask(variant: str, idx: int, state: str) -> str:
         f'<ellipse cx="256" cy="236" rx="68" ry="82" fill="#0B0E14" stroke="{OUTLINE}" stroke-width="6"/>'
     )
     masks = {
-        "mat-na-luc-giac": f'<polygon points="{poly_pts(256, 236, 52, 6, 30)}" fill="none" stroke="{glow}" stroke-width="11"/><polygon points="{poly_pts(256, 236, 22, 6, 30)}" fill="{glow}"/>',
-        "mat-na-khe":      f'<rect x="198" y="220" width="116" height="24" rx="12" fill="{glow}"/><rect x="218" y="262" width="76" height="10" rx="5" fill="{glow}" opacity="0.7"/>',
-        "mat-na-vong":     f'<circle cx="256" cy="236" r="50" fill="none" stroke="{glow}" stroke-width="10"/><circle cx="256" cy="236" r="24" fill="none" stroke="{glow}" stroke-width="8"/>',
-        "mat-na-chu-thap": f'<path d="M 256 182 V 290 M 204 236 H 308" stroke="{glow}" stroke-width="16" stroke-linecap="round"/>',
+        "mat-na-luc-giac": f'<polygon points="{poly_pts(256, 236, 56, 6, 30)}" fill="none" stroke="{glow}" stroke-width="12"/><polygon points="{poly_pts(256, 236, 26, 6, 30)}" fill="{glow}"/>',
+        "mat-na-khe":      f'<rect x="190" y="216" width="132" height="28" rx="14" fill="{glow}"/><rect x="206" y="260" width="100" height="14" rx="7" fill="{glow}" opacity="0.82"/><circle cx="206" cy="230" r="8" fill="#0B0E14"/><circle cx="306" cy="230" r="8" fill="#0B0E14"/>',
+        "mat-na-vong":     f'<circle cx="256" cy="236" r="56" fill="none" stroke="{glow}" stroke-width="12"/><circle cx="256" cy="236" r="30" fill="none" stroke="{glow}" stroke-width="9"/><circle cx="256" cy="236" r="10" fill="{glow}"/>',
+        "mat-na-chu-thap": f'<polygon points="242,174 270,174 270,222 316,222 316,250 270,250 270,298 242,298 242,250 196,250 196,222 242,222" fill="{glow}" stroke="#0B0E14" stroke-width="4"/><circle cx="256" cy="236" r="12" fill="#0B0E14"/>',
         "mat-na-mach":     f'<path d="M 206 206 H 242 V 266 H 270 V 206 H 306 M 206 266 H 228 M 284 266 H 306" fill="none" stroke="{glow}" stroke-width="10" stroke-linecap="round"/><circle cx="206" cy="206" r="8" fill="{glow}"/><circle cx="306" cy="206" r="8" fill="{glow}"/>',
         "mat-na-khoa":     f'<circle cx="256" cy="216" r="26" fill="{glow}"/><polygon points="242,232 270,232 280,288 232,288" fill="{glow}"/>',
         "mat-na-khien":    f'<path d="M 256 182 L 306 204 V 248 C 306 278 282 296 256 306 C 230 296 206 278 206 248 V 204 Z" fill="none" stroke="{glow}" stroke-width="11"/>',
@@ -569,43 +636,37 @@ def render_a_nvg(variant: str, idx: int, state: str) -> str:
     g_mid = "#22C55E" if state != "error" else "#86EFAC"
     g_dk = "#0D2818"
     bg = f'<circle cx="256" cy="256" r="184" fill="{g_dk}" stroke="{g_hi}" stroke-width="9"/>'
-    # Chibi tactical rounded helmet + dark shadowed face + glowing NVG tubes (1, 2, or 4 tubes!)
-    helmet = (
-        f'<path d="M 152 268 C 152 162 192 128 256 128 C 320 128 360 162 360 268 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/>'
-        f'<path d="M 182 268 H 330 V 326 Q 256 356 182 326 Z" fill="#0A1F12" stroke="{OUTLINE}" stroke-width="6.5"/>'
-        f'<path d="M 188 336 H 324 L 336 392 H 176 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/>'
-    )
-    # Quad-tube / dual-tube NVG mount (flipped up in thinking!)
-    nvg_y = 176 if state == "thinking" else 258
-    tubes = 4 if idx % 3 == 0 else (2 if idx % 3 == 1 else 4)
-    if tubes == 4:
-        goggles = "".join(
-            f'<circle cx="{cx}" cy="{nvg_y}" r="24" fill="#14532D" stroke="{OUTLINE}" stroke-width="5.5"/>'
-            f'<circle cx="{cx}" cy="{nvg_y}" r="14" fill="{g_hi}"/>'
-            for cx in (194, 236, 276, 318)
-        )
-    else:
-        goggles = "".join(
-            f'<circle cx="{cx}" cy="{nvg_y}" r="30" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/>'
-            f'<circle cx="{cx}" cy="{nvg_y}" r="18" fill="{g_hi}"/>'
-            for cx in (224, 288)
-        )
-    # Distinct non-weapon role indicator on helmet/shoulder (IR strobe, antenna, medic patch, wrench, drone, tablet!)
-    role_props = {
-        "truong-nhom":           f'<rect x="242" y="114" width="28" height="22" rx="6" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="4"/>',
-        "nguoi-dan-duong":       f'<polygon points="344,322 384,310 384,368 344,378" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="5"/>',
-        "trinh-sat":             f'<path d="M 148 206 H 178 M 334 206 H 364" stroke="{g_hi}" stroke-width="12" stroke-linecap="round"/>',
-        "linh-thong-tin":        f'<line x1="342" y1="336" x2="364" y2="122" stroke="{g_hi}" stroke-width="8" stroke-linecap="round"/><circle cx="364" cy="118" r="10" fill="{g_hi}"/>',
-        "quan-y":                f'<rect x="248" y="346" width="16" height="36" fill="{g_hi}"/><rect x="238" y="356" width="36" height="16" fill="{g_hi}"/>',
-        "cong-binh":             f'<path d="M 332 372 L 372 324" stroke="{g_hi}" stroke-width="14" stroke-linecap="round"/><circle cx="376" cy="320" r="14" fill="none" stroke="{g_hi}" stroke-width="7"/>',
-        "eod":                   f'<rect x="172" y="218" width="168" height="16" rx="6" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="4"/>',
-        "quan-sat-vien":         f'<circle cx="356" cy="212" r="24" fill="#14532D" stroke="{g_hi}" stroke-width="6"/>',
-        "nguoi-dieu-khien-drone":f'<path d="M 326 150 H 386 M 336 142 V 158 M 376 142 V 158" stroke="{g_hi}" stroke-width="7" stroke-linecap="round"/>',
-        "hau-can":               f'<rect x="148" y="330" width="34" height="54" rx="8" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="5"/>',
+    nvg_y = 176 if state == "thinking" else 252
+    # 10 unmistakably distinct Night-Vision specialist helmets + optics + non-weapon gear (G-ARMY)
+    helmets = {
+        "truong-nhom":           f'<path d="M 148 264 C 148 156 192 122 256 122 C 320 122 364 156 364 264 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/><rect x="232" y="102" width="48" height="30" rx="8" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="5"/><path d="M 164 334 H 348 L 364 396 H 148 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/><path d="M 218 354 L 256 336 L 294 354 M 218 376 L 256 358 L 294 376" fill="none" stroke="{g_hi}" stroke-width="9" stroke-linecap="round"/>',
+        "nguoi-dan-duong":       f'<path d="M 134 266 Q 152 130 256 124 Q 360 130 378 266 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/><path d="M 180 334 H 332 L 344 396 H 168 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/><polygon points="318,302 396,282 396,380 318,396" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="6"/><path d="M 334 344 Q 356 318 380 334" fill="none" stroke="#0D2818" stroke-width="6" stroke-dasharray="8 6"/>',
+        "trinh-sat":             f'<path d="M 122 216 Q 256 116 390 216 L 356 266 H 156 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/><path d="M 180 334 H 332 L 342 396 H 170 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/><ellipse cx="144" cy="264" rx="22" ry="38" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="6"/><ellipse cx="368" cy="264" rx="22" ry="38" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="6"/>',
+        "linh-thong-tin":        f'<line x1="344" y1="336" x2="364" y2="124" stroke="{g_hi}" stroke-width="11" stroke-linecap="round"/><circle cx="364" cy="122" r="13" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="4"/><path d="M 156 266 C 156 164 198 132 256 132 C 314 132 356 164 356 266 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/><rect x="128" y="228" width="32" height="66" rx="12" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="6"/><rect x="352" y="228" width="32" height="66" rx="12" fill="{g_hi}" stroke="{OUTLINE}" stroke-width="6"/><path d="M 184 334 H 328 L 340 396 H 172 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/>',
+        "quan-y":                f'<path d="M 152 264 C 152 156 196 126 256 126 C 316 126 360 156 360 264 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/><rect x="196" y="138" width="120" height="58" rx="14" fill="#E8FFF0" stroke="{OUTLINE}" stroke-width="5"/><rect x="246" y="146" width="20" height="42" fill="#166534"/><rect x="235" y="157" width="42" height="20" fill="#166534"/><path d="M 176 334 H 336 L 348 396 H 164 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/><rect x="242" y="342" width="28" height="48" fill="{g_hi}"/><rect x="232" y="352" width="48" height="28" fill="{g_hi}"/>',
+        "cong-binh":             f'<path d="M 148 264 C 148 160 192 128 256 128 C 320 128 364 160 364 264 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/><rect x="136" y="246" width="240" height="26" rx="10" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="6"/><path d="M 176 334 H 336 L 348 396 H 164 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/><path d="M 322 390 L 386 296" stroke="{g_hi}" stroke-width="22" stroke-linecap="round"/><circle cx="388" cy="292" r="22" fill="#0D2818" stroke="{g_hi}" stroke-width="10"/>',
+        "eod":                   f'<rect x="138" y="126" width="236" height="176" rx="68" fill="#14532D" stroke="{OUTLINE}" stroke-width="8"/><path d="M 148 318 H 364 L 384 396 H 128 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="8"/><rect x="172" y="324" width="168" height="32" rx="12" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="6"/>',
+        "quan-sat-vien":         f'<path d="M 154 264 C 154 162 196 128 256 128 C 316 128 358 162 358 264 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/><path d="M 326 146 A 56 56 0 0 1 404 224 Z" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="6"/><circle cx="384" cy="166" r="14" fill="{g_hi}"/><path d="M 178 334 H 334 L 344 396 H 168 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/>',
+        "nguoi-dieu-khien-drone":f'<path d="M 156 266 C 156 164 198 134 256 134 C 314 134 356 164 356 266 Z" fill="#15803D" stroke="{OUTLINE}" stroke-width="7"/><path d="M 152 118 H 360 M 176 106 V 130 M 336 106 V 130" stroke="{g_hi}" stroke-width="11" stroke-linecap="round"/><rect x="228" y="106" width="56" height="24" rx="8" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="5"/><path d="M 178 334 H 334 L 346 396 H 166 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/>',
+        "hau-can":               f'<rect x="116" y="236" width="64" height="156" rx="18" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="7"/><rect x="332" y="236" width="64" height="156" rx="18" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="7"/><path d="M 156 264 C 156 164 198 132 256 132 C 314 132 356 164 356 264 Z" fill="#166534" stroke="{OUTLINE}" stroke-width="7"/><path d="M 182 334 H 330 L 340 396 H 172 Z" fill="#14532D" stroke="{OUTLINE}" stroke-width="7"/>',
+    }
+    face = f'<path d="M 184 264 H 328 V 322 Q 256 350 184 322 Z" fill="#0A1F12" stroke="{OUTLINE}" stroke-width="6.5"/>'
+    # Distinct NVG optic rig per specialist!
+    optics = {
+        "truong-nhom":           "".join(f'<circle cx="{cx}" cy="{nvg_y}" r="25" fill="#14532D" stroke="{OUTLINE}" stroke-width="5.5"/><circle cx="{cx}" cy="{nvg_y}" r="15" fill="{g_hi}"/>' for cx in (192, 234, 278, 320)),
+        "nguoi-dan-duong":       f'<rect x="182" y="{nvg_y-24}" width="148" height="48" rx="22" fill="#0A1F12" stroke="{OUTLINE}" stroke-width="6"/><rect x="196" y="{nvg_y-12}" width="120" height="24" rx="12" fill="{g_hi}"/>',
+        "trinh-sat":             f'<circle cx="220" cy="{nvg_y}" r="34" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><circle cx="220" cy="{nvg_y}" r="20" fill="{g_hi}"/><circle cx="292" cy="{nvg_y}" r="34" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><circle cx="292" cy="{nvg_y}" r="20" fill="{g_hi}"/>',
+        "linh-thong-tin":        f'<circle cx="222" cy="{nvg_y}" r="32" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><circle cx="222" cy="{nvg_y}" r="18" fill="{g_hi}"/><rect x="266" y="{nvg_y-16}" width="52" height="32" rx="10" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="5"/>',
+        "quan-y":                f'<rect x="186" y="{nvg_y-22}" width="62" height="44" rx="12" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><rect x="264" y="{nvg_y-22}" width="62" height="44" rx="12" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><rect x="198" y="{nvg_y-10}" width="38" height="20" rx="6" fill="{g_hi}"/><rect x="276" y="{nvg_y-10}" width="38" height="20" rx="6" fill="{g_hi}"/>',
+        "cong-binh":             f'<circle cx="256" cy="{nvg_y}" r="38" fill="#14532D" stroke="{OUTLINE}" stroke-width="6.5"/><circle cx="256" cy="{nvg_y}" r="22" fill="{g_hi}"/><circle cx="256" cy="{nvg_y}" r="8" fill="#0D2818"/>',
+        "eod":                   f'<rect x="166" y="{nvg_y-32}" width="180" height="64" rx="18" fill="#0A1F12" stroke="{g_hi}" stroke-width="7"/><rect x="184" y="{nvg_y-14}" width="144" height="28" rx="8" fill="{g_hi}"/>',
+        "quan-sat-vien":         f'<circle cx="212" cy="{nvg_y}" r="26" fill="#14532D" stroke="{OUTLINE}" stroke-width="5.5"/><circle cx="212" cy="{nvg_y}" r="14" fill="{g_hi}"/><circle cx="256" cy="{nvg_y-18}" r="24" fill="#14532D" stroke="{OUTLINE}" stroke-width="5.5"/><circle cx="256" cy="{nvg_y-18}" r="13" fill="{g_hi}"/><circle cx="300" cy="{nvg_y}" r="26" fill="#14532D" stroke="{OUTLINE}" stroke-width="5.5"/><circle cx="300" cy="{nvg_y}" r="14" fill="{g_hi}"/>',
+        "nguoi-dieu-khien-drone":f'<polygon points="178,{nvg_y-22} 334,{nvg_y-22} 320,{nvg_y+26} 274,{nvg_y+26} 256,{nvg_y+8} 238,{nvg_y+26} 192,{nvg_y+26}" fill="#0A1F12" stroke="{g_hi}" stroke-width="7"/><rect x="196" y="{nvg_y-10}" width="120" height="18" rx="6" fill="{g_hi}"/>',
+        "hau-can":               f'<circle cx="218" cy="{nvg_y}" r="28" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><circle cx="218" cy="{nvg_y}" r="16" fill="{g_hi}"/><circle cx="294" cy="{nvg_y}" r="28" fill="#14532D" stroke="{OUTLINE}" stroke-width="6"/><circle cx="294" cy="{nvg_y}" r="16" fill="{g_hi}"/><rect x="242" y="{nvg_y-10}" width="28" height="20" rx="6" fill="{g_mid}"/>',
     }
     beam = f'<polygon points="194,274 318,274 366,386 146,386" fill="{g_hi}" opacity="0.22"/>' if state == "working" else ""
-    rig_goggles = f'<g data-rig="visor" data-px="256" data-py="{nvg_y}">{goggles}</g>'
-    return wrap_skin_svg(state=state, base=bg, body=helmet + beam, accessory=rig_goggles + role_props.get(variant, ""), state_accent=g_hi)
+    rig_goggles = f'<g data-rig="visor" data-px="256" data-py="{nvg_y}">{optics[variant]}</g>'
+    return wrap_skin_svg(state=state, base=bg, body=helmets[variant] + face + beam, accessory=rig_goggles, state_accent=g_hi)
 
 
 # ===========================================================================

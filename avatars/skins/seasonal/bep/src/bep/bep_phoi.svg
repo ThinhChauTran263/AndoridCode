@@ -17,7 +17,7 @@
     <ellipse cx="256" cy="392" rx="108" ry="18" fill="#92400E" opacity="0.20"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <ellipse cx="256" cy="240" rx="84" ry="96" fill="#E5B53A" stroke="#1A1D24" stroke-width="7"/><rect x="236" y="328" width="40" height="68" rx="14" fill="#D99B52" stroke="#1A1D24" stroke-width="7"/>
+    <rect x="236" y="294" width="40" height="92" rx="16" fill="#E5B53A" stroke="#1A1D24" stroke-width="7"/><ellipse cx="256" cy="206" rx="68" ry="86" fill="none" stroke="#94A3B8" stroke-width="11"/><ellipse cx="256" cy="206" rx="34" ry="86" fill="none" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0">
     

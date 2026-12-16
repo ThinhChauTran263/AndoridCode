@@ -17,7 +17,7 @@
     <ellipse cx="256" cy="390" rx="122" ry="22" fill="#D4A373" stroke="#1A1D24" stroke-width="6.5"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <rect x="184" y="138" width="144" height="238" rx="10" fill="#F8FAFC" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="138" width="44" height="238" fill="#EC4899" opacity="0.85"/>
+    <path d="M 126 322 Q 256 146 386 322" fill="none" stroke="#EC4899" stroke-width="18" stroke-linecap="round"/><rect x="122" y="316" width="268" height="26" rx="6" fill="#F8FAFC" stroke="#1A1D24" stroke-width="6"/><path d="M 184 268 V 316 M 256 234 V 316 M 328 268 V 316" stroke="#1A1D24" stroke-width="6"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <rect x="240" y="180" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="240" y="224" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="240" y="268" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="240" y="312" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="282" y="180" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="282" y="224" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="282" y="268" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/><rect x="282" y="312" width="22" height="24" rx="4" fill="#CBD5E1" stroke="#1A1D24" stroke-width="3"/>
+    
   </g>
   </g><g class="anim-detail"><g id="detail">
     

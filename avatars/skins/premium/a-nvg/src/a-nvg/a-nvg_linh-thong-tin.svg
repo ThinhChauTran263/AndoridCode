@@ -17,7 +17,7 @@
     <circle cx="256" cy="256" r="184" fill="#0D2818" stroke="#4ADE80" stroke-width="9"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 152 268 C 152 162 192 128 256 128 C 320 128 360 162 360 268 Z" fill="#166534" stroke="#1A1D24" stroke-width="7"/><path d="M 182 268 H 330 V 326 Q 256 356 182 326 Z" fill="#0A1F12" stroke="#1A1D24" stroke-width="6.5"/><path d="M 188 336 H 324 L 336 392 H 176 Z" fill="#15803D" stroke="#1A1D24" stroke-width="7"/>
+    <line x1="344" y1="336" x2="364" y2="124" stroke="#4ADE80" stroke-width="11" stroke-linecap="round"/><circle cx="364" cy="122" r="13" fill="#4ADE80" stroke="#1A1D24" stroke-width="4"/><path d="M 156 266 C 156 164 198 132 256 132 C 314 132 356 164 356 266 Z" fill="#166534" stroke="#1A1D24" stroke-width="7"/><rect x="128" y="228" width="32" height="66" rx="12" fill="#4ADE80" stroke="#1A1D24" stroke-width="6"/><rect x="352" y="228" width="32" height="66" rx="12" fill="#4ADE80" stroke="#1A1D24" stroke-width="6"/><path d="M 184 334 H 328 L 340 396 H 172 Z" fill="#15803D" stroke="#1A1D24" stroke-width="7"/><path d="M 184 264 H 328 V 322 Q 256 350 184 322 Z" fill="#0A1F12" stroke="#1A1D24" stroke-width="6.5"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <g data-rig="visor" data-px="256" data-py="258"><circle cx="194" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="194" cy="258" r="14" fill="#4ADE80"/><circle cx="236" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="236" cy="258" r="14" fill="#4ADE80"/><circle cx="276" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="276" cy="258" r="14" fill="#4ADE80"/><circle cx="318" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="318" cy="258" r="14" fill="#4ADE80"/></g><line x1="342" y1="336" x2="364" y2="122" stroke="#4ADE80" stroke-width="8" stroke-linecap="round"/><circle cx="364" cy="118" r="10" fill="#4ADE80"/>
+    <g data-rig="visor" data-px="256" data-py="252"><circle cx="222" cy="252" r="32" fill="#14532D" stroke="#1A1D24" stroke-width="6"/><circle cx="222" cy="252" r="18" fill="#4ADE80"/><rect x="266" y="236" width="52" height="32" rx="10" fill="#22C55E" stroke="#1A1D24" stroke-width="5"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

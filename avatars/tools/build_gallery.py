@@ -457,7 +457,7 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
   <h2>4. 6 Chế độ trình diễn &amp; giao diện</h2>
   <div class="grid" id="g-other"></div>
 
-  <h2>5. Đủ 10 thành viên nguyên bản trong bộ <span id="rosterTitle">Đội Hình</span></h2>
+  <h2>5. Đủ <span id="rosterCount">10</span> thành viên nguyên bản trong bộ <span id="rosterTitle">Đội Hình</span></h2>
   <p class="sub">Mỗi thành viên là một tạo hình vector riêng biệt. Bấm thành viên bất kỳ để đưa lên sân khấu và chạy đủ 54 biểu cảm cho riêng nhân vật đó.</p>
   <div class="panel"><div class="roster" id="rosterGrid"></div></div>
 
@@ -763,6 +763,7 @@ function renderRosterAndMeta() {{
     `<a href="${{curMember.svg}}" target="_blank">SVG 60fps gốc</a> · ` +
     `<a href="${{curMember.animWebp}}" target="_blank">Animated WebP (Android)</a>`;
 
+  document.getElementById('rosterCount').textContent = String(curSet.members.length);
   document.getElementById('rosterTitle').textContent = `${{curSet.title}} (${{curSet.set}})`;
   document.getElementById('rosterGrid').innerHTML = curSet.members.map(m => `
     <div class="m-card ${{m.slug === curMember.slug ? 'on' : ''}}" data-m="${{m.slug}}">

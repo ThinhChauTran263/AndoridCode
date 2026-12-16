@@ -17,7 +17,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#5E6266" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#5E6266" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/>
+    <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#5E6266" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#5E6266" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/><rect x="196" y="128" width="120" height="24" rx="10" fill="#E8742A" stroke="#1A1D24" stroke-width="5"/><circle cx="222" cy="140" r="14" fill="#38BDF8" stroke="#1A1D24" stroke-width="4.5"/><circle cx="290" cy="140" r="14" fill="#38BDF8" stroke="#1A1D24" stroke-width="4.5"/>
   </g>
   <g id="jersey" opacity="1.0">
     

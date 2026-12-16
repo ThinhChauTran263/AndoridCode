@@ -17,7 +17,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#D8C6A0" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#D8C6A0" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/>
+    <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#D8C6A0" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#D8C6A0" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/><rect x="132" y="294" width="54" height="72" rx="12" fill="#E8742A" stroke="#1A1D24" stroke-width="6"/><line x1="132" y1="322" x2="186" y2="322" stroke="#1A1D24" stroke-width="5"/>
   </g>
   <g id="jersey" opacity="1.0">
     

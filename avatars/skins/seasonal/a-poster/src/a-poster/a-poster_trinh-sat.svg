@@ -14,10 +14,10 @@
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
   </g><g id="base" opacity="1.0">
-    <circle cx="256" cy="256" r="184" fill="#F3E9D2" stroke="#4B5320" stroke-width="9"/><line x1="256" y1="256" x2="426.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="426.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="86.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="86.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/>
+    <circle cx="256" cy="256" r="184" fill="#ECFCCB" stroke="#4B5320" stroke-width="10"/><path d="M 102 336 H 410 A 184 184 0 0 1 102 336 Z" fill="#65A30D" opacity="0.28"/><line x1="256" y1="256" x2="426.0" y2="256.0" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="393.5" y2="355.9" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="308.5" y2="417.7" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="203.5" y2="417.7" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="118.5" y2="355.9" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="86.0" y2="256.0" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="118.5" y2="156.1" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="203.5" y2="94.3" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="308.5" y2="94.3" stroke="#65A30D" stroke-width="11" opacity="0.2"/><line x1="256" y1="256" x2="393.5" y2="156.1" stroke="#65A30D" stroke-width="11" opacity="0.2"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 164 380 C 170 286 206 254 256 254 C 306 254 342 286 348 380 Z" fill="#556B2F" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="204" r="46" fill="#F0CCA8" stroke="#1A1D24" stroke-width="7"/><path d="M 192 192 C 194 128 318 128 320 192 Z" fill="#4B5320" stroke="#1A1D24" stroke-width="7"/>
+    <path d="M 156 382 C 164 282 204 252 256 252 C 308 252 348 282 356 382 Z" fill="#4B5320" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="204" r="46" fill="#F0CCA8" stroke="#1A1D24" stroke-width="7"/><ellipse cx="256" cy="184" rx="102" ry="22" fill="#4B5320" stroke="#1A1D24" stroke-width="7"/><path d="M 196 184 C 198 134 314 134 316 184 Z" fill="#65A30D" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="322" r="46" fill="#FEF3C7" stroke="#1A1D24" stroke-width="7"/><polygon points="256,282 272,322 256,362 240,322" fill="#C84B31"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <path d="M 226 322 L 256 302 L 286 322" fill="none" stroke="#E6B83A" stroke-width="10" stroke-linecap="round"/>
+    
   </g>
   </g><g class="anim-detail"><g id="detail">
     

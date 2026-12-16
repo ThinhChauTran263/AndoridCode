@@ -17,7 +17,7 @@
     <circle cx="256" cy="256" r="184" fill="#0D2818" stroke="#4ADE80" stroke-width="9"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 152 268 C 152 162 192 128 256 128 C 320 128 360 162 360 268 Z" fill="#166534" stroke="#1A1D24" stroke-width="7"/><path d="M 182 268 H 330 V 326 Q 256 356 182 326 Z" fill="#0A1F12" stroke="#1A1D24" stroke-width="6.5"/><path d="M 188 336 H 324 L 336 392 H 176 Z" fill="#15803D" stroke="#1A1D24" stroke-width="7"/>
+    <path d="M 156 266 C 156 164 198 134 256 134 C 314 134 356 164 356 266 Z" fill="#15803D" stroke="#1A1D24" stroke-width="7"/><path d="M 152 118 H 360 M 176 106 V 130 M 336 106 V 130" stroke="#4ADE80" stroke-width="11" stroke-linecap="round"/><rect x="228" y="106" width="56" height="24" rx="8" fill="#22C55E" stroke="#1A1D24" stroke-width="5"/><path d="M 178 334 H 334 L 346 396 H 166 Z" fill="#166534" stroke="#1A1D24" stroke-width="7"/><path d="M 184 264 H 328 V 322 Q 256 350 184 322 Z" fill="#0A1F12" stroke="#1A1D24" stroke-width="6.5"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <g data-rig="visor" data-px="256" data-py="258"><circle cx="194" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="194" cy="258" r="14" fill="#4ADE80"/><circle cx="236" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="236" cy="258" r="14" fill="#4ADE80"/><circle cx="276" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="276" cy="258" r="14" fill="#4ADE80"/><circle cx="318" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="318" cy="258" r="14" fill="#4ADE80"/></g><path d="M 326 150 H 386 M 336 142 V 158 M 376 142 V 158" stroke="#4ADE80" stroke-width="7" stroke-linecap="round"/>
+    <g data-rig="visor" data-px="256" data-py="252"><polygon points="178,230 334,230 320,278 274,278 256,260 238,278 192,278" fill="#0A1F12" stroke="#4ADE80" stroke-width="7"/><rect x="196" y="242" width="120" height="18" rx="6" fill="#4ADE80"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

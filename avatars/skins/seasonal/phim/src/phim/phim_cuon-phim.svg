@@ -17,7 +17,7 @@
     <circle cx="256" cy="256" r="184" fill="#E7DEC8" stroke="#1C1917" stroke-width="9"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 164 268 Q 114 256 126 210 M 348 268 Q 398 256 386 210" fill="none" stroke="#1C1917" stroke-width="14" stroke-linecap="round"/><circle cx="126" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><circle cx="386" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><circle cx="212" cy="176" r="42" fill="#1C1917"/><circle cx="300" cy="176" r="42" fill="#1C1917"/><circle cx="212" cy="176" r="14" fill="#E7DEC8"/><circle cx="300" cy="176" r="14" fill="#E7DEC8"/><rect x="172" y="216" width="168" height="122" rx="18" fill="#1C1917"/>
+    <path d="M 164 268 Q 114 256 126 210 M 348 268 Q 398 256 386 210" fill="none" stroke="#1C1917" stroke-width="14" stroke-linecap="round"/><circle cx="126" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><circle cx="386" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><circle cx="256" cy="256" r="112" fill="#1C1917"/><circle cx="256" cy="186" r="22" fill="#E7DEC8"/><circle cx="256" cy="326" r="22" fill="#E7DEC8"/><circle cx="186" cy="256" r="22" fill="#E7DEC8"/><circle cx="326" cy="256" r="22" fill="#E7DEC8"/>
   </g>
   <g id="jersey" opacity="1.0">
     

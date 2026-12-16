@@ -17,7 +17,7 @@
     <circle cx="256" cy="256" r="184" fill="#556B2F" stroke="#1A1D24" stroke-width="8"/><polygon points="210,210 380,380 280,420 180,320" fill="#000000" opacity="0.14"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <rect x="176" y="168" width="160" height="176" rx="26" fill="#FAF9F5" stroke="#1A1D24" stroke-width="7"/><rect x="206" y="204" width="100" height="44" rx="10" fill="#EA580C"/>
+    <polygon points="152,184 222,164 290,184 360,164 360,336 290,356 222,336 152,356" fill="#FAF9F5" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 184 286 Q 256 222 326 264" fill="none" stroke="#EA580C" stroke-width="9" stroke-dasharray="12 8"/>
   </g>
   <g id="jersey" opacity="1.0">
     

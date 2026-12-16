@@ -17,7 +17,7 @@
     <rect x="108" y="108" width="296" height="296" rx="44" fill="#1E293B" stroke="#1A1D24" stroke-width="8"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <circle cx="256" cy="256" r="96" fill="#F5EFE6"/><circle cx="256" cy="256" r="46" fill="#F5EFE6"/><line x1="256" y1="164" x2="256" y2="210" stroke="#F5EFE6" stroke-width="14"/>
+    <circle cx="256" cy="256" r="108" fill="#F5EFE6" opacity="0.16"/><line x1="256" y1="142" x2="256" y2="356" stroke="#F5EFE6" stroke-width="24" stroke-linecap="round"/><path d="M 164 246 Q 256 122 348 246" fill="none" stroke="#FACC15" stroke-width="26" stroke-linecap="round"/><circle cx="256" cy="348" r="26" fill="#FACC15" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0">
     

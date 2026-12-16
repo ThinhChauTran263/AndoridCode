@@ -17,7 +17,7 @@
     <ellipse cx="256" cy="402" rx="92" ry="18" fill="#1E1B4B" opacity="0.22"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <path d="M 164 388 L 194 252 H 318 L 348 388 Z" fill="#312E81" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 218 252 L 256 306 L 294 252" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><circle cx="256" cy="222" r="52" fill="#F7D7B5" stroke="#1A1D24" stroke-width="7"/><g data-rig="eyes" data-px="256.0" data-py="222.0"><circle cx="236.0" cy="222.0" r="7.5" fill="#1A1D24"/><circle cx="276.0" cy="222.0" r="7.5" fill="#1A1D24"/><circle cx="233.9" cy="219.9" r="2.4" fill="#FFFFFF"/><circle cx="273.9" cy="219.9" r="2.4" fill="#FFFFFF"/></g><polygon points="154,186 256,88 358,186" fill="#312E81" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><ellipse cx="256" cy="188" rx="112" ry="22" fill="#312E81" stroke="#1A1D24" stroke-width="7"/><rect x="196" y="164" width="120" height="18" rx="6" fill="#CBD5E1"/>
+    <path d="M 164 388 L 194 252 H 318 L 348 388 Z" fill="#312E81" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 218 252 L 256 306 L 294 252" fill="none" stroke="#CBD5E1" stroke-width="10" stroke-linecap="round"/><circle cx="256" cy="222" r="52" fill="#F7D7B5" stroke="#1A1D24" stroke-width="7"/><g data-rig="eyes" data-px="256.0" data-py="222.0"><circle cx="236.0" cy="222.0" r="7.5" fill="#1A1D24"/><circle cx="276.0" cy="222.0" r="7.5" fill="#1A1D24"/><circle cx="233.9" cy="219.9" r="2.4" fill="#FFFFFF"/><circle cx="273.9" cy="219.9" r="2.4" fill="#FFFFFF"/></g><polygon points="154,186 256,84 358,186" fill="#312E81" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><ellipse cx="256" cy="188" rx="112" ry="22" fill="#312E81" stroke="#1A1D24" stroke-width="7"/><rect x="196" y="164" width="120" height="18" rx="6" fill="#CBD5E1"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <line x1="330" y1="336" x2="386" y2="232" stroke="#78350F" stroke-width="11" stroke-linecap="round"/><polygon points="388.0,206.0 393.7,220.3 408.0,226.0 393.7,231.7 388.0,246.0 382.3,231.7 368.0,226.0 382.3,220.3" fill="#FDE047"/>
+    <path d="M 220 250 Q 256 356 292 250 Z" fill="#E2E8F0" stroke="#1A1D24" stroke-width="5.5"/><circle cx="236" cy="224" r="14" fill="none" stroke="#E6B83A" stroke-width="4.5"/><circle cx="276" cy="224" r="14" fill="none" stroke="#E6B83A" stroke-width="4.5"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

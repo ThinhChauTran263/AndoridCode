@@ -37,7 +37,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#38BDF8" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
+    <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#38BDF8" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="9" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

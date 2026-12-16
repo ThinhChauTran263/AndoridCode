@@ -14,10 +14,10 @@
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
   </g><g id="base" opacity="1.0">
-    <rect x="122" y="102" width="268" height="308" rx="18" fill="#EFE2C4" stroke="#5C3D2E" stroke-width="9"/><path d="M 152 382 V 210 A 104 92 0 0 1 360 210 V 382 Z" fill="none" stroke="#E6B83A" stroke-width="7"/>
+    <rect x="122" y="102" width="268" height="308" rx="18" fill="#F7E9C8" stroke="#5C3D2E" stroke-width="9"/><path d="M 148 384 V 206 A 108 94 0 0 1 364 206 V 384 Z" fill="#312E81" fill-opacity="0.16" stroke="#E6B83A" stroke-width="7"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <polygon points="184,194 256,116 328,194" fill="#5C3D2E" stroke="#E6B83A" stroke-width="5"/><circle cx="256" cy="232" r="46" fill="#F6E9CE" stroke="#5C3D2E" stroke-width="6"/><path d="M 176 376 C 184 294 214 276 256 276 C 298 276 328 294 336 376 Z" fill="#312E81" stroke="#E6B83A" stroke-width="5"/><g data-rig="eyes" data-px="256.0" data-py="232.0"><circle cx="238.0" cy="232.0" r="6.5" fill="#5C3D2E"/><circle cx="274.0" cy="232.0" r="6.5" fill="#5C3D2E"/><circle cx="236.2" cy="230.2" r="2.1" fill="#FFFFFF"/><circle cx="272.2" cy="230.2" r="2.1" fill="#FFFFFF"/></g>
+    <path d="M 172 378 C 180 286 212 268 256 268 C 300 268 332 286 340 378 Z" fill="#312E81" stroke="#E6B83A" stroke-width="5"/><circle cx="256" cy="222" r="44" fill="#F6E9CE" stroke="#5C3D2E" stroke-width="6"/><g data-rig="eyes" data-px="256.0" data-py="222.0"><circle cx="238.0" cy="222.0" r="6.5" fill="#5C3D2E"/><circle cx="274.0" cy="222.0" r="6.5" fill="#5C3D2E"/><circle cx="236.2" cy="220.2" r="2.1" fill="#FFFFFF"/><circle cx="272.2" cy="220.2" r="2.1" fill="#FFFFFF"/></g><polygon points="154,202 256,104 358,202" fill="#312E81" stroke="#E6B83A" stroke-width="6"/><ellipse cx="256" cy="204" rx="108" ry="20" fill="#312E81" stroke="#E6B83A" stroke-width="5"/>
   </g>
   <g id="jersey" opacity="1.0">
     

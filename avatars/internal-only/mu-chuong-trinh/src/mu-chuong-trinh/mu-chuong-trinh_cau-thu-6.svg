@@ -14,10 +14,10 @@
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
   </g><g id="base" opacity="1.0">
-    <rect x="122" y="102" width="268" height="308" rx="14" fill="#F4ECDA" stroke="#141413" stroke-width="9"/><rect x="122" y="102" width="268" height="44" fill="#C81E2B"/>
+    <rect x="122" y="102" width="268" height="308" rx="14" fill="#F4ECDA" stroke="#141413" stroke-width="9"/><rect x="122" y="102" width="268" height="44" fill="#C81E2B"/><rect x="142" y="160" width="228" height="232" fill="none" stroke="#C81E2B" stroke-width="8"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <circle cx="256" cy="196" r="34" fill="#141413"/><rect x="196" y="236" width="120" height="96" rx="14" fill="#C81E2B" stroke="#141413" stroke-width="6"/><rect x="206" y="332" width="100" height="48" fill="#FFFFFF" stroke="#141413" stroke-width="6"/>
+    <path d="M 196 246 L 140 202 M 316 254 L 366 296" stroke="#141413" stroke-width="20" stroke-linecap="round"/><circle cx="256" cy="196" r="34" fill="#141413"/><rect x="196" y="236" width="120" height="96" rx="14" fill="#C81E2B" stroke="#141413" stroke-width="6"/><rect x="206" y="332" width="100" height="48" fill="#FFFFFF" stroke="#141413" stroke-width="6"/>
   </g>
   <g id="jersey" opacity="1.0">
     

@@ -17,7 +17,7 @@
     <path d="M 122 384 V 236 A 134 134 0 0 1 390 236 V 384 Z" fill="#EC4899" stroke="#1A1D24" stroke-width="8"/><path d="M 148 384 V 242 A 108 108 0 0 1 364 242 V 384 Z" fill="#FDE047" stroke="#1A1D24" stroke-width="6"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <ellipse cx="256" cy="256" rx="76" ry="92" fill="#FFFFFF" stroke="#1A1D24" stroke-width="7"/><g data-rig="eyes" data-px="256.0" data-py="238.0"><path d="M 222.8 230.8 L 237.2 245.2 M 237.2 230.8 L 222.8 245.2 M 274.8 230.8 L 289.2 245.2 M 289.2 230.8 L 274.8 245.2" stroke="#1A1D24" stroke-width="5.0" stroke-linecap="round"/></g>
+    <ellipse cx="256" cy="256" rx="76" ry="92" fill="#FFFFFF" stroke="#1A1D24" stroke-width="7"/><g data-rig="eyes" data-px="256.0" data-py="238.0"><path d="M 222.8 230.8 L 237.2 245.2 M 237.2 230.8 L 222.8 245.2 M 274.8 230.8 L 289.2 245.2 M 289.2 230.8 L 274.8 245.2" stroke="#1A1D24" stroke-width="5.0" stroke-linecap="round"/></g><path d="M 218 312 Q 256 280 294 312" fill="none" stroke="#1E1B4B" stroke-width="8" stroke-linecap="round"/>
   </g>
   <g id="jersey" opacity="1.0">
     

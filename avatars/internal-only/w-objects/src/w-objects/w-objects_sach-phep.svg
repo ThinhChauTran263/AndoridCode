@@ -17,7 +17,7 @@
     <path d="M 122 384 V 236 A 134 134 0 0 1 390 236 V 384 Z" fill="#0F766E" stroke="#18181B" stroke-width="12"/><path d="M 122 256 H 390 M 256 102 V 384" stroke="#18181B" stroke-width="7" opacity="0.55"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <rect x="184" y="176" width="144" height="176" rx="18" fill="#E6B83A" stroke="#18181B" stroke-width="9"/><polygon points="256.0,222.0 265.4,251.1 295.9,251.0 271.2,268.9 280.7,298.0 256.0,280.0 231.3,298.0 240.8,268.9 216.1,251.0 246.6,251.1" fill="#FFF7C2" stroke="#18181B" stroke-width="5"/>
+    <path d="M 156 212 Q 206 186 256 212 Q 306 186 356 212 V 336 Q 306 312 256 336 Q 206 312 156 336 Z" fill="#FEF3C7" stroke="#18181B" stroke-width="9"/><line x1="256" y1="212" x2="256" y2="336" stroke="#18181B" stroke-width="7"/><polygon points="206.0,246.0 212.4,261.6 228.0,268.0 212.4,274.4 206.0,290.0 199.6,274.4 184.0,268.0 199.6,261.6" fill="#E6B83A"/>
   </g>
   <g id="jersey" opacity="1.0">
     

@@ -39,7 +39,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <circle cx="256" cy="256" r="54" fill="#EF4444" stroke="#1A1D24" stroke-width="8"/><path d="M 204 256 H 308 M 256 204 V 308" stroke="#D4A039" stroke-width="8"/><ellipse cx="236" cy="236" rx="14" ry="8" transform="rotate(-28 236 236)" fill="#FFFFFF" opacity="0.65"/>
+    <circle cx="256" cy="256" r="46" fill="#EF4444" stroke="#1A1D24" stroke-width="7"/><path d="M 212 256 H 300 M 256 212 V 300" stroke="#D4A039" stroke-width="7"/><ellipse cx="238" cy="238" rx="12" ry="7" transform="rotate(-28 238 238)" fill="#FFFFFF" opacity="0.65"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

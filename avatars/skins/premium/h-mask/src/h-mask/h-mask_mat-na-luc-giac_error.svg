@@ -27,7 +27,7 @@
     <circle cx="256" cy="256" r="184" fill="#0B1020" stroke="#EF4444" stroke-width="9"/><path d="M 142 384 C 142 292 178 242 256 242 C 334 242 370 292 370 384 Z" fill="#1E2430" stroke="#1A1D24" stroke-width="7"/><path d="M 164 268 C 154 174 192 114 256 114 C 320 114 358 174 348 268 C 340 318 302 346 256 346 C 210 346 172 318 164 268 Z" fill="#232A38" stroke="#EF4444" stroke-width="5"/><ellipse cx="256" cy="236" rx="68" ry="82" fill="#0B0E14" stroke="#1A1D24" stroke-width="6"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <polygon points="301.0,262.0 256.0,288.0 211.0,262.0 211.0,210.0 256.0,184.0 301.0,210.0" fill="none" stroke="#EF4444" stroke-width="11"/><polygon points="275.1,247.0 256.0,258.0 236.9,247.0 236.9,225.0 256.0,214.0 275.1,225.0" fill="#EF4444"/>
+    <polygon points="304.5,264.0 256.0,292.0 207.5,264.0 207.5,208.0 256.0,180.0 304.5,208.0" fill="none" stroke="#EF4444" stroke-width="12"/><polygon points="278.5,249.0 256.0,262.0 233.5,249.0 233.5,223.0 256.0,210.0 278.5,223.0" fill="#EF4444"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
     
