@@ -425,7 +425,8 @@ tasks:
       - ".agent/evidence/P1-09/vitest.log"
       - ".agent/evidence/P1-09/check-anti-fake.log"
       - ".agent/evidence/P1-09/invariant-review.md"
-    commits: []
+    commits:
+      - "b5c92eb9"
     flags: []
 
   - id: P1-10
@@ -433,7 +434,7 @@ tasks:
     phase: 1
     depends: [P1-07, P1-08]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 0.7, 1.8"
@@ -441,7 +442,12 @@ tasks:
       - "ac-preview-shim.ts bắt error/unhandledrejection/console.error/warn gửi qua WS /__ac/events?token=..., nhận reload và CSS-only hot swap"
       - "Map stacktrace qua sourcemap về file gốc src/..., gộp trùng 2s, giới hạn context đẩy về Agent"
       - "Unit/integration test map đúng dòng gốc và gộp trùng"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-10/red-test.log"
+      - ".agent/evidence/P1-10/typecheck.log"
+      - ".agent/evidence/P1-10/vitest.log"
+      - ".agent/evidence/P1-10/check-anti-fake.log"
+      - ".agent/evidence/P1-10/invariant-review.md"
     commits: []
     flags: []
 
@@ -450,8 +456,8 @@ tasks:
     phase: 1
     depends: [P1-07, P1-10]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 1.8"
       - "Kế hoạch 4.1, 5.4"

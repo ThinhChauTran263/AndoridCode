@@ -93,3 +93,8 @@
 - Hiện thực `workers/sfc.worker.ts` (`@vue/compiler-sfc` `parse` → `compileScript({ id, inlineTemplate: true })` → `compileStyle({ scoped, id })`, hỗ trợ `lang="ts"` và map `vue` runtime-only), `tailwind-v3.ts` (static runtime compiler hỗ trợ `tailwind.config.*` theme colors + utility classes + cảnh báo Sass/PostCSS), và `<style type="text/tailwindcss">` cho Tailwind v4 (`@tailwindcss/browser`).
 - G-FAST PASS 100%: `typecheck=0`, `vitest=0` (6/6), `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-09/`.
+
+## 2026-12-17T03:40:00+07:00 — P1-10 DONE
+- Hiện thực `src/shim/ac-preview-shim.ts` (bắt `error`, `unhandledrejection`, `console.error`, `console.warn` kèm bộ đệm hàng đợi sớm gửi WS `/__ac/events?token=...`, xử lý `reload` và `css-update` không reload) và `src/feedback.ts` (`source-map-js` map tọa độ + stacktrace `bundle.js` về đúng file `src/...` & dòng gốc, gộp trùng 2 giây, giới hạn 20 sự kiện / 15 dòng stack, che secrets I-4).
+- G-FAST PASS 100%: `typecheck=0`, `vitest=0` (8/8), `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-10/`.

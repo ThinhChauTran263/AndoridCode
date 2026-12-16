@@ -38,6 +38,22 @@ export {
   type VueSfcCompiler,
 } from "./plugins/vue-plugin.js";
 export {
+  PREVIEW_DEDUP_WINDOW_MS,
+  PREVIEW_MAX_AGENT_EVENTS,
+  PREVIEW_MAX_STACK_LINES,
+  PreviewFeedbackPipeline,
+  mapLocationWithSourceMap,
+  redactPreviewSecrets,
+  remapStackWithSourceMap,
+  type AgentRuntimeEvent,
+  type MappedLocation,
+  type RawShimEvent,
+} from "./feedback.js";
+export {
+  buildPreviewShimScript,
+  type PreviewShimOptions,
+} from "./shim/ac-preview-shim.js";
+export {
   compileTailwindV3Runtime,
   type TailwindV3CompileResult,
 } from "./tailwind-v3.js";

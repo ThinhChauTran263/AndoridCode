@@ -8,6 +8,7 @@ import { detectPreviewProject, type PreviewProjectDetection } from "./detect.js"
 import { buildImportMap, type ImportMapSpec, type PreviewLock } from "./importmap.js";
 import { registerVfsAsset, type EmittedAsset } from "./plugins/asset-plugin.js";
 import type { VueSfcCompiler } from "./plugins/vue-plugin.js";
+import { buildPreviewShimScript } from "./shim/ac-preview-shim.js";
 import { compileTailwindV3Runtime } from "./tailwind-v3.js";
 import {
   EsbuildWasmTransformer,
@@ -75,28 +76,7 @@ function injectBeforeBodyEnd(html: string, snippet: string): string {
 }
 
 function defaultShimSnippet(previewPort: number, previewToken: string): string {
-  return `(function(){
-  var ws = new WebSocket("ws://127.0.0.1:${previewPort}/__ac/events?token=" + encodeURIComponent(${JSON.stringify(previewToken)}));
-  function send(p){ try { if (ws.readyState === 1) ws.send(JSON.stringify(p)); } catch(_) {} }
-  window.addEventListener("error", function(e){
-    send({ type: "error", message: String(e.message || "Error"), file: e.filename || "", line: e.lineno || 0, col: e.colno || 0, stack: e.error && e.error.stack ? String(e.error.stack) : "" });
-  });
-  window.addEventListener("unhandledrejection", function(e){
-    var r = e.reason;
-    send({ type: "unhandledrejection", message: r && r.message ? String(r.message) : String(r), stack: r && r.stack ? String(r.stack) : "" });
-  });
-  ws.addEventListener("message", function(ev){
-    try {
-      var m = JSON.parse(ev.data);
-      if (m.type === "reload") location.reload();
-      if (m.type === "css-update") {
-        var el = document.querySelector('style[data-ac-css="' + m.id + '"]');
-        if (!el) { el = document.createElement("style"); el.setAttribute("data-ac-css", m.id); document.head.appendChild(el); }
-        el.textContent = m.css;
-      }
-    } catch(_) {}
-  });
-})();`;
+  return buildPreviewShimScript({ previewPort, previewToken });
 }
 
 export class InstantWebPreviewEngine {
