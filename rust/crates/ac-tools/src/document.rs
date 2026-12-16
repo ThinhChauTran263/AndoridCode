@@ -411,6 +411,7 @@ pub fn open_document_anchor(
         }
     };
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let bytes = std::fs::read(canonical_file_path)
         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
     let file_bytes = bytes.len();
@@ -468,6 +469,7 @@ pub fn search_document_content(
         .ok()
         .flatten()
         .unwrap_or_else(|| "text".to_string());
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let bytes = std::fs::read(canonical_file_path)
         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
     let (_, sections) = extract_sections_for_file(display_rel_path, &kind, &bytes);

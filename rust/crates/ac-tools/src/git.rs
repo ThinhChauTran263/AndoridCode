@@ -409,6 +409,7 @@ fn collect_worktree_include_files(
             break;
         }
         visited += 1;
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -465,6 +466,7 @@ pub async fn git_worktree_create(
     opts: &WorktreeCreateOptions,
 ) -> Result<WorktreeCreateResult, String> {
     if let Some(parent) = opts.worktree_path.parent() {
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs/git_exec migration
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("create worktree parent directory: {e}"))?;
     }
@@ -530,6 +532,7 @@ pub async fn git_worktree_create(
     if opts.apply_worktree_include {
         let include_file = workspace_root.join(".worktreeinclude");
         if include_file.is_file() {
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
             match std::fs::read_to_string(&include_file) {
                 Ok(raw) => match worktree_policy::parse_worktree_include_rules(raw) {
                     Ok(rules) if !rules.is_empty() => {
@@ -541,6 +544,7 @@ pub async fn git_worktree_create(
                                 continue;
                             }
                             if let Some(parent) = dest.parent() {
+                                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
                                 if let Err(e) = std::fs::create_dir_all(parent) {
                                     warnings.push(format!(
                                         "failed creating parent for .worktreeinclude '{rel_norm}': {e}"
@@ -548,6 +552,7 @@ pub async fn git_worktree_create(
                                     continue;
                                 }
                             }
+                            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
                             match std::fs::copy(&src_path, &dest) {
                                 Ok(_) => copied_included_files.push(rel_norm),
                                 Err(e) => warnings.push(format!(

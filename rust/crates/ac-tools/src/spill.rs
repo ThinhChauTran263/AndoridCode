@@ -67,6 +67,7 @@ pub fn retain_or_spill(
         }
     };
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal spill cache directory
     let spilled_path = spill_dir.and_then(|dir| {
         std::fs::create_dir_all(dir).ok()?;
         let file = dir.join(format!("{tool_label}-{}.log", Uuid::now_v7()));

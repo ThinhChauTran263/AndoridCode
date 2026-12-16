@@ -61,3 +61,9 @@
 - Hiện thực `ac-backend/src/runtime_config.rs` (`.androidcode/runtime.toml`, `.androidcode/compat.json`, `build_limit_env()` lọc khóa bí mật, `detect_t1_escalation_signature()` theo mục 2.4) và thuật toán `BackendRouter::route()` theo Thiết kế 0.5 (flavor Play lọc `PLAY_ALLOWED`, `required_caps`, override, `NeedsSetup`/`Suggest`, `SuggestRemote`, cấm tuyệt đối `LocalKiri` I-10).
 - G-FAST + G-FULL PASS 100%: `fmt=0`, `clippy=0`, `test=0`, `ws=0`, `antiFake=0`, `ndk=0`, `verify16kb=0` (4/4), `gradle=0`, `play=0`.
 - Bằng chứng: `.agent/evidence/P1-04/`.
+
+## 2026-12-17T03:20:00+07:00 — P1-05 DONE
+- Bổ sung `ToolDefinition.remote_safe: bool`, `is_remote_safe_tool`, `builtin_tool_definitions_for_caps`, `check_tool_remote_safety` trong `ac-tools`, cùng lọc ẩn tool & chặn gọi tay (`UnsupportedOnRemoteWorkspace`) ở `ToolDispatcher::available_tool_schemas`, `exec_tool_search`, `execute_tool`, `execute_tool_batch` và `subagents::tool_schemas_for_allowlist_and_caps`.
+- Cấu hình `rust/crates/ac-tools/clippy.toml` (`clippy::disallowed_methods` cho `std::fs::*`, `tokio::fs::*`, `Command::new`, `WalkBuilder::new`) kèm allowlist phân tách nhóm (b) & nhóm (a) chờ P2-03 (`DECISIONS.md` D-003); test âm `neg-clippy-disallowed.log` chứng minh clippy FAIL (exit 101) nếu thêm `std::fs::read` mới.
+- G-FAST PASS 100%: `fmt=0`, `clippy=0`, `testTools=0`, `testAgent=0`, `ws=0`, `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-05/`.

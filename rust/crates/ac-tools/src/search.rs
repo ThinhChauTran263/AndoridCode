@@ -30,6 +30,7 @@ pub fn list_workspace_tree(
     max_entries: usize,
 ) -> std::io::Result<Vec<FileTreeEntry>> {
     let mut entries = Vec::new();
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs::list migration
     let walker = WalkBuilder::new(workspace_root)
         .max_depth(Some(max_depth.max(1)))
         .hidden(false)
@@ -77,6 +78,7 @@ pub fn glob_files(
         .compile_matcher();
 
     let mut matches = Vec::new();
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs::list migration
     let walker = WalkBuilder::new(workspace_root)
         .git_ignore(true)
         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")
@@ -117,6 +119,7 @@ pub fn grep_workspace(
     let mut searcher = SearcherBuilder::new().line_number(true).build();
     let mut hits = Vec::new();
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs::search_text migration
     let walker = WalkBuilder::new(workspace_root)
         .git_ignore(true)
         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")

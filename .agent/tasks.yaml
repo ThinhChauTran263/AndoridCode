@@ -294,7 +294,8 @@ tasks:
       - ".agent/evidence/P1-04/gradle-gfull.log"
       - ".agent/evidence/P1-04/check-play-compliance.log"
       - ".agent/evidence/P1-04/invariant-review.md"
-    commits: []
+    commits:
+      - "225518dd"
     flags: []
 
   - id: P1-05
@@ -302,7 +303,7 @@ tasks:
     phase: 1
     depends: [P1-02]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 0.2, 0.3, 0.7"
@@ -310,7 +311,16 @@ tasks:
       - "Mọi tool đăng ký khai báo remote_safe: bool; khi backend không có LOCAL_FS, tool remote_safe=false bị ẩn khỏi Agent và trả UnsupportedOnRemoteWorkspace nếu gọi tay"
       - "Cấu hình clippy::disallowed_methods trong ac-tools (chặn std::fs/tokio::fs/Command::new mới ngoài allowlist nhóm (b) có ghi chú rõ)"
       - "Unit test kiểm chứng ẩn tool & mã lỗi UnsupportedOnRemoteWorkspace"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-05/red-test.log"
+      - ".agent/evidence/P1-05/neg-clippy-disallowed.log"
+      - ".agent/evidence/P1-05/rustfmt-new-tests.log"
+      - ".agent/evidence/P1-05/cargo-clippy-tools.log"
+      - ".agent/evidence/P1-05/cargo-test-tools.log"
+      - ".agent/evidence/P1-05/cargo-test-agent.log"
+      - ".agent/evidence/P1-05/cargo-check-workspace.log"
+      - ".agent/evidence/P1-05/check-anti-fake.log"
+      - ".agent/evidence/P1-05/invariant-review.md"
     commits: []
     flags: []
 
@@ -319,8 +329,8 @@ tasks:
     phase: 1
     depends: [P1-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.6, 0.7"
       - "Kế hoạch 3.1, 4.3.1"

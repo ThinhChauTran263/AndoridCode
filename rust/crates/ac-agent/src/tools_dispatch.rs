@@ -1744,9 +1744,16 @@ impl ToolDispatcher {
             .map(|g| g.clone())
             .unwrap_or_default();
 
+        let has_local_fs = self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS);
         let mut schemas: Vec<ToolSchema> = builtin_tool_definitions()
             .into_iter()
             .filter(|t| {
+                if !has_local_fs && !t.remote_safe {
+                    return false;
+                }
                 if read_only && Self::is_mutating_tool(&t.name) {
                     return false;
                 }
@@ -2003,6 +2010,25 @@ impl ToolDispatcher {
                 arguments_summary: tool_started_summary,
             }),
         );
+
+        // Enforce P1-05 remote-workspace guard: tools not yet migrated to WorkspaceFs / spawn()
+        // must fail explicitly with UnsupportedOnRemoteWorkspace instead of touching local disk.
+        if let Err(err) = ac_tools::check_tool_remote_safety(&eff_name, self.backend.capabilities())
+        {
+            return self.finish_tool(
+                turn_id,
+                call_id,
+                &eff_name,
+                &target_summary,
+                None,
+                &parsed_args,
+                &repaired_args_json,
+                err.to_string(),
+                true,
+                126,
+                Vec::new(),
+            );
+        }
 
         // Evaluate PreToolUse plugin & built-in safety hooks
         let pre_hook_ctx = HookContext {
@@ -2518,6 +2544,20 @@ impl ToolDispatcher {
                     let repaired_args_json = serde_json::to_string(&parsed_args)
                         .unwrap_or_else(|_| raw_args.clone());
                     let target_summary = extract_target_summary(&eff_name, &parsed_args);
+                    if let Err(err) =
+                        ac_tools::check_tool_remote_safety(&eff_name, self.backend.capabilities())
+                    {
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name,
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: err.to_string(),
+                            exit_code: 126,
+                        });
+                        continue;
+                    }
                     let outside_workspace = check_path_outside_workspace(
                         &self.jail,
                         &self.current_cwd,
@@ -3208,7 +3248,14 @@ impl ToolDispatcher {
         let mut catalog: Vec<Value> = Vec::new();
         let mut schema_by_name: HashMap<String, ToolSchema> = HashMap::new();
 
+        let has_local_fs = self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS);
         for def in builtin_tool_definitions() {
+            if !has_local_fs && !def.remote_safe {
+                continue;
+            }
             let is_pruned = self.tool_prune.applied_pruned.contains(&def.name);
             catalog.push(json!({
                 "name": def.name,

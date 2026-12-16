@@ -1,0 +1,185 @@
+//! P1-05 integration tests verifying that `ToolDispatcher` hides non-`remote_safe` tools
+//! when the active `ExecutionBackend` lacks `Capabilities::LOCAL_FS`, and returns
+//! `UnsupportedOnRemoteWorkspace` if invoked directly (single or batch).
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use ac_agent::{ApprovalBroker, EventEmitter, MemoryStore, ToolDispatcher};
+use ac_backend::{
+    BackendError, BackendKind, Capabilities, CommandOutput, CommandSpec, ExecutionBackend,
+    FileSlice, LineRange, RuntimeBackendStatus,
+};
+use ac_protocol::v1::SessionEvent;
+use ac_sandbox::ApprovalPolicy;
+use ac_storage::Storage;
+use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+use async_trait::async_trait;
+use tempfile::TempDir;
+use tokio::sync::broadcast;
+use tokio_util::sync::CancellationToken;
+
+struct RemoteOnlyBackend;
+
+#[async_trait]
+impl ExecutionBackend for RemoteOnlyBackend {
+    fn kind(&self) -> BackendKind {
+        BackendKind::RemoteSsh
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::NODE
+            | Capabilities::PYTHON
+            | Capabilities::GLIBC
+            | Capabilities::PLAY_ALLOWED
+            | Capabilities::PERSISTENT_PTY
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        RuntimeBackendStatus::Ready
+    }
+
+    fn build_child_env(&self, extra: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        extra.clone()
+    }
+
+    async fn exec_command(
+        &self,
+        _spec: CommandSpec,
+        _cancel: CancellationToken,
+    ) -> Result<CommandOutput, BackendError> {
+        Ok(CommandOutput {
+            exit_code: 0,
+            stdout: "remote-ok".to_string(),
+            stderr: String::new(),
+            timed_out: false,
+            cancelled: false,
+            suspected_phantom_kill: false,
+        })
+    }
+
+    async fn read_file(
+        &self,
+        _path: &Path,
+        _range: Option<LineRange>,
+    ) -> Result<FileSlice, BackendError> {
+        Ok(FileSlice {
+            content: "remote-file-contents".to_string(),
+            total_lines: 1,
+            sha256: "0".repeat(64),
+        })
+    }
+
+    async fn write_file(&self, _path: &Path, _content: &[u8]) -> Result<(), BackendError> {
+        Ok(())
+    }
+}
+
+fn make_dispatcher(backend: Arc<dyn ExecutionBackend>) -> (TempDir, ToolDispatcher) {
+    let dir = TempDir::new().expect("tempdir");
+    let ws = dir.path().join("ws");
+    std::fs::create_dir_all(&ws).expect("mkdir ws");
+    let storage = Storage::open(&dir.path().join("db.sqlite")).expect("open storage");
+    let (tx, _rx) = broadcast::channel::<SessionEvent>(64);
+    let emitter = EventEmitter {
+        session_id: "sess-p1-05".to_string(),
+        storage: storage.clone(),
+        tx,
+    };
+    let cp = Arc::new(CheckpointStore::new(dir.path().join("cp")));
+    let disp = ToolDispatcher::new(
+        "ws-p1-05".to_string(),
+        ws,
+        Vec::new(),
+        ApprovalPolicy::default(),
+        backend,
+        cp,
+        ApprovalBroker::default(),
+        PreviewFeedbackStore::default(),
+        MemoryStore::new(Some(storage)),
+        None,
+        None,
+        emitter,
+    )
+    .expect("dispatcher");
+    (dir, disp)
+}
+
+#[tokio::test]
+async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls() {
+    let (_dir, mut disp) = make_dispatcher(Arc::new(RemoteOnlyBackend));
+
+    let schemas = disp.available_tool_schemas().await;
+    let names: std::collections::HashSet<&str> = schemas.iter().map(|s| s.name.as_str()).collect();
+
+    // Non-remote-safe tools must be hidden from LLM schemas on remote workspaces.
+    for hidden in [
+        "grep",
+        "glob",
+        "list_dir",
+        "git_status",
+        "lsp",
+        "open_document",
+    ] {
+        assert!(
+            !names.contains(hidden),
+            "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"
+        );
+    }
+
+    // Remote-safe tools stay exposed.
+    for visible in ["read_file", "write_file", "shell_exec", "web_fetch"] {
+        assert!(
+            names.contains(visible),
+            "expected '{visible}' to remain visible on remote workspace"
+        );
+    }
+
+    // Direct execute_tool invocation returns UnsupportedOnRemoteWorkspace naming the tool.
+    let res = disp
+        .execute_tool(
+            "t1",
+            "c1",
+            "grep",
+            r#"{"pattern":"hello"}"#,
+            CancellationToken::new(),
+        )
+        .await;
+    assert!(res.is_error, "direct local-only tool call must error");
+    assert!(
+        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("grep"),
+        "unexpected error output: {}",
+        res.content
+    );
+
+    // Batch concurrent read-only invocation also enforces the same guard.
+    let batch = disp
+        .execute_tool_batch(
+            "t2",
+            vec![
+                (
+                    "c2".to_string(),
+                    "grep".to_string(),
+                    r#"{"pattern":"foo"}"#.to_string(),
+                ),
+                (
+                    "c3".to_string(),
+                    "glob".to_string(),
+                    r#"{"pattern":"*.rs"}"#.to_string(),
+                ),
+            ],
+            4,
+            CancellationToken::new(),
+        )
+        .await;
+    assert_eq!(batch.len(), 2);
+    for (_, out) in &batch {
+        assert!(out.is_error);
+        assert!(
+            out.content.contains("UnsupportedOnRemoteWorkspace"),
+            "batch error output missing code: {}",
+            out.content
+        );
+    }
+}

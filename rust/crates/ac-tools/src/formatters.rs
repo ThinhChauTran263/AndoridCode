@@ -157,7 +157,9 @@ pub fn build_probe_env_for_workspace(filepath: &Path, workspace_root: &Path) -> 
             .to_path_buf()
     };
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let canonical_root = std::fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let mut current = std::fs::canonicalize(&start_dir).unwrap_or(start_dir);
     let mut visited = 0usize;
 
@@ -176,6 +178,7 @@ pub fn build_probe_env_for_workspace(filepath: &Path, workspace_root: &Path) -> 
                     .or_default()
                     .push(path_str.clone());
                 if cfg_name.ends_with(".json") {
+                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
                     if let Ok(raw) = std::fs::read_to_string(&candidate) {
                         if let Ok(val) = serde_json::from_str(&raw) {
                             json_files.insert(path_str.clone(), val);
@@ -183,6 +186,7 @@ pub fn build_probe_env_for_workspace(filepath: &Path, workspace_root: &Path) -> 
                         text_files.insert(path_str, raw);
                     }
                 } else if cfg_name.ends_with(".toml") || cfg_name == ".prettierrc" {
+                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
                     if let Ok(raw) = std::fs::read_to_string(&candidate) {
                         text_files.insert(path_str, raw);
                     }

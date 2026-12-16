@@ -89,6 +89,11 @@ pub struct ToolDefinition {
     pub description: String,
     pub input_schema: Value,
     pub concurrency_safe: bool,
+    /// True when the tool is safe to expose and execute on a remote workspace
+    /// whose `ExecutionBackend` does not advertise `Capabilities::LOCAL_FS`
+    /// (Design Doc §0.3, §0.7 — P1-05).
+    #[serde(default)]
+    pub remote_safe: bool,
 }
 
 /// Complete built-in ADE tool definitions exposed to LLM providers.
@@ -107,6 +112,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["path"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "write_file".into(),
@@ -120,6 +126,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["path", "content"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "apply_patch".into(),
@@ -134,6 +141,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "multi_edit".into(),
@@ -158,6 +166,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["path", "edits"]
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "list_dir".into(),
@@ -170,6 +179,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "repo_map".into(),
@@ -182,6 +192,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "glob".into(),
@@ -195,6 +206,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["pattern"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "grep".into(),
@@ -209,6 +221,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["pattern"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "shell_exec".into(),
@@ -224,12 +237,14 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["command"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "git_status".into(),
             description: "Inspect Git branch and modified/untracked files in the active workspace.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "git_diff".into(),
@@ -242,6 +257,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "preview_console_logs".into(),
@@ -253,6 +269,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "preview_screenshot".into(),
@@ -264,6 +281,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "todowrite".into(),
@@ -293,12 +311,14 @@ break work into concrete steps, keeping the active step `in_progress` and updati
                 "required": ["items"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "todoread".into(),
             description: "Read the structured task checklist persisted for the active coding session.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "ask_user".into(),
@@ -335,6 +355,7 @@ you can answer by reading the workspace."
                 "required": ["questions"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "memory_query".into(),
@@ -348,6 +369,7 @@ you can answer by reading the workspace."
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "memory_save".into(),
@@ -362,6 +384,7 @@ you can answer by reading the workspace."
                 "required": ["title", "content"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "memory_forget".into(),
@@ -374,6 +397,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "list_mcp_resources".into(),
@@ -386,6 +410,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "read_mcp_resource".into(),
@@ -399,6 +424,7 @@ you can answer by reading the workspace."
                 "required": ["server_id", "uri"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "use_skill".into(),
@@ -411,6 +437,7 @@ you can answer by reading the workspace."
                 "required": ["name"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "delegate_subagent".into(),
@@ -426,6 +453,7 @@ you can answer by reading the workspace."
                 "required": ["role", "task"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "web_fetch".into(),
@@ -441,6 +469,7 @@ you can answer by reading the workspace."
                 "required": ["url"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "web_search".into(),
@@ -455,6 +484,7 @@ you can answer by reading the workspace."
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "job_output".into(),
@@ -470,12 +500,14 @@ you can answer by reading the workspace."
                 "required": ["job_id"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "job_list".into(),
             description: "List all active and recently finished background shell jobs for this session.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "job_kill".into(),
@@ -488,6 +520,7 @@ you can answer by reading the workspace."
                 "required": ["job_id"]
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "cd".into(),
@@ -500,6 +533,7 @@ you can answer by reading the workspace."
                 "required": ["path"]
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "cancel".into(),
@@ -513,6 +547,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "enter_plan_mode".into(),
@@ -524,6 +559,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "exit_plan_mode".into(),
@@ -538,6 +574,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "tool_search".into(),
@@ -551,6 +588,7 @@ you can answer by reading the workspace."
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "present".into(),
@@ -575,6 +613,7 @@ you can answer by reading the workspace."
                 "required": ["title"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "read_image".into(),
@@ -588,6 +627,7 @@ you can answer by reading the workspace."
                 "required": ["path"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "session_search".into(),
@@ -601,6 +641,7 @@ you can answer by reading the workspace."
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "session_read".into(),
@@ -615,6 +656,7 @@ you can answer by reading the workspace."
                 "required": ["session_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "revert_stage".into(),
@@ -627,12 +669,14 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "revert_redo".into(),
             description: "Clear an active staged undo and restore the pre-undo workspace snapshot.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         // ── Wave C/D Built-In Tools (16 new tools) ─────────────────────────
         ToolDefinition {
@@ -650,6 +694,7 @@ you can answer by reading the workspace."
                 "required": ["operation", "path"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "open_document".into(),
@@ -663,6 +708,7 @@ you can answer by reading the workspace."
                 "required": ["anchor"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "search_document".into(),
@@ -677,6 +723,7 @@ you can answer by reading the workspace."
                 "required": ["path", "query"]
             }),
             concurrency_safe: true,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "propose_change".into(),
@@ -693,6 +740,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "work_brief".into(),
@@ -714,6 +762,7 @@ you can answer by reading the workspace."
                 "required": ["action"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "work_report".into(),
@@ -734,6 +783,7 @@ you can answer by reading the workspace."
                 "required": ["status", "summary"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "team_task_create".into(),
@@ -749,6 +799,7 @@ you can answer by reading the workspace."
                 "required": ["subject", "description"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "team_task_list".into(),
@@ -760,6 +811,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "team_task_update".into(),
@@ -780,6 +832,7 @@ you can answer by reading the workspace."
                 "required": ["task_id", "expected_revision"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "timeline_tasks".into(),
@@ -794,6 +847,7 @@ you can answer by reading the workspace."
                 "required": ["action"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "cron_create".into(),
@@ -809,12 +863,14 @@ you can answer by reading the workspace."
                 "required": ["name", "schedule", "prompt"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "cron_list".into(),
             description: "List persisted workspace cron/RRULE automation schedules with next computed UTC occurrence timestamps.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "cron_delete".into(),
@@ -827,6 +883,7 @@ you can answer by reading the workspace."
                 "required": ["id"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "enter_worktree".into(),
@@ -842,6 +899,7 @@ you can answer by reading the workspace."
                 "required": ["name"]
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "exit_worktree".into(),
@@ -855,6 +913,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
+            remote_safe: false,
         },
         ToolDefinition {
             name: "ralph".into(),
@@ -872,8 +931,68 @@ you can answer by reading the workspace."
                 "required": ["action"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         },
     ]
+}
+
+/// Returns true iff `name` is safe to expose and execute on workspaces whose backend does NOT
+/// advertise `Capabilities::LOCAL_FS` (T1-Termux SSH, T2B AVF, T3 Remote SSH / Cloud Sandbox).
+///
+/// Built-in tools that still touch local disk (`std::fs`/`WalkBuilder`/`Command::new`) stay
+/// `false` until migrated to `WorkspaceFs` / `ExecutionBackend::spawn()` (Đợt 2 `P2-03`).
+pub fn is_remote_safe_tool(name: &str) -> bool {
+    !matches!(
+        name,
+        "apply_patch"
+            | "multi_edit"
+            | "list_dir"
+            | "repo_map"
+            | "glob"
+            | "grep"
+            | "git_status"
+            | "git_diff"
+            | "job_output"
+            | "job_list"
+            | "job_kill"
+            | "cd"
+            | "read_image"
+            | "revert_stage"
+            | "revert_redo"
+            | "lsp"
+            | "open_document"
+            | "search_document"
+            | "enter_worktree"
+            | "exit_worktree"
+    )
+}
+
+/// Returns built-in tool definitions filtered by the active workspace backend's [`ac_backend::Capabilities`].
+/// When `Capabilities::LOCAL_FS` is absent, tools with `remote_safe == false` are hidden from the agent.
+pub fn builtin_tool_definitions_for_caps(caps: ac_backend::Capabilities) -> Vec<ToolDefinition> {
+    let has_local_fs = caps.contains(ac_backend::Capabilities::LOCAL_FS);
+    builtin_tool_definitions()
+        .into_iter()
+        .filter(|t| has_local_fs || t.remote_safe)
+        .collect()
+}
+
+/// Enforces the Design Doc §0.3 / §0.7 runtime guard before invoking `tool_name`.
+/// Returns `BackendErrorCode::UnsupportedOnRemoteWorkspace` (naming the tool) if the active
+/// workspace backend lacks `Capabilities::LOCAL_FS` and `tool_name` is not `remote_safe`.
+pub fn check_tool_remote_safety(
+    tool_name: &str,
+    caps: ac_backend::Capabilities,
+) -> Result<(), ac_backend::BackendError> {
+    if caps.contains(ac_backend::Capabilities::LOCAL_FS) || is_remote_safe_tool(tool_name) {
+        return Ok(());
+    }
+    Err(ac_backend::BackendError::coded(
+        ac_backend::BackendErrorCode::UnsupportedOnRemoteWorkspace,
+        format!(
+            "UnsupportedOnRemoteWorkspace: tool '{tool_name}' requires local workspace filesystem (Capabilities::LOCAL_FS) and is not supported on this remote workspace yet"
+        ),
+    ))
 }
 
 /// Returns true iff `name` is a built-in read-only tool safe for concurrent batch execution.

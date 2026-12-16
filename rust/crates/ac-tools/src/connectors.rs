@@ -2037,6 +2037,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.calendar.create_event".into(),
@@ -2053,6 +2054,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["title", "begin_ms", "end_ms"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2069,6 +2071,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2086,6 +2089,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["hour", "minutes"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.alarm.set_timer".into(),
@@ -2099,6 +2103,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["seconds"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2108,6 +2113,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Get the device's current GPS/network latitude, longitude, and accuracy.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2123,6 +2129,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.intent.share_text".into(),
@@ -2136,6 +2143,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.intent.compose_sms".into(),
@@ -2149,6 +2157,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["phone", "body"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2164,6 +2173,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.notifications.reply".into(),
@@ -2177,6 +2187,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["notification_key", "reply_text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2186,6 +2197,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Get the currently playing track title, artist, album, and playback state from active Android media players.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.media.control".into(),
@@ -2198,6 +2210,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["action"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2207,6 +2220,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Capture a compact semantic accessibility tree (node IDs, text, clickable flags) of the active foreground app (blocked on banking/wallet/password apps).".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.ui.click".into(),
@@ -2217,6 +2231,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["node_id"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.ui.type".into(),
@@ -2230,6 +2245,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["node_id", "text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.ui.scroll".into(),
@@ -2243,12 +2259,14 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["node_id", "direction"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.ui.back".into(),
             description: "Perform global Android Back navigation.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2265,6 +2283,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.outlook.read_message".into(),
@@ -2275,6 +2294,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["message_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.outlook.send_mail".into(),
@@ -2289,6 +2309,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["to", "subject", "body"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.outlook.list_events".into(),
@@ -2298,6 +2319,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.outlook.create_event".into(),
@@ -2314,6 +2336,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["subject", "start_iso", "end_iso"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2330,6 +2353,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.onedrive.list_files".into(),
@@ -2339,6 +2363,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 50 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2351,6 +2376,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 50 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "microsoft.todo.create_task".into(),
@@ -2364,6 +2390,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["title"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2376,6 +2403,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2388,6 +2416,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2402,6 +2431,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.maps.directions".into(),
@@ -2415,6 +2445,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["destination"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2428,6 +2459,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.youtube.open".into(),
@@ -2438,6 +2470,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["url_or_id"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2451,6 +2484,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["phone"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.phone.sms".into(),
@@ -2464,6 +2498,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["phone", "body"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2473,6 +2508,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Read current plain-text Android clipboard (OTPs, bank cards & API tokens are automatically redacted).".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.clipboard.write".into(),
@@ -2486,6 +2522,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.clipboard.share".into(),
@@ -2499,6 +2536,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2508,6 +2546,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Read live Android battery percentage, charging status, Wi-Fi/cellular network type, free storage, and audio volume.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2520,6 +2559,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.whatsapp.open_chat".into(),
@@ -2533,6 +2573,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["phone"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.whatsapp.reply".into(),
@@ -2546,6 +2587,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["notification_key", "reply_text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2558,6 +2600,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.messenger.reply".into(),
@@ -2571,6 +2614,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["notification_key", "reply_text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2583,6 +2627,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 30 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.zalo.reply".into(),
@@ -2596,6 +2641,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["notification_key", "reply_text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.zalo.open_chat".into(),
@@ -2606,6 +2652,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["phone_or_handle"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2619,6 +2666,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query_or_handle"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2632,6 +2680,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "android.spotify.control".into(),
@@ -2644,6 +2693,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["action"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
 
@@ -2660,6 +2710,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.drive") {
@@ -2674,6 +2725,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.calendar") {
@@ -2685,6 +2737,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 50 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.tasks") {
@@ -2693,6 +2746,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "List Google Tasks task lists via Google Tasks REST API v1.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.docs") {
@@ -2705,6 +2759,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["document_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "google.docs.create_document".into(),
@@ -2715,6 +2770,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["title"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.sheets") {
@@ -2730,6 +2786,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["spreadsheet_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "google.sheets.append_row".into(),
@@ -2744,6 +2801,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["spreadsheet_id", "values"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.slides") {
@@ -2756,6 +2814,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["presentation_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.youtube_api") {
@@ -2771,6 +2830,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.analytics") {
@@ -2786,6 +2846,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["property_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("google.search_console") {
@@ -2794,6 +2855,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "List verified websites in Google Search Console.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "google.search_console.query".into(),
@@ -2804,6 +2866,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["site_url"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 
@@ -2814,6 +2877,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Verify connected Telegram Bot identity via Bot API getMe.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.telegram.get_updates".into(),
@@ -2823,6 +2887,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "limit": { "type": "integer", "minimum": 1, "maximum": 50 } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.telegram.send_message".into(),
@@ -2836,6 +2901,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["chat_id", "text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.discord") {
@@ -2844,6 +2910,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "List Discord servers accessible to the connected Discord token.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.discord.read_messages".into(),
@@ -2857,6 +2924,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["channel_id"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.discord.send_message".into(),
@@ -2870,6 +2938,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["channel_id", "content"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.x") {
@@ -2885,6 +2954,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.x.post_tweet".into(),
@@ -2895,6 +2965,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["text"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.facebook") {
@@ -2906,6 +2977,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "page_id": { "type": "string" } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
         out.push(ToolDefinition {
             name: "social.facebook.publish_post".into(),
@@ -2919,6 +2991,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["message"]
             }),
             concurrency_safe: false,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.instagram") {
@@ -2930,6 +3003,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "properties": { "ig_user_id": { "type": "string" } }
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.threads") {
@@ -2938,6 +3012,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "List recent posts on Meta Threads via Threads Graph API.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.reddit") {
@@ -2954,6 +3029,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "required": ["query"]
             }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
     if enabled_connectors.contains("social.linkedin") {
@@ -2962,6 +3038,7 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
             description: "Read the connected LinkedIn user profile identity.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
+            remote_safe: true,
         });
     }
 

@@ -540,6 +540,7 @@ impl LspClient {
         workspace_root: &Path,
         timeout: Duration,
     ) -> Result<Self, LspError> {
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 ExecutionBackend::spawn migration
         let mut cmd = Command::new(&config.program);
         cmd.args(&config.args)
             .current_dir(workspace_root)
@@ -799,6 +800,7 @@ pub async fn run_lsp_operation(req: &LspRequest) -> Result<LspResult, LspError> 
         None => find_server_for_path(&req.file_path, &[])
             .ok_or_else(|| LspError::UnsupportedLanguage(req.file_path.display().to_string()))?,
     };
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let text = tokio::fs::read_to_string(&req.file_path).await?;
     let timeout = Duration::from_millis(req.timeout_ms.clamp(500, 60_000));
     let mut client = LspClient::spawn(config.clone(), &req.workspace_root, timeout).await?;

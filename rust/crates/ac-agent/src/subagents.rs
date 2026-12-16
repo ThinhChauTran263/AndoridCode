@@ -167,9 +167,21 @@ pub fn explore_tool_schemas() -> Vec<ToolSchema> {
 }
 
 pub fn tool_schemas_for_allowlist(allowlist: &[&str], read_only: bool) -> Vec<ToolSchema> {
+    tool_schemas_for_allowlist_and_caps(allowlist, read_only, ac_backend::Capabilities::LOCAL_FS)
+}
+
+pub fn tool_schemas_for_allowlist_and_caps(
+    allowlist: &[&str],
+    read_only: bool,
+    caps: ac_backend::Capabilities,
+) -> Vec<ToolSchema> {
+    let has_local_fs = caps.contains(ac_backend::Capabilities::LOCAL_FS);
     builtin_tool_definitions()
         .into_iter()
         .filter(|t| {
+            if !has_local_fs && !t.remote_safe {
+                return false;
+            }
             if read_only && is_tool_mutating(&t.name) {
                 return false;
             }

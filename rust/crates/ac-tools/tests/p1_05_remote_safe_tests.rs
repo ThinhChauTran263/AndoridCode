@@ -1,0 +1,117 @@
+use ac_backend::{BackendErrorCode, Capabilities};
+use ac_tools::{
+    builtin_tool_definitions, builtin_tool_definitions_for_caps, check_tool_remote_safety,
+    connector_tool_definitions_for_enabled, is_remote_safe_tool,
+};
+use std::collections::HashSet;
+
+#[test]
+fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_caps() {
+    let all = builtin_tool_definitions();
+    assert!(!all.is_empty());
+
+    let local_caps = Capabilities::LOCAL_FS | Capabilities::PLAY_ALLOWED;
+    let remote_caps = Capabilities::PLAY_ALLOWED | Capabilities::PERSISTENT_PTY;
+
+    let visible_local = builtin_tool_definitions_for_caps(local_caps);
+    assert_eq!(
+        visible_local.len(),
+        all.len(),
+        "local workspace should expose all built-in tools"
+    );
+
+    let visible_remote = builtin_tool_definitions_for_caps(remote_caps);
+    let remote_names: HashSet<&str> = visible_remote.iter().map(|t| t.name.as_str()).collect();
+
+    // Local-FS-dependent tools MUST be hidden when Capabilities::LOCAL_FS is absent.
+    for local_only in [
+        "grep",
+        "glob",
+        "list_dir",
+        "repo_map",
+        "git_status",
+        "git_diff",
+        "lsp",
+        "open_document",
+        "search_document",
+        "revert_stage",
+        "revert_redo",
+        "enter_worktree",
+        "exit_worktree",
+        "job_output",
+        "job_list",
+        "job_kill",
+    ] {
+        assert!(
+            !is_remote_safe_tool(local_only),
+            "tool '{local_only}' must be marked remote_safe=false until migrated"
+        );
+        assert!(
+            !remote_names.contains(local_only),
+            "tool '{local_only}' must be hidden on remote workspaces"
+        );
+    }
+
+    // Backend-mediated & non-FS tools remain visible on remote workspaces.
+    for safe in [
+        "read_file",
+        "write_file",
+        "shell_exec",
+        "web_fetch",
+        "ask_user",
+        "memory_query",
+        "todowrite",
+    ] {
+        assert!(
+            is_remote_safe_tool(safe),
+            "tool '{safe}' should be remote_safe=true"
+        );
+        assert!(
+            remote_names.contains(safe),
+            "tool '{safe}' should stay visible on remote workspaces"
+        );
+    }
+}
+
+#[test]
+fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace() {
+    let remote_caps = Capabilities::NODE | Capabilities::GLIBC;
+    let err = check_tool_remote_safety("grep", remote_caps)
+        .expect_err("calling local-only tool on remote workspace must fail");
+    match err {
+        ac_backend::BackendError::Coded { code, message } => {
+            assert_eq!(code, BackendErrorCode::UnsupportedOnRemoteWorkspace);
+            assert!(
+                message.contains("grep"),
+                "error message must mention tool name: {message}"
+            );
+        }
+        other => panic!("expected Coded error, got {other:?}"),
+    }
+
+    // Same tool succeeds gate on local workspace.
+    assert!(check_tool_remote_safety("grep", Capabilities::LOCAL_FS).is_ok());
+
+    // Remote-safe tool succeeds gate on remote workspace.
+    assert!(check_tool_remote_safety("read_file", remote_caps).is_ok());
+}
+
+#[test]
+fn builtin_definitions_remote_safe_field_matches_helper() {
+    for def in builtin_tool_definitions() {
+        assert_eq!(
+            def.remote_safe,
+            is_remote_safe_tool(&def.name),
+            "ToolDefinition.remote_safe drifted from is_remote_safe_tool for '{}'",
+            def.name
+        );
+    }
+}
+
+#[test]
+fn connector_tools_declare_remote_safe_true() {
+    let enabled: HashSet<String> = ["android.calendar".to_string()].into_iter().collect();
+    let tools = connector_tool_definitions_for_enabled(&enabled);
+    assert!(!tools.is_empty());
+    assert!(tools.iter().all(|t| t.remote_safe));
+}

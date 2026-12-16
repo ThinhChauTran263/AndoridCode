@@ -177,6 +177,7 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
     let budget_chars = budget_tokens * 4;
     let file_cap = max_files.clamp(5, 120);
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
     let mut walker = WalkBuilder::new(workspace_root);
     walker
         .hidden(false)
@@ -213,6 +214,7 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
         if meta.len() == 0 || meta.len() > MAX_FILE_BYTES {
             continue;
         }
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
         let Ok(content) = std::fs::read_to_string(path) else {
             continue;
         };
