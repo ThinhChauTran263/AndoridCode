@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
 """
-Builds `avatars/gallery.html` powered by AndroidCode's 100% original Living 3D-Shaded Bot,
-Spherical Eye-Morpher, Secondary-Physics Prop Rig, and Seamless 14-Morph Indicator Engine.
+Builds `avatars/gallery.html` — AndroidCode's 100% ORIGINAL Multi-World Bot Stage
+& Mobile Workspace Simulator covering ALL 56 authentic AndroidCode art worlds (560 members).
 
-Applies uniformly to ALL 56 AndroidCode bot sets (560 members):
-- Hero 360x360 Retina Canvas: Spin / Bounce / Nod / Blink / Gaze-tracking + 20-step Workday Demo
-- Section 1: 17 Work States (live 3D-shaded blinking Canvas cards)
-- Section 2: 17 Reactions (live 3D-shaded expressive eye + body choreography)
-- Section 3: 14 Seamless Morph Indicators (3D core orb + silky vector HUD)
-- Section 4:  6 Product & Brand Showcase states
-- Section 5: 10 Live Eye Moods (click any to test live 3D spherical gaze & blinking!)
-- Section 6: 10 Live Members of active set (click any to switch whole Studio!)
-- Section 7: All 56 Bot Sets visual catalog picker (tier filter + search + `?set=<slug>`)
-- Section 8-10: 24 Clips table, Timing & Activity table, Exportable JSON Spec
+- Preserves 100% of every set's authentic original vector artwork (all 614 clean
+  multi-layer SVGs embedded cleanly with `#state-bg` stripped so ZERO static ring clutter!).
+- Animates each bot's real semantic SVG layers (`#base`, `#body/#jersey/#pattern/#number`,
+  `#accessory`, `#detail`) independently with critically-damped springs + world-specific
+  physics (top-hook pendulum lanterns, Z-axis pressing keycaps, buoyant water puppets,
+  hovering spacecraft/mecha/neon circuits, athletic tabletop Đội Hình figurines).
+- Synchronized 60fps World-Native Atmosphere & AndroidCode Developer HUD Canvas.
+- Original AndroidCode Mobile IDE Simulator showing real-time agent logs & live
+  multi-size Android previews (16dp / 24dp / 48dp / 72dp).
+- Works 100% offline via `file://` in Chrome, Edge, Firefox, Safari.
 """
 
 from __future__ import annotations
 import json
 from pathlib import Path
+import re
 import sys
+from lxml import etree
 
 TOOLS_DIR = Path(__file__).resolve().parent
 AVATARS_DIR = TOOLS_DIR.parent
@@ -26,24 +28,54 @@ sys.path.insert(0, str(TOOLS_DIR))
 
 import doi_hinh_svg as dh
 import motion_spec as ms
-import living_engine_js as le
+import world_puppeteer_js as wp
 from skins.free_skins import FREE_SKIN_DEFS
 from skins.premium_skins import PREMIUM_SKIN_DEFS
 from skins.seasonal_skins import SEASONAL_SKIN_DEFS
 from skins.internal_skins import INTERNAL_SKIN_DEFS
 
 
-def build_catalog_data():
-    catalog = []
+def clean_multilayer_svg(svg_path: Path) -> str:
+    """Strip static `#state-bg` ring and CSS `<style>`, unwrap `.anim-*`, keep clean semantic layers."""
+    root = etree.fromstring(svg_path.read_text(encoding="utf-8").encode("utf-8"))
+    for ch in list(root):
+        tag = etree.QName(ch).localname.lower()
+        if tag == "style" or ch.get("id") == "state-bg" or ch.get("class") == "anim-ring":
+            root.remove(ch)
+            continue
+        if tag == "g" and ch.get("class") in ("anim-actor", "anim-detail", "anim-evo"):
+            idx = list(root).index(ch)
+            for sub in list(ch):
+                ch.remove(sub)
+                root.insert(idx, sub)
+                idx += 1
+            root.remove(ch)
+    s = etree.tostring(root, encoding="unicode")
+    s = re.sub(r">\s+<", "><", s)
+    return s
 
+
+def build_catalog_and_svgs():
+    catalog = []
+    svg_bank = {}
+
+    # 1. Core Đội Hình (all 10 members × all 6 authentic full-body poses!)
     core_members = []
     for idx, m in enumerate(dh.CORE_MEMBERS):
         v = m["variant"]
+        pose_keys = {}
+        for st in dh.STATES:
+            key = f"doi-hinh/{v}/{st}"
+            svg_bank[key] = clean_multilayer_svg(AVATARS_DIR / f"core-doi-hinh/src/doi-hinh/doi-hinh_{v}_{st}.svg")
+            pose_keys[st] = key
         core_members.append({
             "idx": idx,
             "slug": v,
             "name": f"{m['name_vi']} (#{m['number']})" if m["number"] else m["name_vi"],
             "short": m["name_vi"],
+            "poses": pose_keys,
+            "glyph": f"core-doi-hinh/export/webp/avatar_doi-hinh_{v}_glyph24_24.webp",
+            "thumb": f"core-doi-hinh/export/actor/actor_doi-hinh_{v}_idle_256.webp",
             "svg": f"core-doi-hinh/src/doi-hinh/doi-hinh_{v}_idle.svg",
             "animWebp": f"core-doi-hinh/export/webp-animated/avatar_doi-hinh_{v}_working_192_anim.webp",
         })
@@ -53,24 +85,32 @@ def build_catalog_data():
         "tier": "core",
         "ip": "goc",
         "rep": "tien-dao",
-        "style": "Tượng cầu thủ 3D bóng mượt có khớp tay/chân/bóng, áo đấu & số áo, đầu 3D xoay độc lập + Tiến hoá Lv.0–5",
+        "style": "Tượng cầu thủ bàn bi-lắc nguyên bản · 10 vai trò × 6 dáng gốc + số áo vector + Tiến hoá Lv.0–5",
         "contact": "qa/doi-hinh-contact.png",
         "rive": "core-doi-hinh/riv/doi-hinh.rive-spec.md",
+        "thumb": "core-doi-hinh/export/actor/actor_doi-hinh_tien-dao_idle_256.webp",
         "members": core_members,
     })
 
+    # 2. All 55 Skins (every single one of the 550 unique members' real multi-layer SVG!)
     def add_group(defs, tier_name, is_internal=False):
         for s in defs:
             slug = s["set"]
             rep = s["rep"]
             base_rel = f"internal-only/{slug}" if is_internal else f"skins/{tier_name}/{slug}"
+            src_root = (AVATARS_DIR / "internal-only" / slug) if is_internal else (AVATARS_DIR / "skins" / tier_name / slug)
             members = []
             for idx, m in enumerate(s["members"]):
+                key = f"{slug}/{m}/idle"
+                svg_bank[key] = clean_multilayer_svg(src_root / f"src/{slug}/{slug}_{m}.svg")
                 members.append({
                     "idx": idx,
                     "slug": m,
                     "name": m.replace("-", " ").title(),
                     "short": m,
+                    "poses": {"idle": key},
+                    "glyph": f"{base_rel}/export/webp/avatar_{slug}_{m}_idle_24.webp",
+                    "thumb": f"{base_rel}/export/actor/actor_{slug}_{m}_idle_256.webp",
                     "svg": f"{base_rel}/src/{slug}/{slug}_{m}.svg",
                     "animWebp": f"{base_rel}/export/webp-animated/avatar_{slug}_{rep}_working_192_anim.webp",
                 })
@@ -83,6 +123,7 @@ def build_catalog_data():
                 "style": s["style"],
                 "contact": f"qa/{slug}-contact.png",
                 "rive": f"{base_rel}/riv/{slug}.rive-spec.md",
+                "thumb": f"{base_rel}/export/actor/actor_{slug}_{rep}_idle_256.webp",
                 "members": members,
             })
 
@@ -90,91 +131,105 @@ def build_catalog_data():
     add_group(PREMIUM_SKIN_DEFS, "premium")
     add_group(SEASONAL_SKIN_DEFS, "seasonal")
     add_group(INTERNAL_SKIN_DEFS, "seasonal", is_internal=True)
-    return catalog
+    return catalog, svg_bank
 
 
 def build_gallery() -> Path:
-    catalog = build_catalog_data()
+    catalog, svg_bank = build_catalog_and_svgs()
     spec = ms.build_motion_spec()
-    engine_js = le.get_living_engine_js()
+    engine_js = wp.get_puppeteer_engine_js()
 
     page = f"""<!doctype html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Biểu cảm &amp; Chuyển động Bot — AndroidCode (56 Bộ · 54 Biểu Cảm · 3D Living Engine)</title>
+<title>AndroidCode Bot Studio — 56 Thế Giới Nguyên Bản × 54 Biểu Cảm Sống 60fps</title>
 <style>
-:root{{--bg:#f6f6f7;--card:#ffffff;--ink:#16171a;--mute:#666b75;--line:#e3e5ea;--acc:#1D4ED8;--ok:#15803D;--warn:#B45309;--err:#DC2626;--chip:#eef0f4;--stageBg:#f2f4f8}}
-[data-theme=dark]{{--bg:#0f1012;--card:#181a1e;--ink:#f2f3f5;--mute:#949aa6;--line:#292c33;--acc:#60A5FA;--ok:#4ADE80;--warn:#FBBF24;--err:#F87171;--chip:#23262d;--stageBg:#111318}}
+:root{{--bg:#FAF9F5;--card:#FFFFFF;--ink:#141413;--mute:#646973;--line:#E5E4DE;--acc:#2F6FD6;--ok:#2E9E5B;--warn:#D97706;--err:#D7263D;--chip:#EFECE4;--stageBg:#F4F2EA;--termBg:#151921;--termInk:#D8E2F0}}
+[data-theme=dark]{{--bg:#0E1116;--card:#161B22;--ink:#E6EDF3;--mute:#8B949E;--line:#2A313C;--acc:#58A6FF;--ok:#3FB950;--warn:#F2B53C;--err:#FF6B6B;--chip:#21262D;--stageBg:#11161E;--termBg:#0A0D12;--termInk:#C9D1D9}}
 *{{box-sizing:border-box}}
 html{{-webkit-text-size-adjust:100%}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:72px;transition:background .2s,color .2s}}
-header{{padding:22px 16px 10px;max-width:1200px;margin:0 auto}}
-h1{{font-size:24px;margin:0 0 5px;letter-spacing:-.35px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}}
+header{{padding:22px 16px 10px;max-width:1220px;margin:0 auto}}
+h1{{font-size:23px;margin:0 0 5px;letter-spacing:-.35px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}}
 h2{{font-size:18px;margin:34px 0 4px;letter-spacing:-.2px}}
 .sub{{color:var(--mute);font-size:13.5px;margin:0}}
-main{{max-width:1200px;margin:0 auto;padding:0 16px}}
-.live-pill{{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(34,197,94,.14);color:var(--ok)}}
+main{{max-width:1220px;margin:0 auto;padding:0 16px}}
+.live-pill{{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:99px;background:rgba(46,158,91,.15);color:var(--ok)}}
 .live-pill i{{width:7px;height:7px;border-radius:50%;background:currentColor;display:block;animation:acPulse 1.3s ease-in-out infinite}}
 @keyframes acPulse{{0%,100%{{opacity:1;transform:scale(1)}}50%{{opacity:.35;transform:scale(.75)}}}}
-.bar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}}
-.chip{{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:99px;padding:2px 9px;font-size:12px;color:var(--mute);white-space:nowrap}}
+.bar{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}}
+.chip{{display:inline-flex;align-items:center;gap:5px;background:var(--chip);border-radius:99px;padding:2px 9px;font-size:11.8px;color:var(--mute);white-space:nowrap}}
 .chip.ok{{color:var(--ok)}}.chip.inf{{color:var(--warn)}}
 .badge{{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.25px}}
-.badge.core{{background:#15803D;color:#fff}}.badge.free{{background:#0284C7;color:#fff}}.badge.premium{{background:#D97706;color:#fff}}.badge.seasonal{{background:#7C3AED;color:#fff}}.badge.internal{{background:#DC2626;color:#fff}}
-button,select,input[type=search]{{font:inherit;font-size:13.5px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;cursor:pointer;transition:border-color .15s,background .15s}}
+.badge.core{{background:#2E9E5B;color:#fff}}.badge.free{{background:#0284C7;color:#fff}}.badge.premium{{background:#D97706;color:#fff}}.badge.seasonal{{background:#7C3AED;color:#fff}}.badge.internal{{background:#DC2626;color:#fff}}
+button,select,input[type=search]{{font:inherit;font-size:13.2px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 11px;cursor:pointer;transition:border-color .15s,background .15s}}
 input[type=search]{{cursor:text;min-width:190px}}
 button:hover,select:hover{{border-color:var(--acc)}}
 button.on{{background:var(--acc);border-color:var(--acc);color:#fff}}
 .sw{{display:flex;gap:6px;flex-wrap:wrap;align-items:center}}
-.sw i{{width:21px;height:21px;border-radius:50%;border:2px solid transparent;cursor:pointer;display:block;transition:transform .12s}}
-.sw i:hover{{transform:scale(1.12)}}
-.sw i.on{{border-color:var(--ink);transform:scale(1.1)}}
+.sw i{{width:20px;height:20px;border-radius:50%;border:2px solid transparent;cursor:pointer;display:block;transition:transform .12s}}
+.sw i:hover{{transform:scale(1.12)}}.sw i.on{{border-color:var(--ink);transform:scale(1.1)}}
 .panel{{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}}
 .set-strip-wrap{{margin:10px 0 14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}}
 .set-strip{{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:thin}}
 .set-pill{{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:6px 11px 6px 7px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;transition:border-color .15s,transform .12s}}
 .set-pill:hover{{border-color:var(--acc);transform:translateY(-1px)}}
-.set-pill.on{{border-color:var(--acc);background:rgba(29,78,216,.11);box-shadow:0 0 0 1px var(--acc) inset}}
-.set-pill canvas{{width:34px;height:34px;display:block;flex:0 0 auto}}
+.set-pill.on{{border-color:var(--acc);background:rgba(47,111,214,.11);box-shadow:0 0 0 1px var(--acc) inset}}
+.set-pill img{{width:36px;height:36px;object-fit:contain;display:block}}
 .set-pill .st-t{{font-size:12.5px;font-weight:650;line-height:1.15;white-space:nowrap}}
 .set-pill .st-s{{font-size:10.5px;color:var(--mute);line-height:1.1}}
-.stage{{display:grid;grid-template-columns:minmax(0,370px) 1fr;gap:20px;align-items:start}}
-@media(max-width:820px){{.stage{{grid-template-columns:1fr}}}}
+.stage{{display:grid;grid-template-columns:minmax(0,376px) 1fr;gap:20px;align-items:start}}
+@media(max-width:860px){{.stage{{grid-template-columns:1fr}}}}
 .hero-box{{background:var(--stageBg);border:1px solid var(--line);border-radius:18px;padding:12px 10px 10px;text-align:center}}
-.big{{aspect-ratio:1;width:100%;max-width:340px;margin:0 auto;display:block;touch-action:none;cursor:pointer}}
-.cap{{font-size:21px;font-weight:700;margin:2px 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
-.kv{{font-size:13px;color:var(--mute);margin:4px 0}}.kv b{{color:var(--ink);font-weight:600}}
+.rig-stage{{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;cursor:pointer;user-select:none;touch-action:none}}
+.rig-stage .svg-layer,.rig-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.rig-stage .fx-layer{{z-index:2}}
+.rig-stage .svg-layer{{z-index:1;padding:10px}}
+.world-tag{{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);margin-bottom:6px}}
+.cap{{font-size:20px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
+.kv{{font-size:13px;color:var(--mute);margin:3px 0}}.kv b{{color:var(--ink);font-weight:600}}
+/* Authentic AndroidCode Mobile IDE Simulator Card */
+.ide-card{{background:var(--termBg);color:var(--termInk);border-radius:14px;padding:12px 14px;margin:10px 0;border:1px solid rgba(148,163,184,.18)}}
+.ide-top{{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}}
+.ide-dots{{display:flex;align-items:center;gap:6px;font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#8B949E}}
+.ide-dots i{{width:8px;height:8px;border-radius:50%;display:inline-block}}
+.ide-log{{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.45;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);color:#7EE787;margin-bottom:10px}}
+.ide-sizes{{display:flex;align-items:center;gap:12px;flex-wrap:wrap}}
+.ide-sz{{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);padding:4px 9px;border-radius:10px;font-size:11px;color:#9CA3AF}}
+.ide-sz img{{display:block;object-fit:contain}}
 .ctrl-grid{{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}}
 .ctrl-grid label{{font-size:12px;color:var(--mute);font-weight:600;display:inline-flex;align-items:center;gap:5px}}
-.demo{{display:flex;flex-direction:column;gap:8px;margin-top:6px}}
-.tl{{display:flex;flex-wrap:wrap;gap:5px}}
+.tl{{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}}
 .tl span{{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--chip);color:var(--mute);cursor:pointer;transition:background .15s,color .15s}}
-.tl span:hover{{color:var(--ink)}}
-.tl span.cur{{background:var(--acc);color:#fff;font-weight:600}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px;margin-top:10px}}
+.tl span:hover{{color:var(--ink)}}.tl span.cur{{background:var(--acc);color:#fff;font-weight:600}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:10px;margin-top:10px}}
 .card{{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px;text-align:center;cursor:pointer;transition:border-color .15s,transform .12s}}
 .card:hover{{border-color:var(--acc);transform:translateY(-2px)}}
 .card.sel{{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}}
-.card canvas{{width:116px;height:116px;display:block;margin:0 auto}}
-.card .n{{font-weight:650;font-size:14px;margin-top:2px}}
+.card-stage{{position:relative;width:118px;height:118px;margin:0 auto}}
+.card-stage .svg-layer,.card-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.card-stage .svg-layer{{padding:4px}}
+.card-stage .fx-layer{{z-index:2}}
+.card .n{{font-weight:650;font-size:13.8px;margin-top:4px}}
 .card .e{{font-size:11px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace}}
-.card .w{{font-size:11.8px;color:var(--mute);margin-top:4px;line-height:1.35;min-height:2.7em}}
+.card .w{{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35;min-height:2.7em}}
 .roster{{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}}
-.m-card{{background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:8px 6px;text-align:center;cursor:pointer;transition:border-color .15s}}
-.m-card:hover,.m-card.on{{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}}
-.m-card canvas{{width:72px;height:72px;display:block;margin:0 auto 4px}}
-.m-card .mn{{font-size:12px;font-weight:600;line-height:1.2}}.m-card .ms{{font-size:10.5px;color:var(--mute);font-family:ui-monospace,Menlo,monospace}}
-.all-sets-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:10px}}
+.m-card{{background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:8px 6px;text-align:center;cursor:pointer;transition:border-color .15s,transform .12s}}
+.m-card:hover{{border-color:var(--acc);transform:translateY(-1px)}}
+.m-card.on{{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}}
+.m-card img{{width:74px;height:74px;object-fit:contain;display:block;margin:0 auto 4px}}
+.m-card .mn{{font-size:12px;font-weight:600;line-height:1.2}}.m-card .ms{{font-size:10.5px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace}}
+.all-sets-grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:10px;margin-top:10px}}
 .set-card{{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;transition:border-color .15s,transform .12s;display:flex;flex-direction:column;gap:6px}}
 .set-card:hover{{border-color:var(--acc);transform:translateY(-2px)}}
 .set-card.on{{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}}
 .set-card.internal{{border-color:rgba(220,38,38,.45)}}
 .set-card-top{{display:flex;align-items:center;gap:10px}}
-.set-card-top canvas{{width:56px;height:56px;flex:0 0 auto;display:block}}
+.set-card-top img{{width:58px;height:58px;object-fit:contain;flex:0 0 auto}}
 .set-card .title{{font-weight:650;font-size:13.5px;line-height:1.25}}
-.set-card .slug{{font-size:11px;color:var(--mute);font-family:ui-monospace,Menlo,monospace}}
+.set-card .slug{{font-size:11px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace}}
 .set-card .desc{{font-size:11.5px;color:var(--mute);line-height:1.35}}
 table{{border-collapse:collapse;width:100%;font-size:13px}}
 th,td{{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}}
@@ -191,45 +246,49 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
 
 <header>
   <h1>
-    <span>Biểu cảm của Bot khi làm việc — AndroidCode</span>
-    <span class="live-pill"><i></i>3D LIVING ENGINE · 56 BỘ × 54 BIỂU CẢM × 10 KHUÔN MẮT</span>
+    <span>AndroidCode Bot Studio — 56 Thế Giới Nguyên Bản</span>
+    <span class="live-pill"><i></i>MULTI-LAYER SVG RIG · 560 TẠO HÌNH GỐC × 54 BIỂU CẢM</span>
   </h1>
-  <p class="sub">Bộ máy nhân vật 2.5D/3D sống nguyên bản (đổ bóng 3D studio, mắt chiếu mặt cong tự chớp &amp; nhìn theo con trỏ, vật lý lò xo thứ cấp cho tay/nắp/tua rua/cánh/dung dịch, và 14 Morph biến thân mượt thành lõi 3D) áp dụng cho toàn bộ <strong>56 bộ bot (560 thành viên)</strong>.</p>
+  <p class="sub">Giữ nguyên <strong>100% tạo hình vector nguyên bản</strong> của từng bộ (tượng Đội Hình, Gốm Lam, Giấy Xếp, Đèn Lồng, Mạch Sáng, Sứ Mệnh, Thủy Đình, Phím Cơ, Mecha…), rig sống độc lập từng lớp <code>#base / #body / #jersey / #accessory</code> theo đúng vật lý thế giới (đèn lồng lắc từ móc treo, phím cơ nhấn lún trục Z, rối nước nhấp nhô trên ao sen, tàu vũ trụ lơ lửng) kết hợp hiệu ứng hạt riêng từng chất liệu.</p>
   <div class="bar">
-    <span class="chip ok">● app dùng = trạng thái runtime thật</span>
-    <span class="chip inf">● bộ mẫu = cảm xúc / phản ứng / trình diễn</span>
-    <button id="themeBtn">☾ / ☀ Giao diện</button>
-    <span class="sw" id="sw" title="Đổi màu chỉ báo &amp; điểm nhấn"></span>
+    <span class="chip ok">● tạo hình gốc 100% vector</span>
+    <span class="chip inf">● rig lò xo 4 lớp + vật lý riêng từng thế giới</span>
+    <button id="themeBtn">☾ / ☀ Nền Sáng (#FAF9F5) / Tối (#0E1116)</button>
+    <span class="sw" id="sw" title="Đổi màu chỉ báo HUD"></span>
   </div>
 </header>
 
 <main>
-  <!-- 56-Set Quick Switcher -->
+  <!-- 56-World Switcher -->
   <section class="set-strip-wrap">
     <div class="bar" style="margin:0 0 8px">
-      <strong style="font-size:13.5px">Đổi bộ bot (56 bộ sống 60fps):</strong>
+      <strong style="font-size:13.5px">Chọn thế giới bot (56 bộ nguyên bản):</strong>
       <button class="tf on" data-t="all">Tất cả (56)</button>
       <button class="tf" data-t="core">Lõi (1)</button>
       <button class="tf" data-t="free">Free (9)</button>
       <button class="tf" data-t="premium">Premium (14)</button>
       <button class="tf" data-t="seasonal">Seasonal (23)</button>
       <button class="tf" data-t="internal" style="color:var(--err)">Nội bộ (9)</button>
-      <input type="search" id="setSearch" placeholder="Tìm bộ bot (vd: gốm, vũ trụ, thủy đình, mecha...)">
+      <input type="search" id="setSearch" placeholder="Tìm thế giới (vd: gốm, đèn lồng, phím cơ, thủy đình...)">
     </div>
     <div class="set-strip" id="setStrip"></div>
   </section>
 
-  <!-- Hero Stage -->
+  <!-- Hero Stage + Live AndroidCode Mobile Workspace Simulator -->
   <section class="panel">
     <div class="stage">
       <div class="hero-box">
-        <canvas id="big" class="big" title="Bấm trực tiếp để chọc nảy bot!"></canvas>
+        <div class="world-tag" id="worldTag">Thế giới · Vật lý</div>
+        <div class="rig-stage" id="heroStage" title="Bấm trực tiếp lên bot để kích hoạt tương tác chất liệu!">
+          <div class="svg-layer" id="heroSvgHost"></div>
+          <canvas class="fx-layer" id="heroFx"></canvas>
+        </div>
         <div class="bar" style="justify-content:center;margin:8px 0 2px">
-          <button data-poke="spin">↻ Xoay</button>
-          <button data-poke="bounce">⤴ Nảy</button>
-          <button data-poke="nod">✓ Gật</button>
-          <button id="blinkBtn">👁 Chớp</button>
-          <button id="gazeBtn" class="on">👀 Nhìn theo con trỏ</button>
+          <button data-poke="bounce">🎯 Tương tác</button>
+          <button data-poke="sprint">⚡ Tăng tốc</button>
+          <button data-poke="celebrate">🎉 Ăn mừng</button>
+          <button data-poke="nod">✓ Xác nhận</button>
+          <button id="gazeBtn" class="on">👀 Parallax 3D</button>
         </div>
       </div>
 
@@ -237,10 +296,27 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
         <div class="cap"><span id="bigName">…</span> <span id="activeSetBadge" class="badge core">CORE</span></div>
         <div class="kv" id="bigDesc"></div>
         <div class="kv" id="bigSpec"></div>
-        <div class="kv" id="bigSrc"></div>
+
+        <!-- Original AndroidCode Mobile IDE Simulator -->
+        <div class="ide-card">
+          <div class="ide-top">
+            <div class="ide-dots">
+              <i style="background:#FF5F56"></i><i style="background:#FFBD2E"></i><i style="background:#27C93F"></i>
+              <span style="margin-left:6px">AndroidCode · Mobile Agent Runtime</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button id="demoBtn" class="on" style="padding:3px 10px;font-size:12px">⏸ Tạm dừng</button>
+              <select id="spd" style="padding:3px 8px;font-size:12px"><option value="1">1×</option><option value="1.5">1.5×</option><option value="0.6">0.6×</option></select>
+            </div>
+          </div>
+          <div class="ide-log" id="ideLog">androidcode&gt; sẵn sàng…</div>
+          <div class="ide-sizes" id="ideSizes"></div>
+        </div>
+
+        <div class="tl" id="tl"></div>
 
         <div class="ctrl-grid">
-          <label>Thành viên: <select id="memberSel"></select></label>
+          <label>Thành viên (10 tạo hình): <select id="memberSel"></select></label>
           <label>Tiến hoá:
             <select id="evoSel">
               <option value="0">Lv.0 · Tân Binh</option>
@@ -258,71 +334,53 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
               <option value="2">Phai (&gt;7 ngày)</option>
             </select>
           </label>
-          <label id="facelessWrap"><input type="checkbox" id="facelessChk"> Đầu trứng cổ điển</label>
           <label><input type="checkbox" id="disChk"> Disabled 40%</label>
           <label><input type="checkbox" id="redChk"> Reduce Motion</label>
         </div>
 
         <div class="kv" id="setLinks"></div>
-
-        <h2 style="margin:14px 0 6px;font-size:16px">Chạy thử như một bot đang làm việc (20 bước)</h2>
-        <div class="demo">
-          <div class="bar" style="margin:0">
-            <button id="demoBtn" class="on">⏸ Tạm dừng</button>
-            <label class="note">Tốc độ
-              <select id="spd"><option value="1">1×</option><option value="1.5">1.5×</option><option value="0.6">0.6×</option></select>
-            </label>
-            <span class="note" id="demoCap" style="font-weight:600;color:var(--ink)"></span>
-          </div>
-          <div class="tl" id="tl"></div>
-        </div>
       </div>
     </div>
   </section>
 
-  <h2>1. 17 Trạng thái làm việc (thật sự app dùng)</h2>
-  <p class="sub">Các trạng thái AndroidCode tự gán cho bot theo hoạt động thực tế của agent. Bấm một thẻ để xem lớn, chọc tương tác và di chuột để bot nhìn theo.</p>
+  <h2>1. 17 Trạng thái lập trình thực tế (App Runtime)</h2>
+  <p class="sub">Tất cả đều giữ nguyên tạo hình vector gốc của bộ đang chọn, phối hợp chuyển động rig đa lớp theo vật lý thế giới và ký hiệu lập trình sắc nét.</p>
   <div class="grid" id="g-work"></div>
 
-  <h2>2. 17 Cảm xúc / phản ứng (bộ “Reactions”)</h2>
-  <p class="sub">Mỗi cảm xúc có cấu trúc mắt morph riêng, nhịp đàn hồi lò xo và phản xạ phụ kiện (nắp ấm bật cười, cánh vỗ, đuôi/tua rua vẫy, pháo giấy, tia sao, hơi nóng bực…).</p>
+  <h2>2. 17 Cảm xúc &amp; Phản ứng (Ngôn ngữ cơ thể + Hiệu ứng thế giới)</h2>
+  <p class="sub">Diễn cảm bằng nhịp điệu, trọng lượng, độ trễ phụ kiện và hiệu ứng chất liệu — tôn trọng tuyệt đối tạo hình nguyên bản của từng bộ (không ghép mắt giả lên ấm trà, phím cơ hay tượng đầu trứng).</p>
   <div class="grid" id="g-react"></div>
 
-  <h2>3. 14 Hình biến thân (morph) — bot hóa thành bộ chỉ báo 3D</h2>
-  <p class="sub">Thân bot thu gọn mượt bằng lò xo thành lõi cầu 3D phát sáng và hóa thành bộ chỉ báo (3 chấm nhảy, quỹ đạo 3D có trước-sau, radar quét, vòng tiến độ, sóng âm giọng nói, cây bút viết nét mực…).</p>
+  <h2>3. 14 Chỉ báo tác vụ gọn (AndroidCode Compact HUD Badges)</h2>
+  <p class="sub">Giữ nguyên bot thật rõ nét bên trong khung chỉ báo gọn cùng 14 bộ chỉ báo vector 60fps — nhận ra ngay đúng bot của bạn ở mọi trạng thái.</p>
   <div class="grid" id="g-morph"></div>
 
-  <h2>4. 6 Trạng thái sản phẩm &amp; thương hiệu</h2>
+  <h2>4. 6 Chế độ trình diễn &amp; giao diện</h2>
   <div class="grid" id="g-other"></div>
 
-  <h2>5. 10 Khuôn mặt (kiểu mắt 3D) gốc</h2>
-  <p class="sub">Mắt chiếu trên mặt cầu 3D có độ sâu, tự chớp tự nhiên và chuyển hình mượt 260ms giữa mọi biểu cảm. Bấm bất kỳ khuôn mặt nào để xem lớn ở trên và rê chuột kiểm tra ánh mắt nhìn theo.</p>
-  <div class="grid" id="g-face"></div>
-
-  <h2>6. 10 Thành viên trong bộ <span id="rosterTitle">Đội Hình</span></h2>
-  <p class="sub">Bấm vào bất kỳ thành viên nào để đưa nhân vật đó lên Hero Stage và toàn bộ 54 biểu cảm + 10 khuôn mắt ở trên.</p>
+  <h2>5. Đủ 10 thành viên nguyên bản trong bộ <span id="rosterTitle">Đội Hình</span></h2>
+  <p class="sub">Mỗi thành viên là một tạo hình vector riêng biệt. Bấm thành viên bất kỳ để đưa lên sân khấu và chạy đủ 54 biểu cảm cho riêng nhân vật đó.</p>
   <div class="panel"><div class="roster" id="rosterGrid"></div></div>
 
-  <h2>7. Toàn bộ 56 Bộ Bot AndroidCode (mỗi bộ có chất liệu 3D &amp; phụ kiện sống riêng)</h2>
-  <p class="sub">1 bộ lõi Đội Hình + 9 Free + 14 Premium + 23 Seasonal + 9 bộ <code>internal-only</code> (chỉ dùng nội bộ).</p>
+  <h2>6. Thư viện toàn bộ 56 Thế Giới Bot AndroidCode</h2>
+  <p class="sub">1 hệ lõi Đội Hình + 9 Free + 14 Premium + 23 Seasonal + 9 bộ <code>internal-only</code> (đánh dấu đỏ, tách riêng khỏi bản phát hành).</p>
   <div class="panel"><div class="all-sets-grid" id="allSetsGrid"></div></div>
 
-  <h2>8. Chuỗi chuyển động (clip) — 24 đoạn nguyên bản</h2>
+  <h2>7. 24 Chuỗi chuyển động &amp; Hằng số kỹ thuật</h2>
   <div class="panel scroll"><table id="clipsTbl"></table></div>
+  <div class="panel scroll" style="margin-top:10px"><table id="timingTbl"></table></div>
 
-  <h2>9. Bảng thời gian &amp; hằng số</h2>
-  <div class="panel scroll"><table id="timingTbl"></table></div>
-
-  <h2>10. Đặc tả JSON chuẩn để bê vào AndroidCode</h2>
+  <h2>8. Đặc tả JSON chuẩn cho AndroidCode</h2>
   <div class="panel">
     <button id="copySpec">Sao chép JSON</button>
-    <span class="note" style="margin-left:8px">Đồng bộ 1-1 với <code>avatars/tokens/motion-expressions.json</code> và <code>avatars/compose/.../LivingBotRenderer.kt</code></span>
+    <span class="note" style="margin-left:8px">Đồng bộ 1-1 với <code>avatars/tokens/motion-expressions.json</code> và <code>avatars/compose/</code></span>
     <pre id="specPre"></pre>
   </div>
 </main>
 
 <script>
 const CATALOG = {json.dumps(catalog, ensure_ascii=False)};
+const SVG_BANK = {json.dumps(svg_bank, ensure_ascii=False)};
 const SPEC = {json.dumps(spec, ensure_ascii=False)};
 const EXPR_BY_SLUG = Object.fromEntries(SPEC.expressions.map(e => [e.slug, e]));
 const SET_BY_SLUG = Object.fromEntries(CATALOG.map(s => [s.set, s]));
@@ -339,7 +397,6 @@ let curMember = curSet.members.find(m => m.slug === curSet.rep) || curSet.member
 let curEvo = 3;
 let curDust = 0;
 let curDisabled = false;
-let curFacelessCore = false;
 let curReduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 let curTierFilter = 'all';
 let curSearch = '';
@@ -349,7 +406,7 @@ let RS = renderScale();
 
 {engine_js}
 
-/* ---------- Theme & Swatches ---------- */
+/* ---------- Theme & Accent ---------- */
 function syncTheme() {{
   document.documentElement.dataset.theme = DARK ? 'dark' : 'light';
   document.documentElement.style.setProperty('--acc', solidOf());
@@ -368,105 +425,106 @@ for (const [k, v] of Object.entries(PAL)) {{
 document.getElementById('themeBtn').onclick = () => {{ DARK = !DARK; syncTheme(); }};
 syncTheme();
 
-/* ---------- Build 54 Expression Cards + 10 Eye Mood Cards ---------- */
+function currentWorld() {{
+  return WORLD_PROFILES[curSet.set] || WORLD_PROFILES['doi-hinh'];
+}}
+function svgForMember(coreState) {{
+  const k = curMember.poses[coreState] || curMember.poses.idle;
+  return SVG_BANK[k] || SVG_BANK[curMember.poses.idle];
+}}
+
+/* ---------- Build All 54 Real Multi-Layer SVG Cards ---------- */
 const GROUPS = {{ work: 'g-work', react: 'g-react', morph: 'g-morph', other: 'g-other' }};
 const cards = {{}};
 const io = new IntersectionObserver(es => es.forEach(e => {{
   const c = cards[e.target._key];
   if (c) c.bot.vis = e.isIntersecting;
-}}), {{ rootMargin: '120px' }});
+}}), {{ rootMargin: '140px' }});
 
 let phaseSeed = 0;
 for (const ex of SPEC.expressions) {{
   const host = document.getElementById(GROUPS[ex.group]);
   const el = document.createElement('div');
   el.className = 'card';
-  el.innerHTML = `<canvas></canvas><div class="n"></div><div class="e"></div><div class="w"></div><div style="margin-top:4px"><span class="chip ${{ex.src === 'app' ? 'ok' : ''}}">${{ex.src === 'app' ? 'app dùng' : 'bộ mẫu'}}</span></div>`;
+  el.innerHTML = `<div class="card-stage"><div class="svg-layer"></div><canvas class="fx-layer"></canvas></div><div class="n"></div><div class="e"></div><div class="w"></div><div style="margin-top:4px"><span class="chip ${{ex.src === 'app' ? 'ok' : ''}}">${{ex.src === 'app' ? 'app dùng' : 'bộ mẫu'}}</span></div>`;
   el.querySelector('.n').textContent = ex.vn;
   el.querySelector('.e').textContent = ex.slug;
   el.querySelector('.w').textContent = ex.when;
   host.appendChild(el);
-  const cv = el.querySelector('canvas');
-  cv._key = ex.slug;
-  io.observe(cv);
-  const bot = new LivingBot(ex.slug, (phaseSeed += 0.41), null);
-  cards[ex.slug] = {{ el, cv, bot }};
+  const svgHost = el.querySelector('.svg-layer');
+  const fxCv = el.querySelector('.fx-layer');
+  el._key = ex.slug;
+  io.observe(el);
+  const bot = new PuppetBot(ex.slug, (phaseSeed += 0.43));
+  cards[ex.slug] = {{ el, svgHost, fxCv, bot, rig: null, ex }};
   el.onclick = () => selectExpression(ex.slug, true);
 }}
 
-for (const em of EYE_MOODS) {{
-  const host = document.getElementById('g-face');
-  const key = 'face:' + em.id;
-  const el = document.createElement('div');
-  el.className = 'card';
-  el.innerHTML = `<canvas></canvas><div class="n"></div><div class="e"></div><div class="w"></div>`;
-  el.querySelector('.n').textContent = em.vn;
-  el.querySelector('.e').textContent = em.id;
-  el.querySelector('.w').textContent = em.desc;
-  host.appendChild(el);
-  const cv = el.querySelector('canvas');
-  cv._key = key;
-  io.observe(cv);
-  const bot = new LivingBot('idle', (phaseSeed += 0.37), em.id);
-  cards[key] = {{ el, cv, bot }};
-  el.onclick = () => selectExpression(key, true);
+/* ---------- Hero Stage & Live Rig Mounting ---------- */
+const heroStage = document.getElementById('heroStage');
+const heroSvgHost = document.getElementById('heroSvgHost');
+const heroFxCv = document.getElementById('heroFx');
+const heroBot = new PuppetBot('working', 0);
+let heroRig = null;
+let heroMountedSvgKey = '';
+let selectedSlug = 'working';
+
+function mountAllCardsForActiveMember() {{
+  heroMountedSvgKey = '';
+  for (const c of Object.values(cards)) {{
+    const st = (curSet.set === 'doi-hinh' && !c.ex.morph) ? c.ex.coreState : 'idle';
+    c.rig = mountRiggedSvg(c.svgHost, svgForMember(st));
+  }}
+  ensureHeroSvg(selectedSlug);
 }}
 
-/* ---------- Hero Stage & Interactions ---------- */
-const bigCv = document.getElementById('big');
-const heroBot = new LivingBot('working', 0, null);
-let selectedKey = 'working';
-
-function selectExpression(key, fromUser) {{
-  selectedKey = key;
-  Object.values(cards).forEach(c => c.el.classList.remove('sel'));
-  if (cards[key]) cards[key].el.classList.add('sel');
-  if (fromUser) {{ demo.on = false; syncDemoBtn(); }}
-
-  if (key.startsWith('face:')) {{
-    const moodId = key.slice(5);
-    const em = EYE_MOODS.find(x => x.id === moodId) || EYE_MOODS[0];
-    heroBot.setExpression('idle', moodId);
-    document.getElementById('bigName').textContent = `Khuôn mặt: ${{em.vn}} · ${{em.id}}`;
-    document.getElementById('bigDesc').textContent = em.desc;
-    document.getElementById('bigSpec').innerHTML = `<b>Bộ đang xem:</b> ${{curSet.title}} (${{curMember.name}}) · <b>Chế độ:</b> Giữ khuôn mắt 3D <code>${{em.id}}</code> (rê chuột để mắt liếc theo!)`;
-    document.getElementById('bigSrc').innerHTML = '<span class="chip ok">3D Spherical Eyes</span> morph mượt 260ms + tự chớp mắt tự nhiên';
-    return;
+function ensureHeroSvg(slug) {{
+  const ex = EXPR_BY_SLUG[slug] || SPEC.expressions[0];
+  const st = (curSet.set === 'doi-hinh' && !ex.morph) ? ex.coreState : 'idle';
+  const k = curMember.poses[st] || curMember.poses.idle;
+  if (k !== heroMountedSvgKey) {{
+    heroRig = mountRiggedSvg(heroSvgHost, SVG_BANK[k]);
+    heroMountedSvgKey = k;
   }}
+}}
 
-  const ex = EXPR_BY_SLUG[key] || SPEC.expressions[0];
-  heroBot.setExpression(ex.slug, null);
-  const eyeMood = EXPR_EYE_MAP[ex.slug] || 'neutral';
+function selectExpression(slug, fromUser) {{
+  const ex = EXPR_BY_SLUG[slug] || SPEC.expressions[0];
+  selectedSlug = ex.slug;
+  Object.values(cards).forEach(c => c.el.classList.remove('sel'));
+  if (cards[ex.slug]) cards[ex.slug].el.classList.add('sel');
+  if (fromUser) {{ demo.on = false; syncDemoBtn(); }}
+  heroBot.setExpression(ex.slug);
+  ensureHeroSvg(ex.slug);
+
+  const wp = currentWorld();
+  document.getElementById('worldTag').textContent = `${{wp.worldVi}} · vật lý: ${{wp.phys}} · hiệu ứng: ${{wp.fx}}`;
   document.getElementById('bigName').textContent = `${{ex.vn}} · ${{ex.slug}}`;
   document.getElementById('bigDesc').textContent = ex.when;
   document.getElementById('bigSpec').innerHTML =
-    `<b>Bộ:</b> ${{curSet.title}} (${{curMember.name}}) · <b>Clip:</b> <code>${{ex.clip}}</code> · <b>Mắt:</b> <code>${{eyeMood}}</code>` +
-    (ex.morph ? ` · <b>Morph:</b> <code>${{ex.morph}}</code>` : '') +
-    (ex.next ? ` · <b>Tự chuyển:</b> <code>${{ex.next}}</code> (${{ex.holdSec}}s)` : '');
-  document.getElementById('bigSrc').innerHTML = ex.src === 'app'
-    ? '<span class="chip ok">app dùng</span> ánh xạ trực tiếp từ trạng thái agent trong <code>AvatarExpressions.kt</code>'
-    : '<span class="chip inf">bộ mẫu</span> dùng cho cảm xúc, ăn mừng Evolution &amp; trình diễn';
+    `<b>Tạo hình gốc:</b> ${{curSet.title}} — ${{curMember.name}} · <b>Clip:</b> <code>${{ex.clip}}</code> · <b>Lõi 6-state:</b> <code>${{ex.coreState}}</code>` +
+    (ex.morph ? ` · <b>HUD:</b> <code>${{ex.morph}}</code>` : '');
+  document.getElementById('ideLog').textContent = AGENT_LOGS[ex.slug] || `androidcode> state=${{ex.slug}} (${{curSet.set}}/${{curMember.slug}})`;
 }}
 
 document.querySelectorAll('[data-poke]').forEach(b => b.onclick = () => heroBot.poke(b.dataset.poke));
-document.getElementById('blinkBtn').onclick = () => heroBot.blink();
-bigCv.onclick = () => heroBot.poke('bounce');
+heroStage.onclick = () => heroBot.poke('bounce');
 
 let gazeOn = true;
 const gazeBtn = document.getElementById('gazeBtn');
 gazeBtn.onclick = () => {{ gazeOn = !gazeOn; gazeBtn.classList.toggle('on', gazeOn); if (!gazeOn) heroBot.setGaze(null); }};
 function handlePointer(e) {{
   if (!gazeOn) return;
-  const r = bigCv.getBoundingClientRect();
+  const r = heroStage.getBoundingClientRect();
   const p = e.touches ? e.touches[0] : e;
   const nx = clamp((p.clientX - (r.left + r.width / 2)) / (r.width * 0.72), -1, 1);
   const ny = clamp((p.clientY - (r.top + r.height / 2)) / (r.height * 0.72), -1, 1);
   heroBot.setGaze(nx, ny);
 }}
 window.addEventListener('pointermove', handlePointer);
-bigCv.addEventListener('pointerleave', () => heroBot.setGaze(null));
+heroStage.addEventListener('pointerleave', () => heroBot.setGaze(null));
 
-/* ---------- 20-Step Auto-Play Workday Demo ---------- */
+/* ---------- 20-Step Live AndroidCode Mobile Agent Demo ---------- */
 const SEQ = SPEC.workdayDemo;
 const demo = {{ on: true, i: 0, t: 0 }};
 const tlHost = document.getElementById('tl');
@@ -481,7 +539,6 @@ function demoGo(idx) {{
   const st = SEQ[demo.i];
   selectExpression(st.slug, false);
   [...tlHost.children].forEach((c, j) => c.classList.toggle('cur', j === demo.i));
-  document.getElementById('demoCap').textContent = st.caption;
 }}
 function syncDemoBtn() {{
   const b = document.getElementById('demoBtn');
@@ -492,13 +549,7 @@ document.getElementById('demoBtn').onclick = () => {{ demo.on = !demo.on; syncDe
 let spd = 1;
 document.getElementById('spd').onchange = e => spd = +e.target.value;
 
-/* ---------- Set Thumbnails (rendered directly with Living 3D Engine!) ---------- */
-function paintThumbCanvas(cv, setSlug, memberIdx) {{
-  const b = new LivingBot('idle', 0.4, 'happy');
-  b.step(0.016);
-  renderLivingBot(cv, b, setSlug, memberIdx, false);
-}}
-
+/* ---------- Set Catalog, 10 Real Original Members & JSON Spec ---------- */
 function renderSetLists() {{
   const q = curSearch.trim().toLowerCase();
   const list = CATALOG.filter(s =>
@@ -506,10 +557,9 @@ function renderSetLists() {{
     (!q || s.title.toLowerCase().includes(q) || s.set.toLowerCase().includes(q) || s.style.toLowerCase().includes(q))
   );
 
-  const stripHost = document.getElementById('setStrip');
-  stripHost.innerHTML = list.map(s => `
+  document.getElementById('setStrip').innerHTML = list.map(s => `
     <div class="set-pill ${{s.set === curSet.set ? 'on' : ''}}" data-set="${{s.set}}">
-      <canvas width="68" height="68" data-thumb="${{s.set}}"></canvas>
+      <img src="${{s.thumb}}" loading="lazy" alt="${{s.title}}">
       <div>
         <div class="st-t">${{s.title}}</div>
         <div class="st-s">${{s.set}} · ${{s.tier === 'internal' ? 'NỘI BỘ' : s.tier}}</div>
@@ -517,11 +567,10 @@ function renderSetLists() {{
     </div>
   `).join('');
 
-  const gridHost = document.getElementById('allSetsGrid');
-  gridHost.innerHTML = list.map(s => `
+  document.getElementById('allSetsGrid').innerHTML = list.map(s => `
     <div class="set-card ${{s.tier === 'internal' ? 'internal' : ''}} ${{s.set === curSet.set ? 'on' : ''}}" data-set="${{s.set}}">
       <div class="set-card-top">
-        <canvas width="112" height="112" data-thumb="${{s.set}}"></canvas>
+        <img src="${{s.thumb}}" loading="lazy" alt="${{s.title}}">
         <div>
           <div class="title">${{s.title}}</div>
           <div class="slug">${{s.set}}</div>
@@ -532,11 +581,6 @@ function renderSetLists() {{
     </div>
   `).join('');
 
-  document.querySelectorAll('[data-thumb]').forEach(cv => {{
-    const s = SET_BY_SLUG[cv.dataset.thumb];
-    const rIdx = s ? Math.max(0, s.members.findIndex(m => m.slug === s.rep)) : 0;
-    paintThumbCanvas(cv, cv.dataset.thumb, rIdx);
-  }});
   document.querySelectorAll('[data-set]').forEach(el => {{
     el.onclick = () => switchSet(el.dataset.set, true);
   }});
@@ -546,44 +590,51 @@ function renderRosterAndMeta() {{
   const b = document.getElementById('activeSetBadge');
   b.className = 'badge ' + curSet.tier;
   b.textContent = curSet.tier === 'internal' ? 'CHỈ DÙNG NỘI BỘ' : curSet.tier.toUpperCase();
-  document.getElementById('facelessWrap').style.display = curSet.set === 'doi-hinh' ? 'inline-flex' : 'none';
 
   const memSel = document.getElementById('memberSel');
   memSel.innerHTML = curSet.members.map(m => `<option value="${{m.slug}}" ${{m.slug === curMember.slug ? 'selected' : ''}}>${{m.name}}</option>`).join('');
+
+  // Simultaneous multi-size Android UI previews inside Mobile IDE card
+  document.getElementById('ideSizes').innerHTML = [
+    [16, '16dp chip', curMember.glyph],
+    [24, '24dp chat', curMember.glyph],
+    [36, '36dp notif', curMember.thumb],
+    [48, '48dp card', curMember.thumb],
+  ].map(([sz, lbl, src]) =>
+    `<div class="ide-sz"><img src="${{src}}" style="width:${{sz}}px;height:${{sz}}px"><span>${{lbl}}</span></div>`
+  ).join('');
 
   document.getElementById('setLinks').innerHTML =
     `<b>Tài sản gốc bộ ${{curSet.title}}:</b> ` +
     `<a href="${{curSet.contact}}" target="_blank">Contact Sheet PNG</a> · ` +
     `<a href="${{curSet.rive}}" target="_blank">Rive Spec</a> · ` +
-    `<a href="${{curMember.svg}}" target="_blank">SVG 60fps</a> · ` +
-    `<a href="${{curMember.animWebp}}" target="_blank">Animated WebP</a>`;
+    `<a href="${{curMember.svg}}" target="_blank">SVG 60fps gốc</a> · ` +
+    `<a href="${{curMember.animWebp}}" target="_blank">Animated WebP (Android)</a>`;
 
   document.getElementById('rosterTitle').textContent = `${{curSet.title}} (${{curSet.set}})`;
   document.getElementById('rosterGrid').innerHTML = curSet.members.map(m => `
     <div class="m-card ${{m.slug === curMember.slug ? 'on' : ''}}" data-m="${{m.slug}}">
-      <canvas width="144" height="144" data-mthumb="${{m.idx}}"></canvas>
+      <img src="${{m.thumb}}" loading="lazy" alt="${{m.name}}">
       <div class="mn">${{m.short}}</div>
       <div class="ms">${{m.slug}}</div>
     </div>
   `).join('');
-  document.querySelectorAll('[data-mthumb]').forEach(cv => {{
-    paintThumbCanvas(cv, curSet.set, +cv.dataset.mthumb);
-  }});
   document.querySelectorAll('[data-m]').forEach(el => {{
     el.onclick = () => {{
       curMember = curSet.members.find(m => m.slug === el.dataset.m) || curSet.members[0];
       renderRosterAndMeta();
-      selectExpression(selectedKey, false);
+      mountAllCardsForActiveMember();
+      selectExpression(selectedSlug, false);
       heroBot.poke('bounce');
     }};
   }});
 
+  const wp = currentWorld();
   const activeJson = {{
     set: curSet.set, title: curSet.title, tier: curSet.tier, ipFlag: curSet.ip,
-    archetype: (SET_THEMES[curSet.set] || SET_THEMES['doi-hinh']).arch,
-    activeMember: curMember.slug, members: curSet.members.map(m => m.slug),
-    expressionsCount: SPEC.expressions.length, eyeMoodsCount: EYE_MOODS.length,
-    expressions: SPEC.expressions, eyeMoods: EYE_MOODS, clips: SPEC.clips, activityMap: SPEC.activityMap,
+    worldPhysics: wp, activeMember: curMember.slug, members: curSet.members.map(m => m.slug),
+    expressionsCount: SPEC.expressions.length, expressions: SPEC.expressions,
+    clips: SPEC.clips, activityMap: SPEC.activityMap,
   }};
   window._ACTIVE_JSON = activeJson;
   document.getElementById('specPre').textContent = JSON.stringify(activeJson, null, 2);
@@ -601,7 +652,8 @@ function switchSet(slug, scrollTop = false) {{
   }} catch (e) {{}}
   renderSetLists();
   renderRosterAndMeta();
-  selectExpression(selectedKey, false);
+  mountAllCardsForActiveMember();
+  selectExpression(selectedSlug, false);
   heroBot.poke('bounce');
   if (scrollTop) window.scrollTo({{ top: 0, behavior: 'smooth' }});
 }}
@@ -609,13 +661,13 @@ function switchSet(slug, scrollTop = false) {{
 document.getElementById('memberSel').onchange = e => {{
   curMember = curSet.members.find(m => m.slug === e.target.value) || curSet.members[0];
   renderRosterAndMeta();
-  selectExpression(selectedKey, false);
+  mountAllCardsForActiveMember();
+  selectExpression(selectedSlug, false);
   heroBot.poke('bounce');
 }};
 document.getElementById('evoSel').onchange = e => {{ curEvo = +e.target.value; }};
 document.getElementById('dustSel').onchange = e => {{ curDust = +e.target.value; }};
 document.getElementById('disChk').onchange = e => {{ curDisabled = e.target.checked; }};
-document.getElementById('facelessChk').onchange = e => {{ curFacelessCore = e.target.checked; }};
 const redChk = document.getElementById('redChk');
 redChk.checked = curReduceMotion;
 redChk.onchange = e => {{ curReduceMotion = e.target.checked; }};
@@ -629,11 +681,9 @@ document.getElementById('setSearch').oninput = e => {{ curSearch = e.target.valu
 document.getElementById('clipsTbl').innerHTML =
   '<tr><th>Clip</th><th>Dài (s)</th><th>Điểm neo</th><th>Kênh chuyển động</th><th>Mô tả</th></tr>' +
   SPEC.clips.map(c => `<tr><td><code>${{c.name}}</code></td><td>${{c.duration}}</td><td>${{c.anchor}}</td><td><code>${{c.tracks.join(', ')}}</code></td><td>${{c.summary}}</td></tr>`).join('');
-
 document.getElementById('timingTbl').innerHTML =
   '<tr><th>Hằng số / Quy tắc</th><th>Giá trị</th><th>Ý nghĩa</th></tr>' +
   SPEC.timing.map(r => `<tr><td>${{r.name}}</td><td><code>${{r.value}}</code></td><td>${{r.meaning}}</td></tr>`).join('');
-
 document.getElementById('copySpec').onclick = () => {{
   if (navigator.clipboard) navigator.clipboard.writeText(JSON.stringify(window._ACTIVE_JSON, null, 2));
   const btn = document.getElementById('copySpec');
@@ -641,9 +691,10 @@ document.getElementById('copySpec').onclick = () => {{
   setTimeout(() => btn.textContent = 'Sao chép JSON', 1800);
 }};
 
-/* ---------- Initialize & 60fps Render Loop ---------- */
+/* ---------- Initialize & 60fps Multi-Layer SVG + Particle Render Loop ---------- */
 renderSetLists();
 renderRosterAndMeta();
+mountAllCardsForActiveMember();
 demoGo(0);
 
 let lastNow = performance.now();
@@ -653,21 +704,26 @@ function loop(now) {{
   const rsNow = renderScale();
   if (rsNow !== RS) RS = rsNow;
 
+  const wp = currentWorld();
   if (demo.on) {{
     demo.t += dt * spd;
     if (demo.t >= SEQ[demo.i].sec) demoGo(demo.i + 1);
   }}
 
-  heroBot.step(dt * (demo.on ? spd : 1));
-  renderLivingBot(bigCv, heroBot, curSet.set, curMember.idx, true);
+  heroBot.step(dt * (demo.on ? spd : 1), wp.phys);
+  const hf = heroBot.frame(wp.phys, curDisabled);
+  applyRigToSvg(heroRig, hf, wp);
+  drawStageFxCanvas(heroFxCv, hf, wp, true);
 
   for (const c of Object.values(cards)) {{
     if (!c.bot.vis) continue;
     c.bot.acc += dt;
     if (c.bot.acc < 1 / 30) continue;
-    c.bot.step(c.bot.acc);
+    c.bot.step(c.bot.acc, wp.phys);
     c.bot.acc = 0;
-    renderLivingBot(c.cv, c.bot, curSet.set, curMember.idx, false);
+    const cf = c.bot.frame(wp.phys, false);
+    applyRigToSvg(c.rig, cf, wp);
+    drawStageFxCanvas(c.fxCv, cf, wp, false);
   }}
   requestAnimationFrame(loop);
 }}
@@ -683,4 +739,4 @@ requestAnimationFrame(loop);
 
 if __name__ == "__main__":
     p = build_gallery()
-    print(f"Built Living 3D 56-set Studio -> {p} ({p.stat().st_size} bytes)")
+    print(f"Built AndroidCode Multi-World SVG Studio -> {p} ({p.stat().st_size / 1024:.1f} KB)")

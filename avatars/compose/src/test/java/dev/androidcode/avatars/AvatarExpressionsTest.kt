@@ -94,30 +94,25 @@ class AvatarExpressionsTest {
     }
 
     @Test
-    fun living3DEyeMoods_blinkingAndThemesForAllReleaseSkins() {
-        assertEquals(10, EyeMood.entries.size)
-        for (mood in EyeMood.entries) {
-            assertNotNull("Missing eye geometry for $mood", LivingEyeGeometry.DEFS[mood])
+    fun worldProfiles_preserveAuthenticPhysicsForAllReleaseSkins() {
+        assertEquals(WorldPhysicsMode.TABLETOP, WorldProfileCatalog.resolve("doi-hinh").physics)
+        assertEquals(WorldPhysicsMode.PENDULUM, WorldProfileCatalog.resolve("den-long").physics)
+        assertEquals(WorldPhysicsMode.KEYCAP, WorldProfileCatalog.resolve("h-keycap").physics)
+        assertEquals(WorldPhysicsMode.WATER, WorldProfileCatalog.resolve("roi-nuoc").physics)
+        assertEquals(WorldPhysicsMode.HOVER, WorldProfileCatalog.resolve("vu-tru").physics)
+
+        // Every one of the 46 release skins resolves a valid WorldProfile
+        for (skin in SkinRegistry.RELEASE_SKINS) {
+            val wp = WorldProfileCatalog.resolve(skin.id)
+            assertNotNull("Missing WorldProfile for ${skin.id}", wp)
+            assertTrue("World title must not be blank for ${skin.id}", wp.worldTitleVi.isNotBlank())
         }
 
         val ctrl = AvatarMotionController(BotExpression.IDLE)
         ctrl.poke(PokeKind.BLINK)
-        repeat(7) { ctrl.advance(1f / 60f, autoTransition = false) } // ~0.116s -> mid-blink closed
+        repeat(7) { ctrl.advance(1f / 60f, autoTransition = false) }
         assertTrue("Blink should close eyes cleanly: ${ctrl.snapshot().blinkAmount}", ctrl.snapshot().blinkAmount > 0.9f)
-        repeat(12) { ctrl.advance(1f / 60f, autoTransition = false) } // ~0.316s -> fully open again
+        repeat(12) { ctrl.advance(1f / 60f, autoTransition = false) }
         assertEquals(0f, ctrl.snapshot().blinkAmount, 0.01f)
-
-        // Switching to ANGRY smoothly morphs eyeMood over 260ms
-        ctrl.setExpression(BotExpression.ANGRY)
-        repeat(8) { ctrl.advance(1f / 60f, autoTransition = false) } // ~0.133s -> ~51% morph
-        val mid = ctrl.snapshot()
-        assertEquals(EyeMood.ANGRY, mid.eyeMood)
-        assertTrue("Eye morph should interpolate smoothly: ${mid.eyeMorphT}", mid.eyeMorphT in 0.35f..0.65f)
-
-        // Every one of the 46 release skins resolves a valid 3D theme
-        val pal = AvatarTokens.PALETTES.first()
-        for (skin in SkinRegistry.RELEASE_SKINS) {
-            assertNotNull(LivingThemeCatalog.resolve(skin.id, pal))
-        }
     }
 }
