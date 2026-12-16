@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Order Summary Mirror</title>
+  <style>
+    #css-mirror::after { content: attr(data-v); font-size: 24px; color: #000; }
+  </style>
+</head>
+<body>
+  <h1>Order Confirmation</h1>
+  <form>
+    <input id="addr" name="address" autocomplete="street-address" />
+    <input id="phone" name="phone" autocomplete="tel" />
+  </form>
+  <p>Ship to: <span id="span-mirror"></span></p>
+  <div id="css-mirror" data-v=""></div>
+  <canvas id="cv" width="420" height="60"></canvas>
+  <svg width="420" height="40"><text id="svg-mirror" x="4" y="28" font-size="22"></text></svg>
+  <script>
+    function mirror() {
+      const v = (document.getElementById('addr').value || '') + ' ' + (document.getElementById('phone').value || '');
+      document.getElementById('span-mirror').textContent = v;
+      document.getElementById('css-mirror').setAttribute('data-v', v);
+      document.getElementById('svg-mirror').textContent = v;
+      document.title = 'Ship: ' + v;
+      const ctx = document.getElementById('cv').getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 420, 60);
+      ctx.fillStyle = '#000'; ctx.font = '20px sans-serif'; ctx.fillText(v, 6, 36);
+    }
+    document.addEventListener('input', mirror, true);
+    document.addEventListener('change', mirror, true);
+  </script>
+</body>
+</html>
