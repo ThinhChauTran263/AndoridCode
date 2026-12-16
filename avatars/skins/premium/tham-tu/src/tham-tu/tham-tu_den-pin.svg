@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#F2EFE9" stroke="#141413" stroke-width="8"/><line x1="112" y1="126" x2="400" y2="126" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="152" x2="400" y2="152" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="178" x2="400" y2="178" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="204" x2="400" y2="204" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="230" x2="400" y2="230" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="256" x2="400" y2="256" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="282" x2="400" y2="282" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="308" x2="400" y2="308" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="334" x2="400" y2="334" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="360" x2="400" y2="360" stroke="#141413" stroke-width="5" opacity="0.09"/><line x1="112" y1="386" x2="400" y2="386" stroke="#141413" stroke-width="5" opacity="0.09"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="282,164 388,126 388,320 282,282" fill="#D7263D" opacity="0.28"/><rect x="132" y="216" width="152" height="58" rx="14" fill="#141413"/><polygon points="274,196 318,176 318,314 274,294" fill="#141413"/><circle cx="212" cy="245" r="12" fill="#D7263D"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

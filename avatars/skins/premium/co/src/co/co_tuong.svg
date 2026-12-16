@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="cg_3_idle" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="45%" stop-color="#9BFF4F"/><stop offset="100%" stop-color="#9BFF4F" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#111622" stroke="#9BFF4F" stroke-width="9"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <circle cx="256" cy="264" r="64" fill="url(#cg_3_idle)"/><circle cx="256" cy="264" r="22" fill="#9BFF4F" stroke="#FFFFFF" stroke-width="4"/><g fill="#CBD5E1" fill-opacity="0.42" stroke="#F8FAFC" stroke-width="6.5" stroke-linejoin="round"><circle cx="256" cy="134" r="18"/><path d="M 256 154 C 304 186 308 258 292 346 H 220 C 204 258 208 186 256 154 Z M 176 346 H 336 V 382 H 176 Z"/></g>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

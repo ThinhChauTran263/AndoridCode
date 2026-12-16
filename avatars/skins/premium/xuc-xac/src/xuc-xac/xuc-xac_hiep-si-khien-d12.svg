@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="256.0,90.0 353.6,121.7 413.9,204.7 413.9,307.3 353.6,390.3 256.0,422.0 158.4,390.3 98.1,307.3 98.1,204.7 158.4,121.7" fill="#0B855C" stroke="#1A1D24" stroke-width="8" stroke-linejoin="round"/><line x1="256.0" y1="148.0" x2="256.0" y2="90.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="319.5" y1="168.6" x2="353.6" y2="121.7" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="358.7" y1="222.6" x2="413.9" y2="204.7" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="358.7" y1="289.4" x2="413.9" y2="307.3" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="319.5" y1="343.4" x2="353.6" y2="390.3" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="256.0" y1="364.0" x2="256.0" y2="422.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="192.5" y1="343.4" x2="158.4" y2="390.3" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="153.3" y1="289.4" x2="98.1" y2="307.3" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="153.3" y1="222.6" x2="98.1" y2="204.7" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="192.5" y1="168.6" x2="158.4" y2="121.7" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><polygon points="256.0,148.0 319.5,168.6 358.7,222.6 358.7,289.4 319.5,343.4 256.0,364.0 192.5,343.4 153.3,289.4 153.3,222.6 192.5,168.6" fill="#10B981" stroke="#E6B83A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="222" cy="196" rx="28" ry="12" transform="rotate(-24 222 196)" fill="#FFFFFF" opacity="0.40"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <g fill="#FFF0A8" stroke="#1A1D24" stroke-width="4" stroke-linejoin="round"><path d="M 256 202 L 302 222 V 270 C 302 298 282 316 256 326 C 230 316 210 298 210 270 V 222 Z"/></g>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

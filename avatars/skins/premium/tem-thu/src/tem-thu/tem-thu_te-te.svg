@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <rect x="122" y="108" width="268" height="296" rx="10" fill="#F8F3E8" stroke="#1A1D24" stroke-width="11"/><rect x="142" y="128" width="228" height="256" rx="6" fill="#FDE047" stroke="#1D4ED8" stroke-width="10"/><circle cx="132" cy="108" r="9" fill="#FAF9F5"/><circle cx="132" cy="404" r="9" fill="#FAF9F5"/><circle cx="160" cy="108" r="9" fill="#FAF9F5"/><circle cx="160" cy="404" r="9" fill="#FAF9F5"/><circle cx="188" cy="108" r="9" fill="#FAF9F5"/><circle cx="188" cy="404" r="9" fill="#FAF9F5"/><circle cx="216" cy="108" r="9" fill="#FAF9F5"/><circle cx="216" cy="404" r="9" fill="#FAF9F5"/><circle cx="244" cy="108" r="9" fill="#FAF9F5"/><circle cx="244" cy="404" r="9" fill="#FAF9F5"/><circle cx="272" cy="108" r="9" fill="#FAF9F5"/><circle cx="272" cy="404" r="9" fill="#FAF9F5"/><circle cx="300" cy="108" r="9" fill="#FAF9F5"/><circle cx="300" cy="404" r="9" fill="#FAF9F5"/><circle cx="328" cy="108" r="9" fill="#FAF9F5"/><circle cx="328" cy="404" r="9" fill="#FAF9F5"/><circle cx="356" cy="108" r="9" fill="#FAF9F5"/><circle cx="356" cy="404" r="9" fill="#FAF9F5"/><circle cx="384" cy="108" r="9" fill="#FAF9F5"/><circle cx="384" cy="404" r="9" fill="#FAF9F5"/><circle cx="122" cy="124" r="9" fill="#FAF9F5"/><circle cx="390" cy="124" r="9" fill="#FAF9F5"/><circle cx="122" cy="152" r="9" fill="#FAF9F5"/><circle cx="390" cy="152" r="9" fill="#FAF9F5"/><circle cx="122" cy="180" r="9" fill="#FAF9F5"/><circle cx="390" cy="180" r="9" fill="#FAF9F5"/><circle cx="122" cy="208" r="9" fill="#FAF9F5"/><circle cx="390" cy="208" r="9" fill="#FAF9F5"/><circle cx="122" cy="236" r="9" fill="#FAF9F5"/><circle cx="390" cy="236" r="9" fill="#FAF9F5"/><circle cx="122" cy="264" r="9" fill="#FAF9F5"/><circle cx="390" cy="264" r="9" fill="#FAF9F5"/><circle cx="122" cy="292" r="9" fill="#FAF9F5"/><circle cx="390" cy="292" r="9" fill="#FAF9F5"/><circle cx="122" cy="320" r="9" fill="#FAF9F5"/><circle cx="390" cy="320" r="9" fill="#FAF9F5"/><circle cx="122" cy="348" r="9" fill="#FAF9F5"/><circle cx="390" cy="348" r="9" fill="#FAF9F5"/><circle cx="122" cy="376" r="9" fill="#FAF9F5"/><circle cx="390" cy="376" r="9" fill="#FAF9F5"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <g transform="translate(256,256) scale(0.76) translate(-256,-256)"><ellipse cx="256" cy="266" rx="94" ry="88" fill="#1D4ED8" stroke="#1A1D24" stroke-width="6.5"/><path d="M 180 226 Q 256 266 332 226 M 176 266 Q 256 306 336 266 M 192 308 Q 256 342 320 308" fill="none" stroke="#E11D48" stroke-width="9" stroke-linecap="round"/><circle cx="228.0" cy="244.0" r="9.5" fill="#1A1D24"/><circle cx="284.0" cy="244.0" r="9.5" fill="#1A1D24"/><circle cx="225.3" cy="241.3" r="3.0" fill="#FFFFFF"/><circle cx="281.3" cy="241.3" r="3.0" fill="#FFFFFF"/></g>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

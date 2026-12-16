@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="174" fill="#14213D" stroke="#1A1D24" stroke-width="18"/><circle cx="256" cy="256" r="174" fill="none" stroke="#D4A72C" stroke-width="10" stroke-dasharray="14 6"/><circle cx="176" cy="172" r="5" fill="#FFF0A8"/><circle cx="338" cy="184" r="6" fill="#FFF0A8"/><circle cx="324" cy="336" r="4.5" fill="#FFF0A8"/>
+  </g>
+  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    <path d="M 256 134 C 294 176 302 240 294 316 H 218 C 210 240 218 176 256 134 Z" fill="#F4F4F4" stroke="#1A1D24" stroke-width="6.5"/><polygon points="218,266 178,326 218,314" fill="#F26B1D" stroke="#1A1D24" stroke-width="6"/><polygon points="294,266 334,326 294,314" fill="#F26B1D" stroke="#1A1D24" stroke-width="6"/><polygon points="232,318 256,374 280,318" fill="#FACC15"/>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    <circle cx="234.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="278.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="234.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="278.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="231.6" cy="247.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="247.6" r="2.7" fill="#FFFFFF"/>
+  </g>
+  <g id="detail">
+    
+    <g id="st-work" stroke="#E6B83A" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <ellipse cx="256" cy="390" rx="108" ry="20" fill="#1E293B" opacity="0.22"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="256.0,268.0 298.0,286.0 256.0,304.0 214.0,286.0" fill="#58DAAB" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="214.0,286.0 256.0,304.0 256.0,340.0 214.0,322.0" fill="#34D399" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="256.0,304.0 298.0,286.0 298.0,322.0 256.0,340.0" fill="#25976E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="198.0,268.0 240.0,286.0 198.0,304.0 156.0,286.0" fill="#58DAAB" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="156.0,286.0 198.0,304.0 198.0,340.0 156.0,322.0" fill="#34D399" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="198.0,304.0 240.0,286.0 240.0,322.0 198.0,340.0" fill="#25976E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="314.0,268.0 356.0,286.0 314.0,304.0 272.0,286.0" fill="#58DAAB" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="272.0,286.0 314.0,304.0 314.0,340.0 272.0,322.0" fill="#34D399" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="314.0,304.0 356.0,286.0 356.0,322.0 314.0,340.0" fill="#25976E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="256.0,212.0 298.0,230.0 256.0,248.0 214.0,230.0" fill="#58DAAB" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="214.0,230.0 256.0,248.0 256.0,284.0 214.0,266.0" fill="#34D399" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="256.0,248.0 298.0,230.0 298.0,266.0 256.0,284.0" fill="#25976E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="218.0,166.0 260.0,184.0 218.0,202.0 176.0,184.0" fill="#FDE775" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="176.0,184.0 218.0,202.0 218.0,238.0 176.0,220.0" fill="#FDE047" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="218.0,202.0 260.0,184.0 260.0,220.0 218.0,238.0" fill="#C5AE37" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+    <polygon points="294.0,166.0 336.0,184.0 294.0,202.0 252.0,184.0" fill="#FDE775" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="252.0,184.0 294.0,202.0 294.0,238.0 252.0,220.0" fill="#FDE047" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="294.0,202.0 336.0,184.0 336.0,220.0 294.0,238.0" fill="#C5AE37" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <rect x="224" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="232" y="224" width="9" height="9" fill="#1A1D24"/><rect x="268" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="276" y="224" width="9" height="9" fill="#1A1D24"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

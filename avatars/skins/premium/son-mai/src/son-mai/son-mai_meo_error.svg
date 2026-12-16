@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#D7263D" stroke-width="10" opacity="0.95"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#161418" stroke="#E6B83A" stroke-width="12"/><circle cx="256" cy="256" r="168" fill="none" stroke="#FFF0A8" stroke-width="3" stroke-dasharray="14 8" opacity="0.65"/><path d="M 122 178 Q 196 108 326 116" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.18"/>
+  </g>
+  <g id="body" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
+    <polygon points="172,188 188,128 232,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="340,188 324,128 280,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><ellipse cx="256" cy="264" rx="92" ry="82" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5"/><polygon points="244,274 268,274 256,288" fill="#B8292F"/><path d="M 220.4 236.4 L 235.6 251.6 M 235.6 236.4 L 220.4 251.6 M 276.4 236.4 L 291.6 251.6 M 291.6 236.4 L 276.4 251.6" stroke="#1A1D24" stroke-width="5.2" stroke-linecap="round"/>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
+    <rect x="126" y="224" width="10" height="8" rx="2" transform="rotate(30 126 224)" fill="#F5EFE6" opacity="0.48"/><rect x="138" y="286" width="10" height="8" rx="2" transform="rotate(24 138 286)" fill="#F5EFE6" opacity="0.48"/><rect x="366" y="214" width="10" height="8" rx="2" transform="rotate(20 366 214)" fill="#F5EFE6" opacity="0.48"/><rect x="358" y="294" width="10" height="8" rx="2" transform="rotate(12 358 294)" fill="#F5EFE6" opacity="0.48"/><rect x="176" y="368" width="10" height="8" rx="2" transform="rotate(24 176 368)" fill="#F5EFE6" opacity="0.48"/><rect x="322" y="364" width="10" height="8" rx="2" transform="rotate(6 322 364)" fill="#F5EFE6" opacity="0.48"/>
+  </g>
+  <g id="number" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
+    
+  </g>
+  <g id="detail">
+    
+    <g id="st-error"><path d="M 332 114 L 352 134 L 340 152 L 364 166" fill="none" stroke="#D7263D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="374" cy="374" r="28" fill="#D7263D" stroke="#1A1D24" stroke-width="6"/><path d="M 374 359 V 377" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/><circle cx="374" cy="389" r="4.5" fill="#FFFFFF"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

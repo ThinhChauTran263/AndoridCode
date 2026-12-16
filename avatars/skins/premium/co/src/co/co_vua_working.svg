@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="cg_0_working" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="45%" stop-color="#FFB347"/><stop offset="100%" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#111622" stroke="#FFB347" stroke-width="9"/>
+  </g>
+  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    <circle cx="256" cy="264" r="64" fill="url(#cg_0_working)"/><circle cx="256" cy="264" r="22" fill="#FFB347" stroke="#FFFFFF" stroke-width="4"/><g fill="#CBD5E1" fill-opacity="0.42" stroke="#F8FAFC" stroke-width="6.5" stroke-linejoin="round"><path d="M 256 116 V 164 M 234 138 H 278" stroke="#E8EEF5" stroke-width="14" stroke-linecap="round"/><path d="M 202 172 H 310 L 296 346 H 216 Z M 176 346 H 336 V 382 H 176 Z"/></g>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="detail">
+    
+    <g id="st-work" stroke="#FFB347" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>
