@@ -23,7 +23,7 @@
     <ellipse cx="256" cy="404" rx="92" ry="14" fill="#000000" opacity="0.16"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
-    <path d="M 164 134 L 122 174 L 146 232 L 106 256 L 146 280 L 122 338 L 164 374 L 194 316 L 176 256 L 194 196 Z" fill="#FF7F6E" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><path d="M 348 134 L 390 174 L 366 232 L 406 256 L 366 280 L 390 338 L 348 374 L 318 316 L 336 256 L 318 196 Z" fill="#D95747" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="256,120 296,244 256,374 216,244" fill="#E57263" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="256,120 296,244 256,244" fill="#FF7F6E" stroke="#1A1D24" stroke-width="4" stroke-linejoin="round"/>
+    <g data-rig="wing-l" data-px="194" data-py="256"><path d="M 164 134 L 122 174 L 146 232 L 106 256 L 146 280 L 122 338 L 164 374 L 194 316 L 176 256 L 194 196 Z" fill="#FF7F6E" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/></g><g data-rig="wing-r" data-px="318" data-py="256"><path d="M 348 134 L 390 174 L 366 232 L 406 256 L 366 280 L 390 338 L 348 374 L 318 316 L 336 256 L 318 196 Z" fill="#D95747" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/></g><polygon points="256,120 296,244 256,374 216,244" fill="#E57263" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="256,120 296,244 256,244" fill="#FF7F6E" stroke="#1A1D24" stroke-width="4" stroke-linejoin="round"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     

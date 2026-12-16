@@ -20,7 +20,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><g data-rig="tassel" data-px="256" data-py="366"><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#0E8CA8" stroke-width="8" stroke-linecap="round"/></g><polygon points="256.0,114.0 292.4,189.8 375.8,201.1 315.0,259.2 330.1,341.9 256.0,302.0 181.9,341.9 197.0,259.2 136.2,201.1 219.6,189.8" fill="url(#ln_4_idle)" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+    <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><g data-rig="tassel" data-px="256" data-py="366"><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#0E8CA8" stroke-width="8" stroke-linecap="round"/></g><polygon points="256.0,114.0 292.4,189.8 375.8,201.1 315.0,259.2 330.1,341.9 256.0,302.0 181.9,341.9 197.0,259.2 136.2,201.1 219.6,189.8" fill="url(#ln_4_idle)" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><g data-rig="flame" data-px="256" data-py="242"><ellipse cx="256" cy="242" rx="44" ry="58" fill="#FFFBEB" opacity="0.28"/><ellipse cx="256" cy="244" rx="22" ry="30" fill="#FEF08A" opacity="0.34"/></g>
   </g>
   <g id="jersey" opacity="1.0">
     

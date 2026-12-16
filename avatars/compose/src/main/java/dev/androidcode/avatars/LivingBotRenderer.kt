@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +22,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -91,51 +96,66 @@ enum class WorldAtmosphere {
     STADIUM, STEAM, LANTERN, NEON, SPACE, BUBBLES, WATER, RGB, ORIGAMI, NATURE, INK, GOLD, MUSIC, TACTICAL,
 }
 
+enum class MaterialFinish(val sheenColor: Color, val maxAlpha: Float) {
+    CERAMIC(Color(0xFFBAE6FD), 0.34f),
+    GOLD(Color(0xFFFDE047), 0.36f),
+    VINYL(Color(0xFFFFFFFF), 0.24f),
+    METAL(Color(0xFF7DD3FC), 0.34f),
+    NEON(Color(0xFF38BDF8), 0.26f),
+    KEYCAP(Color(0xFFBAE6FD), 0.28f),
+    WOOD(Color(0xFFFDE68A), 0.24f),
+    SILK(Color(0xFFFBBF24), 0.26f),
+    PAPER(Color(0xFFFEF3C7), 0.14f),
+    INK(Color(0xFFE5E7EB), 0.12f),
+    YARN(Color(0xFFFED7AA), 0.14f),
+}
+
 data class WorldProfile(
     val physics: WorldPhysicsMode,
     val atmosphere: WorldAtmosphere,
     val fxColor: Color,
     val worldTitleVi: String,
+    val material: MaterialFinish = MaterialFinish.VINYL,
 )
 
 object WorldProfileCatalog {
     fun resolve(skinId: String): WorldProfile = when (skinId) {
-        "doi-hinh" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFF22C55E), "Sân Bàn Bi-Lắc")
-        "gom-lam" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFF3B82F6), "Gốm Men Lam Bát Tràng")
-        "giay-xep" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.ORIGAMI, Color(0xFFFB923C), "Nghệ Thuật Gấp Giấy")
-        "den-long" -> WorldProfile(WorldPhysicsMode.PENDULUM, WorldAtmosphere.LANTERN, Color(0xFFF59E0B), "Đêm Đèn Lồng Hội An")
-        "mach-sang" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFF22D3EE), "Mạch Phát Quang")
-        "the-thao" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFF0EA5E9), "Sân Vận Động")
-        "thoi-tiet" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NATURE, Color(0xFF38BDF8), "Khí Tượng Trực Quan")
-        "thi-nghiem" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.BUBBLES, Color(0xFFA855F7), "Phòng Giả Kim")
-        "ban-ve" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.TACTICAL, Color(0xFF60A5FA), "Bản Vẽ Blueprint")
-        "h-ascii" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFF4ADE80), "Terminal Phốt Pho CRT")
-        "son-mai" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.GOLD, Color(0xFFFACC15), "Sơn Mài Khảm Vàng")
-        "khoi-voxel" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF4ADE80), "Thế Giới Khối Voxel")
-        "tem-thu" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.ORIGAMI, Color(0xFFF59E0B), "Bộ Sưu Tập Tem Thư")
-        "vu-tru" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.SPACE, Color(0xFF38BDF8), "Quỹ Đạo Sứ Mệnh")
-        "vo-thuat" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.INK, Color(0xFF1E293B), "Võ Đường Thủy Mặc")
-        "co" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.GOLD, Color(0xFFC084FC), "Bàn Cờ Tinh Thể")
-        "tham-tu" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFFF59E0B), "Văn Phòng Noir")
-        "roi-nuoc" -> WorldProfile(WorldPhysicsMode.WATER, WorldAtmosphere.WATER, Color(0xFF14B8A6), "Thủy Đình Ao Sen")
-        "xuc-xac" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.GOLD, Color(0xFFA855F7), "Hội Phiêu Lưu D20")
-        "via-he" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFFFB923C), "Phố Ẩm Thực Đêm")
-        "h-mask" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFFF43F5E), "Mặt Nạ Cyber Neon")
-        "h-keycap" -> WorldProfile(WorldPhysicsMode.KEYCAP, WorldAtmosphere.RGB, Color(0xFF38BDF8), "Bàn Phím Cơ Custom")
-        "a-patch" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF84CC16), "Phù Hiệu Thêu Dã Chiến")
-        "a-nvg" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NEON, Color(0xFF4ADE80), "Tác Chiến Mắt Đêm")
-        "len-soi" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NATURE, Color(0xFFFDA4AF), "Đan Len Thủ Công")
-        "dua-xe" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFFEF4444), "Đường Đua Tốc Độ")
-        "bep" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFFF97316), "Lữ Đoàn Bếp Trưởng")
-        "dan-nhac", "phim" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.MUSIC, Color(0xFFFACC15), "Sân Khấu Nghệ Thuật")
-        "tau-ngam" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.BUBBLES, Color(0xFF38BDF8), "Thám Hiểm Biển Sâu")
-        "hang-khong", "mecha" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.SPACE, Color(0xFF3B82F6), "Phi Đội & Mecha")
-        "tarot", "than-thoai" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.GOLD, Color(0xFFFDE047), "Huyền Thoại & Arcana")
-        "vuon" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NATURE, Color(0xFF22C55E), "Vườn Kính Terrarium")
-        "h-glitch", "h-heist" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFFC084FC), "Cyber & Glitch")
-        "h-bbs" -> WorldProfile(WorldPhysicsMode.KEYCAP, WorldAtmosphere.NEON, Color(0xFFEC4899), "Phreaker Retro 1985")
-        "a-dogtag" -> WorldProfile(WorldPhysicsMode.PENDULUM, WorldAtmosphere.TACTICAL, Color(0xFF94A3B8), "Thẻ Bài Kim Loại")
-        else -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF2F6FD6), "AndroidCode Bot")
+        "doi-hinh" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFF22C55E), "Sân Bàn Bi-Lắc", MaterialFinish.VINYL)
+        "gom-lam" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFF3B82F6), "Gốm Men Lam Bát Tràng", MaterialFinish.CERAMIC)
+        "giay-xep" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.ORIGAMI, Color(0xFFFB923C), "Nghệ Thuật Gấp Giấy", MaterialFinish.PAPER)
+        "den-long" -> WorldProfile(WorldPhysicsMode.PENDULUM, WorldAtmosphere.LANTERN, Color(0xFFF59E0B), "Đêm Đèn Lồng Hội An", MaterialFinish.SILK)
+        "mach-sang" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFF22D3EE), "Mạch Phát Quang", MaterialFinish.NEON)
+        "the-thao" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFF0EA5E9), "Sân Vận Động", MaterialFinish.VINYL)
+        "thoi-tiet" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NATURE, Color(0xFF38BDF8), "Khí Tượng Trực Quan", MaterialFinish.CERAMIC)
+        "thi-nghiem" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.BUBBLES, Color(0xFFA855F7), "Phòng Giả Kim", MaterialFinish.CERAMIC)
+        "ban-ve" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.TACTICAL, Color(0xFF60A5FA), "Bản Vẽ Blueprint", MaterialFinish.PAPER)
+        "h-ascii" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFF4ADE80), "Terminal Phốt Pho CRT", MaterialFinish.NEON)
+        "son-mai" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.GOLD, Color(0xFFFACC15), "Sơn Mài Khảm Vàng", MaterialFinish.GOLD)
+        "khoi-voxel" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF4ADE80), "Thế Giới Khối Voxel", MaterialFinish.VINYL)
+        "tem-thu" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.ORIGAMI, Color(0xFFF59E0B), "Bộ Sưu Tập Tem Thư", MaterialFinish.PAPER)
+        "vu-tru" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.SPACE, Color(0xFF38BDF8), "Quỹ Đạo Sứ Mệnh", MaterialFinish.METAL)
+        "vo-thuat" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.INK, Color(0xFF1E293B), "Võ Đường Thủy Mặc", MaterialFinish.INK)
+        "co" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.GOLD, Color(0xFFC084FC), "Bàn Cờ Tinh Thể", MaterialFinish.CERAMIC)
+        "tham-tu" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFFF59E0B), "Văn Phòng Noir", MaterialFinish.INK)
+        "roi-nuoc" -> WorldProfile(WorldPhysicsMode.WATER, WorldAtmosphere.WATER, Color(0xFF14B8A6), "Thủy Đình Ao Sen", MaterialFinish.WOOD)
+        "xuc-xac" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.GOLD, Color(0xFFA855F7), "Hội Phiêu Lưu D20", MaterialFinish.GOLD)
+        "via-he" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFFFB923C), "Phố Ẩm Thực Đêm", MaterialFinish.WOOD)
+        "h-mask" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFFF43F5E), "Mặt Nạ Cyber Neon", MaterialFinish.NEON)
+        "h-keycap" -> WorldProfile(WorldPhysicsMode.KEYCAP, WorldAtmosphere.RGB, Color(0xFF38BDF8), "Bàn Phím Cơ Custom", MaterialFinish.KEYCAP)
+        "a-patch" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF84CC16), "Phù Hiệu Thêu Dã Chiến", MaterialFinish.PAPER)
+        "a-nvg" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NEON, Color(0xFF4ADE80), "Tác Chiến Mắt Đêm", MaterialFinish.NEON)
+        "len-soi" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NATURE, Color(0xFFFDA4AF), "Đan Len Thủ Công", MaterialFinish.YARN)
+        "dua-xe" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STADIUM, Color(0xFFEF4444), "Đường Đua Tốc Độ", MaterialFinish.METAL)
+        "bep" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.STEAM, Color(0xFFF97316), "Lữ Đoàn Bếp Trưởng", MaterialFinish.WOOD)
+        "dan-nhac", "phim" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.MUSIC, Color(0xFFFACC15), "Sân Khấu Nghệ Thuật", MaterialFinish.GOLD)
+        "tau-ngam" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.BUBBLES, Color(0xFF38BDF8), "Thám Hiểm Biển Sâu", MaterialFinish.GOLD)
+        "hang-khong", "mecha" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.SPACE, Color(0xFF3B82F6), "Phi Đội & Mecha", MaterialFinish.METAL)
+        "tarot", "than-thoai" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.GOLD, Color(0xFFFDE047), "Huyền Thoại & Arcana", MaterialFinish.GOLD)
+        "vuon" -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.NATURE, Color(0xFF22C55E), "Vườn Kính Terrarium", MaterialFinish.CERAMIC)
+        "h-glitch", "h-heist" -> WorldProfile(WorldPhysicsMode.HOVER, WorldAtmosphere.NEON, Color(0xFFC084FC), "Cyber & Glitch", MaterialFinish.NEON)
+        "h-bbs" -> WorldProfile(WorldPhysicsMode.KEYCAP, WorldAtmosphere.NEON, Color(0xFFEC4899), "Phreaker Retro 1985", MaterialFinish.KEYCAP)
+        "a-dogtag" -> WorldProfile(WorldPhysicsMode.PENDULUM, WorldAtmosphere.TACTICAL, Color(0xFF94A3B8), "Thẻ Bài Kim Loại", MaterialFinish.METAL)
+        else -> WorldProfile(WorldPhysicsMode.TABLETOP, WorldAtmosphere.TACTICAL, Color(0xFF2F6FD6), "AndroidCode Bot", MaterialFinish.VINYL)
     }
 }
 
@@ -162,6 +182,7 @@ fun LivingBotAvatar(
     gazeY: Float = 0f,
     pokeNonce: Int = 0,
     pokeKind: PokeKind = PokeKind.BOUNCE,
+    interactive: Boolean = true,
 ) {
     val context = LocalContext.current
     val reduceMotion = reduceMotionOverride ?: remember(context) { isSystemReduceMotionEnabled(context) }
@@ -223,9 +244,54 @@ fun LivingBotAvatar(
     val bottomMorph = frame.activeMorph in setOf(MorphIndicator.DOTS, MorphIndicator.DICTATING, MorphIndicator.WRITING)
     val pivotY = world.physics.pivotFractionY
 
+    val touchMod = if (interactive && !reduceMotion && !params.disabled) {
+        Modifier
+            .pointerInput(world.physics) {
+                detectTapGestures(
+                    onPress = {
+                        if (world.physics == WorldPhysicsMode.KEYCAP) {
+                            controller.startGrab(world.physics)
+                            tryAwaitRelease()
+                            controller.releaseGrab(0f, 0f, world.physics, wasTap = false)
+                        } else {
+                            if (tryAwaitRelease()) controller.poke(PokeKind.BOUNCE)
+                        }
+                    },
+                )
+            }
+            .pointerInput(world.physics) {
+                var accX = 0f
+                var accY = 0f
+                var lastDx = 0f
+                var lastDy = 0f
+                detectDragGestures(
+                    onDragStart = {
+                        accX = 0f; accY = 0f; lastDx = 0f; lastDy = 0f
+                        controller.startGrab(world.physics)
+                    },
+                    onDragEnd = {
+                        controller.releaseGrab(lastDx * 45f, lastDy * 45f, world.physics, wasTap = false)
+                    },
+                    onDragCancel = {
+                        controller.releaseGrab(0f, 0f, world.physics, wasTap = false)
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        accX += dragAmount.x
+                        accY += dragAmount.y
+                        lastDx = dragAmount.x
+                        lastDy = dragAmount.y
+                        val norm = (min(size.width, size.height) * 0.34f).coerceAtLeast(48f)
+                        controller.moveGrab(accX / norm, accY / norm)
+                    },
+                )
+            }
+    } else Modifier
+
     Box(
         modifier = modifier
             .size(sizeDp)
+            .then(touchMod)
             .semantics { contentDescription = "${params.contentDescription()} — ${expression.displayNameVi}" },
         contentAlignment = Alignment.Center,
     ) {
@@ -276,15 +342,24 @@ fun LivingBotAvatar(
             )
         }
 
-        // 3. Foreground AndroidCode Compact Status HUD Badge (keeps real bot clearly visible!)
-        if (frame.activeMorph != null && frame.morphAmount > 0.02f) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+        // 3. Foreground Dynamic Gyroscope/Gaze Specular Sheen + World Craft FX (Water Wave / Steam Ribbons) + Compact HUD
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val s = min(size.width, size.height)
+            if (!params.disabled) {
+                drawMaterialSpecularAndForegroundFx(
+                    s = s,
+                    frame = frame,
+                    world = world,
+                    darkTheme = darkTheme,
+                )
+            }
+            if (frame.activeMorph != null && frame.morphAmount > 0.02f) {
                 drawCompactHudRing(
                     kind = frame.activeMorph,
                     t = frame.elapsedSec,
                     amount = frame.morphAmount,
                     color = if (frame.grayscale > 0.5f) Color(0xFF94A3B8) else accentColor,
-                    s = min(size.width, size.height),
+                    s = s,
                 )
             }
         }
@@ -411,16 +486,35 @@ private fun DrawScope.drawWorldAtmosphere(
                 center = Offset(cx, cy),
             )
         }
-        WorldAtmosphere.BUBBLES, WorldAtmosphere.STEAM -> {
+        WorldAtmosphere.STEAM -> {
+            // Graceful organic S-curve rising Bezier steam ribbons!
+            for (i in 0 until 3) {
+                val p = (t * 0.44f + i / 3f) % 1f
+                val bx = cx + (i - 1) * s * 0.085f
+                val by = cy - s * 0.18f - p * s * 0.22f
+                val h = s * (0.14f + 0.06f * p)
+                val sway = sin(t * 3.0f + i * 1.9f) * s * 0.042f
+                val steamPath = Path().apply {
+                    moveTo(bx, by)
+                    cubicTo(bx - sway, by - h * 0.35f, bx + sway * 1.2f, by - h * 0.70f, bx + sway * 0.4f, by - h)
+                }
+                drawPath(
+                    path = steamPath,
+                    color = (if (darkTheme) Color(0xFFF1F5F9) else Color(0xFF64748B)).copy(alpha = sin(PI * p).toFloat() * 0.40f * amp),
+                    style = Stroke(width = s * (0.022f - 0.010f * p), cap = StrokeCap.Round),
+                )
+            }
+        }
+        WorldAtmosphere.BUBBLES -> {
             for (i in 0 until 3) {
                 val p = (t * 0.48f + i / 3f) % 1f
                 val bx = cx + sin(p * 6f + i * 1.7f) * s * 0.22f
                 val by = cy + s * 0.16f - p * s * 0.46f
                 drawCircle(
-                    color = world.fxColor.copy(alpha = sin(PI * p).toFloat() * 0.50f * amp),
+                    color = world.fxColor.copy(alpha = sin(PI * p).toFloat() * 0.55f * amp),
                     radius = s * (0.018f + 0.016f * p),
                     center = Offset(bx, by),
-                    style = if (world.atmosphere == WorldAtmosphere.BUBBLES) Stroke(s * 0.010f) else Stroke(s * 0.025f),
+                    style = Stroke(s * 0.010f),
                 )
             }
         }
@@ -435,6 +529,76 @@ private fun DrawScope.drawWorldAtmosphere(
                 )
             }
         }
+    }
+}
+
+private fun DrawScope.drawMaterialSpecularAndForegroundFx(
+    s: Float,
+    frame: ExpressiveMotionFrame,
+    world: WorldProfile,
+    darkTheme: Boolean,
+) {
+    val cx = size.width / 2f
+    val cy = size.height / 2f
+    val t = frame.elapsedSec
+    val amp = (1f - frame.morphAmount).coerceIn(0f, 1f)
+    if (amp < 0.15f) return
+
+    // 1. Live Gyroscope/Gaze Specular Sheen gliding across material surface!
+    val autoSweep = if (world.material == MaterialFinish.GOLD || frame.expression == BotExpression.PROUD || frame.expression == BotExpression.CELEBRATE) {
+        sin(t * 1.45f) * s * 0.22f
+    } else {
+        sin(t * 0.72f) * s * 0.08f
+    }
+    val shiftX = frame.eyeGazeX * s * 0.20f + frame.rotationDeg * s * 0.005f + autoSweep
+    val shiftY = frame.eyeGazeY * s * 0.14f
+    val sheenAlpha = world.material.maxAlpha * amp * (if (darkTheme) 1.0f else 0.75f)
+    drawCircle(
+        brush = Brush.linearGradient(
+            0.22f to Color.Transparent,
+            0.46f to world.material.sheenColor.copy(alpha = sheenAlpha * 0.45f),
+            0.50f to Color.White.copy(alpha = sheenAlpha),
+            0.54f to world.material.sheenColor.copy(alpha = sheenAlpha * 0.45f),
+            0.78f to Color.Transparent,
+            start = Offset(cx - s * 0.34f + shiftX, cy - s * 0.34f + shiftY),
+            end = Offset(cx + s * 0.34f + shiftX, cy + s * 0.34f + shiftY),
+        ),
+        radius = s * 0.34f,
+        center = Offset(cx + frame.offsetX * (s / DoiHinhPaths.VIEWBOX), cy + frame.offsetY * (s / DoiHinhPaths.VIEWBOX)),
+        blendMode = BlendMode.Screen,
+    )
+
+    // 2. Real Translucent Foreground Lotus Pond Wave in front of Thủy Đình water puppets!
+    if (world.atmosphere == WorldAtmosphere.WATER) {
+        val wy = s * 0.74f
+        val wave = Path().apply {
+            moveTo(s * 0.16f, wy + s * 0.045f)
+            var x = s * 0.16f
+            val step = (s * 0.04f).coerceAtLeast(2f)
+            while (x <= s * 0.84f) {
+                val u = (x - s * 0.16f) / (s * 0.68f)
+                val crest = sin(u * 2f * PI.toFloat() * 2.2f - t * 3.4f) * s * 0.014f * sin(PI.toFloat() * u)
+                lineTo(x, wy + crest)
+                x += step
+            }
+            quadraticTo(cx, wy + s * 0.11f, s * 0.16f, wy + s * 0.045f)
+            close()
+        }
+        drawPath(
+            path = wave,
+            brush = Brush.verticalGradient(
+                0f to Color(0xFF2DD4BF).copy(alpha = 0.44f * amp),
+                0.6f to Color(0xFF0F766E).copy(alpha = 0.34f * amp),
+                1f to Color.Transparent,
+                startY = wy - s * 0.02f,
+                endY = wy + s * 0.11f,
+            ),
+        )
+        drawPath(
+            path = wave,
+            color = Color(0xFFCCFBF1).copy(alpha = 0.60f * amp),
+            style = Stroke(width = s * 0.008f, cap = StrokeCap.Round),
+        )
     }
 }
 

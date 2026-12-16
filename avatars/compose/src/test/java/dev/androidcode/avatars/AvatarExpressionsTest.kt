@@ -153,4 +153,42 @@ class AvatarExpressionsTest {
         assertEquals(0f, frozen.legStrideDeg, 0.0001f)
         assertEquals(0f, frozen.ballBounceY, 0.0001f)
     }
+
+    @Test
+    fun tactileGrabFlingAndKeycapHold_behavePhysicallyAndFreezeOnReduceMotion() {
+        // 1. Tabletop elastic grab + fling
+        val tabletop = AvatarMotionController(BotExpression.IDLE)
+        tabletop.startGrab(WorldPhysicsMode.TABLETOP)
+        tabletop.moveGrab(0.85f, -0.55f)
+        repeat(24) { tabletop.advance(1f / 60f, autoTransition = false) }
+        val stretched = tabletop.snapshot()
+        assertTrue("Grab should pull avatar horizontally: ${stretched.offsetX}", stretched.offsetX > 20f)
+        assertTrue("Upward pull should stretch avatar vertically: ${stretched.scaleY}", stretched.scaleY > 1.04f)
+        tabletop.releaseGrab(velX = -320f, velY = 120f, physics = WorldPhysicsMode.TABLETOP)
+        repeat(45) { tabletop.advance(1f / 60f, autoTransition = false) }
+        assertTrue("Released avatar should return near center: ${tabletop.snapshot().offsetX}", abs(tabletop.snapshot().offsetX) < 12f)
+
+        // 2. Pendulum pull + harmonic swing
+        val lantern = AvatarMotionController(BotExpression.IDLE)
+        lantern.startGrab(WorldPhysicsMode.PENDULUM)
+        lantern.moveGrab(0.90f, 0f)
+        repeat(20) { lantern.advance(1f / 60f, autoTransition = false) }
+        assertTrue("Pendulum pull should tilt lantern strongly: ${lantern.snapshot().rotationDeg}", abs(lantern.snapshot().rotationDeg) > 18f)
+        lantern.releaseGrab(velX = 280f, velY = 0f, physics = WorldPhysicsMode.PENDULUM)
+
+        // 3. Mechanical keycap press-hold + rebound
+        val keycap = AvatarMotionController(BotExpression.IDLE)
+        keycap.startGrab(WorldPhysicsMode.KEYCAP)
+        repeat(15) { keycap.advance(1f / 60f, autoTransition = false) }
+        assertTrue("Keycap hold should depress keyPressAmount: ${keycap.snapshot().keyPressAmount}", keycap.snapshot().keyPressAmount > 0.85f)
+        keycap.releaseGrab(0f, 0f, WorldPhysicsMode.KEYCAP)
+        repeat(25) { keycap.advance(1f / 60f, autoTransition = false) }
+        assertTrue("Keycap release should rebound to 0: ${keycap.snapshot().keyPressAmount}", keycap.snapshot().keyPressAmount < 0.1f)
+
+        // 4. Reduce motion freezes grab/keycap completely
+        keycap.reduceMotion = true
+        keycap.startGrab(WorldPhysicsMode.KEYCAP)
+        keycap.advance(1f / 60f, autoTransition = false)
+        assertEquals(0f, keycap.snapshot().keyPressAmount, 0.0001f)
+    }
 }

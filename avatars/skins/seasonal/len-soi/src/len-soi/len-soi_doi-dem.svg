@@ -17,7 +17,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <polygon points="104,226 196,204 196,304 134,292" fill="#5F536D" stroke="#1A1D24" stroke-width="6.5"/><polygon points="408,226 316,204 316,304 378,292" fill="#5F536D" stroke="#1A1D24" stroke-width="6.5"/><circle cx="256" cy="256" r="78" fill="#7B6B8D" stroke="#1A1D24" stroke-width="7"/>
+    <g data-rig="wing-l" data-px="196" data-py="256"><polygon points="104,226 196,204 196,304 134,292" fill="#5F536D" stroke="#1A1D24" stroke-width="6.5"/></g><g data-rig="wing-r" data-px="316" data-py="256"><polygon points="408,226 316,204 316,304 378,292" fill="#5F536D" stroke="#1A1D24" stroke-width="6.5"/></g><circle cx="256" cy="256" r="78" fill="#7B6B8D" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0">
     

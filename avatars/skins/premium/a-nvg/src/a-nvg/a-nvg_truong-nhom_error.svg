@@ -39,7 +39,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <circle cx="194" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="194" cy="258" r="14" fill="#E8FFF0"/><circle cx="236" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="236" cy="258" r="14" fill="#E8FFF0"/><circle cx="276" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="276" cy="258" r="14" fill="#E8FFF0"/><circle cx="318" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="318" cy="258" r="14" fill="#E8FFF0"/><rect x="242" y="114" width="28" height="22" rx="6" fill="#E8FFF0" stroke="#1A1D24" stroke-width="4"/>
+    <g data-rig="visor" data-px="256" data-py="258"><circle cx="194" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="194" cy="258" r="14" fill="#E8FFF0"/><circle cx="236" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="236" cy="258" r="14" fill="#E8FFF0"/><circle cx="276" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="276" cy="258" r="14" fill="#E8FFF0"/><circle cx="318" cy="258" r="24" fill="#14532D" stroke="#1A1D24" stroke-width="5.5"/><circle cx="318" cy="258" r="14" fill="#E8FFF0"/></g><rect x="242" y="114" width="28" height="22" rx="6" fill="#E8FFF0" stroke="#1A1D24" stroke-width="4"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

@@ -24,10 +24,10 @@
     <circle cx="256" cy="256" r="202" fill="none" stroke="#D7263D" stroke-width="10" opacity="0.95"/>
   </g>
   </g><g id="base" opacity="1.0">
-    
+    <rect x="132.0" y="132.0" width="248" height="248" rx="34" fill="#AC3030" stroke="#1A1D24" stroke-width="8"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <rect x="132.0" y="132.0" width="248" height="248" rx="34" fill="#AC3030" stroke="#1A1D24" stroke-width="8"/><rect x="154.0" y="148.0" width="204" height="204" rx="22" fill="#EF4444" stroke="#1A1D24" stroke-width="6"/><rect x="166.0" y="158.0" width="180" height="18" rx="9" fill="#FFFFFF" opacity="0.38"/>
+    <rect x="154.0" y="148.0" width="204" height="204" rx="22" fill="#EF4444" stroke="#1A1D24" stroke-width="6"/><rect x="166.0" y="158.0" width="180" height="18" rx="9" fill="#FFFFFF" opacity="0.38"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
     

@@ -183,7 +183,9 @@ button.on{{background:var(--acc);border-color:var(--acc);color:#fff}}
 .stage{{display:grid;grid-template-columns:minmax(0,376px) 1fr;gap:20px;align-items:start}}
 @media(max-width:860px){{.stage{{grid-template-columns:1fr}}}}
 .hero-box{{background:var(--stageBg);border:1px solid var(--line);border-radius:18px;padding:12px 10px 10px;text-align:center}}
-.rig-stage{{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;cursor:pointer;user-select:none;touch-action:none}}
+.rig-stage{{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;cursor:grab;user-select:none;touch-action:none}}
+.rig-stage.grabbing{{cursor:grabbing}}
+.gesture-hint{{font-size:11.2px;color:var(--mute);margin:2px 0 6px;letter-spacing:.1px}}
 .rig-stage .bg-layer,.rig-stage .svg-layer,.rig-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
 .rig-stage .bg-layer{{z-index:0}}
 .rig-stage .svg-layer{{z-index:1;padding:10px}}
@@ -209,7 +211,7 @@ button.on{{background:var(--acc);border-color:var(--acc);color:#fff}}
 .card{{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px;text-align:center;cursor:pointer;transition:border-color .15s,transform .12s}}
 .card:hover{{border-color:var(--acc);transform:translateY(-2px)}}
 .card.sel{{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}}
-.card-stage{{position:relative;width:118px;height:118px;margin:0 auto}}
+.card-stage{{position:relative;width:118px;height:118px;margin:0 auto;border-radius:14px;background:radial-gradient(circle at 50% 42%, var(--stageBg) 0%, transparent 76%)}}
 .card-stage .svg-layer,.card-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
 .card-stage .svg-layer{{padding:4px}}
 .card-stage .fx-layer{{z-index:2}}
@@ -248,12 +250,12 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
 <header>
   <h1>
     <span>AndroidCode Bot Studio — 56 Thế Giới Nguyên Bản</span>
-    <span class="live-pill"><i></i>ARTICULATED SUB-PART RIG · 560 TẠO HÌNH GỐC × 54 BIỂU CẢM</span>
+    <span class="live-pill"><i></i>10/10 SPECULAR RIG · GRAB &amp; FLING PHYSICS · 560 TẠO HÌNH GỐC</span>
   </h1>
-  <p class="sub">Giữ nguyên <strong>100% tạo hình vector nguyên bản</strong> của 56 thế giới với <strong>khớp động từng bộ phận độc lập</strong> (đầu xoay cổ, tay chân đánh nhịp ngược pha, bóng nảy xoay, nắp ấm gốm bật hơi nước, tua đèn lồng lắc con lắc kép, mắt gốc chớp &amp; dõi theo chuột, xung điện chạy dọc mạch neon, luồng phản lực plasma, bóng đổ studio 3D &amp; âm thanh chất liệu).</p>
+  <p class="sub">Giữ nguyên <strong>100% tạo hình vector nguyên bản</strong> của 56 thế giới với <strong>ánh sáng vật liệu động bám theo dáng bot</strong> (men gốm, sơn mài dát vàng, nhựa bóng, kim loại, lụa đèn lồng), <strong>kéo-thả vật lý thật</strong> (lắc đèn lồng con lắc kép, nhấn giữ phím cơ click/clack, kéo co giãn thả bật, vỗ cánh giấy xếp, sóng nước phủ chân rối thủy đình) và khớp động từng chi 60fps.</p>
   <div class="bar">
     <span class="chip ok">● tạo hình gốc 100% vector</span>
-    <span class="chip inf">● khớp động từng chi + ánh sáng studio 3D + vật lý 56 thế giới</span>
+    <span class="chip inf">● ánh sáng vật liệu động + kéo-thả vật lý thật + khớp từng chi</span>
     <button id="themeBtn">☾ / ☀ Nền Sáng (#FAF9F5) / Tối (#0E1116)</button>
     <span class="sw" id="sw" title="Đổi màu chỉ báo HUD"></span>
   </div>
@@ -280,11 +282,12 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
     <div class="stage">
       <div class="hero-box">
         <div class="world-tag" id="worldTag">Thế giới · Vật lý</div>
-        <div class="rig-stage" id="heroStage" title="Bấm trực tiếp lên bot để kích hoạt tương tác chất liệu!">
+        <div class="rig-stage" id="heroStage" title="Kéo-thả, nhấn giữ hoặc bấm trực tiếp lên bot!">
           <canvas class="bg-layer" id="heroBg"></canvas>
           <div class="svg-layer" id="heroSvgHost"></div>
           <canvas class="fx-layer" id="heroFx"></canvas>
         </div>
+        <div class="gesture-hint" id="gestureHint">Kéo-thả co giãn đàn hồi · Bấm để tương tác</div>
         <div class="bar" style="justify-content:center;margin:8px 0 2px">
           <button data-poke="bounce">🎯 Tương tác</button>
           <button data-poke="sprint">⚡ Tăng tốc</button>
@@ -489,7 +492,7 @@ function ensureHeroSvg(slug) {{
   const st = (curSet.set === 'doi-hinh' && !ex.morph) ? ex.coreState : 'idle';
   const k = curMember.poses[st] || curMember.poses.idle;
   if (k !== heroMountedSvgKey) {{
-    heroRig = mountRiggedSvg(heroSvgHost, SVG_BANK[k], curSet.set, currentWorld());
+    heroRig = mountRiggedSvg(heroSvgHost, SVG_BANK[k], curSet.set, currentWorld(), true);
     window._heroRig = heroRig;
     heroMountedSvgKey = k;
   }}
@@ -503,9 +506,16 @@ function selectExpression(slug, fromUser) {{
   if (fromUser) {{ demo.on = false; syncDemoBtn(); }}
   heroBot.setExpression(ex.slug);
   ensureHeroSvg(ex.slug);
+  [...tlHost.children].forEach((c, j) => c.classList.toggle('cur', SEQ[j].slug === ex.slug));
 
   const wp = currentWorld();
-  document.getElementById('worldTag').textContent = `${{wp.worldVi}} · vật lý: ${{wp.phys}} · hiệu ứng: ${{wp.fx}}`;
+  document.getElementById('worldTag').textContent = `${{wp.worldVi}} · vật liệu: ${{wp.mat || 'vinyl'}} · vật lý: ${{wp.phys}}`;
+  const hints = {{
+    pendulum: 'Kéo ngang để kéo đèn lồng · Thả tay để dao động con lắc kép',
+    keycap:   'Nhấn giữ để đè phím cơ (Click xuống / Clack lên) · Bật loa để nghe',
+    water:    'Kéo-thả nhấc rối nước bắn sóng ao sen · Bấm để nhún',
+  }};
+  document.getElementById('gestureHint').textContent = hints[wp.phys] || 'Kéo-thả co giãn đàn hồi · Thả tay để bật ngược · Bấm để tương tác';
   document.getElementById('bigName').textContent = `${{ex.vn}} · ${{ex.slug}}`;
   document.getElementById('bigDesc').textContent = ex.when;
   document.getElementById('bigSpec').innerHTML =
@@ -515,7 +525,6 @@ function selectExpression(slug, fromUser) {{
 }}
 
 document.querySelectorAll('[data-poke]').forEach(b => b.onclick = () => heroBot.poke(b.dataset.poke, currentWorld()));
-heroStage.onclick = () => heroBot.poke('bounce', currentWorld());
 document.getElementById('blinkBtn').onclick = () => heroBot.blink();
 const sfxBtn = document.getElementById('sfxBtn');
 sfxBtn.onclick = () => {{
@@ -524,6 +533,41 @@ sfxBtn.onclick = () => {{
   sfxBtn.textContent = SFX_ON ? '🔊 Âm thanh' : '🔇 Âm thanh';
   if (SFX_ON) playWorldSfx(currentWorld().sfx, 'poke');
 }};
+
+// True Tactile Grab / Stretch / Swing / Press-Hold / Fling Pointer Handling!
+let grabState = null;
+heroStage.addEventListener('pointerdown', e => {{
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  try {{ heroStage.setPointerCapture(e.pointerId); }} catch (_) {{}}
+  const r = heroStage.getBoundingClientRect();
+  grabState = {{
+    id: e.pointerId, sx: e.clientX, sy: e.clientY,
+    px: e.clientX, py: e.clientY, pt: performance.now(),
+    vx: 0, vy: 0, maxD: 0, w: Math.max(120, r.width),
+  }};
+  heroStage.classList.add('grabbing');
+  heroBot.startGrab(currentWorld());
+}});
+heroStage.addEventListener('pointermove', e => {{
+  if (!grabState || e.pointerId !== grabState.id) return;
+  const now = performance.now();
+  const dt = Math.max(0.008, (now - grabState.pt) / 1000);
+  grabState.vx = clamp((e.clientX - grabState.px) / dt, -1400, 1400);
+  grabState.vy = clamp((e.clientY - grabState.py) / dt, -1400, 1400);
+  grabState.px = e.clientX; grabState.py = e.clientY; grabState.pt = now;
+  const dx = e.clientX - grabState.sx, dy = e.clientY - grabState.sy;
+  grabState.maxD = Math.max(grabState.maxD, Math.hypot(dx, dy));
+  heroBot.moveGrab(dx / (grabState.w * 0.34), dy / (grabState.w * 0.34));
+}});
+function finishGrab(e) {{
+  if (!grabState || (e && e.pointerId !== undefined && e.pointerId !== grabState.id)) return;
+  const st = grabState;
+  grabState = null;
+  heroStage.classList.remove('grabbing');
+  heroBot.releaseGrab(st.vx, st.vy, currentWorld(), st.maxD < 8);
+}}
+heroStage.addEventListener('pointerup', finishGrab);
+heroStage.addEventListener('pointercancel', finishGrab);
 
 let gazeOn = true;
 const gazeBtn = document.getElementById('gazeBtn');

@@ -29,7 +29,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(0,-6)">
-    <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><g data-rig="tassel" data-px="256" data-py="366"><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#D7263D" stroke-width="8" stroke-linecap="round"/></g><ellipse cx="256" cy="240" rx="116" ry="112" fill="url(#ln_0_success)" stroke="#1A1D24" stroke-width="7"/>
+    <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><g data-rig="tassel" data-px="256" data-py="366"><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#D7263D" stroke-width="8" stroke-linecap="round"/></g><ellipse cx="256" cy="240" rx="116" ry="112" fill="url(#ln_0_success)" stroke="#1A1D24" stroke-width="7"/><g data-rig="flame" data-px="256" data-py="242"><ellipse cx="256" cy="242" rx="44" ry="58" fill="#FFFBEB" opacity="0.28"/><ellipse cx="256" cy="244" rx="22" ry="30" fill="#FEF08A" opacity="0.34"/></g>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(0,-6)">
     

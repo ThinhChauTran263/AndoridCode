@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <circle cx="224" cy="258" r="30" fill="#14532D" stroke="#1A1D24" stroke-width="6"/><circle cx="224" cy="258" r="18" fill="#4ADE80"/><circle cx="288" cy="258" r="30" fill="#14532D" stroke="#1A1D24" stroke-width="6"/><circle cx="288" cy="258" r="18" fill="#4ADE80"/><circle cx="356" cy="212" r="24" fill="#14532D" stroke="#4ADE80" stroke-width="6"/>
+    <g data-rig="visor" data-px="256" data-py="258"><circle cx="224" cy="258" r="30" fill="#14532D" stroke="#1A1D24" stroke-width="6"/><circle cx="224" cy="258" r="18" fill="#4ADE80"/><circle cx="288" cy="258" r="30" fill="#14532D" stroke="#1A1D24" stroke-width="6"/><circle cx="288" cy="258" r="18" fill="#4ADE80"/></g><circle cx="356" cy="212" r="24" fill="#14532D" stroke="#4ADE80" stroke-width="6"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

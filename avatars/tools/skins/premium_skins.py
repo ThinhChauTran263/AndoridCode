@@ -128,10 +128,12 @@ def render_khoi_voxel(variant: str, idx: int, state: str) -> str:
     for cx, cy, is_g in layouts.get(variant, layouts["tac-ke"]):
         cubes.append(iso_cube(cx, cy, 42, 36, gt if is_g else t, gl if is_g else l, gr if is_g else r, OUTLINE, 4.5))
     eyes = (
+        '<g data-rig="eyes" data-px="256" data-py="228">'
         '<rect x="224" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/>'
         '<rect x="232" y="224" width="9" height="9" fill="#1A1D24"/>'
         '<rect x="268" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/>'
         '<rect x="276" y="224" width="9" height="9" fill="#1A1D24"/>'
+        '</g>'
     )
     base = '<ellipse cx="256" cy="390" rx="108" ry="20" fill="#1E293B" opacity="0.22"/>'
     return wrap_skin_svg(state=state, base=base, body="\n    ".join(cubes), accessory=eyes, state_accent=glow)
@@ -348,11 +350,13 @@ def render_roi_nuoc(variant: str, idx: int, state: str) -> str:
         prop = f'<polygon points="354,114 388,154 354,194 320,154" fill="{GOLD}" stroke="{OUTLINE}" stroke-width="5.5"/><line x1="354" y1="194" x2="318" y2="274" stroke="#F8FAFC" stroke-width="4"/>'
 
     head = (
+        f'<g data-rig="head" data-px="256" data-py="236">'
         f'<circle cx="256" cy="192" r="56" fill="#F7D3AE" stroke="{OUTLINE}" stroke-width="7"/>'
         f'<circle cx="218" cy="206" r="10" fill="#FB7185" opacity="0.55"/><circle cx="294" cy="206" r="10" fill="#FB7185" opacity="0.55"/>'
         f'<ellipse cx="236" cy="166" rx="14" ry="9" transform="rotate(-20 236 166)" fill="#FFFFFF" opacity="0.65"/>'
         + cute_eyes(256, 188, spread=20, r=7.5, col=OUTLINE, state=state)
         + ("" if state in ("error", "sleeping") else f'<path d="M 242 212 Q 256 226 270 212" fill="none" stroke="#B91C1C" stroke-width="5.5" stroke-linecap="round"/>')
+        + '</g>'
     )
     return wrap_skin_svg(state=state, base=water, body=torso + head, accessory=prop, state_accent=GOLD)
 
@@ -416,14 +420,14 @@ STALL_COLS = [
 def render_via_he(variant: str, idx: int, state: str) -> str:
     umb_c, cart_c = STALL_COLS[idx % len(STALL_COLS)]
     base = '<ellipse cx="256" cy="396" rx="116" ry="20" fill="#78716C" opacity="0.24"/>'
-    # Umbrella / awning top (tilts toppled in error!)
+    # Umbrella / awning top (articulates with gentle breeze & tilts in error!)
     umb_tf = ' transform="rotate(24 256 176) translate(18,16)"' if state == "error" else ""
     umbrella = (
-        f'<g{umb_tf}>'
+        f'<g data-rig="lid" data-px="256" data-py="264"><g{umb_tf}>'
         f'<line x1="256" y1="156" x2="256" y2="274" stroke="#78716C" stroke-width="11" stroke-linecap="round"/>'
         f'<path d="M 134 198 Q 256 102 378 198 Z" fill="{umb_c}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
         f'<path d="M 196 198 Q 256 112 316 198 Z" fill="#FFF7EC" stroke="{OUTLINE}" stroke-width="5"/>'
-        f'</g>'
+        f'</g></g>'
     )
     # Distinct food stall body (pole baskets vs wheeled cart vs soup pot stool)
     if variant in ("ganh-pho", "noi-bun", "noi-che"):
@@ -503,8 +507,9 @@ def render_h_keycap(variant: str, idx: int, state: str) -> str:
     h_outer = 148 if variant == "phim-space" else 248
     x0 = 256 - w_outer / 2
     y0 = 256 - h_outer / 2
+    # Separate 3D switch outer bevel skirt (#base) from depressing raised keycap top (#body)!
+    skirt = f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{w_outer}" height="{h_outer}" rx="34" fill="{shade(cap_c, 0.72)}" stroke="{OUTLINE}" stroke-width="8"/>'
     keycap = (
-        f'<rect x="{x0:.1f}" y="{y0:.1f}" width="{w_outer}" height="{h_outer}" rx="34" fill="{shade(cap_c, 0.72)}" stroke="{OUTLINE}" stroke-width="8"/>'
         f'<rect x="{x0 + 22:.1f}" y="{y0 + 16:.1f}" width="{w_outer - 44}" height="{h_outer - 44}" rx="22" fill="{cap_c}" stroke="{OUTLINE}" stroke-width="6"/>'
         f'<rect x="{x0 + 34:.1f}" y="{y0 + 26:.1f}" width="{w_outer - 68}" height="18" rx="9" fill="#FFFFFF" opacity="0.38"/>'
     )
@@ -520,7 +525,7 @@ def render_h_keycap(variant: str, idx: int, state: str) -> str:
         "phim-banh-rang": f'<polygon points="{star_pts(256, 248, 56, 40, 8)}" fill="{sym_c}" stroke="{OUTLINE}" stroke-width="5"/><circle cx="256" cy="248" r="20" fill="{cap_c}"/>',
         "phim-bo":        f'<circle cx="256" cy="248" r="34" fill="none" stroke="{sym_c}" stroke-width="12" stroke-dasharray="18 10"/><circle cx="256" cy="248" r="14" fill="{sym_c}"/>',
     }
-    return wrap_skin_svg(state=state, body=keycap, accessory=icons.get(variant, icons["phim-esc"]), state_accent=sym_c)
+    return wrap_skin_svg(state=state, base=skirt, body=keycap, accessory=icons.get(variant, icons["phim-esc"]), state_accent=sym_c)
 
 
 # ===========================================================================
@@ -599,7 +604,8 @@ def render_a_nvg(variant: str, idx: int, state: str) -> str:
         "hau-can":               f'<rect x="148" y="330" width="34" height="54" rx="8" fill="{g_mid}" stroke="{OUTLINE}" stroke-width="5"/>',
     }
     beam = f'<polygon points="194,274 318,274 366,386 146,386" fill="{g_hi}" opacity="0.22"/>' if state == "working" else ""
-    return wrap_skin_svg(state=state, base=bg, body=helmet + beam, accessory=goggles + role_props.get(variant, ""), state_accent=g_hi)
+    rig_goggles = f'<g data-rig="visor" data-px="256" data-py="{nvg_y}">{goggles}</g>'
+    return wrap_skin_svg(state=state, base=bg, body=helmet + beam, accessory=rig_goggles + role_props.get(variant, ""), state_accent=g_hi)
 
 
 # ===========================================================================

@@ -182,8 +182,8 @@ def render_giay_xep(variant: str, idx: int, state: str) -> str:
 
     if variant == "hac-ngoac":  # Crane whose wings form { }
         body = (
-            f'<path d="M 164 134 L 122 174 L 146 232 L 106 256 L 146 280 L 122 338 L 164 374 L 194 316 L 176 256 L 194 196 Z" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/>'
-            f'<path d="M 348 134 L 390 174 L 366 232 L 406 256 L 366 280 L 390 338 L 348 374 L 318 316 L 336 256 L 318 196 Z" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/>'
+            f'<g data-rig="wing-l" data-px="194" data-py="256"><path d="M 164 134 L 122 174 L 146 232 L 106 256 L 146 280 L 122 338 L 164 374 L 194 316 L 176 256 L 194 196 Z" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/></g>'
+            f'<g data-rig="wing-r" data-px="318" data-py="256"><path d="M 348 134 L 390 174 L 366 232 L 406 256 L 366 280 L 390 338 L 348 374 L 318 316 L 336 256 L 318 196 Z" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/></g>'
             f'<polygon points="256,120 296,244 256,374 216,244" fill="{c_mid}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/>'
             f'<polygon points="256,120 296,244 256,244" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="4" stroke-linejoin="round"/>'
         )
@@ -234,24 +234,22 @@ def render_giay_xep(variant: str, idx: int, state: str) -> str:
         eye_pt = (256, 264)
     elif variant == "buom-gach":  # Moth as //
         body = (
-            f'<polygon points="196,124 248,124 176,384 124,384" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
-            f'<polygon points="316,124 368,124 296,384 244,384" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
+            f'<g data-rig="wing-l" data-px="214" data-py="254"><polygon points="196,124 248,124 176,384 124,384" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/></g>'
+            f'<g data-rig="wing-r" data-px="278" data-py="254"><polygon points="316,124 368,124 296,384 244,384" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/></g>'
             f'<polygon points="244,210 278,254 244,298 214,254" fill="#FFF7EC" stroke="{OUTLINE}" stroke-width="6" stroke-linejoin="round"/>'
         )
         eye_pt = (246, 254)
     elif variant == "rua-ngoac":  # Turtle as ( )
         body = (
-            f'<polygon points="204,132 134,198 134,314 204,380 174,314 174,198" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
-            f'<polygon points="308,132 378,198 378,314 308,380 338,314 338,198" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
+            f'<g data-rig="wing-l" data-px="188" data-py="256"><polygon points="204,132 134,198 134,314 204,380 174,314 174,198" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/></g>'
+            f'<g data-rig="wing-r" data-px="324" data-py="256"><polygon points="308,132 378,198 378,314 308,380 338,314 338,198" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/></g>'
             f'<polygon points="{poly_pts(256, 256, 68, 6, 0)}" fill="{c_mid}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
         )
         eye_pt = (256, 174)
     else:  # ca-chep-vo-cuc: Koi bent into ∞
         body = (
-            f'<polygon points="104,256 176,178 256,256 176,334" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
-            f'<polygon points="256,256 336,178 408,256 336,334" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
-            f'<polygon points="154,256 176,226 198,256 176,286" fill="#FAF9F5" stroke="{OUTLINE}" stroke-width="5"/>'
-            f'<polygon points="314,256 336,226 358,256 336,286" fill="#FAF9F5" stroke="{OUTLINE}" stroke-width="5"/>'
+            f'<g data-rig="wing-l" data-px="256" data-py="256"><polygon points="104,256 176,178 256,256 176,334" fill="{c_hi}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/><polygon points="154,256 176,226 198,256 176,286" fill="#FAF9F5" stroke="{OUTLINE}" stroke-width="5"/></g>'
+            f'<g data-rig="wing-r" data-px="256" data-py="256"><polygon points="256,256 336,178 408,256 336,334" fill="{c_lo}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/><polygon points="314,256 336,226 358,256 336,286" fill="#FAF9F5" stroke="{OUTLINE}" stroke-width="5"/></g>'
         )
         eye_pt = (176, 214)
 
@@ -339,8 +337,9 @@ def render_den_long(variant: str, idx: int, state: str) -> str:
         shape = f'<path d="M 304 128 A 118 118 0 1 0 324 342 A 84 84 0 1 1 304 128 Z" fill="{fill_ref}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
         ribs = ""
 
+    flame = f'<g data-rig="flame" data-px="256" data-py="242"><ellipse cx="256" cy="242" rx="44" ry="58" fill="#FFFBEB" opacity="0.28"/><ellipse cx="256" cy="244" rx="22" ry="30" fill="#FEF08A" opacity="0.34"/></g>'
     eyes = cute_eyes(256 if variant != "den-ca" else 206, 240, spread=28, r=11, col="#FFFBE0", state=state, glow="#FFF59D")
-    return wrap_skin_svg(state=state, defs=defs, base="", body=tassel + shape, pattern=ribs, accessory=eyes, state_accent=c_glow)
+    return wrap_skin_svg(state=state, defs=defs, base="", body=tassel + shape + flame, pattern=ribs, accessory=eyes, state_accent=c_glow)
 
 
 # ===========================================================================

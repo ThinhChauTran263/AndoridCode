@@ -17,7 +17,7 @@
     
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <rect x="166" y="274" width="180" height="106" rx="34" fill="#F8FAFC" stroke="#1A1D24" stroke-width="7"/><rect x="206" y="294" width="100" height="62" rx="16" fill="#D97706" stroke="#1A1D24" stroke-width="6"/><circle cx="152" cy="316" r="28" fill="#D97706" stroke="#1A1D24" stroke-width="6.5"/><circle cx="360" cy="316" r="28" fill="#D97706" stroke="#1A1D24" stroke-width="6.5"/><ellipse cx="256" cy="206" rx="86" ry="78" fill="#F8FAFC" stroke="#1A1D24" stroke-width="7"/><path d="M 186 156 Q 256 122 326 156" fill="none" stroke="#D97706" stroke-width="18" stroke-linecap="round"/>
+    <rect x="166" y="274" width="180" height="106" rx="34" fill="#F8FAFC" stroke="#1A1D24" stroke-width="7"/><rect x="206" y="294" width="100" height="62" rx="16" fill="#D97706" stroke="#1A1D24" stroke-width="6"/><g data-rig="wing-l" data-px="168" data-py="316"><circle cx="152" cy="316" r="28" fill="#D97706" stroke="#1A1D24" stroke-width="6.5"/></g><g data-rig="wing-r" data-px="344" data-py="316"><circle cx="360" cy="316" r="28" fill="#D97706" stroke="#1A1D24" stroke-width="6.5"/></g><g data-rig="head" data-px="256" data-py="274"><ellipse cx="256" cy="206" rx="86" ry="78" fill="#F8FAFC" stroke="#1A1D24" stroke-width="7"/><path d="M 186 156 Q 256 122 326 156" fill="none" stroke="#D97706" stroke-width="18" stroke-linecap="round"/></g>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <rect x="184" y="182" width="144" height="52" rx="26" fill="#0F172A" stroke="#1A1D24" stroke-width="6.5"/><rect x="198" y="196" width="116" height="24" rx="12" fill="#22D3EE"/>
+    <g data-rig="visor" data-px="256" data-py="208"><rect x="184" y="182" width="144" height="52" rx="26" fill="#0F172A" stroke="#1A1D24" stroke-width="6.5"/><rect x="198" y="196" width="116" height="24" rx="12" fill="#22D3EE"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

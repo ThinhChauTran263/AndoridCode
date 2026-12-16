@@ -61,7 +61,7 @@ def render_len_soi(variant: str, idx: int, state: str) -> str:
     elif variant == "nhim-gai":
         body = f'<polygon points="{star_pts(256, 256, 134, 96, 12)}" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><circle cx="256" cy="268" r="82" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/>'
     elif variant == "ngai-ngu":
-        body = f'<ellipse cx="164" cy="256" rx="64" ry="82" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="348" cy="256" rx="64" ry="82" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><ellipse cx="256" cy="260" rx="54" ry="88" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/>'
+        body = f'<g data-rig="wing-l" data-px="210" data-py="256"><ellipse cx="164" cy="256" rx="64" ry="82" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/></g><g data-rig="wing-r" data-px="302" data-py="256"><ellipse cx="348" cy="256" rx="64" ry="82" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/></g><ellipse cx="256" cy="260" rx="54" ry="88" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/>'
     elif variant == "bo-bug":
         body = f'<ellipse cx="256" cy="272" rx="96" ry="84" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/><line x1="256" y1="190" x2="256" y2="354" stroke="{OUTLINE}" stroke-width="7"/><circle cx="256" cy="186" r="42" fill="{c2}" stroke="{OUTLINE}" stroke-width="7"/>'
     elif variant == "nam-sprite":
@@ -74,7 +74,7 @@ def render_len_soi(variant: str, idx: int, state: str) -> str:
     elif variant == "oc-len":
         body = f'<ellipse cx="268" cy="346" rx="112" ry="34" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/><circle cx="236" cy="248" r="88" fill="{c2}" stroke="{OUTLINE}" stroke-width="7"/><circle cx="236" cy="248" r="46" fill="none" stroke="#FFF7EC" stroke-width="10" stroke-dasharray="14 8"/>'
     else:  # doi-dem
-        body = f'<polygon points="104,226 196,204 196,304 134,292" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><polygon points="408,226 316,204 316,304 378,292" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/><circle cx="256" cy="256" r="78" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/>'
+        body = f'<g data-rig="wing-l" data-px="196" data-py="256"><polygon points="104,226 196,204 196,304 134,292" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/></g><g data-rig="wing-r" data-px="316" data-py="256"><polygon points="408,226 316,204 316,304 378,292" fill="{c2}" stroke="{OUTLINE}" stroke-width="6.5"/></g><circle cx="256" cy="256" r="78" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/>'
 
     stitch = f'{knit}<path d="M 196 296 Q 256 316 316 296 M 204 322 Q 256 340 308 322" fill="none"/></g>'
     cheeks = '<circle cx="212" cy="272" r="11" fill="#FB7185" opacity="0.55"/><circle cx="300" cy="272" r="11" fill="#FB7185" opacity="0.55"/>'
@@ -160,7 +160,7 @@ def render_bep(variant: str, idx: int, state: str) -> str:
     if variant == "mu-bep-truong":
         body = f'<circle cx="192" cy="196" r="56" fill="#FFFDF7" stroke="{OUTLINE}" stroke-width="7"/><circle cx="256" cy="170" r="64" fill="#FFFDF7" stroke="{OUTLINE}" stroke-width="7"/><circle cx="320" cy="196" r="56" fill="#FFFDF7" stroke="{OUTLINE}" stroke-width="7"/><rect x="174" y="234" width="164" height="114" rx="18" fill="#FFFDF7" stroke="{OUTLINE}" stroke-width="7"/><rect x="174" y="314" width="164" height="24" fill="{c}"/>'
     elif variant in ("chao-wok", "noi-ham", "xung-hap", "bep-lo"):
-        body = f'<path d="M 142 224 H 370 C 366 336 324 374 256 374 C 188 374 146 336 142 224 Z" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/><rect x="130" y="206" width="252" height="28" rx="14" fill="{shade(c, 0.78)}" stroke="{OUTLINE}" stroke-width="7"/><path d="M 218 206 Q 256 154 294 206" fill="none" stroke="{OUTLINE}" stroke-width="11" stroke-linecap="round"/>'
+        body = f'<path d="M 142 224 H 370 C 366 336 324 374 256 374 C 188 374 146 336 142 224 Z" fill="{c}" stroke="{OUTLINE}" stroke-width="7"/><g data-rig="lid" data-px="256" data-py="216"><rect x="130" y="206" width="252" height="28" rx="14" fill="{shade(c, 0.78)}" stroke="{OUTLINE}" stroke-width="7"/><path d="M 218 206 Q 256 154 294 206" fill="none" stroke="{OUTLINE}" stroke-width="11" stroke-linecap="round"/></g>'
     elif variant == "thot":
         body = f'<rect x="164" y="164" width="184" height="214" rx="28" fill="#D99B52" stroke="{OUTLINE}" stroke-width="7"/><rect x="224" y="122" width="64" height="46" rx="16" fill="#D99B52" stroke="{OUTLINE}" stroke-width="7"/><circle cx="256" cy="144" r="10" fill="#FAF9F5" stroke="{OUTLINE}" stroke-width="4"/>'
     elif variant == "chuong-goi-mon":
@@ -205,19 +205,21 @@ def render_phim(variant: str, idx: int, state: str) -> str:
     bg = f'<circle cx="256" cy="256" r="184" fill="{sepia}" stroke="{ink}" stroke-width="9"/>'
     arms = f'<path d="M 164 268 Q 114 256 126 210 M 348 268 Q 398 256 386 210" fill="none" stroke="{ink}" stroke-width="14" stroke-linecap="round"/><circle cx="126" cy="204" r="18" fill="#FFFFFF" stroke="{ink}" stroke-width="6"/><circle cx="386" cy="204" r="18" fill="#FFFFFF" stroke="{ink}" stroke-width="6"/>'
     if variant == "bang-clapper":
-        prop = f'<rect x="164" y="206" width="184" height="142" rx="14" fill="{ink}"/><rect x="164" y="166" width="184" height="36" rx="8" transform="rotate(-12 164 206)" fill="#F8FAFC" stroke="{ink}" stroke-width="7"/>'
+        prop = f'<rect x="164" y="206" width="184" height="142" rx="14" fill="{ink}"/><g data-rig="lid" data-px="164" data-py="206"><rect x="164" y="166" width="184" height="36" rx="8" transform="rotate(-12 164 206)" fill="#F8FAFC" stroke="{ink}" stroke-width="7"/></g>'
     elif variant in ("may-quay", "may-chieu", "cuon-phim"):
         prop = f'<circle cx="212" cy="176" r="42" fill="{ink}"/><circle cx="300" cy="176" r="42" fill="{ink}"/><circle cx="212" cy="176" r="14" fill="{sepia}"/><circle cx="300" cy="176" r="14" fill="{sepia}"/><rect x="172" y="216" width="168" height="122" rx="18" fill="{ink}"/>'
     elif variant == "loa-cam-tay":
         prop = f'<polygon points="154,232 346,162 346,342 154,274" fill="{ink}"/>'
     else:
         prop = f'<rect x="172" y="176" width="168" height="164" rx="28" fill="{ink}"/>'
-    # Classic 1930s pie-cut cartoon eyes
+    # Classic 1930s pie-cut cartoon eyes (rigged for blinking & tracking!)
     pie_eyes = (
+        '<g data-rig="eyes" data-px="256" data-py="264">'
         '<ellipse cx="228" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/>'
         '<ellipse cx="284" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/>'
         '<circle cx="232" cy="266" r="12" fill="#1C1917"/><circle cx="288" cy="266" r="12" fill="#1C1917"/>'
         '<polygon points="232,266 246,256 246,274" fill="#FFFFFF"/><polygon points="288,266 302,256 302,274" fill="#FFFFFF"/>'
+        '</g>'
     )
     return wrap_skin_svg(state=state, base=bg, body=arms + prop, accessory=pie_eyes, state_accent="#B45309")
 
@@ -407,12 +409,14 @@ def render_mecha(variant: str, idx: int, state: str) -> str:
     body = (
         f'<rect x="166" y="274" width="180" height="106" rx="34" fill="#F8FAFC" stroke="{OUTLINE}" stroke-width="7"/>'
         f'<rect x="206" y="294" width="100" height="62" rx="16" fill="{acc}" stroke="{OUTLINE}" stroke-width="6"/>'
-        f'<circle cx="152" cy="316" r="28" fill="{acc}" stroke="{OUTLINE}" stroke-width="6.5"/>'
-        f'<circle cx="360" cy="316" r="28" fill="{acc}" stroke="{OUTLINE}" stroke-width="6.5"/>'
+        f'<g data-rig="wing-l" data-px="168" data-py="316"><circle cx="152" cy="316" r="28" fill="{acc}" stroke="{OUTLINE}" stroke-width="6.5"/></g>'
+        f'<g data-rig="wing-r" data-px="344" data-py="316"><circle cx="360" cy="316" r="28" fill="{acc}" stroke="{OUTLINE}" stroke-width="6.5"/></g>'
+        f'<g data-rig="head" data-px="256" data-py="274">'
         f'<ellipse cx="256" cy="206" rx="86" ry="78" fill="#F8FAFC" stroke="{OUTLINE}" stroke-width="7"/>'
         f'<path d="M 186 156 Q 256 122 326 156" fill="none" stroke="{acc}" stroke-width="18" stroke-linecap="round"/>'
+        f'</g>'
     )
-    visor = f'<rect x="184" y="182" width="144" height="52" rx="26" fill="#0F172A" stroke="{OUTLINE}" stroke-width="6.5"/><rect x="198" y="196" width="116" height="24" rx="12" fill="{vis}"/>'
+    visor = f'<g data-rig="visor" data-px="256" data-py="208"><rect x="184" y="182" width="144" height="52" rx="26" fill="#0F172A" stroke="{OUTLINE}" stroke-width="6.5"/><rect x="198" y="196" width="116" height="24" rx="12" fill="{vis}"/></g>'
     return wrap_skin_svg(state=state, body=body, accessory=visor, state_accent=vis)
 
 

@@ -17,7 +17,7 @@
     <ellipse cx="256" cy="404" rx="92" ry="14" fill="#000000" opacity="0.16"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <polygon points="104,256 176,178 256,256 176,334" fill="#E65C4F" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><polygon points="256,256 336,178 408,256 336,334" fill="#B5382C" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><polygon points="154,256 176,226 198,256 176,286" fill="#FAF9F5" stroke="#1A1D24" stroke-width="5"/><polygon points="314,256 336,226 358,256 336,286" fill="#FAF9F5" stroke="#1A1D24" stroke-width="5"/>
+    <g data-rig="wing-l" data-px="256" data-py="256"><polygon points="104,256 176,178 256,256 176,334" fill="#E65C4F" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><polygon points="154,256 176,226 198,256 176,286" fill="#FAF9F5" stroke="#1A1D24" stroke-width="5"/></g><g data-rig="wing-r" data-px="256" data-py="256"><polygon points="256,256 336,178 408,256 336,334" fill="#B5382C" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><polygon points="314,256 336,226 358,256 336,286" fill="#FAF9F5" stroke="#1A1D24" stroke-width="5"/></g>
   </g>
   <g id="jersey" opacity="1.0">
     

@@ -38,7 +38,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(0,-6)">
-    <ellipse cx="228" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><ellipse cx="284" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><circle cx="232" cy="266" r="12" fill="#1C1917"/><circle cx="288" cy="266" r="12" fill="#1C1917"/><polygon points="232,266 246,256 246,274" fill="#FFFFFF"/><polygon points="288,266 302,256 302,274" fill="#FFFFFF"/>
+    <g data-rig="eyes" data-px="256" data-py="264"><ellipse cx="228" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><ellipse cx="284" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><circle cx="232" cy="266" r="12" fill="#1C1917"/><circle cx="288" cy="266" r="12" fill="#1C1917"/><polygon points="232,266 246,256 246,274" fill="#FFFFFF"/><polygon points="288,266 302,256 302,274" fill="#FFFFFF"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

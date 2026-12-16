@@ -228,7 +228,7 @@ enum class BotExpression(
  * Critically-damped 1D spring integrator (`zeta = 1.0`) for buttery state transitions
  * with zero overshoot ringing.
  */
-class CriticallyDampedSpring(initial: Float = 0f, var omega: Float = 14f) {
+class CriticallyDampedSpring(initial: Float = 0f, var omega: Float = 14f, var zeta: Float = 1.0f) {
     var value: Float = initial
         private set
     var velocity: Float = 0f
@@ -241,6 +241,10 @@ class CriticallyDampedSpring(initial: Float = 0f, var omega: Float = 14f) {
         velocity = 0f
     }
 
+    fun addVelocity(dv: Float) {
+        velocity += dv
+    }
+
     fun step(dtSec: Float) {
         val dt = dtSec.coerceIn(0f, 0.05f)
         if (dt <= 0f) return
@@ -249,7 +253,7 @@ class CriticallyDampedSpring(initial: Float = 0f, var omega: Float = 14f) {
         val h = dt / subSteps
         val w2 = omega * omega
         repeat(subSteps) {
-            val acc = -2f * omega * velocity - w2 * (value - target)
+            val acc = -2f * zeta * omega * velocity - w2 * (value - target)
             velocity += acc * h
             value += velocity * h
         }
@@ -297,6 +301,7 @@ data class ExpressiveMotionFrame(
     val legStrideDeg: Float = 0f,
     val ballBounceY: Float = 0f,
     val ballSpinDeg: Float = 0f,
+    val keyPressAmount: Float = 0f,
 )
 
 private data class ActivePoke(val kind: PokeKind, var t: Float = 0f)
@@ -317,13 +322,18 @@ class AvatarMotionController(
     private var gazeTargetX = 0f
     private var gazeTargetY = 0f
     private var gazeHeld = false
+    private var dragging = false
+    private var dragX = 0f
+    private var dragY = 0f
+    private var dragPhysics: WorldPhysicsMode = WorldPhysicsMode.TABLETOP
+    private var keyHeld = false
     private val pokes = mutableListOf<ActivePoke>()
 
-    private val spX = CriticallyDampedSpring(0f, 15f)
-    private val spY = CriticallyDampedSpring(0f, 15f)
-    private val spSx = CriticallyDampedSpring(1f, 16f)
-    private val spSy = CriticallyDampedSpring(1f, 16f)
-    private val spRot = CriticallyDampedSpring(0f, 15f)
+    private val spX = CriticallyDampedSpring(0f, 14f, 0.78f)
+    private val spY = CriticallyDampedSpring(0f, 14f, 0.78f)
+    private val spSx = CriticallyDampedSpring(1f, 16f, 0.85f)
+    private val spSy = CriticallyDampedSpring(1f, 16f, 0.85f)
+    private val spRot = CriticallyDampedSpring(0f, 12f, 0.65f)
     private val spYaw = CriticallyDampedSpring(0f, 14f)
     private val spPitch = CriticallyDampedSpring(0f, 14f)
     private val spMorph = CriticallyDampedSpring(if (initialExpression.morph != null) 1f else 0f, 13f)
@@ -337,6 +347,7 @@ class AvatarMotionController(
     private val spArmR = CriticallyDampedSpring(0f, 12f)
     private val spLeg = CriticallyDampedSpring(0f, 13f)
     private val spBallY = CriticallyDampedSpring(0f, 11f)
+    private val spKey = CriticallyDampedSpring(0f, 26f, 0.78f)
     private var activeMorph: MorphIndicator? = initialExpression.morph
     private var currentEyeMood: EyeMood = LivingEyeGeometry.moodForExpression(initialExpression)
     private var previousEyeMood: EyeMood = currentEyeMood
@@ -394,6 +405,57 @@ class AvatarMotionController(
         gazeHeld = false
     }
 
+    /** Begin direct tactile grab (pendulum pull, keycap press-hold, or elastic soft-body drag). */
+    fun startGrab(physics: WorldPhysicsMode = WorldPhysicsMode.TABLETOP) {
+        if (reduceMotion) return
+        dragging = true
+        dragX = 0f
+        dragY = 0f
+        dragPhysics = physics
+        if (physics == WorldPhysicsMode.KEYCAP) {
+            keyHeld = true
+        }
+    }
+
+    /** Update normalized drag displacement (`-1.25f..1.25f`) while pointer is held. */
+    fun moveGrab(normDx: Float, normDy: Float) {
+        if (!dragging || reduceMotion) return
+        dragX = normDx.coerceIn(-1.25f, 1.25f)
+        dragY = normDy.coerceIn(-1.25f, 1.25f)
+    }
+
+    /** Release tactile grab with optional pointer velocity for physical fling / keycap rebound. */
+    fun releaseGrab(
+        velX: Float = 0f,
+        velY: Float = 0f,
+        physics: WorldPhysicsMode = dragPhysics,
+        wasTap: Boolean = false,
+    ) {
+        val wasKey = keyHeld
+        dragging = false
+        dragX = 0f
+        dragY = 0f
+        keyHeld = false
+        if (reduceMotion) return
+        if (wasKey) {
+            spKey.addVelocity(-9.5f)
+            return
+        }
+        if (wasTap) {
+            poke(PokeKind.BOUNCE)
+            return
+        }
+        if (physics == WorldPhysicsMode.PENDULUM) {
+            spRot.addVelocity((-velX * 0.40f).coerceIn(-240f, 240f))
+        } else {
+            spX.addVelocity((velX * 0.34f).coerceIn(-220f, 220f))
+            spY.addVelocity((velY * 0.34f).coerceIn(-220f, 220f))
+            spRot.addVelocity((velX * 0.14f).coerceIn(-100f, 100f))
+            spBallY.addVelocity(-130f)
+        }
+        blink()
+    }
+
     fun advance(dtSec: Float, autoTransition: Boolean = true) {
         val dt = dtSec.coerceIn(0f, 0.05f)
         if (dt <= 0f) return
@@ -411,6 +473,10 @@ class AvatarMotionController(
 
         if (reduceMotion) {
             pokes.clear()
+            dragging = false
+            keyHeld = false
+            dragX = 0f; dragY = 0f
+            spKey.snap(0f)
             eyeMorphT = 1f
             blinkTimer = -1f
             spMorph.snap(if (expression.morph != null) 1f else 0f)
@@ -439,22 +505,52 @@ class AvatarMotionController(
             if (p.t >= p.kind.durationSec) it.remove()
         }
 
-        // Evaluate target procedural clip pose
+        // Evaluate target procedural clip pose + tactile grab deformation
         val pose = evaluateClipTarget(expression, stateSec)
-        spX.target = pose.ox
-        spY.target = pose.oy
-        spSx.target = pose.sx
-        spSy.target = pose.sy
-        spRot.target = pose.rot
+        var targetX = pose.ox
+        var targetY = pose.oy
+        var targetSx = pose.sx
+        var targetSy = pose.sy
+        var targetRot = pose.rot
+        var targetHeadR = pose.headRot
+
+        if (dragging) {
+            when (dragPhysics) {
+                WorldPhysicsMode.PENDULUM -> {
+                    targetRot = -dragX * 38f
+                    targetY = abs(dragX) * 8f + dragY * 14f
+                }
+                WorldPhysicsMode.KEYCAP -> {
+                    targetRot = dragX * 4f
+                }
+                else -> {
+                    targetX = dragX * 46f
+                    targetY = dragY * 40f
+                    targetRot = dragX * 16f
+                    val stretch = (-dragY * 0.14f).coerceIn(-0.11f, 0.14f)
+                    targetSx = (1f - stretch * 0.65f).coerceIn(0.87f, 1.15f)
+                    targetSy = (1f + stretch).coerceIn(0.87f, 1.16f)
+                    targetHeadR = dragX * 18f
+                }
+            }
+        }
+
+        spRot.zeta = if (dragPhysics == WorldPhysicsMode.PENDULUM && !dragging) 0.28f else 0.68f
+        spKey.target = if (keyHeld) 1f else 0f
+        spX.target = targetX
+        spY.target = targetY
+        spSx.target = targetSx
+        spSy.target = targetSy
+        spRot.target = targetRot
         spYaw.target = pose.yaw
         spPitch.target = pose.pitch
         spMorph.target = if (expression.morph != null) 1f else 0f
         spGray.target = if (expression.usesGrayscale) 1f else 0f
         spGazeX.target = if (gazeHeld) gazeTargetX else 0f
         spGazeY.target = if (gazeHeld) gazeTargetY else 0f
-        spProp.target = (-spX.velocity * 0.015f + pose.rot * 0.04f).coerceIn(-1.2f, 1.2f)
-        spHeadRot.target = pose.headRot + if (gazeHeld) gazeTargetX * 12f else 0f
-        spHeadY.target = pose.headDy + if (gazeHeld) gazeTargetY * 6f else 0f
+        spProp.target = (-spX.velocity * 0.015f + targetRot * 0.04f).coerceIn(-1.2f, 1.2f)
+        spHeadRot.target = targetHeadR + if (gazeHeld && !dragging) gazeTargetX * 12f else 0f
+        spHeadY.target = pose.headDy + if (gazeHeld && !dragging) gazeTargetY * 6f else 0f
         spArmL.target = pose.armL
         spArmR.target = pose.armR
         spLeg.target = pose.legStride
@@ -465,6 +561,7 @@ class AvatarMotionController(
         spMorph.step(dt); spGray.step(dt)
         spGazeX.step(dt); spGazeY.step(dt); spProp.step(dt)
         spHeadRot.step(dt); spHeadY.step(dt); spArmL.step(dt); spArmR.step(dt); spLeg.step(dt); spBallY.step(dt)
+        spKey.step(dt)
 
         if (expression.morph == null && spMorph.value < 0.01f) {
             activeMorph = null
@@ -553,10 +650,12 @@ class AvatarMotionController(
         val gazeDx = spGazeX.value * 12f * (1f - m)
         val gazeDy = spGazeY.value * 9f * (1f - m)
 
+        val keyPress = spKey.value.coerceIn(-0.25f, 1.15f)
+        val keySinkY = if (dragPhysics == WorldPhysicsMode.KEYCAP) keyPress * 26f else 0f
         val ox = (spX.value + gazeDx) * bodyBlend
-        val oy = (spY.value + pokeLift + gazeDy) * bodyBlend
+        val oy = (spY.value + pokeLift + gazeDy + keySinkY) * bodyBlend
         val sx = (spSx.value * pokeSx).coerceIn(0.70f, 1.32f)
-        val sy = (spSy.value * pokeSy).coerceIn(0.70f, 1.32f)
+        val sy = (spSy.value * pokeSy * (1f - 0.04f * keyPress.coerceAtLeast(0f))).coerceIn(0.70f, 1.32f)
         val rot = spRot.value * bodyBlend
         val yaw = spYaw.value + pokeYaw + gazeYaw
         val pitch = spPitch.value + pokePitch + gazePitch
@@ -600,6 +699,7 @@ class AvatarMotionController(
             legStrideDeg = spLeg.value * bodyBlend,
             ballBounceY = (spBallY.value + pokeBallY) * bodyBlend,
             ballSpinDeg = (elapsedSec * if (expression == BotExpression.WORKING || expression == BotExpression.RUNNING) 320f else 55f) % 360f,
+            keyPressAmount = keyPress.coerceAtLeast(0f),
         )
     }
 

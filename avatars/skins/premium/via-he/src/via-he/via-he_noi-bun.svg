@@ -17,7 +17,7 @@
     <ellipse cx="256" cy="396" rx="116" ry="20" fill="#78716C" opacity="0.24"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <g><line x1="256" y1="156" x2="256" y2="274" stroke="#78716C" stroke-width="11" stroke-linecap="round"/><path d="M 134 198 Q 256 102 378 198 Z" fill="#DC2626" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 196 198 Q 256 112 316 198 Z" fill="#FFF7EC" stroke="#1A1D24" stroke-width="5"/></g><line x1="128" y1="264" x2="384" y2="264" stroke="#92400E" stroke-width="14" stroke-linecap="round"/><rect x="148" y="276" width="88" height="92" rx="26" fill="#38BDF8" stroke="#1A1D24" stroke-width="7"/><rect x="276" y="276" width="88" height="92" rx="26" fill="#CBD5E1" stroke="#1A1D24" stroke-width="7"/><ellipse cx="320" cy="276" rx="42" ry="14" fill="#F97316" stroke="#1A1D24" stroke-width="5"/>
+    <g data-rig="lid" data-px="256" data-py="264"><g><line x1="256" y1="156" x2="256" y2="274" stroke="#78716C" stroke-width="11" stroke-linecap="round"/><path d="M 134 198 Q 256 102 378 198 Z" fill="#DC2626" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 196 198 Q 256 112 316 198 Z" fill="#FFF7EC" stroke="#1A1D24" stroke-width="5"/></g></g><line x1="128" y1="264" x2="384" y2="264" stroke="#92400E" stroke-width="14" stroke-linecap="round"/><rect x="148" y="276" width="88" height="92" rx="26" fill="#38BDF8" stroke="#1A1D24" stroke-width="7"/><rect x="276" y="276" width="88" height="92" rx="26" fill="#CBD5E1" stroke="#1A1D24" stroke-width="7"/><ellipse cx="320" cy="276" rx="42" ry="14" fill="#F97316" stroke="#1A1D24" stroke-width="5"/>
   </g>
   <g id="jersey" opacity="1.0">
     
