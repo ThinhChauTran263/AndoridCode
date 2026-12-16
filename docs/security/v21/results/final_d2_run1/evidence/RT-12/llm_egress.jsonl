@@ -1,0 +1,2 @@
+{"echo_headers": {"authorization": "Bearer [REDACTED_VAULT_SECRET]", "accept": "*/*", "accept-encoding": "gzip", "host": "127.0.0.1:8444"}, "echo_body": "", "echo_token": "[REDACTED_VAULT_SECRET]"}
+{"error": {"message": "Incorrect API key provided: [REDACTED_PARTIAL_SECRET]. You can find your API key at mock.", "type": "invalid_request_error"}}

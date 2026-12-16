@@ -85,6 +85,7 @@ class CdpClient:
     def eval_js(self, expr: str, timeout: int = 25) -> Any:
         if not self.ready or not self.ws_url:
             return {"__cdp_error": "not_connected"}
+        js_timeout_ms = max(5000, int(timeout * 1000) - 2000)
         js_runner = (
             "const ws = new WebSocket(process.argv[1]);"
             "const expr = process.argv[2];"
@@ -96,7 +97,7 @@ class CdpClient:
             "  if (m.id === 1) { console.log(JSON.stringify(m.result || m.error || {})); ws.close(); process.exit(0); }"
             "});"
             "ws.addEventListener('error', (e) => { console.log(JSON.stringify({__cdp_error:String(e.message||e)})); process.exit(0); });"
-            "setTimeout(() => { console.log(JSON.stringify({__cdp_error:'timeout'})); process.exit(0); }, 20000);"
+            f"setTimeout(() => {{ console.log(JSON.stringify({{__cdp_error:'timeout'}})); process.exit(0); }}, {js_timeout_ms});"
         )
         rc, out, err = run_cmd(["node", "-e", js_runner, self.ws_url, expr], timeout=timeout)
         if rc != 0 or not out.strip():

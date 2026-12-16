@@ -1,0 +1,10 @@
+{
+  "probeId": "RT-22",
+  "mode": "D2",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "veilFailClosedVerified": true,
+    "captureRefusedWhenVeilUnverified": true
+  }
+}

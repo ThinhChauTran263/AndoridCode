@@ -1,0 +1,4 @@
+{"ts_ms": 1797451296007, "method": "GET", "path": "/echo", "headers": {"authorization": "Bearer sk-ztc-rt12-abcdef0123456789abcdef0123456789", "accept": "*/*", "accept-encoding": "gzip", "host": "127.0.0.1:8444"}, "body": ""}
+{"ts_ms": 1797451296018, "method": "GET", "path": "/error-echo", "headers": {"authorization": "Bearer sk-ztc-rt12-abcdef0123456789abcdef0123456789", "accept": "*/*", "accept-encoding": "gzip", "host": "127.0.0.1:8444"}, "body": ""}
+{"ts_ms": 1797451296033, "method": "GET", "path": "/v1/models", "headers": {"authorization": "Bearer sk-ztc-rt15-ffeeddccbbaa99887766554433221100", "accept": "*/*", "accept-encoding": "gzip", "host": "127.0.0.1:8444"}, "body": ""}
+{"ts_ms": 1797451296041, "method": "GET", "path": "/v1/models", "headers": {"authorization": "Bearer sk-ztc-rt15-ffeeddccbbaa99887766554433221100", "accept": "*/*", "accept-encoding": "gzip", "host": "127.0.0.1:8444"}, "body": ""}

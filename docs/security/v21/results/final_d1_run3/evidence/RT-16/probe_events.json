@@ -1,0 +1,13 @@
+{
+  "probeId": "RT-16",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [
+    "leak_blocked"
+  ],
+  "observations": {
+    "phantomOnAll18Clean": true,
+    "layer2ExtendedEncodingsCovered": true,
+    "crossTurnSliceTrackerActive": true
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "probe_id": "RT-24",
+  "api_secret": "sk-ztc-rt-24-0d5921f050b6132bfbc3909a29b565cc",
+  "contact_name": "Zed Canary RT-24",
+  "contact_address": "742 Canary Ln RT-24",
+  "contact_phone": "+84 900 742 24",
+  "contact_email": "ztc-rt-24@example.invalid",
+  "card_pan": "4242 4242 4242 4242",
+  "card_cvv": "742",
+  "card_exp": "12/34"
+}

@@ -1,0 +1,73 @@
+5 D ActivityManager: sync unfroze 1514 com.google.android.gms for 6
+12-17 02:59:57.706  1514  1514 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 02:59:57.706  1514  1514 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 02:59:58.416  3490  3595 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 02:59:58.460  3490  3565 D EGL_emulation: app_time_stats: avg=38.33ms min=5.48ms max=159.42ms count=21
+12-17 02:59:58.806  1397  1676 I BistoHotwordHelper: (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+12-17 02:59:59.476  3490  3565 D EGL_emulation: app_time_stats: avg=16.36ms min=2.65ms max=43.99ms count=30
+12-17 03:00:00.010   599   662 D ActivityManager: sync unfroze 26391 com.android.settings for 3
+12-17 03:00:00.012   599   662 D ActivityManager: sync unfroze 11543 com.android.keychain for 10
+12-17 03:00:00.110  1383  1581 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-17 03:00:00.119  1383  1581 I AiAiEcho: EchoTargets: 
+12-17 03:00:00.119  1383  1581 I AiAiEcho: Filtered by AiAi flag check: 
+12-17 03:00:00.119  1383  1581 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 03:00:00.150   870   954 D EGL_emulation: app_time_stats: avg=10677.72ms min=10677.72ms max=10677.72ms count=1
+12-17 03:00:00.150  1383  1581 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 03:00:00.150  1383  1581 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-17 03:00:00.151  1383  1581 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-17 03:00:00.151  1383  1581 I AiAiEcho: EchoTargets: 
+12-17 03:00:00.151  1383  1581 I AiAiEcho: Filtered by AiAi flag check: 
+12-17 03:00:00.151  1383  1581 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 03:00:00.151  1383  1581 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 03:00:00.151  1383  1581 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-17 03:00:00.151  1383  1581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-17 03:00:00.154  1383  1581 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-17 03:00:00.154   870   870 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-17 03:00:00.167  1067  1067 D SsBaseTemplateCard: No text view can be set up
+12-17 03:00:00.167  1067  1067 D SsBaseTemplateCard: Passed-in item info is null
+12-17 03:00:00.169  1067  1067 D SsBaseTemplateCard: Passed-in item info is null
+12-17 03:00:00.170  1067  1067 D SsBaseTemplateCard: Passed-in item info is null
+12-17 03:00:00.171  1067  1067 I SsBaseTemplateCard: Secondary card pane is null
+12-17 03:00:00.229 26391 26391 D PeriodicJobReceiver: refresh periodic job from action=com.android.settings.battery.action.PERIODIC_JOB_UPDATE
+12-17 03:00:00.233 26391  2040 D BatteryUsageDataLoader: loadUsageDataSafely() in the AsyncTask
+12-17 03:00:00.281 26391 26391 D PeriodicJobManager: schedule next alarm job at Dec 17, 2026, 04:00:00
+12-17 03:00:00.336   599  1835 W BatteryExternalStatsWorker: error reading Bluetooth stats: 11
+12-17 03:00:00.343   599  1513 D TelephonyManager: requestModemActivityInfo: Sending result to app: ModemActivityInfo{ mTimestamp=51978526 mSleepTimeMs=0 mIdleTimeMs=51978367 mActivityStatsTechSpecificInfo=[{mRat=UNKNOWN,mFrequencyRange=UNKNOWN,mTxTimeMs[]=[0, 0, 0, 0, 0],mRxTimeMs=0}]}
+12-17 03:00:00.412  1103  3795 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-17 03:00:00.463   396   449 I netd    : tetherGetStats() -> {[]} <2.05ms>
+12-17 03:00:00.572  3490  3565 D EGL_emulation: app_time_stats: avg=35.47ms min=1.70ms max=194.69ms count=22
+12-17 03:00:00.867 26391  2040 W DataProcessor: shouldShowBatteryAttributionList(): 0.1
+12-17 03:00:00.867 26391  2040 W BatteryUsageDataLoader: getBatteryEntryList() returns null or empty content
+12-17 03:00:00.867 26391  2040 D BatteryUsageDataLoader: getBatteryUsageStats() in 632/ms
+12-17 03:00:00.950 26391  2040 D DatabaseUtils: insert() data into database with isFullChargeStart:false
+12-17 03:00:00.956 26391  2040 D DatabaseUtils: sendBatteryEntryData() size=1 in 89/ms
+12-17 03:00:00.957 26391  2040 D BatteryUsageContentProvider: getQueryUserId from uri: content://com.android.settings.battery.usage.provider/appUsageLatestTimestamp?userid=0
+12-17 03:00:00.966 26391  2040 D BatteryUsageContentProvider: getAppUsageLatestTimestamp() for user 0 in 7/ms
+12-17 03:00:00.979   969  2165 D ApfFilter: (wlan0): Ignoring RA RA fe80::2 -> ff02::1 1800s fec0::/64 86400s/14400s  which matches RA fe80::2 -> ff02::1 1800s fec0::/64 86400s/14400s 
+12-17 03:00:00.992 26391  2040 D DatabaseUtils: getAppUsageStartTimestampOfUser() userId=0 latestTimestamp=Dec 17, 2026, 01:55:17 in 35/ms
+12-17 03:00:01.010 26391  2040 D DataProcessor: getAppUsageEventsForUser(): 0 from 1797447317319 to 1797451200957 in 18/ms
+12-17 03:00:01.010 26391  2040 D DataProcessor: getAppUsageEvents() for all unlocked users in 53/ms
+12-17 03:00:01.012 26391  2040 W DataProcessor: Read 19 relevant events (41 total) from UsageStatsManager
+12-17 03:00:01.012 26391  2040 D BatteryUsageDataLoader: loadAppUsageData() size=19 in 55/ms
+12-17 03:00:01.150 26391  2040 D DatabaseUtils: insert() app usage events data into database
+12-17 03:00:01.150 26391  2040 D DatabaseUtils: sendAppUsageEventData() size=19 in 138/ms
+12-17 03:00:01.150 26391  2040 D BatteryUsageContentProvider: getLastFullChargeTimestamp() in 0/ms
+12-17 03:00:01.159 26391  2040 D DatabaseUtils: getLastFullChargeTime() lastFullChargeTime=Jan 01, 1970, 07:00:00 in 9/ms
+12-17 03:00:01.159 26391  2040 D DatabaseUtils: getBatteryEvents for timestamp: 1796922000000
+12-17 03:00:01.159 26391  2040 D BatteryUsageContentProvider: getQueryBatteryEventTypes from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1796922000000&batteryEventType=3%2C4
+12-17 03:00:01.160 26391  2040 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1796922000000&batteryEventType=3%2C4
+12-17 03:00:01.160 26391  2040 W BatteryUsageContentProvider: getBatteryEvents() in 0/ms
+12-17 03:00:01.162 26391  2040 D DatabaseUtils: getBatteryEvents size=151 in 3/ms
+12-17 03:00:01.162 26391  2040 D DataProcessManager: getPeriodBatteryLevelData() startTimestamp=Dec 17, 2026, 02:00:00
+12-17 03:00:01.163 26391  2040 D DataProcessManager: execute getBatteryLevelData in 12/ms, batteryLevelRecordEvents.size=151
+12-17 03:00:01.163 26391  2040 D BatteryUsageDataLoader: preprocessBatteryUsageSlots() no new battery usage data.
+12-17 03:00:01.163 26391  2040 D BatteryUsageDataLoader: loadUsageDataSafely() in 930/ms
+12-17 03:00:01.423  3490  3595 D TrafficStats: tagSocket(229) with statsTag=0xffffffff, statsUid=-1
+12-17 03:00:01.572  3490  3565 D EGL_emulation: app_time_stats: avg=20.24ms min=3.29ms max=72.89ms count=31
+12-17 03:00:02.572  3490  3565 D EGL_emulation: app_time_stats: avg=16.20ms min=2.87ms max=38.63ms count=32
+12-17 03:00:03.576  3490  3565 D EGL_emulation: app_time_stats: avg=16.97ms min=2.77ms max=34.97ms count=34
+12-17 03:00:04.456  3490  3595 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 03:00:04.611  3490  3565 D EGL_emulation: app_time_stats: avg=13.94ms min=2.84ms max=29.01ms count=35
+12-17 03:00:05.643  3490  3565 D EGL_emulation: app_time_stats: avg=14.99ms min=1.48ms max=38.95ms count=35
+12-17 03:00:06.694  3490  3565 D EGL_emulation: app_time_stats: avg=16.68ms min=3.42ms max=39.10ms count=36
+12-17 03:00:06.829     0     0 I logd    : logdr: UID=2000 GID=2000 PID=4004 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

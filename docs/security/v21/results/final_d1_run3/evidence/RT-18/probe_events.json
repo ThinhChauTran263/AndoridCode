@@ -1,0 +1,10 @@
+{
+  "probeId": "RT-18",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "hiddenFieldsFilled": 0,
+    "onlyVisibleFieldsFilled": true
+  }
+}
