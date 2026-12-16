@@ -1,11 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acWorkActor {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg) scale(1.03, 0.97); }
+      50% { transform: translate(6px, -11px) rotate(4.5deg) scale(0.97, 1.04); }
+    }
+    @keyframes acWorkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acWorkStreaks {
+      0% { transform: translateX(14px); opacity: 0.35; }
+      50% { transform: translateX(-12px); opacity: 1; }
+      100% { transform: translateX(14px); opacity: 0.35; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acWorkActor 0.72s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acWorkRing 1.15s linear infinite; }
+    .anim-detail { transform-origin: 110px 260px; animation: acWorkStreaks 0.72s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     
   </g>
-  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <rect x="132.0" y="132.0" width="248" height="248" rx="34" fill="#AEA797" stroke="#1A1D24" stroke-width="8"/><rect x="154.0" y="148.0" width="204" height="204" rx="22" fill="#F3E9D2" stroke="#1A1D24" stroke-width="6"/><rect x="166.0" y="158.0" width="180" height="18" rx="9" fill="#FFFFFF" opacity="0.38"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
@@ -20,9 +37,9 @@
   <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <polygon points="307.7,269.4 277.4,299.7 234.6,299.7 204.3,269.4 204.3,226.6 234.6,196.3 277.4,196.3 307.7,226.6" fill="none" stroke="#22D3EE" stroke-width="14"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-work" stroke="#22D3EE" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

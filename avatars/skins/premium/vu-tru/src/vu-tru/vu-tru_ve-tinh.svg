@@ -1,11 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="256" rx="146" ry="178" fill="#14213D" stroke="#1A1D24" stroke-width="18"/><ellipse cx="256" cy="256" rx="146" ry="178" fill="none" stroke="#D4A72C" stroke-width="10" stroke-dasharray="14 6"/><circle cx="176" cy="172" r="5" fill="#FFF0A8"/><circle cx="338" cy="184" r="6" fill="#FFF0A8"/><circle cx="324" cy="336" r="4.5" fill="#FFF0A8"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <rect x="122" y="220" width="84" height="72" rx="8" fill="#38BDF8" stroke="#1A1D24" stroke-width="6"/><rect x="306" y="220" width="84" height="72" rx="8" fill="#38BDF8" stroke="#1A1D24" stroke-width="6"/><rect x="214" y="198" width="84" height="116" rx="18" fill="#E2E8F0" stroke="#1A1D24" stroke-width="6.5"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +31,9 @@
   <g id="accessory" opacity="1.0">
     <circle cx="234.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="278.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="234.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="278.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="231.6" cy="247.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="247.6" r="2.7" fill="#FFFFFF"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

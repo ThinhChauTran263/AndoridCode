@@ -1,11 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <polygon points="256.0,90.0 373.4,138.6 422.0,256.0 373.4,373.4 256.0,422.0 138.6,373.4 90.0,256.0 138.6,138.6" fill="#9C5504" stroke="#1A1D24" stroke-width="8" stroke-linejoin="round"/><line x1="256.0" y1="148.0" x2="256.0" y2="90.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="332.4" y1="179.6" x2="373.4" y2="138.6" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="364.0" y1="256.0" x2="422.0" y2="256.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="332.4" y1="332.4" x2="373.4" y2="373.4" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="256.0" y1="364.0" x2="256.0" y2="422.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="179.6" y1="332.4" x2="138.6" y2="373.4" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="148.0" y1="256.0" x2="90.0" y2="256.0" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><line x1="179.6" y1="179.6" x2="138.6" y2="138.6" stroke="#FFF0A8" stroke-width="4" opacity="0.65"/><polygon points="256.0,148.0 332.4,179.6 364.0,256.0 332.4,332.4 256.0,364.0 179.6,332.4 148.0,256.0 179.6,179.6" fill="#D97706" stroke="#E6B83A" stroke-width="6" stroke-linejoin="round"/><ellipse cx="222" cy="196" rx="28" ry="12" transform="rotate(-24 222 196)" fill="#FFFFFF" opacity="0.40"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +31,9 @@
   <g id="accessory" opacity="1.0">
     <g fill="#FFF0A8" stroke="#1A1D24" stroke-width="4" stroke-linejoin="round"><ellipse cx="242" cy="284" rx="34" ry="38"/><line x1="264" y1="256" x2="306" y2="202" stroke="#FFD54A" stroke-width="14" stroke-linecap="round"/></g>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

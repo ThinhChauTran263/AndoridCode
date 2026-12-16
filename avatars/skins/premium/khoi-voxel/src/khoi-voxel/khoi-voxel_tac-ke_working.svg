@@ -1,11 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acWorkActor {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg) scale(1.03, 0.97); }
+      50% { transform: translate(6px, -11px) rotate(4.5deg) scale(0.97, 1.04); }
+    }
+    @keyframes acWorkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acWorkStreaks {
+      0% { transform: translateX(14px); opacity: 0.35; }
+      50% { transform: translateX(-12px); opacity: 1; }
+      100% { transform: translateX(14px); opacity: 0.35; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acWorkActor 0.72s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acWorkRing 1.15s linear infinite; }
+    .anim-detail { transform-origin: 110px 260px; animation: acWorkStreaks 0.72s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="390" rx="108" ry="20" fill="#1E293B" opacity="0.22"/>
   </g>
-  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <polygon points="256.0,250.0 298.0,268.0 256.0,286.0 214.0,268.0" fill="#49CF7A" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="214.0,268.0 256.0,286.0 256.0,322.0 214.0,304.0" fill="#22C55E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="256.0,286.0 298.0,268.0 298.0,304.0 256.0,322.0" fill="#188D43" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
     <polygon points="206.0,224.0 248.0,242.0 206.0,260.0 164.0,242.0" fill="#49CF7A" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="164.0,242.0 206.0,260.0 206.0,296.0 164.0,278.0" fill="#22C55E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="206.0,260.0 248.0,242.0 248.0,278.0 206.0,296.0" fill="#188D43" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
     <polygon points="306.0,224.0 348.0,242.0 306.0,260.0 264.0,242.0" fill="#49CF7A" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="264.0,242.0 306.0,260.0 306.0,296.0 264.0,278.0" fill="#22C55E" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="306.0,260.0 348.0,242.0 348.0,278.0 306.0,296.0" fill="#188D43" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
@@ -25,9 +42,9 @@
   <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <rect x="224" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="232" y="224" width="9" height="9" fill="#1A1D24"/><rect x="268" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="276" y="224" width="9" height="9" fill="#1A1D24"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-work" stroke="#22D3EE" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

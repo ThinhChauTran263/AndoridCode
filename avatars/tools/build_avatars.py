@@ -548,9 +548,15 @@ def main() -> int:
         if args.manifest_status:
             update_manifest_for_sets([r["set"] for r in r_s + r_i], status_avatar=args.manifest_status)
 
+    if not args.skip_webp and args.phase == "all":
+        import export_animations as ea
+        print("[Anim] Exporting 390 multi-frame looping Animated WebPs (192px)...")
+        n_anim, total_anim_b = ea.export_all_animated_webps(size=192)
+        print(f"      Exported {n_anim} Animated WebPs ({total_anim_b / (1024 * 1024):.2f} MB)")
+
     import build_gallery as bg
     gal = bg.build_gallery()
-    print(f"[Gallery] Updated offline visual gallery -> {gal}")
+    print(f"[Gallery] Updated live 60fps interactive studio gallery -> {gal}")
     return 0 if overall_ok else 1
 
 

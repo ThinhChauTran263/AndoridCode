@@ -37,6 +37,18 @@ class SkinRegistryTest {
 
         val working = params.copy(state = BotState.WORKING)
         assertEquals("avatar_roi-nuoc_chu-teu_working_192.webp", thuyDinh.webpAssetName(working, 192))
+        assertEquals(
+            "avatars/skins/premium/roi-nuoc/export/webp/avatar_roi-nuoc_chu-teu_working_192.webp",
+            thuyDinh.webpAssetPath(working, 192),
+        )
+        assertEquals(
+            "avatar_roi-nuoc_chu-teu_working_192_anim.webp",
+            thuyDinh.webpAnimatedAssetName(working),
+        )
+        assertEquals(
+            "avatars/skins/premium/roi-nuoc/export/webp-animated/avatar_roi-nuoc_chu-teu_working_192_anim.webp",
+            thuyDinh.webpAnimatedAssetPath(working),
+        )
         assertNotNull(SkinRegistry.findReleaseSkin("gom-lam"))
     }
 }

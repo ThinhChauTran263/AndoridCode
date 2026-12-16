@@ -1,11 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <path d="M 122 384 V 236 A 134 134 0 0 1 390 236 V 384 Z" fill="#EC4899" stroke="#1A1D24" stroke-width="8"/><path d="M 148 384 V 242 A 108 108 0 0 1 364 242 V 384 Z" fill="#FDE047" stroke="#1A1D24" stroke-width="6"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <ellipse cx="256" cy="256" rx="76" ry="92" fill="#FFFFFF" stroke="#1A1D24" stroke-width="7"/><path d="M 222.8 230.8 L 237.2 245.2 M 237.2 230.8 L 222.8 245.2 M 274.8 230.8 L 289.2 245.2 M 289.2 230.8 L 274.8 245.2" stroke="#1A1D24" stroke-width="5.0" stroke-linecap="round"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +31,9 @@
   <g id="accessory" opacity="1.0">
     
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

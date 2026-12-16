@@ -1,11 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acThinkActor {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(3.5deg) translateY(-5px); }
+    }
+    @keyframes acThinkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acThinkDetail {
+      0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.82; }
+      50% { transform: translateY(-7px) scale(1.06); opacity: 1; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acThinkActor 1.4s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acThinkRing 6s linear infinite; }
+    .anim-detail { transform-origin: 348px 140px; animation: acThinkDetail 1.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#F2B53C" stroke-width="10" stroke-dasharray="28 14" stroke-linecap="round" opacity="0.92"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="396" rx="116" ry="20" fill="#78716C" opacity="0.24"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <g><line x1="256" y1="156" x2="256" y2="274" stroke="#78716C" stroke-width="11" stroke-linecap="round"/><path d="M 134 198 Q 256 102 378 198 Z" fill="#EF4444" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 196 198 Q 256 112 316 198 Z" fill="#FFF7EC" stroke="#1A1D24" stroke-width="5"/></g><rect x="154" y="246" width="204" height="114" rx="22" fill="#FDE047" stroke="#1A1D24" stroke-width="7"/><rect x="172" y="222" width="168" height="38" rx="10" fill="#FFF7EC" stroke="#1A1D24" stroke-width="5.5"/><circle cx="196" cy="374" r="24" fill="#1E293B" stroke="#1A1D24" stroke-width="6"/><circle cx="316" cy="374" r="24" fill="#1E293B" stroke="#1A1D24" stroke-width="6"/><circle cx="196" cy="374" r="9" fill="#E2E8F0"/><circle cx="316" cy="374" r="9" fill="#E2E8F0"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +36,9 @@
   <g id="accessory" opacity="1.0">
     <ellipse cx="222" cy="240" rx="24" ry="12" fill="#D97706" stroke="#1A1D24" stroke-width="4"/><ellipse cx="288" cy="240" rx="22" ry="11" fill="#16A34A" stroke="#1A1D24" stroke-width="4"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-think"><circle cx="324" cy="134" r="8" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="348" cy="112" r="11" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="376" cy="128" r="7" fill="#F2B53C" stroke="#1A1D24" stroke-width="3"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

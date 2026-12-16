@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 import resvg_py
 
 import doi_hinh_svg as dh
+from svg_animator import inject_svg_animation
 
 OUTLINE = "#1A1D24"
 GOLD = "#FFD54A"
@@ -32,7 +33,7 @@ DUST_COL = "#A89F91"
 
 def _evo_wrapper(evo_id: str, inner: str, defs: str = "") -> str:
     defs_block = f"  <defs>\n    {defs}\n  </defs>\n" if defs else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    raw = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 {defs_block}  <g id="base"/>
   <g id="body"/>
   <g id="jersey"/>
@@ -45,6 +46,7 @@ def _evo_wrapper(evo_id: str, inner: str, defs: str = "") -> str:
   </g>
 </svg>
 """
+    return inject_svg_animation(raw, state="evo", pivot_y=256.0)
 
 
 def _medal_disc(cx: float, cy: float, r: float, bg: str, icon_svg: str) -> str:

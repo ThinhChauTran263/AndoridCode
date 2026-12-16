@@ -26,6 +26,9 @@ import numpy as np
 from lxml import etree
 from PIL import Image, ImageDraw, ImageFont
 import resvg_py
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from svg_animator import inject_svg_animation, export_animated_webp
 
 AVATARS_DIR = Path(__file__).resolve().parents[2]
 REPO_ROOT = AVATARS_DIR.parent
@@ -251,7 +254,7 @@ def wrap_skin_svg(
             tf = ""
     tf_attr = f' transform="{tf}"' if tf else ""
     defs_block = f"  <defs>\n    {defs}\n  </defs>\n" if defs else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    raw = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 {defs_block}  <g id="state-bg">
     {behind}
   </g>
@@ -280,6 +283,7 @@ def wrap_skin_svg(
   <g id="evo-placeholder"/>
 </svg>
 """
+    return inject_svg_animation(raw, state=state, pivot_y=340.0)
 
 
 # ---------------------------------------------------------------------------

@@ -1,11 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="390" rx="108" ry="20" fill="#1E293B" opacity="0.22"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <polygon points="206.0,282.0 248.0,300.0 206.0,318.0 164.0,300.0" fill="#FA8C3F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="164.0,300.0 206.0,318.0 206.0,354.0 164.0,336.0" fill="#F97316" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="206.0,318.0 248.0,300.0 248.0,336.0 206.0,354.0" fill="#B3520F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
     <polygon points="264.0,282.0 306.0,300.0 264.0,318.0 222.0,300.0" fill="#FA8C3F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="222.0,300.0 264.0,318.0 264.0,354.0 222.0,336.0" fill="#F97316" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="264.0,318.0 306.0,300.0 306.0,336.0 264.0,354.0" fill="#B3520F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
     <polygon points="322.0,282.0 364.0,300.0 322.0,318.0 280.0,300.0" fill="#FA8C3F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="280.0,300.0 322.0,318.0 322.0,354.0 280.0,336.0" fill="#F97316" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/><polygon points="322.0,318.0 364.0,300.0 364.0,336.0 322.0,354.0" fill="#B3520F" stroke="#1A1D24" stroke-width="4.5" stroke-linejoin="round"/>
@@ -25,9 +36,9 @@
   <g id="accessory" opacity="1.0">
     <rect x="224" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="232" y="224" width="9" height="9" fill="#1A1D24"/><rect x="268" y="218" width="20" height="20" fill="#FFFFFF" stroke="#1A1D24" stroke-width="3.5"/><rect x="276" y="224" width="9" height="9" fill="#1A1D24"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

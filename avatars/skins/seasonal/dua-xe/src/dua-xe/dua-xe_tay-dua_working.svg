@@ -2,13 +2,30 @@
   <defs>
     <clipPath id="hm_0"><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z"/></clipPath>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acWorkActor {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg) scale(1.03, 0.97); }
+      50% { transform: translate(6px, -11px) rotate(4.5deg) scale(0.97, 1.04); }
+    }
+    @keyframes acWorkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acWorkStreaks {
+      0% { transform: translateX(14px); opacity: 0.35; }
+      50% { transform: translateX(-12px); opacity: 1; }
+      100% { transform: translateX(14px); opacity: 0.35; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acWorkActor 0.72s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acWorkRing 1.15s linear infinite; }
+    .anim-detail { transform-origin: 110px 260px; animation: acWorkStreaks 0.72s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     
   </g>
-  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="#D7263D" stroke="#E6B83A" stroke-width="14" stroke-linejoin="round"/><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="none" stroke="#1A1D24" stroke-width="5"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
@@ -23,9 +40,9 @@
   <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#38BDF8" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="10" fill="#EF4444" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="10" fill="#EF4444" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="10" fill="#EF4444" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="10" fill="#EF4444" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="10" fill="#EF4444" stroke="#1A1D24" stroke-width="3.5"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-work" stroke="#D7263D" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

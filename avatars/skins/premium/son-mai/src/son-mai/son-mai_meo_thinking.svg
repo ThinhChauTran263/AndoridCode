@@ -1,11 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acThinkActor {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(3.5deg) translateY(-5px); }
+    }
+    @keyframes acThinkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acThinkDetail {
+      0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.82; }
+      50% { transform: translateY(-7px) scale(1.06); opacity: 1; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acThinkActor 1.4s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acThinkRing 6s linear infinite; }
+    .anim-detail { transform-origin: 348px 140px; animation: acThinkDetail 1.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#F2B53C" stroke-width="10" stroke-dasharray="28 14" stroke-linecap="round" opacity="0.92"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <circle cx="256" cy="256" r="184" fill="#161418" stroke="#E6B83A" stroke-width="12"/><circle cx="256" cy="256" r="168" fill="none" stroke="#FFF0A8" stroke-width="3" stroke-dasharray="14 8" opacity="0.65"/><path d="M 122 178 Q 196 108 326 116" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.18"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <polygon points="172,188 188,128 232,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="340,188 324,128 280,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><ellipse cx="256" cy="264" rx="92" ry="82" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5"/><polygon points="244,274 268,274 256,288" fill="#B8292F"/><circle cx="228.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="284.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="225.3" cy="238.0" r="3.0" fill="#FFFFFF"/><circle cx="281.3" cy="238.0" r="3.0" fill="#FFFFFF"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +36,9 @@
   <g id="accessory" opacity="1.0">
     
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-think"><circle cx="324" cy="134" r="8" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="348" cy="112" r="11" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="376" cy="128" r="7" fill="#F2B53C" stroke="#1A1D24" stroke-width="3"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

@@ -4,10 +4,16 @@
       <path d="M 190 92 L 106 136 Q 86 148 94 176 L 116 232 L 154 216 L 150 412 Q 150 424 166 424 H 346 Q 362 424 362 412 L 358 216 L 396 232 L 418 176 Q 426 148 406 136 L 322 92 Q 256 126 190 92 Z"/>
     </clipPath>
   </defs>
-  <g id="base">
+  <style>
+    @keyframes acGlyphPop {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.028); }
+    }
+    .anim-actor { transform-origin: 256px 256px; animation: acGlyphPop 3.0s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g id="base">
     <ellipse cx="256" cy="436" rx="96" ry="14" fill="#D8C6A0" opacity="0.90"/>
   </g>
-  <g id="body">
+  <g class="anim-actor"><g id="body">
     <path d="M 190 92 L 106 136 Q 86 148 94 176 L 116 232 L 154 216 L 150 412 Q 150 424 166 424 H 346 Q 362 424 362 412 L 358 216 L 396 232 L 418 176 Q 426 148 406 136 L 322 92 Q 256 126 190 92 Z" fill="none" stroke="#E2E8F0" stroke-width="26" stroke-linejoin="round"/>
   </g>
   <g id="jersey">
@@ -27,6 +33,6 @@
   <g id="accessory">
     <polygon points="198,98 256,210 314,98" fill="#D8C6A0" stroke="#1A1D24" stroke-width="14" stroke-linejoin="round"/><rect x="208" y="240" width="96" height="126" rx="14" fill="#F5F5F0" stroke="#1A1D24" stroke-width="14"/><rect x="232" y="226" width="48" height="22" rx="8" fill="#FFD54A" stroke="#1A1D24" stroke-width="10"/><path d="M 232 330 L 278 284 M 258 284 H 278 V 304" fill="none" stroke="#D7263D" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <g id="detail"/>
-  <g id="evo-placeholder"/>
+  </g><g class="anim-detail"><g id="detail"/>
+  </g><g id="evo-placeholder"/>
 </svg>

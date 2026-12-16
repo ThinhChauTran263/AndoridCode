@@ -1,14 +1,23 @@
 package dev.androidcode.avatars
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -149,15 +158,98 @@ fun BotAvatar(
     val pxX = if (enableParallax) parallaxOffsetX.coerceIn(-1f, 1f) else 0f
     val pxY = if (enableParallax) parallaxOffsetY.coerceIn(-1f, 1f) else 0f
 
-    DoiHinhCanvas(
-        params = params,
-        sizeDp = sizeDp,
-        darkTheme = darkTheme,
-        motion = motion,
-        parallaxX = pxX,
-        parallaxY = pxY,
-        modifier = a11yModifier,
-    )
+    if (params.skinId == "doi-hinh" || SkinRegistry.findReleaseSkin(params.skinId) == null) {
+        DoiHinhCanvas(
+            params = params,
+            sizeDp = sizeDp,
+            darkTheme = darkTheme,
+            motion = motion,
+            parallaxX = pxX,
+            parallaxY = pxY,
+            modifier = a11yModifier,
+        )
+    } else {
+        SkinAvatar(
+            params = params,
+            sizeDp = sizeDp,
+            darkTheme = darkTheme,
+            motion = motion,
+            parallaxX = pxX,
+            parallaxY = pxY,
+            modifier = a11yModifier,
+        )
+    }
+}
+
+/**
+ * Animated Jetpack Compose renderer for all 46 release skins (Free / Premium / Seasonal).
+ *
+ * Drives the exact same 60fps [AvatarMotionFrame] state timelines (`idle`, `thinking`, `working`,
+ * `success`, `error`, `sleeping`, `disabled`, `reduceMotion`) + gyroscope parallax over the
+ * skin's WebP artwork (falling back cleanly to [DoiHinhCanvas] if skin asset isn't bundled yet).
+ */
+@Composable
+fun SkinAvatar(
+    params: AvatarParams,
+    sizeDp: Dp,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    motion: AvatarMotionFrame = AvatarMotionFrame(displayState = params.effectiveState),
+    parallaxX: Float = 0f,
+    parallaxY: Float = 0f,
+    modifier: Modifier = Modifier,
+) {
+    val skin = SkinRegistry.findReleaseSkin(params.skinId)
+    if (skin == null) {
+        DoiHinhCanvas(params, sizeDp, darkTheme, motion, parallaxX, parallaxY, modifier)
+        return
+    }
+
+    val context = LocalContext.current
+    val assetSize = when {
+        sizeDp <= 32.dp -> 48
+        sizeDp <= 64.dp -> 96
+        else -> 192
+    }
+    val assetPath = skin.webpAssetPath(params, assetSize)
+    val bitmap: Bitmap? = remember(context, assetPath) {
+        runCatching {
+            context.assets.open(assetPath)
+                .use { BitmapFactory.decodeStream(it) }
+        }.getOrNull()
+    }
+
+    if (bitmap == null) {
+        DoiHinhCanvas(params, sizeDp, darkTheme, motion, parallaxX, parallaxY, modifier)
+        return
+    }
+
+    val state = motion.displayState
+    val ringColor = AvatarTokens.stateColor(state, darkTheme)
+    Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val scalePx = size.width / DoiHinhPaths.VIEWBOX
+                    scaleY = motion.bodyScaleY
+                    translationX = (motion.bodyOffsetX + parallaxX * 10f) * scalePx
+                    translationY = (motion.bodyOffsetY + parallaxY * 10f) * scalePx
+                    rotationZ = motion.headTiltDeg * 0.35f
+                    alpha = motion.overallAlpha
+                },
+        )
+        // Live animated Compose state ring overlay (spins in thinking/working, pulses in success/error)
+        if (!params.disabled && state in setOf(BotState.THINKING, BotState.WORKING)) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val s = min(size.width, size.height) / DoiHinhPaths.VIEWBOX
+                scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
+                    drawStateBackground(state, ringColor, motion, params.progress)
+                }
+            }
+        }
+    }
 }
 
 /**

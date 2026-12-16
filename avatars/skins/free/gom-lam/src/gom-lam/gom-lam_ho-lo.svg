@@ -2,13 +2,24 @@
   <defs>
     <radialGradient id="glz_5" cx="36%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#F2F5F7"/><stop offset="100%" stop-color="#D0D2D4"/></radialGradient>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="398" rx="92" ry="18" fill="#1A3A75" opacity="0.22"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <circle cx="256" cy="316" r="76" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="202" r="52" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><rect x="238" y="132" width="36" height="26" rx="8" fill="#B45309" stroke="#1A1D24" stroke-width="6"/><path d="M 212 246 H 300" stroke="#D7263D" stroke-width="11" stroke-linecap="round"/><ellipse cx="220" cy="174" rx="12" ry="22" transform="rotate(-18 220 174)" fill="#FFFFFF" opacity="0.72"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -23,9 +34,9 @@
   <g id="accessory" opacity="1.0">
     <circle cx="234.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="278.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="231.6" cy="197.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="197.6" r="2.7" fill="#FFFFFF"/><path d="M 246 218 Q 256 228 266 218" fill="none" stroke="#1A3A75" stroke-width="5" stroke-linecap="round"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

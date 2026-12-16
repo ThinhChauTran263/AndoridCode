@@ -15,6 +15,7 @@ import json
 import math
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+from svg_animator import inject_svg_animation
 
 # ---------------------------------------------------------------------------
 # Color tokens & palettes (loaded verbatim from Bible / tokens)
@@ -1192,7 +1193,7 @@ def build_figurine_svg(
     if ball_svg:
         acc_block += ("\n" if acc_block else "") + ball_svg
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    raw = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <clipPath id="jclip_{cid}">
       <path d="{jersey_path}"/>
@@ -1243,6 +1244,7 @@ def build_figurine_svg(
   <g id="evo-placeholder"/>
 </svg>
 """
+    return inject_svg_animation(raw, state=state, pivot_y=424.0)
 
 
 # ---------------------------------------------------------------------------
@@ -1368,7 +1370,7 @@ def build_glyph24_svg(spec: Dict, uid_prefix: str = "gl") -> str:
         stroke_width=21.0,
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+    raw = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <clipPath id="gclip_{cid}">
       <path d="{shirt_d}"/>
@@ -1401,6 +1403,7 @@ def build_glyph24_svg(spec: Dict, uid_prefix: str = "gl") -> str:
   <g id="evo-placeholder"/>
 </svg>
 """
+    return inject_svg_animation(raw, state="glyph24", pivot_y=256.0)
 
 
 # ---------------------------------------------------------------------------

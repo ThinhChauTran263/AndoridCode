@@ -2,13 +2,24 @@
   <defs>
     <radialGradient id="cg_6_idle" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="45%" stop-color="#FFB347"/><stop offset="100%" stop-color="#FFB347" stop-opacity="0"/></radialGradient>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <circle cx="256" cy="256" r="184" fill="#111622" stroke="#FFB347" stroke-width="9"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <circle cx="256" cy="264" r="64" fill="url(#cg_6_idle)"/><circle cx="256" cy="264" r="22" fill="#FFB347" stroke="#FFFFFF" stroke-width="4"/><g fill="#CBD5E1" fill-opacity="0.42" stroke="#F8FAFC" stroke-width="6.5" stroke-linejoin="round"><circle cx="256" cy="256" r="118"/><circle cx="256" cy="256" r="78" fill="none"/></g>
   </g>
   <g id="jersey" opacity="1.0">
@@ -23,9 +34,9 @@
   <g id="accessory" opacity="1.0">
     
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

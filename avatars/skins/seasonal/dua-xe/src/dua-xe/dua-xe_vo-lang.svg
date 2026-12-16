@@ -2,13 +2,24 @@
   <defs>
     <clipPath id="hm_4"><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z"/></clipPath>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="#1B1B1B" stroke="#E6B83A" stroke-width="14" stroke-linejoin="round"/><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="none" stroke="#1A1D24" stroke-width="5"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -23,9 +34,9 @@
   <g id="accessory" opacity="1.0">
     <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#A855F7" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

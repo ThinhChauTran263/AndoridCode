@@ -4,10 +4,16 @@
       <path d="M 188 96 L 102 142 Q 82 154 90 184 L 114 242 L 156 222 L 156 410 Q 156 424 174 424 H 338 Q 356 424 356 410 L 356 222 L 398 242 L 422 184 Q 430 154 410 142 L 324 96 Q 256 134 188 96 Z"/>
     </clipPath>
   </defs>
-  <g id="base">
+  <style>
+    @keyframes acGlyphPop {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.028); }
+    }
+    .anim-actor { transform-origin: 256px 256px; animation: acGlyphPop 3.0s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g id="base">
     <ellipse cx="256" cy="436" rx="96" ry="14" fill="#5B3FA6" opacity="0.90"/>
   </g>
-  <g id="body">
+  <g class="anim-actor"><g id="body">
     
   </g>
   <g id="jersey">
@@ -28,6 +34,6 @@
   <g id="accessory">
     
   </g>
-  <g id="detail"/>
-  <g id="evo-placeholder"/>
+  </g><g class="anim-detail"><g id="detail"/>
+  </g><g id="evo-placeholder"/>
 </svg>

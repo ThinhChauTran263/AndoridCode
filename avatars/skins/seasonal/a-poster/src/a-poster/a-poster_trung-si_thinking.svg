@@ -1,11 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acThinkActor {
+      0%, 100% { transform: rotate(-4deg) translateY(0px); }
+      50% { transform: rotate(3.5deg) translateY(-5px); }
+    }
+    @keyframes acThinkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acThinkDetail {
+      0%, 100% { transform: translateY(0px) scale(0.95); opacity: 0.82; }
+      50% { transform: translateY(-7px) scale(1.06); opacity: 1; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acThinkActor 1.4s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acThinkRing 6s linear infinite; }
+    .anim-detail { transform-origin: 348px 140px; animation: acThinkDetail 1.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#F2B53C" stroke-width="10" stroke-dasharray="28 14" stroke-linecap="round" opacity="0.92"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <circle cx="256" cy="256" r="184" fill="#F3E9D2" stroke="#4B5320" stroke-width="9"/><line x1="256" y1="256" x2="426.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="426.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="86.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="86.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <path d="M 164 380 C 170 286 206 254 256 254 C 306 254 342 286 348 380 Z" fill="#556B2F" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="204" r="46" fill="#F0CCA8" stroke="#1A1D24" stroke-width="7"/><path d="M 192 192 C 194 128 318 128 320 192 Z" fill="#4B5320" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +36,9 @@
   <g id="accessory" opacity="1.0">
     <path d="M 226 322 L 256 302 L 286 322" fill="none" stroke="#E6B83A" stroke-width="10" stroke-linecap="round"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-think"><circle cx="324" cy="134" r="8" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="348" cy="112" r="11" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="376" cy="128" r="7" fill="#F2B53C" stroke="#1A1D24" stroke-width="3"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

@@ -2,13 +2,33 @@
   <defs>
     <radialGradient id="ln_0_success" cx="50%" cy="46%" r="54%"><stop offset="0%" stop-color="#FFF5A5"/><stop offset="58%" stop-color="#D7263D"/><stop offset="100%" stop-color="#8B1827"/></radialGradient>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acSuccessActor {
+      0%, 100% { transform: translateY(0px) scale(1, 1); }
+      18% { transform: translateY(-18px) scale(0.96, 1.06); }
+      36% { transform: translateY(0px) scale(1.05, 0.95); }
+      50% { transform: translateY(-9px) scale(0.98, 1.03); }
+      64% { transform: translateY(0px) scale(1, 1); }
+    }
+    @keyframes acSuccessDetail {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      22% { transform: scale(1.09) translateY(-4px); opacity: 1; }
+      50% { transform: scale(0.98); opacity: 0.95; }
+    }
+    @keyframes acSuccessRing {
+      0%, 100% { transform: scale(1); opacity: 0.88; }
+      25% { transform: scale(1.035); opacity: 1; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acSuccessActor 1.5s cubic-bezier(0.34,1.4,0.64,1) infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acSuccessRing 1.5s ease-in-out infinite; }
+    .anim-detail { transform-origin: 256px 256px; animation: acSuccessDetail 1.5s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2E9E5B" stroke-width="10" opacity="0.95"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#D7263D" stroke-width="8" stroke-linecap="round"/>
   </g>
-  <g id="body" opacity="1.0" transform="translate(0,-6)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(0,-6)">
     <ellipse cx="256" cy="240" rx="116" ry="112" fill="url(#ln_0_success)" stroke="#1A1D24" stroke-width="7"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(0,-6)">
@@ -23,9 +43,9 @@
   <g id="accessory" opacity="1.0" transform="translate(0,-6)">
     <path d="M 217.0 243.3 Q 228.0 229.0 239.0 243.3 M 273.0 243.3 Q 284.0 229.0 295.0 243.3" fill="none" stroke="#FFFBE0" stroke-width="6.6" stroke-linecap="round"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-success"><polygon points="136.0,112.0 140.2,123.8 152.0,128.0 140.2,132.2 136.0,144.0 131.8,132.2 120.0,128.0 131.8,123.8" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><polygon points="374.0,108.0 377.5,118.5 388.0,122.0 377.5,125.5 374.0,136.0 370.5,125.5 360.0,122.0 370.5,118.5" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><circle cx="374" cy="374" r="28" fill="#2E9E5B" stroke="#1A1D24" stroke-width="6"/><path d="M 360 374 L 370 385 L 390 362" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

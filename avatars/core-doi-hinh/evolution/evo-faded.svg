@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="base"/>
-  <g id="body"/>
+  <style>
+    @keyframes acEvoPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+      50% { transform: scale(1.03) rotate(2deg); opacity: 1; }
+    }
+    .anim-evo { transform-origin: 256px 256px; animation: acEvoPulse 2.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g id="base"/>
+  <g class="anim-actor"><g id="body"/>
   <g id="jersey"/>
   <g id="pattern"/>
   <g id="number"/>
   <g id="accessory"/>
-  <g id="detail"/>
-  <g id="evo-faded">
+  </g><g class="anim-detail"><g id="detail"/>
+  </g><g class="anim-evo"><g id="evo-faded">
     <g>
       <circle cx="256" cy="256" r="204" fill="#9CA3AF" opacity="0.28"/>
       <path d="M 118 164 H 394 M 96 248 H 416 M 118 334 H 394" stroke="#E5E7EB" stroke-width="3" stroke-dasharray="16 24" opacity="0.35"/>
@@ -20,4 +26,4 @@
       </g>
     </g>
   </g>
-</svg>
+</g></svg>

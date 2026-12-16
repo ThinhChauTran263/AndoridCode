@@ -1,11 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acSuccessActor {
+      0%, 100% { transform: translateY(0px) scale(1, 1); }
+      18% { transform: translateY(-18px) scale(0.96, 1.06); }
+      36% { transform: translateY(0px) scale(1.05, 0.95); }
+      50% { transform: translateY(-9px) scale(0.98, 1.03); }
+      64% { transform: translateY(0px) scale(1, 1); }
+    }
+    @keyframes acSuccessDetail {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      22% { transform: scale(1.09) translateY(-4px); opacity: 1; }
+      50% { transform: scale(0.98); opacity: 0.95; }
+    }
+    @keyframes acSuccessRing {
+      0%, 100% { transform: scale(1); opacity: 0.88; }
+      25% { transform: scale(1.035); opacity: 1; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acSuccessActor 1.5s cubic-bezier(0.34,1.4,0.64,1) infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acSuccessRing 1.5s ease-in-out infinite; }
+    .anim-detail { transform-origin: 256px 256px; animation: acSuccessDetail 1.5s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2E9E5B" stroke-width="10" opacity="0.95"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     
   </g>
-  <g id="body" opacity="1.0" transform="translate(0,-6)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(0,-6)">
     <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#6B7A4B" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#6B7A4B" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(0,-6)">
@@ -20,9 +40,9 @@
   <g id="accessory" opacity="1.0" transform="translate(0,-6)">
     <circle cx="218" cy="242" r="32" fill="#BAE6FD" stroke="#1A1D24" stroke-width="7"/><circle cx="294" cy="242" r="32" fill="#BAE6FD" stroke="#1A1D24" stroke-width="7"/><circle cx="210" cy="234" r="9" fill="#FFFFFF" opacity="0.7"/><circle cx="286" cy="234" r="9" fill="#FFFFFF" opacity="0.7"/><path d="M 232 356 L 256 340 L 280 356" fill="none" stroke="#E6B83A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-success"><polygon points="136.0,112.0 140.2,123.8 152.0,128.0 140.2,132.2 136.0,144.0 131.8,132.2 120.0,128.0 131.8,123.8" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><polygon points="374.0,108.0 377.5,118.5 388.0,122.0 377.5,125.5 374.0,136.0 370.5,125.5 360.0,122.0 370.5,118.5" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><circle cx="374" cy="374" r="28" fill="#2E9E5B" stroke="#1A1D24" stroke-width="6"/><path d="M 360 374 L 370 385 L 390 362" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

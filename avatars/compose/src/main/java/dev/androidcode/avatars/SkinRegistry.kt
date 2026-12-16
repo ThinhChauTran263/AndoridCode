@@ -41,6 +41,18 @@ data class SkinDefinition(
         val effectiveMember = if (st == BotState.IDLE) member else representative
         return "avatar_${id}_${effectiveMember}_${st.slug}_${sizePx}.webp"
     }
+
+    /** Relative path inside `assets/` for the static WebP export. */
+    fun webpAssetPath(params: AvatarParams, sizePx: Int): String =
+        "avatars/skins/${tier.slug}/${id}/export/webp/${webpAssetName(params, sizePx)}"
+
+    /** Exact multi-frame looping Animated WebP filename (`192px`, API 28+ `AnimatedImageDrawable`). */
+    fun webpAnimatedAssetName(params: AvatarParams): String =
+        "avatar_${id}_${representative}_${params.effectiveState.slug}_192_anim.webp"
+
+    /** Relative path inside `assets/` for the multi-frame looping Animated WebP export. */
+    fun webpAnimatedAssetPath(params: AvatarParams): String =
+        "avatars/skins/${tier.slug}/${id}/export/webp-animated/${webpAnimatedAssetName(params)}"
 }
 
 object SkinRegistry {

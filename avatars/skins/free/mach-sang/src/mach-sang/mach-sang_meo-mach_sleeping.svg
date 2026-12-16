@@ -1,11 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acSleepActor {
+      0%, 100% { transform: translateY(0px) scale(1, 1); }
+      50% { transform: translateY(2px) scale(1.018, 0.982); }
+    }
+    @keyframes acSleepZzz {
+      0% { transform: translate(0px, 10px) scale(0.90); opacity: 0.25; }
+      50% { transform: translate(6px, -6px) scale(1.03); opacity: 1; }
+      100% { transform: translate(12px, -18px) scale(0.95); opacity: 0.15; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acSleepActor 5.2s ease-in-out infinite; }
+    .anim-detail { transform-origin: 344px 128px; animation: acSleepZzz 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#B8BCC2" stroke-width="7" stroke-dasharray="14 14" opacity="0.55"/>
   </g>
-  <g id="base" opacity="0.70">
+  </g><g id="base" opacity="0.70">
     <circle cx="256" cy="256" r="184" fill="#0F1528" stroke="#22D3EE" stroke-width="10"/><g fill="#334155" opacity="0.55"><circle cx="148" cy="148" r="3"/><circle cx="148" cy="184" r="3"/><circle cx="148" cy="220" r="3"/><circle cx="148" cy="256" r="3"/><circle cx="148" cy="292" r="3"/><circle cx="148" cy="328" r="3"/><circle cx="148" cy="364" r="3"/><circle cx="184" cy="148" r="3"/><circle cx="184" cy="184" r="3"/><circle cx="184" cy="220" r="3"/><circle cx="184" cy="256" r="3"/><circle cx="184" cy="292" r="3"/><circle cx="184" cy="328" r="3"/><circle cx="184" cy="364" r="3"/><circle cx="220" cy="148" r="3"/><circle cx="220" cy="184" r="3"/><circle cx="220" cy="220" r="3"/><circle cx="220" cy="256" r="3"/><circle cx="220" cy="292" r="3"/><circle cx="220" cy="328" r="3"/><circle cx="220" cy="364" r="3"/><circle cx="256" cy="148" r="3"/><circle cx="256" cy="184" r="3"/><circle cx="256" cy="220" r="3"/><circle cx="256" cy="256" r="3"/><circle cx="256" cy="292" r="3"/><circle cx="256" cy="328" r="3"/><circle cx="256" cy="364" r="3"/><circle cx="292" cy="148" r="3"/><circle cx="292" cy="184" r="3"/><circle cx="292" cy="220" r="3"/><circle cx="292" cy="256" r="3"/><circle cx="292" cy="292" r="3"/><circle cx="292" cy="328" r="3"/><circle cx="292" cy="364" r="3"/><circle cx="328" cy="148" r="3"/><circle cx="328" cy="184" r="3"/><circle cx="328" cy="220" r="3"/><circle cx="328" cy="256" r="3"/><circle cx="328" cy="292" r="3"/><circle cx="328" cy="328" r="3"/><circle cx="328" cy="364" r="3"/><circle cx="364" cy="148" r="3"/><circle cx="364" cy="184" r="3"/><circle cx="364" cy="220" r="3"/><circle cx="364" cy="256" r="3"/><circle cx="364" cy="292" r="3"/><circle cx="364" cy="328" r="3"/><circle cx="364" cy="364" r="3"/></g>
   </g>
-  <g id="body" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+  <g class="anim-actor"><g id="body" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
     <path d="M 164 344 V 214 L 182 146 L 224 192 H 288 L 330 146 L 348 214 V 332 H 196 L 196 364 H 316" fill="none" stroke="#22D3EE" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" opacity="0.28"/><path d="M 164 344 V 214 L 182 146 L 224 192 H 288 L 330 146 L 348 214 V 332 H 196 L 196 364 H 316" fill="none" stroke="#22D3EE" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M 164 344 V 214 L 182 146 L 224 192 H 288 L 330 146 L 348 214 V 332 H 196 L 196 364 H 316" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
   </g>
   <g id="jersey" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
@@ -20,9 +32,9 @@
   <g id="accessory" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
     <path d="M 215.0 236.0 Q 224.0 245.0 233.0 236.0 M 279.0 236.0 Q 288.0 245.0 297.0 236.0" fill="none" stroke="#22D3EE" stroke-width="5.0" stroke-linecap="round"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-sleep" fill="none" stroke="#B8BCC2" stroke-linecap="round" stroke-linejoin="round"><path d="M 314 146 H 330 L 314 162 H 330" stroke-width="5.5"/><path d="M 332 120 H 352 L 332 140 H 352" stroke-width="6.5"/><path d="M 352 96 H 372 L 352 118 H 372" stroke-width="7"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

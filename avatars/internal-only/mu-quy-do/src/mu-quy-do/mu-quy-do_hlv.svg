@@ -1,11 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <ellipse cx="256" cy="408" rx="94" ry="18" fill="#7F1D1D" stroke="#1A1D24" stroke-width="6.5"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <path d="M 320 342 Q 378 336 376 286" fill="none" stroke="#C81E2B" stroke-width="11" stroke-linecap="round"/><polygon points="376,266 392,294 360,294" fill="#C81E2B" stroke="#1A1D24" stroke-width="4.5"/><rect x="192" y="246" width="128" height="106" rx="22" fill="#2B313C" stroke="#1A1D24" stroke-width="7"/><path d="M 226 246 Q 256 274 286 246" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/><rect x="200" y="348" width="112" height="44" rx="10" fill="#1E2228" stroke="#1A1D24" stroke-width="6.5"/><path d="M 196 150 Q 172 108 214 128 Z M 316 150 Q 340 108 298 128 Z" fill="#B91C1C" stroke="#1A1D24" stroke-width="6"/><ellipse cx="256" cy="186" rx="66" ry="58" fill="#D92638" stroke="#1A1D24" stroke-width="7"/><circle cx="234.0" cy="186.0" r="9.5" fill="#141413"/><circle cx="278.0" cy="186.0" r="9.5" fill="#141413"/><circle cx="231.3" cy="183.3" r="3.0" fill="#FFFFFF"/><circle cx="275.3" cy="183.3" r="3.0" fill="#FFFFFF"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -20,9 +31,9 @@
   <g id="accessory" opacity="1.0">
     
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

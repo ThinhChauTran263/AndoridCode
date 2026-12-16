@@ -2,14 +2,20 @@
   <defs>
     <radialGradient id="l5Aura" cx="50%" cy="50%" r="50%"><stop offset="68%" stop-color="#FFD54A" stop-opacity="0"/><stop offset="92%" stop-color="#FFD54A" stop-opacity="0.34"/><stop offset="100%" stop-color="#FFE082" stop-opacity="0"/></radialGradient>
   </defs>
-  <g id="base"/>
-  <g id="body"/>
+  <style>
+    @keyframes acEvoPulse {
+      0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.85; }
+      50% { transform: scale(1.03) rotate(2deg); opacity: 1; }
+    }
+    .anim-evo { transform-origin: 256px 256px; animation: acEvoPulse 2.6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g id="base"/>
+  <g class="anim-actor"><g id="body"/>
   <g id="jersey"/>
   <g id="pattern"/>
   <g id="number"/>
   <g id="accessory"/>
-  <g id="detail"/>
-  <g id="evo-l5-huyen-thoai-vang">
+  </g><g class="anim-detail"><g id="detail"/>
+  </g><g class="anim-evo"><g id="evo-l5-huyen-thoai-vang">
     <g>
       <circle cx="256" cy="256" r="230" fill="url(#l5Aura)"/>
       <circle cx="256" cy="256" r="214" fill="none" stroke="#FFD54A" stroke-width="10" opacity="0.95"/>
@@ -24,4 +30,4 @@
       <polygon points="358.0,75.0 361.5,82.5 369.0,86.0 361.5,89.5 358.0,97.0 354.5,89.5 347.0,86.0 354.5,82.5" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
     </g>
   </g>
-</svg>
+</g></svg>

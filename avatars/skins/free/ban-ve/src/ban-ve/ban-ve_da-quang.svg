@@ -2,13 +2,24 @@
   <defs>
     <clipPath id="bp_c"><circle cx="256" cy="256" r="182"/></clipPath>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acIdleActor {
+      0%, 100% { transform: translate(0px, 0px) scale(1, 1); }
+      50% { transform: translate(0px, -6px) scale(0.99, 1.032); }
+    }
+    @keyframes acIdleRing {
+      0%, 100% { opacity: 0.34; }
+      50% { opacity: 0.62; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acIdleActor 3.2s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acIdleRing 3.2s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <circle cx="256" cy="256" r="184" fill="#13407E" stroke="#7DD3FC" stroke-width="6"/><g clip-path="url(#bp_c)"><line x1="112" y1="88" x2="112" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="144" y1="88" x2="144" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="176" y1="88" x2="176" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="208" y1="88" x2="208" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="240" y1="88" x2="240" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="272" y1="88" x2="272" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="304" y1="88" x2="304" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="336" y1="88" x2="336" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="368" y1="88" x2="368" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="400" y1="88" x2="400" y2="424" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="112" x2="424" y2="112" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="144" x2="424" y2="144" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="176" x2="424" y2="176" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="208" x2="424" y2="208" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="240" x2="424" y2="240" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="272" x2="424" y2="272" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="304" x2="424" y2="304" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="336" x2="424" y2="336" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="368" x2="424" y2="368" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/><line x1="88" y1="400" x2="424" y2="400" stroke="#7DD3FC" stroke-width="1.5" opacity="0.22"/></g>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     <polygon points="164,332 198,298 232,332 184,354" fill="#7DD3FC"/><rect x="204" y="152" width="84" height="176" rx="14" transform="rotate(42 256 240)" fill="none" stroke="#F8FAFC" stroke-width="9"/>
   </g>
   <g id="jersey" opacity="1.0">
@@ -23,9 +34,9 @@
   <g id="accessory" opacity="1.0">
     
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

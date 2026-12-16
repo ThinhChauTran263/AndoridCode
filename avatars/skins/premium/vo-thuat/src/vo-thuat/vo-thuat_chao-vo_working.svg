@@ -1,11 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <g id="state-bg">
+  <style>
+    @keyframes acWorkActor {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg) scale(1.03, 0.97); }
+      50% { transform: translate(6px, -11px) rotate(4.5deg) scale(0.97, 1.04); }
+    }
+    @keyframes acWorkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acWorkStreaks {
+      0% { transform: translateX(14px); opacity: 0.35; }
+      50% { transform: translateX(-12px); opacity: 1; }
+      100% { transform: translateX(14px); opacity: 0.35; }
+    }
+    .anim-actor { transform-origin: 256px 340px; animation: acWorkActor 0.72s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acWorkRing 1.15s linear infinite; }
+    .anim-detail { transform-origin: 110px 260px; animation: acWorkStreaks 0.72s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
   </g>
-  <g id="base" opacity="1.0">
+  </g><g id="base" opacity="1.0">
     <circle cx="256" cy="256" r="184" fill="#F1ECE0" stroke="#1A1D24" stroke-width="5"/><path d="M 256 100 A 156 156 0 1 1 132 162" fill="none" stroke="#18181B" stroke-width="22" stroke-linecap="round" opacity="0.92"/>
   </g>
-  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+  <g class="anim-actor"><g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <g fill="#141413"><circle cx="256" cy="176" r="28"/><path d="M 224 218 H 288 L 298 310 H 214 Z"/><path d="M 226 310 L 218 378 M 286 310 L 294 378" stroke="#141413" stroke-width="22" stroke-linecap="round"/></g>
   </g>
   <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
@@ -20,9 +37,9 @@
   <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
     <rect x="208" y="274" width="96" height="18" rx="6" fill="#2D5BD7" stroke="#141413" stroke-width="4"/><path d="M 284 288 L 314 334" stroke="#2D5BD7" stroke-width="14" stroke-linecap="round"/><rect x="334" y="316" width="38" height="38" rx="4" fill="#C8282E" stroke="#7F1D1D" stroke-width="4"/><rect x="344" y="326" width="18" height="18" fill="none" stroke="#F1ECE0" stroke-width="3"/>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
     
     <g id="st-work" stroke="#2D5BD7" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>

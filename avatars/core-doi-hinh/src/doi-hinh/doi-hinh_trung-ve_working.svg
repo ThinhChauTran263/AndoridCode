@@ -9,10 +9,27 @@
       <stop offset="100%" stop-color="#DEC4A4"/>
     </radialGradient>
   </defs>
-  <g id="state-bg">
+  <style>
+    @keyframes acWorkActor {
+      0%, 100% { transform: translate(0px, 0px) rotate(0deg) scale(1.03, 0.97); }
+      50% { transform: translate(6px, -11px) rotate(4.5deg) scale(0.97, 1.04); }
+    }
+    @keyframes acWorkRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes acWorkStreaks {
+      0% { transform: translateX(14px); opacity: 0.35; }
+      50% { transform: translateX(-12px); opacity: 1; }
+      100% { transform: translateX(14px); opacity: 0.35; }
+    }
+    .anim-actor { transform-origin: 256px 424px; animation: acWorkActor 0.72s ease-in-out infinite; }
+    .anim-ring { transform-origin: 256px 256px; animation: acWorkRing 1.15s linear infinite; }
+    .anim-detail { transform-origin: 110px 260px; animation: acWorkStreaks 0.72s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }</style><g class="anim-ring"><g id="state-bg">
     <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
   </g>
-  <g id="base">
+  </g><g id="base">
     <ellipse cx="256" cy="446.0" rx="96.0" ry="14.0" fill="#000000" opacity="0.22"/>
     <ellipse cx="256" cy="441.0" rx="95.0" ry="20.0" fill="none" stroke="#D8DFE8" stroke-width="2.5" opacity="0.55"/>
     <path d="M 164.0 428.0 L 164.0 441.0 A 92.0 17.0 0 0 0 348.0 441.0 L 348.0 428.0 Z" fill="#131C32" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/>
@@ -20,7 +37,7 @@
     <ellipse cx="256" cy="426.0" rx="69.9" ry="9.9" fill="#3B4763" opacity="0.32"/>
     <path d="M 189.8 423.8 Q 256 413.6 306.6 422.1" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.50"/>
   </g>
-  <g id="body" opacity="1.0">
+  <g class="anim-actor"><g id="body" opacity="1.0">
     
     <line x1="236.0" y1="334.0" x2="184.0" y2="384.0" stroke="#1A1D24" stroke-width="35.0" stroke-linecap="round"/>
     <line x1="236.0" y1="334.0" x2="184.0" y2="384.0" stroke="#D7263D" stroke-width="22.0" stroke-linecap="round"/>
@@ -81,7 +98,7 @@
       <ellipse cx="316.1" cy="403.8" rx="4.7" ry="2.9" transform="rotate(-28 316.1 403.8)" fill="#FFFFFF" opacity="0.70"/>
     </g>
   </g>
-  <g id="detail">
+  </g><g class="anim-detail"><g id="detail">
         <g id="state-working" stroke="#2F6FD6" stroke-linecap="round">
       <line x1="84" y1="216" x2="144" y2="216" stroke-width="9" opacity="0.92"/>
       <line x1="72" y1="252" x2="138" y2="252" stroke-width="10" opacity="0.96"/>
@@ -89,5 +106,5 @@
       <line x1="104" y1="322" x2="146" y2="322" stroke-width="7" opacity="0.65"/>
     </g>
   </g>
-  <g id="evo-placeholder"/>
+  </g><g id="evo-placeholder"/>
 </svg>
