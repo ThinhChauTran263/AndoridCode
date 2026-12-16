@@ -1,0 +1,13 @@
+# Execution Log (Append-Only)
+
+## 2026-12-17T02:21:00+07:00 — Bootstrap
+- Phát hiện repo gốc `D:/VibeCodeProject/AndroidCode` đang checkout nhánh `v21-hardening` với 4 file đang sửa dở (mtime vừa mới cập nhật vài giây trước).
+- Đã thêm `.worktrees/` vào `.git/info/exclude` (không đụng working tree của `v21-hardening`) và tạo git worktree cô lập `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier` nhánh `runtime-4-tier` rẽ sạch từ `bots` (`e164df20`).
+- Copy 2 tài liệu nguồn sự thật v1.1 (`AndroidCode-Ke-hoach-Runtime-4-Tang.md`, `AndroidCode-Thiet-ke-chi-tiet-4-Tang.md`) vào worktree.
+- Khởi tạo `.agent/` và nạp toàn bộ backlog Đợt 0 → Đợt 4 vào `.agent/tasks.yaml`.
+
+## 2026-12-17T02:26:00+07:00 — P0-01 DONE
+- Đã đọc và đối chiếu toàn bộ `ac-backend`, `ac-tools`, `ac-daemon`, `ac-zcode-bridge`, `build.gradle.kts`, `AndroidManifest.xml`, `network_security_config.xml`, `ZCodeWebViewShell.kt`, `PreviewScreen.kt`.
+- Ghi 12 sai lệch thực tế (D-01..D-12) + 6 mục UNVERIFIED (U-01..U-06) vào `.agent/DISCREPANCIES.md`.
+- Điểm quan trọng nhất phát hiện: (1) `router.rs:25` đã có `pub struct BackendStatus` (tránh xung đột tên với enum mới); (2) `ac-tools/src/` có **5** `WalkBuilder::new` (thêm 2 chỗ trong `checkpoint.rs:54` và `repo_map.rs:180`); (3) `ZCodeWebViewShell.kt:407` đã set MIME `.wasm`; (4) `network_security_config.xml` đã cho phép `127.0.0.1` cleartext; (5) `ac-zcode-bridge/src/server.rs` chưa kiểm `Origin` ở WS handshake.
+- Bằng chứng: `.agent/evidence/P0-01/audit.log`.

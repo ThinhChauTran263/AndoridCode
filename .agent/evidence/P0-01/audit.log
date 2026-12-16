@@ -1,0 +1,153 @@
+﻿=== P0-01 CODEBASE AUDIT ON branch runtime-4-tier (commit e164df20) ===
+
+--- 1. Cargo workspace crates ---
+Crate count: 18
+  L4: "crates/ac-protocol",
+  L5: "crates/ac-storage",
+  L6: "crates/ac-backend",
+  L7: "crates/ac-pty-helper",
+  L8: "crates/ac-pty",
+  L9: "crates/ac-ported-zcode",
+  L10: "crates/ac-ported-economizer",
+  L11: "crates/ac-ported-deepseek",
+  L12: "crates/ac-ported-opencode",
+  L13: "crates/ac-ported-kirocrew",
+  L14: "crates/ac-providers",
+  L15: "crates/ac-sandbox",
+  L16: "crates/ac-tools",
+  L17: "crates/ac-mcp",
+  L18: "crates/ac-agent",
+  L19: "crates/ac-zcode-bridge",
+  L20: "crates/ac-daemon",
+  L21: "crates/ac-android-jni",
+
+--- 2. ExecutionBackend / BackendKind / BackendStatus callers ---
+Total refs: 187
+  crate ac-agent: 16 refs
+  crate ac-backend: 118 refs
+  crate ac-daemon: 42 refs
+  crate ac-tools: 11 refs
+
+--- 3. ac-tools/src local FS / WalkBuilder / Command::new audit ---
+  checkpoint.rs: fs=19, WalkBuilder=1, Command::new=0
+    L84: if let Ok(bytes) = std::fs::read(dent.path()) {
+    L97: std::fs::create_dir_all(self.blobs_dir())?;
+    L98: std::fs::create_dir_all(self.manifests_dir())?;
+    L107: std::fs::write(&blob_path, &bytes)?;
+    L122: std::fs::write(manifest_path, json)?;
+    L128: let bytes = std::fs::read(path)?;
+    L156: .and_then(|oid| std::fs::read(self.blobs_dir().join(oid)).ok());
+    L234: std::fs::remove_file(&p)?;
+    L242: let blob = std::fs::read(self.blobs_dir().join(oid))?;
+    L247: std::fs::create_dir_all(parent)?;
+    L249: std::fs::write(&p, &blob)?;
+    L269: let blob = std::fs::read(self.blobs_dir().join(oid))?;
+    L271: std::fs::create_dir_all(parent)?;
+    L274: std::fs::write(&tmp, &blob)?;
+    L276: let _ = std::fs::remove_file(&target);
+    L278: if std::fs::rename(&tmp, &target).is_err() {
+    L279: std::fs::write(&target, &blob)?;
+    L280: let _ = std::fs::remove_file(&tmp);
+    L284: std::fs::remove_file(&target)?;
+    L54: let walker = WalkBuilder::new(workspace_root)
+  document.rs: fs=2, WalkBuilder=0, Command::new=0
+    L414: let bytes = std::fs::read(canonical_file_path)
+    L471: let bytes = std::fs::read(canonical_file_path)
+  formatters.rs: fs=4, WalkBuilder=0, Command::new=0
+    L160: let canonical_root = std::fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+    L161: let mut current = std::fs::canonicalize(&start_dir).unwrap_or(start_dir);
+    L179: if let Ok(raw) = std::fs::read_to_string(&candidate) {
+    L186: if let Ok(raw) = std::fs::read_to_string(&candidate) {
+  git.rs: fs=5, WalkBuilder=0, Command::new=0
+    L412: let Ok(entries) = std::fs::read_dir(&dir) else {
+    L468: std::fs::create_dir_all(parent)
+    L533: match std::fs::read_to_string(&include_file) {
+    L544: if let Err(e) = std::fs::create_dir_all(parent) {
+    L551: match std::fs::copy(&src_path, &dest) {
+  jobs.rs: fs=0, WalkBuilder=0, Command::new=2
+    L204: let mut c = Command::new("cmd");
+    L208: let mut c = Command::new("sh");
+  lsp.rs: fs=1, WalkBuilder=0, Command::new=1
+    L802: let text = tokio::fs::read_to_string(&req.file_path).await?;
+    L543: let mut cmd = Command::new(&config.program);
+  repo_map.rs: fs=1, WalkBuilder=1, Command::new=0
+    L216: let Ok(content) = std::fs::read_to_string(path) else {
+    L180: let mut walker = WalkBuilder::new(workspace_root);
+  search.rs: fs=0, WalkBuilder=3, Command::new=0
+    L33: let walker = WalkBuilder::new(workspace_root)
+    L80: let walker = WalkBuilder::new(workspace_root)
+    L120: let walker = WalkBuilder::new(workspace_root)
+  spill.rs: fs=2, WalkBuilder=0, Command::new=0
+    L71: std::fs::create_dir_all(dir).ok()?;
+    L73: std::fs::write(&file, text.as_bytes()).ok()?;
+TOTAL ac-tools/src: std/tokio::fs=34, WalkBuilder::new=5, Command::new=3
+
+--- 4. Android flavor / manifest / WebViewAssetLoader / ws_bridge files ---
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:56: private const val WS_BRIDGE_FILE_NAME: String = "ws-bridge.json"
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:57: private const val WS_BRIDGE_TEMP_FILE_NAME: String = "ws-bridge.json.tmp"
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:63: const val ACTION_WS_BRIDGE_READY: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_READY"
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:64: const val ACTION_WS_BRIDGE_CLEARED: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_CLEARED"
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:110: val intent = Intent(ACTION_WS_BRIDGE_READY).setPackage(context.packageName)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:120: File(runDir(context), WS_BRIDGE_TEMP_FILE_NAME).delete()
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:123: val intent = Intent(ACTION_WS_BRIDGE_CLEARED).setPackage(context.packageName)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:249: ACTION_WS_BRIDGE_READY -> {
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:254: ACTION_WS_BRIDGE_CLEARED -> _wsBridgeEndpoint.value = null
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:259: addAction(ACTION_WS_BRIDGE_READY)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:260: addAction(ACTION_WS_BRIDGE_CLEARED)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:326: fun wsBridgeFile(context: Context): File = File(runDir(context), WS_BRIDGE_FILE_NAME)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:336: val tmpFile = File(dir, WS_BRIDGE_TEMP_FILE_NAME)
+  android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:337: val targetFile = File(dir, WS_BRIDGE_FILE_NAME)
+  android\app\src\main\java\dev\androidcode\app\data\ipc\CoreGatewayImpl.kt:55: import dev.androidcode.app.proto.PreviewScreenshotReply
+  android\app\src\main\java\dev\androidcode\app\data\ipc\CoreGatewayImpl.kt:181: CoreDomainEvent.PreviewScreenshotAsked(
+  android\app\src\main\java\dev\androidcode\app\data\ipc\CoreGatewayImpl.kt:881: override suspend fun sendPreviewScreenshotReply(
+  android\app\src\main\java\dev\androidcode\app\data\ipc\CoreGatewayImpl.kt:891: preview_screenshot_reply = PreviewScreenshotReply(
+  android\app\src\main\java\dev\androidcode\app\domain\gateway\CoreGateway.kt:167: data class PreviewScreenshotAsked(
+  android\app\src\main\java\dev\androidcode\app\domain\gateway\CoreGateway.kt:266: suspend fun sendPreviewScreenshotReply(
+  android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:54: import androidx.webkit.WebViewAssetLoader
+  android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1065: val assetLoader = WebViewAssetLoader.Builder()
+  android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1069: WebViewAssetLoader.AssetsPathHandler(this),
+  android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1094: addJavascriptInterface(jsBridge, ZCodeWebShellContract.JS_BRIDGE_NAME)
+  android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:125: import dev.androidcode.app.presentation.preview.PreviewScreen
+  android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:640: PrimaryTab.PREVIEW -> PreviewScreen(
+  android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:646: onScreenshotCaptured = viewModel::submitPreviewScreenshotReply,
+  android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:648: viewModel.attachPreviewScreenshotToAgent(bytes, "preview-vision.jpg")
+  android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:430: is CoreDomainEvent.PreviewScreenshotAsked -> {
+  android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:656: fun attachPreviewScreenshotToAgent(jpegBytes: ByteArray, label: String = "preview-capture.jpg") {
+  android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:1775: fun submitPreviewScreenshotReply(requestId: String, jpegBytes: ByteArray, width: Int, height: Int, errorMessage: String = "") {
+  android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:1780: gateway.sendPreviewScreenshotReply(requestId, jpegBytes, width, height, errorMessage)
+  android\app\src\main\java\dev\androidcode\app\presentation\preview\PreviewScreen.kt:292: fun PreviewScreen(
+  android\app\src\main\java\dev\androidcode\app\presentation\web\AndroidCodeJsBridge.kt:82: * Returns true iff [rawUrl] targets our local offline `WebViewAssetLoader` UI origin.
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:98: import androidx.webkit.WebViewAssetLoader
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:120: import dev.androidcode.app.presentation.preview.PreviewScreen
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:152: * Pure Kotlin contract helpers for `WebViewAssetLoader` URI formatting, `window.__ANDROIDCODE_BOOT__`
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:185: * Formats the offline `WebViewAssetLoader` entry URI with query parameters matching
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:684: * using AndroidX [WebViewAssetLoader.AssetsPathHandler] while enforcing accurate MIME types for
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:687: private class UiAssetsPathHandler(context: Context) : WebViewAssetLoader.PathHandler {
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:688: private val delegate = WebViewAssetLoader.AssetsPathHandler(context)
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:956: val assetLoader = WebViewAssetLoader.Builder()
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:999: addJavascriptInterface(jsBridge, ZCodeWebShellContract.JS_BRIDGE_NAME)
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:1575: NativeWebOverlay.PREVIEW -> PreviewScreen(
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:1584: onScreenshotCaptured = viewModel::submitPreviewScreenshotReply,
+  android\app\src\main\java\dev\androidcode\app\presentation\web\ZCodeWebViewShell.kt:1586: viewModel.attachPreviewScreenshotToAgent(bytes, "preview-vision.jpg")
+  android\app\src\test\java\dev\androidcode\app\UpgradeFeaturesUnitTest.kt:409: override suspend fun sendPreviewScreenshotReply(requestId: String, jpegBytes: ByteArray, width: Int, height: Int, errorMessage: String) = Result.success(Unit)
+  android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:318: vm.attachPreviewScreenshotToAgent(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x09), "preview-vision.jpg")
+  android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:779: override suspend fun sendPreviewScreenshotReply(
+
+--- 5. ac-daemon ws_bridge / HTTP server files ---
+  ac-daemon/src/connectors_manager.rs
+  ac-daemon/src/handlers.rs
+  ac-daemon/src/lib.rs
+  ac-daemon/src/main.rs
+  ac-daemon/src/notifications.rs
+  ac-daemon/src/plugin_marketplace.rs
+  ac-daemon/src/resource_guard.rs
+  ac-daemon/src/security.rs
+  ac-daemon/src/server.rs
+  ac-daemon/src/zcode_bridge_adapter.rs
+
+--- 6. Existing flavor source sets ---
+  android/app/src/androidTest
+  android/app/src/main
+  android/app/src/play
+  android/app/src/sideload
+  android/app/src/test
