@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="ln_8_idle" cx="50%" cy="46%" r="54%"><stop offset="0%" stop-color="#FDA4AF"/><stop offset="58%" stop-color="#C23B5A"/><stop offset="100%" stop-color="#7E263A"/></radialGradient>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <line x1="256" y1="74" x2="256" y2="122" stroke="#E6B422" stroke-width="7" stroke-linecap="round"/><rect x="218" y="114" width="76" height="22" rx="7" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><rect x="224" y="346" width="64" height="20" rx="6" fill="#E6B422" stroke="#1A1D24" stroke-width="6"/><path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="#C23B5A" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="344,240 404,186 392,240 404,294" fill="#C23B5A" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><ellipse cx="242" cy="240" rx="116" ry="84" fill="url(#ln_8_idle)" stroke="#1A1D24" stroke-width="7"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    <path d="M 248 164 Q 272 240 248 316 M 286 176 Q 308 240 286 304" fill="none" stroke="#1A1D24" stroke-width="4" opacity="0.4"/>
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="178.0" cy="240.0" r="17.1" fill="#FFF59D" opacity="0.35"/><circle cx="234.0" cy="240.0" r="17.1" fill="#FFF59D" opacity="0.35"/><circle cx="178.0" cy="240.0" r="11.0" fill="#FFFBE0"/><circle cx="234.0" cy="240.0" r="11.0" fill="#FFFBE0"/><circle cx="174.9" cy="236.9" r="3.5" fill="#FFFFFF"/><circle cx="230.9" cy="236.9" r="3.5" fill="#FFFFFF"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

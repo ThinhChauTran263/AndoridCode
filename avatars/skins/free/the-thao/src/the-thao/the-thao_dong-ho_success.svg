@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#2E9E5B" stroke-width="10" opacity="0.95"/>
+  </g>
+  <g id="base" opacity="1.0">
+    
+  </g>
+  <g id="body" opacity="1.0" transform="translate(0,-6)">
+    <g stroke="#1A1D24" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"><rect x="230" y="108" width="52" height="32" rx="10"/><circle cx="256" cy="274" r="112"/></g><g stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF"><rect x="230" y="108" width="52" height="32" rx="10"/><circle cx="256" cy="274" r="112"/></g><rect x="230" y="108" width="52" height="32" rx="10" fill="#FACC15" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="274" r="112" fill="#2563EB" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="274" r="88" fill="#FFF7EC" stroke="#1A1D24" stroke-width="5"/><line x1="256" y1="274" x2="256" y2="210" stroke="#EF4444" stroke-width="8" stroke-linecap="round"/><line x1="256" y1="274" x2="304" y2="274" stroke="#1A1D24" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(0,-6)">
+    <path d="M 222.5 310.9 Q 232.0 298.5 241.5 310.9 M 270.5 310.9 Q 280.0 298.5 289.5 310.9" fill="none" stroke="#1A1D24" stroke-width="5.7" stroke-linecap="round"/>
+  </g>
+  <g id="detail">
+    
+    <g id="st-success"><polygon points="136.0,112.0 140.2,123.8 152.0,128.0 140.2,132.2 136.0,144.0 131.8,132.2 120.0,128.0 131.8,123.8" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><polygon points="374.0,108.0 377.5,118.5 388.0,122.0 377.5,125.5 374.0,136.0 370.5,125.5 360.0,122.0 370.5,118.5" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><circle cx="374" cy="374" r="28" fill="#2E9E5B" stroke="#1A1D24" stroke-width="6"/><path d="M 360 374 L 370 385 L 390 362" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

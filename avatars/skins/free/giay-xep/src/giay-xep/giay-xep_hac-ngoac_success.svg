@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#2E9E5B" stroke-width="10" opacity="0.95"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <ellipse cx="256" cy="404" rx="92" ry="14" fill="#000000" opacity="0.16"/>
+  </g>
+  <g id="body" opacity="1.0" transform="translate(0,-6)">
+    <path d="M 164 134 L 122 174 L 146 232 L 106 256 L 146 280 L 122 338 L 164 374 L 194 316 L 176 256 L 194 196 Z" fill="#FF7F6E" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><path d="M 348 134 L 390 174 L 366 232 L 406 256 L 366 280 L 390 338 L 348 374 L 318 316 L 336 256 L 318 196 Z" fill="#D95747" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="256,120 296,244 256,374 216,244" fill="#E57263" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="256,120 296,244 256,244" fill="#FF7F6E" stroke="#1A1D24" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(0,-6)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(0,-6)">
+    <circle cx="244" cy="178" r="6.5" fill="#1A1D24"/><circle cx="268" cy="178" r="6.5" fill="#1A1D24"/>
+  </g>
+  <g id="detail">
+    <polygon points="256.0,86.0 261.3,100.7 276.9,101.2 264.6,110.8 268.9,125.8 256.0,117.0 243.1,125.8 247.4,110.8 235.1,101.2 250.7,100.7" fill="#FFD54A" stroke="#1A1D24" stroke-width="4"/>
+    <g id="st-success"><polygon points="136.0,112.0 140.2,123.8 152.0,128.0 140.2,132.2 136.0,144.0 131.8,132.2 120.0,128.0 131.8,123.8" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><polygon points="374.0,108.0 377.5,118.5 388.0,122.0 377.5,125.5 374.0,136.0 370.5,125.5 360.0,122.0 370.5,118.5" fill="#FFD54A" stroke="#1A1D24" stroke-width="3"/><circle cx="374" cy="374" r="28" fill="#2E9E5B" stroke="#1A1D24" stroke-width="6"/><path d="M 360 374 L 370 385 L 390 362" fill="none" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    
+  </g>
+  <g id="body" opacity="1.0">
+    <g stroke="#1A1D24" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"><polygon points="154,132 358,132 304,306 208,306"/><circle cx="256" cy="336" r="46"/></g><g stroke="#FFFFFF" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" fill="#FFFFFF"><polygon points="154,132 358,132 304,306 208,306"/><circle cx="256" cy="336" r="46"/></g><polygon points="154,132 358,132 304,306 208,306" fill="#FFFFFF" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 206 132 L 232 304 M 256 132 V 304 M 306 132 L 280 304" stroke="#94A3B8" stroke-width="5"/><circle cx="256" cy="336" r="46" fill="#14B8A6" stroke="#1A1D24" stroke-width="7"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="232.0" cy="336.0" r="9.5" fill="#1A1D24"/><circle cx="280.0" cy="336.0" r="9.5" fill="#1A1D24"/><circle cx="229.3" cy="333.3" r="3.0" fill="#FFFFFF"/><circle cx="277.3" cy="333.3" r="3.0" fill="#FFFFFF"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

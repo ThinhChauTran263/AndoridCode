@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <ellipse cx="256" cy="404" rx="92" ry="14" fill="#000000" opacity="0.16"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="186,126 248,142 364,378 300,378 244,258 176,378 118,378 220,214" fill="#F2B53C" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><polygon points="244,258 300,378 364,378 264,174" fill="#C98D1D" stroke="#1A1D24" stroke-width="5" stroke-linejoin="round"/><polygon points="186,126 210,88 238,136" fill="#C98D1D" stroke="#1A1D24" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="212" cy="176" r="6.5" fill="#1A1D24"/><circle cx="236" cy="176" r="6.5" fill="#1A1D24"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

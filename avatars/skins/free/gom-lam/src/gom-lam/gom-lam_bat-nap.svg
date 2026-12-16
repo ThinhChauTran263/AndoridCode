@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="glz_4" cx="36%" cy="30%" r="70%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="65%" stop-color="#D9EFE4"/><stop offset="100%" stop-color="#BACDC4"/></radialGradient>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <ellipse cx="256" cy="398" rx="92" ry="18" fill="#1E4B9A" opacity="0.22"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <path d="M 152 250 H 360 C 354 344 314 382 256 382 C 198 382 158 344 152 250 Z" fill="url(#glz_4)" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><path d="M 156 248 C 174 176 338 176 356 248 Z" fill="#1E4B9A" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/><ellipse cx="256" cy="182" rx="34" ry="13" fill="#D9EFE4" stroke="#1A1D24" stroke-width="6"/><ellipse cx="220" cy="268" rx="12" ry="22" transform="rotate(-18 220 268)" fill="#FFFFFF" opacity="0.72"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    <path d="M 184 334 Q 256 356 328 334" fill="none" stroke="#1E4B9A" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="234.0" cy="294.0" r="8.5" fill="#1E4B9A"/><circle cx="278.0" cy="294.0" r="8.5" fill="#1E4B9A"/><circle cx="231.6" cy="291.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="291.6" r="2.7" fill="#FFFFFF"/><path d="M 246 312 Q 256 322 266 312" fill="none" stroke="#1E4B9A" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>
