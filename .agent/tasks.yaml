@@ -235,7 +235,8 @@ tasks:
       - ".agent/evidence/P1-02/gradle-gfull.log"
       - ".agent/evidence/P1-02/check-play-compliance.log"
       - ".agent/evidence/P1-02/invariant-review.md"
-    commits: []
+    commits:
+      - "3dbc8dee"
     flags: []
 
   - id: P1-03
@@ -243,8 +244,8 @@ tasks:
     phase: 1
     depends: [P1-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.4"
       - "Kế hoạch 4.1"
@@ -252,7 +253,17 @@ tasks:
       - "Phân loại đủ 13 ProjectKind theo bảng 0.4 đọc qua WorkspaceFs + cache .androidcode/detect.json vô hiệu theo hash"
       - "Hỗ trợ monorepo (trả danh sách theo thư mục con, chọn theo thư mục lệnh)"
       - "Unit test + fixture cho từng ProjectKind và 1 fixture monorepo"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-03/red-test.log"
+      - ".agent/evidence/P1-03/cargo-fmt.log"
+      - ".agent/evidence/P1-03/cargo-clippy.log"
+      - ".agent/evidence/P1-03/cargo-test.log"
+      - ".agent/evidence/P1-03/check-anti-fake.log"
+      - ".agent/evidence/P1-03/cargo-ndk.log"
+      - ".agent/evidence/P1-03/verify-16kb.log"
+      - ".agent/evidence/P1-03/gradle-gfull.log"
+      - ".agent/evidence/P1-03/check-play-compliance.log"
+      - ".agent/evidence/P1-03/invariant-review.md"
     commits: []
     flags: []
 

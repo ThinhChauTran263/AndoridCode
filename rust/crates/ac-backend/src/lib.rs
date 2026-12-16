@@ -1,4 +1,5 @@
 pub mod backends;
+pub mod detect;
 pub mod fs;
 pub mod local_pack;
 pub mod pack_installer;
@@ -20,6 +21,7 @@ pub use backends::{
     build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, InstantBackend, KiriContainerConfig,
     LocalKiriBackend, RemoteSshBackend, UnavailableBackend,
 };
+pub use detect::{DetectionReport, ProjectDetector, ProjectKind, SubprojectDetection};
 pub use fs::{
     FsEntry, FsError, FsWatchEvent, FsWatchStream, LocalFs, SearchMatch, SearchQuery,
     UnavailableWorkspaceFs, WorkspaceFs, WsPath,

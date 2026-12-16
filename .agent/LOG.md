@@ -51,3 +51,8 @@
 - Bổ sung `sync_data()` bền vững crash cho `LocalFs::write_atomic` và bộ test đầy đủ `p1_02_workspace_fs_tests.rs` (chặn `..`/absolute/drive/NUL/symlink-junction escape, `write_atomic` sạch `.ac_tmp`, `grep-searcher`+`ignore`, `git_exec`, `watch`, `UnavailableWorkspaceFs`).
 - G-FULL PASS 100% (`fmt=0`, `clippy=0`, `test=0`, `antiFake=0`, `ndk=0`, `verify16kb=0`, `gradle=0`, `play=0`).
 - Bằng chứng: `.agent/evidence/P1-02/`.
+
+## 2026-12-17T03:03:00+07:00 — P1-03 DONE
+- Hiện thực `ac-backend/src/detect.rs` (`ProjectDetector`, 13 `ProjectKind`, monorepo `kind_for_cwd`, đọc qua `WorkspaceFs` I-5, cache `.androidcode/detect.json` vô hiệu theo SHA-256).
+- G-FULL PASS 100% (`fmt=0`, `clippy=0`, `test=0` 22/22, `antiFake=0`, `ndk=0`, `verify16kb=0`, `gradle=0`, `play=0`).
+- Bằng chứng: `.agent/evidence/P1-03/`.
