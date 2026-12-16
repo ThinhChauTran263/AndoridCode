@@ -81,6 +81,7 @@ enum class PokeKind(val durationSec: Float) {
     BOUNCE(0.62f),
     NOD(0.50f),
     SPARK(0.45f),
+    BLINK(0.24f),
 }
 
 enum class BotExpression(
@@ -282,6 +283,13 @@ data class ExpressiveMotionFrame(
     val alpha: Float = 1f,
     val grayscale: Float = 0f,
     val shadowScale: Float = 1f,
+    val eyeMood: EyeMood = EyeMood.NEUTRAL,
+    val previousEyeMood: EyeMood = EyeMood.NEUTRAL,
+    val eyeMorphT: Float = 1f,
+    val blinkAmount: Float = 0f,
+    val eyeGazeX: Float = 0f,
+    val eyeGazeY: Float = 0f,
+    val propLag: Float = 0f,
 )
 
 private data class ActivePoke(val kind: PokeKind, var t: Float = 0f)
@@ -315,10 +323,22 @@ class AvatarMotionController(
     private val spGray = CriticallyDampedSpring(if (initialExpression.usesGrayscale) 1f else 0f, 10f)
     private val spGazeX = CriticallyDampedSpring(0f, 12f)
     private val spGazeY = CriticallyDampedSpring(0f, 12f)
+    private val spProp = CriticallyDampedSpring(0f, 8.5f)
     private var activeMorph: MorphIndicator? = initialExpression.morph
+    private var currentEyeMood: EyeMood = LivingEyeGeometry.moodForExpression(initialExpression)
+    private var previousEyeMood: EyeMood = currentEyeMood
+    private var eyeMorphT: Float = 1f
+    private var blinkTimer: Float = -1f
+    private var nextBlinkIn: Float = 2.8f
 
-    fun setExpression(next: BotExpression) {
-        if (next == expression) return
+    fun setExpression(next: BotExpression, holdEyeMood: EyeMood? = null) {
+        val targetEye = holdEyeMood ?: LivingEyeGeometry.moodForExpression(next)
+        if (targetEye != currentEyeMood) {
+            previousEyeMood = currentEyeMood
+            currentEyeMood = targetEye
+            eyeMorphT = if (reduceMotion) 1f else 0f
+        }
+        if (next == expression && holdEyeMood == null) return
         expression = next
         stateSec = 0f
         if (next.morph != null) {
@@ -333,9 +353,19 @@ class AvatarMotionController(
         }
     }
 
+    fun blink() {
+        if (reduceMotion) return
+        blinkTimer = 0f
+    }
+
     fun poke(kind: PokeKind) {
         if (reduceMotion) return
+        if (kind == PokeKind.BLINK) {
+            blink()
+            return
+        }
         pokes += ActivePoke(kind, 0f)
+        if (kind == PokeKind.BOUNCE || kind == PokeKind.SPARK) blink()
     }
 
     fun setGaze(nx: Float, ny: Float) {
@@ -367,10 +397,24 @@ class AvatarMotionController(
 
         if (reduceMotion) {
             pokes.clear()
+            eyeMorphT = 1f
+            blinkTimer = -1f
             spMorph.snap(if (expression.morph != null) 1f else 0f)
             spGray.snap(if (expression.usesGrayscale) 1f else 0f)
             if (expression.morph == null) activeMorph = null
             return
+        }
+
+        if (eyeMorphT < 1f) eyeMorphT = min(1f, eyeMorphT + dt / 0.26f)
+        if (blinkTimer >= 0f) {
+            blinkTimer += dt
+            if (blinkTimer >= 0.24f) blinkTimer = -1f
+        } else if (currentEyeMood != EyeMood.SLEEPY && expression.morph == null) {
+            nextBlinkIn -= dt
+            if (nextBlinkIn <= 0f) {
+                blinkTimer = 0f
+                nextBlinkIn = 3.2f
+            }
         }
 
         // Advance active pokes
@@ -394,11 +438,12 @@ class AvatarMotionController(
         spGray.target = if (expression.usesGrayscale) 1f else 0f
         spGazeX.target = if (gazeHeld) gazeTargetX else 0f
         spGazeY.target = if (gazeHeld) gazeTargetY else 0f
+        spProp.target = (-spX.velocity * 0.015f + pose.rot * 0.04f).coerceIn(-1.2f, 1.2f)
 
         spX.step(dt); spY.step(dt); spSx.step(dt); spSy.step(dt)
         spRot.step(dt); spYaw.step(dt); spPitch.step(dt)
         spMorph.step(dt); spGray.step(dt)
-        spGazeX.step(dt); spGazeY.step(dt)
+        spGazeX.step(dt); spGazeY.step(dt); spProp.step(dt)
 
         if (expression.morph == null && spMorph.value < 0.01f) {
             activeMorph = null
@@ -457,8 +502,18 @@ class AvatarMotionController(
                     pokeSx *= 1f + 0.05f * pulse
                     pokeSy *= 1f + 0.05f * pulse
                 }
+                PokeKind.BLINK -> Unit
             }
         }
+
+        val blinkAmt = if (blinkTimer >= 0f) {
+            val u = (blinkTimer / 0.24f).coerceIn(0f, 1f)
+            when {
+                u < 0.42f -> (u / 0.42f).let { it * it * (3f - 2f * it) }
+                u < 0.56f -> 1f
+                else -> 1f - ((u - 0.56f) / 0.44f).let { it * it * (3f - 2f * it) }
+            }
+        } else 0f
 
         val m = spMorph.value.coerceIn(0f, 1f)
         val bodyBlend = 1f - 0.55f * m
@@ -500,6 +555,13 @@ class AvatarMotionController(
             alpha = baseAlpha,
             grayscale = spGray.value.coerceIn(0f, 1f),
             shadowScale = shadow,
+            eyeMood = currentEyeMood,
+            previousEyeMood = previousEyeMood,
+            eyeMorphT = eyeMorphT,
+            blinkAmount = blinkAmt,
+            eyeGazeX = spGazeX.value.coerceIn(-1f, 1f),
+            eyeGazeY = spGazeY.value.coerceIn(-1f, 1f),
+            propLag = spProp.value,
         )
     }
 

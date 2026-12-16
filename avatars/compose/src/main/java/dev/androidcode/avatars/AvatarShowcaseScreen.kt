@@ -124,7 +124,7 @@ fun AvatarShowcaseScreen(
                 modifier = Modifier.padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                ExpressiveBotAvatar(
+                LivingBotAvatar(
                     params = params,
                     expression = selectedExpression,
                     sizeDp = 192.dp,
@@ -150,7 +150,7 @@ fun AvatarShowcaseScreen(
                     Button(onClick = { pokeKind = PokeKind.SPIN; pokeNonce++ }) { Text("↻ Xoay") }
                     Button(onClick = { pokeKind = PokeKind.BOUNCE; pokeNonce++ }) { Text("⤴ Nảy") }
                     Button(onClick = { pokeKind = PokeKind.NOD; pokeNonce++ }) { Text("✓ Gật") }
-                    Button(onClick = { pokeKind = PokeKind.SPARK; pokeNonce++ }) { Text("✨ Nháy") }
+                    Button(onClick = { pokeKind = PokeKind.BLINK; pokeNonce++ }) { Text("👁 Chớp") }
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -158,7 +158,7 @@ fun AvatarShowcaseScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     listOf(16.dp, 24.dp, 32.dp, 48.dp, 72.dp).forEach { sz ->
-                        ExpressiveBotAvatar(
+                        LivingBotAvatar(
                             params = params,
                             expression = selectedExpression,
                             sizeDp = sz,
