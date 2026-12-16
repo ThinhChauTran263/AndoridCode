@@ -451,71 +451,107 @@ def update_manifest_phase1(manifest_path: Path, new_status: str, include_generat
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Build & QA AndroidCode Avatars")
-    ap.add_argument("--phase", type=int, default=1, choices=[1], help="Production phase to build")
+    ap = argparse.ArgumentParser(description="Build & QA AndroidCode Avatars (Phases 1..4 or all)")
+    ap.add_argument("--phase", type=str, default="all", choices=["1", "2", "3", "4", "all"], help="Production phase to build")
     ap.add_argument("--skip-webp", action="store_true", help="Skip WebP export (fast QA iteration)")
-    ap.add_argument("--manifest-status", type=str, default=None, help="Optional status to write to Phase 1 manifest rows")
+    ap.add_argument("--manifest-status", type=str, default=None, help="Optional status to write to target manifest rows")
     args = ap.parse_args()
 
-    core_dir = AVATARS_DIR / "core-doi-hinh"
-    set_dir = core_dir / "src" / "doi-hinh"
-    webp_dir = core_dir / "export" / "webp"
-    qa_dir = AVATARS_DIR / "qa"
+    phases = ["1", "2", "3", "4"] if args.phase == "all" else [args.phase]
+    overall_ok = True
 
-    print("[1/4] Generating Phase 1 Đội Hình SVGs (modular components + 60 states + 10 glyphs)...")
-    written = dh.generate_all_phase1_svgs(core_dir)
-    print(f"      components={len(written['components'])}, states={len(written['states'])}, glyphs={len(written['glyphs'])}")
+    if "1" in phases:
+        core_dir = AVATARS_DIR / "core-doi-hinh"
+        set_dir = core_dir / "src" / "doi-hinh"
+        webp_dir = core_dir / "export" / "webp"
+        qa_dir = AVATARS_DIR / "qa"
 
-    print("[2/4] Running automated SVG/bounds/crop-circle/contrast QA...")
-    qa_results = []
-    # Validate all 60 state SVGs + 10 glyphs + 10 canonical masters (full bounds + contrast)
-    for p in sorted(set_dir.glob("*.svg")):
-        qa_results.append(validate_svg_file(p, check_bounds=True, check_contrast=True))
-    # Validate modular components (XML + bounds, contrast optional since single-part SVGs may be small)
-    for p in sorted((core_dir / "src").glob("*.svg")):
-        qa_results.append(validate_svg_file(p, check_bounds=True, check_contrast=False))
+        print("[GĐ1 1/4] Generating Phase 1 Đội Hình SVGs (modular components + 60 states + 10 glyphs)...")
+        written = dh.generate_all_phase1_svgs(core_dir)
+        print(f"      components={len(written['components'])}, states={len(written['states'])}, glyphs={len(written['glyphs'])}")
 
-    failed = [r for r in qa_results if not r["ok"]]
-    print(f"      checked={len(qa_results)}, passed={len(qa_results) - len(failed)}, failed={len(failed)}")
-    for f_item in failed[:20]:
-        print(f"      FAIL {f_item['file']}: {f_item['errors']}")
+        print("[GĐ1 2/4] Running automated SVG/bounds/crop-circle/contrast QA...")
+        qa_results = []
+        for p in sorted(set_dir.glob("*.svg")):
+            qa_results.append(validate_svg_file(p, check_bounds=True, check_contrast=True))
+        for p in sorted((core_dir / "src").glob("*.svg")):
+            qa_results.append(validate_svg_file(p, check_bounds=True, check_contrast=False))
 
-    print("[3/4] Rendering visual QA contact sheets...")
-    build_batch_contact_sheet(
-        dh.CORE_MEMBERS[:5], set_dir, qa_dir / "doi-hinh-batch1-contact.png",
-        "Đội Hình GĐ1 — Batch 1 (Thủ Môn, Trung Vệ, Hậu Vệ Cánh, TV Kiến Thiết, TV Cánh)"
-    )
-    build_batch_contact_sheet(
-        dh.CORE_MEMBERS[5:], set_dir, qa_dir / "doi-hinh-batch2-contact.png",
-        "Đội Hình GĐ1 — Batch 2 (Tiền Đạo, Đội Trưởng, Dự Bị, Trọng Tài, Huấn Luyện Viên)"
-    )
-    build_overview_and_silhouette_sheets(set_dir, qa_dir)
-    print(f"      Saved contact sheets in {qa_dir}")
+        failed = [r for r in qa_results if not r["ok"]]
+        print(f"      checked={len(qa_results)}, passed={len(qa_results) - len(failed)}, failed={len(failed)}")
+        if failed:
+            overall_ok = False
 
-    webp_summary = None
-    if not args.skip_webp:
-        print("[4/4] Exporting WebP fallback package (440 files)...")
-        webp_summary = export_phase1_webps(set_dir, webp_dir)
-        print(f"      Exported {webp_summary['count']} WebPs in {webp_summary['elapsed_sec']}s -> {webp_summary['total_mb']} MB (under 3MB: {webp_summary['under_3mb']})")
-    else:
-        print("[4/4] Skipping WebP export (--skip-webp)")
+        print("[GĐ1 3/4] Rendering visual QA contact sheets...")
+        build_batch_contact_sheet(
+            dh.CORE_MEMBERS[:5], set_dir, qa_dir / "doi-hinh-batch1-contact.png",
+            "Đội Hình GĐ1 — Batch 1 (Thủ Môn, Trung Vệ, Hậu Vệ Cánh, TV Kiến Thiết, TV Cánh)"
+        )
+        build_batch_contact_sheet(
+            dh.CORE_MEMBERS[5:], set_dir, qa_dir / "doi-hinh-batch2-contact.png",
+            "Đội Hình GĐ1 — Batch 2 (Tiền Đạo, Đội Trưởng, Dự Bị, Trọng Tài, Huấn Luyện Viên)"
+        )
+        build_overview_and_silhouette_sheets(set_dir, qa_dir)
 
-    qa_json = {
-        "phase": 1,
-        "svg_checked": len(qa_results),
-        "svg_passed": len(qa_results) - len(failed),
-        "svg_failed": len(failed),
-        "failures": failed,
-        "webp": webp_summary,
-        "details": qa_results,
-    }
-    (qa_dir / "qa-gd1-metrics.json").write_text(json.dumps(qa_json, indent=2, ensure_ascii=False), encoding="utf-8")
+        webp_summary = None
+        if not args.skip_webp:
+            print("[GĐ1 4/4] Exporting WebP fallback package (440 files)...")
+            webp_summary = export_phase1_webps(set_dir, webp_dir)
+            print(f"      Exported {webp_summary['count']} WebPs in {webp_summary['elapsed_sec']}s -> {webp_summary['total_mb']} MB (under 3MB: {webp_summary['under_3mb']})")
 
-    if args.manifest_status:
-        n_upd = update_manifest_phase1(REPO_ROOT / "avatar-manifest.csv", args.manifest_status)
-        print(f"[Manifest] Updated {n_upd} Phase 1 rows to status={args.manifest_status!r}")
+        qa_json = {
+            "phase": 1,
+            "svg_checked": len(qa_results),
+            "svg_passed": len(qa_results) - len(failed),
+            "svg_failed": len(failed),
+            "failures": failed,
+            "webp": webp_summary,
+            "details": qa_results,
+        }
+        (qa_dir / "qa-gd1-metrics.json").write_text(json.dumps(qa_json, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    return 0 if len(failed) == 0 else 1
+        if args.manifest_status:
+            n_upd = update_manifest_phase1(REPO_ROOT / "avatar-manifest.csv", args.manifest_status)
+            print(f"[Manifest] Updated {n_upd} Phase 1 rows")
+
+    if "2" in phases:
+        import evolution_widgets_svg as ew
+        print("[GĐ2] Generating 12 Evolution SVGs, 36 WebPs, Glance widgets & contact sheets...")
+        res2 = ew.generate_phase2_assets(AVATARS_DIR)
+        print(f"      {res2}")
+
+    if "3" in phases:
+        from skins.free_skins import produce_all_free_skins
+        from skins.premium_skins import produce_all_premium_skins
+        from skins.common import build_tier_overview_sheet, update_manifest_for_sets
+        print("[GĐ3] Producing 9 Free + 14 Premium skins...")
+        r_f = produce_all_free_skins(export_webp=not args.skip_webp)
+        r_p = produce_all_premium_skins(export_webp=not args.skip_webp)
+        build_tier_overview_sheet(r_f, AVATARS_DIR / "qa" / "gd3-free-overview.png", "GĐ3 QA — 9 Free Skins Overview")
+        build_tier_overview_sheet(r_p, AVATARS_DIR / "qa" / "gd3-premium-overview.png", "GĐ3 QA — 14 Premium Skins Overview")
+        if any(r["qa_failed"] for r in r_f + r_p):
+            overall_ok = False
+        if args.manifest_status:
+            update_manifest_for_sets([r["set"] for r in r_f + r_p], status_avatar=args.manifest_status)
+
+    if "4" in phases:
+        from skins.seasonal_skins import produce_all_seasonal_skins
+        from skins.internal_skins import produce_all_internal_skins
+        from skins.common import build_tier_overview_sheet, update_manifest_for_sets
+        print("[GĐ4] Producing 23 Seasonal + 9 Internal-Only skins...")
+        r_s = produce_all_seasonal_skins(export_webp=not args.skip_webp)
+        r_i = produce_all_internal_skins(export_webp=not args.skip_webp)
+        build_tier_overview_sheet(r_s, AVATARS_DIR / "qa" / "gd4-seasonal-overview.png", "GĐ4 QA — 23 Public Seasonal Skins Overview")
+        build_tier_overview_sheet(r_i, AVATARS_DIR / "qa" / "gd4-internal-overview.png", "GĐ4 QA — 9 INTERNAL-ONLY Fan Skins (DO NOT SHIP)")
+        if any(r["qa_failed"] for r in r_s + r_i):
+            overall_ok = False
+        if args.manifest_status:
+            update_manifest_for_sets([r["set"] for r in r_s + r_i], status_avatar=args.manifest_status)
+
+    import build_gallery as bg
+    gal = bg.build_gallery()
+    print(f"[Gallery] Updated offline visual gallery -> {gal}")
+    return 0 if overall_ok else 1
 
 
 if __name__ == "__main__":

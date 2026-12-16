@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#F3E7CC" stroke="#1C1917" stroke-width="10"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <path d="M 164 374 C 170 274 202 236 256 236 C 310 236 342 274 348 374 Z" fill="#D9A426" stroke="#1C1917" stroke-width="8"/><circle cx="256" cy="186" r="52" fill="#F7D7B5" stroke="#1C1917" stroke-width="8"/><circle cx="348" cy="158" r="32" fill="#FDE047" stroke="#1C1917" stroke-width="6"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="236.0" cy="186.0" r="7.5" fill="#1C1917"/><circle cx="276.0" cy="186.0" r="7.5" fill="#1C1917"/><circle cx="233.9" cy="183.9" r="2.4" fill="#FFFFFF"/><circle cx="273.9" cy="183.9" r="2.4" fill="#FFFFFF"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

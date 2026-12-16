@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="hm_0"><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z"/></clipPath>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#B8BCC2" stroke-width="7" stroke-dasharray="14 14" opacity="0.55"/>
+  </g>
+  <g id="base" opacity="0.70">
+    
+  </g>
+  <g id="body" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    <path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="#D7263D" stroke="#E6B83A" stroke-width="14" stroke-linejoin="round"/><path d="M 134 274 C 134 152 204 126 276 126 C 344 126 382 174 382 252 C 382 326 336 376 254 376 C 176 376 134 338 134 274 Z" fill="none" stroke="#1A1D24" stroke-width="5"/>
+  </g>
+  <g id="jersey" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    
+  </g>
+  <g id="pattern" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    <g clip-path="url(#hm_0)"><polygon points="120,164 268,236 120,308 120,264 218,236 120,208" fill="#FFFFFF"/></g>
+  </g>
+  <g id="number" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    
+  </g>
+  <g id="accessory" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    <path d="M 232 212 H 374 Q 382 254 358 286 H 248 Q 224 252 232 212 Z" fill="#38BDF8" stroke="#E6B83A" stroke-width="9" stroke-linejoin="round"/><circle cx="184" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="220" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="256" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="292" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/><circle cx="328" cy="108" r="10" fill="#475569" stroke="#1A1D24" stroke-width="3.5"/>
+  </g>
+  <g id="detail">
+    
+    <g id="st-sleep" fill="none" stroke="#B8BCC2" stroke-linecap="round" stroke-linejoin="round"><path d="M 314 146 H 330 L 314 162 H 330" stroke-width="5.5"/><path d="M 332 120 H 352 L 332 140 H 352" stroke-width="6.5"/><path d="M 352 96 H 372 L 352 118 H 372" stroke-width="7"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

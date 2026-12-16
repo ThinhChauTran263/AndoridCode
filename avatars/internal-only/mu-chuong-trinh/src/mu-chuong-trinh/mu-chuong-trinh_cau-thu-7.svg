@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <rect x="122" y="102" width="268" height="308" rx="14" fill="#F4ECDA" stroke="#141413" stroke-width="9"/><rect x="122" y="102" width="268" height="44" fill="#C81E2B"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <circle cx="256" cy="196" r="34" fill="#141413"/><rect x="196" y="236" width="120" height="96" rx="14" fill="#C81E2B" stroke="#141413" stroke-width="6"/><rect x="206" y="332" width="100" height="48" fill="#FFFFFF" stroke="#141413" stroke-width="6"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    <path d="M 6 0 H 96 V 28 L 54 140 H 20 L 62 28 H 6 Z" transform="translate(236.00,258.00) scale(0.4000,0.4000)" fill="#141413" fill-rule="evenodd" stroke="#141413" stroke-width="17.50" stroke-linejoin="round"/>
+    <path d="M 6 0 H 96 V 28 L 54 140 H 20 L 62 28 H 6 Z" transform="translate(236.00,258.00) scale(0.4000,0.4000)" fill="#FFFFFF" fill-rule="evenodd"/>
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

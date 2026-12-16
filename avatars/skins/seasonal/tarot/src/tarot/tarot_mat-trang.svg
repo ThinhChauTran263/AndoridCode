@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <rect x="136" y="102" width="240" height="308" rx="20" fill="#641E2B" stroke="#E6B83A" stroke-width="10"/><path d="M 162 384 V 206 A 94 84 0 0 1 350 206 V 384 Z" fill="none" stroke="#E6B83A" stroke-width="5"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <path d="M 284 176 A 84 84 0 1 0 296 334 A 62 62 0 1 1 284 176 Z" fill="#FFF0A8"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

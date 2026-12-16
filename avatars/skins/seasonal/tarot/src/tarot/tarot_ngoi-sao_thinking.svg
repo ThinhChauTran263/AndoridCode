@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#F2B53C" stroke-width="10" stroke-dasharray="28 14" stroke-linecap="round" opacity="0.92"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <rect x="136" y="102" width="240" height="308" rx="20" fill="#14213D" stroke="#E6B83A" stroke-width="10"/><path d="M 162 384 V 206 A 94 84 0 0 1 350 206 V 384 Z" fill="none" stroke="#E6B83A" stroke-width="5"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="256.0,170.0 267.5,228.3 316.8,195.2 283.7,244.5 342.0,256.0 283.7,267.5 316.8,316.8 267.5,283.7 256.0,342.0 244.5,283.7 195.2,316.8 228.3,267.5 170.0,256.0 228.3,244.5 195.2,195.2 244.5,228.3" fill="#FFF0A8" stroke="#E6B83A" stroke-width="5"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    <g id="st-think"><circle cx="324" cy="134" r="8" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="348" cy="112" r="11" fill="#F2B53C" stroke="#1A1D24" stroke-width="3.5"/><circle cx="376" cy="128" r="7" fill="#F2B53C" stroke="#1A1D24" stroke-width="3"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

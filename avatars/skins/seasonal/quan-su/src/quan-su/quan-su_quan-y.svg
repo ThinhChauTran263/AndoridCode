@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    
+  </g>
+  <g id="body" opacity="1.0">
+    <path d="M 156 246 C 156 138 198 112 256 112 C 314 112 356 138 356 246 Z" fill="#E2E8F0" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="236" width="160" height="68" rx="22" fill="#22262E" stroke="#1A1D24" stroke-width="7"/><rect x="184" y="302" width="144" height="84" rx="24" fill="#E2E8F0" stroke="#1A1D24" stroke-width="7"/><path d="M 212 302 V 386 M 300 302 V 386 M 184 344 H 328" stroke="#E8742A" stroke-width="11"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="218" cy="242" r="32" fill="#BAE6FD" stroke="#1A1D24" stroke-width="7"/><circle cx="294" cy="242" r="32" fill="#BAE6FD" stroke="#1A1D24" stroke-width="7"/><circle cx="210" cy="234" r="9" fill="#FFFFFF" opacity="0.7"/><circle cx="286" cy="234" r="9" fill="#FFFFFF" opacity="0.7"/><path d="M 232 356 L 256 340 L 280 356" fill="none" stroke="#E6B83A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#F3E9D2" stroke="#4B5320" stroke-width="9"/><line x1="256" y1="256" x2="426.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="426.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="403.2" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="341.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="86.0" y2="256.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="108.8" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="171.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="256.0" y2="86.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="341.0" y2="108.8" stroke="#C84B31" stroke-width="10" opacity="0.18"/><line x1="256" y1="256" x2="403.2" y2="171.0" stroke="#C84B31" stroke-width="10" opacity="0.18"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <path d="M 164 380 C 170 286 206 254 256 254 C 306 254 342 286 348 380 Z" fill="#556B2F" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="204" r="46" fill="#F0CCA8" stroke="#1A1D24" stroke-width="7"/><path d="M 192 192 C 194 128 318 128 320 192 Z" fill="#4B5320" stroke="#1A1D24" stroke-width="7"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <path d="M 226 322 L 256 302 L 286 322" fill="none" stroke="#E6B83A" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

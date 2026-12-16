@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#0B3B46" stroke="#D4A039" stroke-width="10"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <circle cx="256" cy="148" r="26" fill="none" stroke="#D4A039" stroke-width="16"/><line x1="256" y1="174" x2="256" y2="368" stroke="#D4A039" stroke-width="20"/><line x1="186" y1="214" x2="326" y2="214" stroke="#D4A039" stroke-width="18" stroke-linecap="round"/><path d="M 154 294 A 104 92 0 0 0 358 294" fill="none" stroke="#D4A039" stroke-width="22" stroke-linecap="round"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    <circle cx="256" cy="256" r="54" fill="#22D3EE" stroke="#1A1D24" stroke-width="8"/><path d="M 204 256 H 308 M 256 204 V 308" stroke="#D4A039" stroke-width="8"/><ellipse cx="236" cy="236" rx="14" ry="8" transform="rotate(-28 236 236)" fill="#FFFFFF" opacity="0.65"/>
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

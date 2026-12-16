@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#B8BCC2" stroke-width="7" stroke-dasharray="14 14" opacity="0.55"/>
+  </g>
+  <g id="base" opacity="0.70">
+    <circle cx="256" cy="256" r="184" fill="#E7DEC8" stroke="#1C1917" stroke-width="9"/>
+  </g>
+  <g id="body" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    <path d="M 164 268 Q 114 256 126 210 M 348 268 Q 398 256 386 210" fill="none" stroke="#1C1917" stroke-width="14" stroke-linecap="round"/><circle cx="126" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><circle cx="386" cy="204" r="18" fill="#FFFFFF" stroke="#1C1917" stroke-width="6"/><rect x="172" y="176" width="168" height="164" rx="28" fill="#1C1917"/>
+  </g>
+  <g id="jersey" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    
+  </g>
+  <g id="pattern" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    
+  </g>
+  <g id="number" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    
+  </g>
+  <g id="accessory" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
+    <ellipse cx="228" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><ellipse cx="284" cy="264" rx="22" ry="30" fill="#FFFFFF" stroke="#1C1917" stroke-width="5"/><circle cx="232" cy="266" r="12" fill="#1C1917"/><circle cx="288" cy="266" r="12" fill="#1C1917"/><polygon points="232,266 246,256 246,274" fill="#FFFFFF"/><polygon points="288,266 302,256 302,274" fill="#FFFFFF"/>
+  </g>
+  <g id="detail">
+    
+    <g id="st-sleep" fill="none" stroke="#B8BCC2" stroke-linecap="round" stroke-linejoin="round"><path d="M 314 146 H 330 L 314 162 H 330" stroke-width="5.5"/><path d="M 332 120 H 352 L 332 140 H 352" stroke-width="6.5"/><path d="M 352 96 H 372 L 352 118 H 372" stroke-width="7"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

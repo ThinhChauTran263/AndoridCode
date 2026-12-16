@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="7" opacity="0.36"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <circle cx="256" cy="256" r="184" fill="#090A12" stroke="#22D3EE" stroke-width="9"/>
+  </g>
+  <g id="body" opacity="1.0">
+    <polygon points="248,132 358,332 138,332" fill="none" stroke="#22D3EE" stroke-width="10"/><line x1="248" y1="132" x2="248" y2="332" stroke="#22D3EE" stroke-width="6"/><polygon points="264,132 374,332 154,332" fill="none" stroke="#F43F5E" stroke-width="10"/><line x1="264" y1="132" x2="264" y2="332" stroke="#F43F5E" stroke-width="6"/><polygon points="256,132 366,332 146,332" fill="none" stroke="#A3E635" stroke-width="10"/><line x1="256" y1="132" x2="256" y2="332" stroke="#A3E635" stroke-width="6"/>
+  </g>
+  <g id="jersey" opacity="1.0">
+    
+  </g>
+  <g id="pattern" opacity="1.0">
+    <line x1="96" y1="120" x2="416" y2="120" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="138" x2="416" y2="138" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="156" x2="416" y2="156" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="174" x2="416" y2="174" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="192" x2="416" y2="192" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="210" x2="416" y2="210" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="228" x2="416" y2="228" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="246" x2="416" y2="246" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="264" x2="416" y2="264" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="282" x2="416" y2="282" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="300" x2="416" y2="300" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="318" x2="416" y2="318" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="336" x2="416" y2="336" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="354" x2="416" y2="354" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="372" x2="416" y2="372" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/><line x1="96" y1="390" x2="416" y2="390" stroke="#FFFFFF" stroke-width="2" opacity="0.14"/>
+  </g>
+  <g id="number" opacity="1.0">
+    
+  </g>
+  <g id="accessory" opacity="1.0">
+    
+  </g>
+  <g id="detail">
+    
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

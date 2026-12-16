@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#2F6FD6" stroke-width="8" opacity="0.25"/><path d="M 256 54 A 202 202 0 1 1 82 358" fill="none" stroke="#2F6FD6" stroke-width="11" stroke-linecap="round"/>
+  </g>
+  <g id="base" opacity="1.0">
+    <ellipse cx="256" cy="378" rx="126" ry="20" fill="#A89F91" opacity="0.35"/>
+  </g>
+  <g id="body" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    <rect x="134" y="218" width="244" height="114" rx="28" fill="#556B2F" stroke="#1A1D24" stroke-width="7"/><rect x="176" y="172" width="146" height="58" rx="18" fill="#697C47" stroke="#1A1D24" stroke-width="7"/><rect x="248" y="186" width="56" height="36" rx="8" fill="#BAE6FD" stroke="#1A1D24" stroke-width="5"/><circle cx="192" cy="342" r="32" fill="#1E293B" stroke="#1A1D24" stroke-width="7"/><circle cx="320" cy="342" r="32" fill="#1E293B" stroke="#1A1D24" stroke-width="7"/>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
+    
+  </g>
+  <g id="detail">
+    
+    <g id="st-work" stroke="#556B2F" stroke-linecap="round"><line x1="82" y1="224" x2="128" y2="224" stroke-width="8.5" opacity="0.92"/><line x1="74" y1="256" x2="124" y2="256" stroke-width="9.5" opacity="0.96"/><line x1="88" y1="288" x2="128" y2="288" stroke-width="7.5" opacity="0.82"/></g>
+  </g>
+  <g id="evo-placeholder"/>
+</svg>
