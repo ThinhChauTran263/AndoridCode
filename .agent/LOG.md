@@ -98,3 +98,12 @@
 - Hiện thực `src/shim/ac-preview-shim.ts` (bắt `error`, `unhandledrejection`, `console.error`, `console.warn` kèm bộ đệm hàng đợi sớm gửi WS `/__ac/events?token=...`, xử lý `reload` và `css-update` không reload) và `src/feedback.ts` (`source-map-js` map tọa độ + stacktrace `bundle.js` về đúng file `src/...` & dòng gốc, gộp trùng 2 giây, giới hạn 20 sự kiện / 15 dòng stack, che secrets I-4).
 - G-FAST PASS 100%: `typecheck=0`, `vitest=0` (8/8), `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-10/`.
+
+## 2026-12-17T03:46:00+07:00 — P1-11 DONE
+- Siết bảo mật Tầng 0 end-to-end (Rust + Kotlin):
+  - `ac-zcode-bridge/src/server.rs`: thêm kiểm `Origin` trước auth (từ chối 403 đối với `null`, `http://127.0.0.1:<port>`, `http://[::1]:<port>` và origin đăng ký chặn kể cả khi có token hợp lệ), đồng thời hỗ trợ cả `Authorization: Bearer <token>` và `?token=<token>`.
+  - `ac-daemon/src/lib.rs`: tự động đăng ký origin của `PreviewHost` vào danh sách chặn của `ws_bridge`.
+  - `PreviewSecurityPolicy.kt` + `PreviewScreen.kt`: khóa điều hướng trong origin preview (link `https://` ngoài mở hộp thoại xác nhận mở trình duyệt hệ thống; chặn cứng loopback cổng khác / `file://` / `javascript:`), giữ nguyên tắt file/content/JS-interface.
+  - `PreviewSecurityPolicyTest.kt`: kiểm chứng chính sách điều hướng & `network_security_config.xml` (cleartext chỉ cho `127.0.0.1`/`localhost`).
+- G-FAST PASS 100%: `clipBridge=0`, `clipDaemon=0`, `testBridge=0`, `testDaemon=0`, `gradleUnit=0` (cả `sideload` & `play`), `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-11/`.

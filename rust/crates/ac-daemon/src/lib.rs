@@ -88,6 +88,7 @@ pub struct CoreDaemon {
     pub supervisor: Arc<ProcessSupervisor>,
     pub esm_mirror: Arc<EsmMirror>,
     pub preview_host: Arc<tokio::sync::Mutex<Option<Arc<PreviewHost>>>>,
+    pub ws_bridge_handle: Arc<Mutex<Option<BridgeHandle>>>,
 }
 
 impl CoreDaemon {
@@ -117,6 +118,7 @@ impl CoreDaemon {
                 .map_err(|e| anyhow::anyhow!("init EsmMirror: {e}"))?,
         );
         let preview_host = Arc::new(tokio::sync::Mutex::new(None));
+        let ws_bridge_handle = Arc::new(Mutex::new(None));
         {
             let btx = broadcast_tx.clone();
             let ev_bus = Arc::clone(&event_bus);
@@ -212,6 +214,7 @@ impl CoreDaemon {
             supervisor,
             esm_mirror,
             preview_host,
+            ws_bridge_handle,
         }))
     }
 
@@ -233,6 +236,12 @@ impl CoreDaemon {
         let daemon: Arc<Self> = Arc::clone(self);
         let handle = ZCodeBridgeServer::start_with_config(daemon, config).await?;
         self.connectors.set_bridge_port(handle.port);
+        if let Ok(mut guard) = self.ws_bridge_handle.lock() {
+            *guard = Some(handle.clone());
+        }
+        if let Some(ref ph) = *self.preview_host.lock().await {
+            handle.block_preview_origin(ph.origin());
+        }
         Ok(handle)
     }
 
@@ -378,6 +387,11 @@ impl CoreDaemon {
             )
             .await?,
         );
+        if let Ok(guard) = self.ws_bridge_handle.lock() {
+            if let Some(ref bridge) = *guard {
+                bridge.block_preview_origin(host.origin());
+            }
+        }
         *guard = Some(Arc::clone(&host));
         Ok(host)
     }

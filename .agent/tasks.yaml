@@ -448,7 +448,8 @@ tasks:
       - ".agent/evidence/P1-10/vitest.log"
       - ".agent/evidence/P1-10/check-anti-fake.log"
       - ".agent/evidence/P1-10/invariant-review.md"
-    commits: []
+    commits:
+      - "a0797955"
     flags: []
 
   - id: P1-11
@@ -456,7 +457,7 @@ tasks:
     phase: 1
     depends: [P1-07, P1-10]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 1.8"
@@ -467,7 +468,15 @@ tasks:
       - "Preview WebView tắt addJavascriptInterface, setAllowFileAccess, setAllowContentAccess, chặn điều hướng ngoài origin"
       - "network_security_config.xml cho phép cleartext 127.0.0.1"
       - "Tests bảo mật chứng minh WS sai token bị chặn và preview không gọi được API daemon"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-11/red-test.log"
+      - ".agent/evidence/P1-11/cargo-clippy-bridge.log"
+      - ".agent/evidence/P1-11/cargo-clippy-daemon.log"
+      - ".agent/evidence/P1-11/cargo-test-bridge.log"
+      - ".agent/evidence/P1-11/cargo-test-daemon.log"
+      - ".agent/evidence/P1-11/gradle-unit-tests.log"
+      - ".agent/evidence/P1-11/check-anti-fake.log"
+      - ".agent/evidence/P1-11/invariant-review.md"
     commits: []
     flags: []
 
@@ -476,8 +485,8 @@ tasks:
     phase: 1
     depends: [P1-03, P1-04, P1-09, P1-11]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 5.1"
       - "Kế hoạch Đợt 1"

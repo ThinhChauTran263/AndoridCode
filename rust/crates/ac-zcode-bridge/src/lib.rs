@@ -28,8 +28,8 @@ pub use rpc_codec::{
     RPC_NESTED_UINT8_ARRAY_MARKER,
 };
 pub use server::{
-    constant_time_eq, extract_query_token, generate_secret_token, BridgeHandle, BridgeServerConfig,
-    ZCodeBridgeServer, OAUTH_CALLBACK_PATH,
+    constant_time_eq, extract_query_token, generate_secret_token, is_blocked_preview_origin,
+    BridgeHandle, BridgeServerConfig, ZCodeBridgeServer, OAUTH_CALLBACK_PATH,
 };
 pub use v4_protocol::{
     conversation_topic, crc32_wire_bytes, encode_topic_wire_frames, sessions_index_topic,
