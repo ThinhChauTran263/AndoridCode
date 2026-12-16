@@ -18156,6 +18156,159 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let ws_hint = arg_str(&param, &["workspacePath", "workspaceId"]);
 
         match method {
+            "runtime.status" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let ws_ref = ac_backend::WorkspaceRef::new(ws.id.clone(), PathBuf::from(&ws.root_path));
+                let fs = ac_backend::LocalFs::new(ws_ref.root_path.clone());
+                let detector = ac_backend::ProjectDetector::new();
+                let report = detector
+                    .detect(&fs)
+                    .await
+                    .map_err(|e| RpcError::new("RuntimeDetectError", format!("detect project: {e}")))?;
+                let cwd = arg_str(&param, &["cwd"]).unwrap_or("");
+                let cwd_ws =
+                    ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+                let active_kind = report.kind_for_cwd(&cwd_ws);
+                let start_preview = param
+                    .get("startPreview")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let preview_host_json = if start_preview {
+                    let host = self
+                        .ensure_preview_host(&ws.id)
+                        .await
+                        .map_err(|e| RpcError::new("PreviewHostError", format!("start PreviewHost: {e}")))?;
+                    json!({
+                        "origin": host.origin(),
+                        "port": host.port(),
+                        "token": host.token(),
+                    })
+                } else if let Some(ref host) = *self.preview_host.lock().await {
+                    json!({
+                        "origin": host.origin(),
+                        "port": host.port(),
+                        "token": host.token(),
+                    })
+                } else {
+                    Value::Null
+                };
+                let preferred_sideload: Vec<&'static str> =
+                    ac_backend::ProjectDetector::preferred_tiers(
+                        active_kind,
+                        ac_backend::DistributionFlavor::Sideload,
+                    )
+                    .into_iter()
+                    .map(|k| k.as_str())
+                    .collect();
+                let preferred_play: Vec<&'static str> =
+                    ac_backend::ProjectDetector::preferred_tiers(
+                        active_kind,
+                        ac_backend::DistributionFlavor::Play,
+                    )
+                    .into_iter()
+                    .map(|k| k.as_str())
+                    .collect();
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "backendKind": ws.backend_kind,
+                    "activeKind": active_kind,
+                    "entries": report.projects,
+                    "preferredTiersSideload": preferred_sideload,
+                    "preferredTiersPlay": preferred_play,
+                    "previewHost": preview_host_json,
+                    "supervisor": self.supervisor.snapshot(),
+                    "esmCacheBytes": self.esm_mirror.total_cached_bytes().unwrap_or(0),
+                })))
+            }
+            "runtime.snapshotWorkspace" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let fs = ac_backend::LocalFs::new(PathBuf::from(&ws.root_path));
+                let entries = ac_backend::WorkspaceFs::list(
+                    &fs,
+                    &ac_backend::WsPath::root(),
+                    6,
+                )
+                .await
+                .map_err(|e| RpcError::new("WorkspaceListError", format!("list workspace: {e}")))?;
+                let mut files_map = Map::new();
+                for entry in entries {
+                    if entry.is_dir || entry.size > 512 * 1024 {
+                        continue;
+                    }
+                    let rel = entry.path.as_str().to_string();
+                    if rel.starts_with(".git/")
+                        || rel.starts_with("node_modules/")
+                        || rel.starts_with("dist/")
+                        || rel.starts_with("target/")
+                    {
+                        continue;
+                    }
+                    if let Ok(bytes) = ac_backend::WorkspaceFs::read(&fs, &entry.path).await {
+                        if let Ok(text) = String::from_utf8(bytes) {
+                            files_map.insert(rel, Value::String(text));
+                        }
+                    }
+                    if files_map.len() >= 256 {
+                        break;
+                    }
+                }
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "files": files_map,
+                })))
+            }
+            "runtime.publishPreview" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let host = self
+                    .ensure_preview_host(&ws.id)
+                    .await
+                    .map_err(|e| RpcError::new("PreviewHostError", format!("start PreviewHost: {e}")))?;
+                if let Some(blocked) = param.get("networkBlocked").and_then(Value::as_bool) {
+                    host.set_network_blocked(blocked);
+                }
+                let index_html = arg_str(&param, &["indexHtml"]).unwrap_or("").to_string();
+                let bundle_js = arg_str(&param, &["bundleJs"]).unwrap_or("").to_string();
+                let sourcemap_json = arg_str(&param, &["sourcemapJson"]).map(str::to_string);
+                let extra_css = arg_str(&param, &["extraCss"]).map(str::to_string);
+                let css_only = param.get("cssOnly").and_then(Value::as_bool).unwrap_or(false);
+                let mut assets = BTreeMap::new();
+                if let Some(arr) = param.get("assets").and_then(Value::as_array) {
+                    for item in arr {
+                        if let (Some(hash), Some(ct), Some(b64)) = (
+                            item.get("hash").and_then(Value::as_str),
+                            item.get("contentType").and_then(Value::as_str),
+                            item.get("base64").and_then(Value::as_str),
+                        ) {
+                            if let Ok(bytes) = BASE64_STANDARD.decode(b64) {
+                                assets.insert(hash.to_string(), (ct.to_string(), bytes));
+                            }
+                        }
+                    }
+                }
+                host.publish_bundle(crate::PublishedPreview {
+                    index_html,
+                    bundle_js,
+                    sourcemap_json,
+                    extra_css,
+                    assets,
+                    css_only,
+                });
+                Ok(RpcValue::from_json(json!({
+                    "ok": true,
+                    "origin": host.origin(),
+                    "port": host.port(),
+                    "url": format!("{}/", host.origin()),
+                })))
+            }
+            "runtime.getPreviewErrors" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let since_ms = param.get("sinceMs").and_then(Value::as_i64);
+                let events = self.event_bus.recent_for_agent(&ws.id, since_ms);
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "events": events,
+                })))
+            }
             "getSnapshot" => {
                 let snap = self.build_androidcode_extensions_snapshot(ws_hint);
                 Ok(RpcValue::from_json(snap))

@@ -21,6 +21,7 @@ import {
   type AndroidCodeBootConfig,
 } from "./bridge/androidBridge.js";
 import { createAndroidPlatform, openNativeTerminal } from "./bridge/androidPlatform.js";
+import { installInstantPreviewBridge } from "./bridge/instantPreviewBridge.js";
 import { connectAndroidLoopbackWs, type AndroidWsConnection } from "./bridge/wsConnection.js";
 import { AndroidCodeExtensionsPanel } from "./extensions/AndroidCodeExtensionsPanel.js";
 
@@ -679,6 +680,11 @@ function AndroidShellApp({ boot }: { boot: AndroidCodeBootConfig }) {
     return () => {
       delete window.__androidCodeExtensionsCall;
     };
+  }, [connection]);
+
+  useEffect(() => {
+    if (!connection) return;
+    return installInstantPreviewBridge(connection.extensionsChannel);
   }, [connection]);
 
   const handleManualRetry = useCallback(() => {

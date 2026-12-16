@@ -260,6 +260,44 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
             remote_safe: false,
         },
         ToolDefinition {
+            name: "preview".into(),
+            description: "Inspect or launch Tier 0 Instant Web Preview for a SPA/static project in the active workspace, or return backend tier suggestions for SSR projects (Next.js/Nuxt/etc.).".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "path": { "type": "string", "description": "Optional workspace-relative subdirectory or entry file path" },
+                    "network_blocked": { "type": "boolean", "description": "Restrict preview CSP connect-src to same-origin loopback only" }
+                }
+            }),
+            concurrency_safe: true,
+            remote_safe: true,
+        },
+        ToolDefinition {
+            name: "get_preview_errors".into(),
+            description: "Retrieve recent deduplicated, secret-redacted runtime/console/build errors from the live Tier 0 preview optionally filtered by since_ms.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "since_ms": { "type": "integer", "minimum": 0, "description": "Optional Unix epoch milliseconds lower bound" },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+                }
+            }),
+            concurrency_safe: true,
+            remote_safe: true,
+        },
+        ToolDefinition {
+            name: "runtime_status".into(),
+            description: "Report detected project kinds (monorepo-aware), active ExecutionBackend, capabilities, status, preferred runtime tiers, and .androidcode/runtime.toml limits.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "cwd": { "type": "string", "description": "Optional workspace-relative directory to inspect" }
+                }
+            }),
+            concurrency_safe: true,
+            remote_safe: true,
+        },
+        ToolDefinition {
             name: "preview_console_logs".into(),
             description: "Retrieve recent JavaScript console errors, warnings, and HTTP failures captured from the live in-app WebView preview.".into(),
             input_schema: json!({
@@ -1006,6 +1044,9 @@ pub fn is_concurrency_safe_tool(name: &str) -> bool {
             | "grep"
             | "git_status"
             | "git_diff"
+            | "preview"
+            | "get_preview_errors"
+            | "runtime_status"
             | "preview_console_logs"
             | "preview_screenshot"
             | "todoread"

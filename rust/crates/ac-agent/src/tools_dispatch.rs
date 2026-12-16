@@ -2935,6 +2935,18 @@ impl ToolDispatcher {
                 let (t, e, c) = self.exec_git_diff(args).await;
                 (t, e, c, Vec::new())
             }
+            "preview" => {
+                let (t, e, c) = self.exec_preview(args).await;
+                (t, e, c, Vec::new())
+            }
+            "get_preview_errors" => {
+                let (t, e, c) = self.exec_get_preview_errors(args);
+                (t, e, c, Vec::new())
+            }
+            "runtime_status" => {
+                let (t, e, c) = self.exec_runtime_status(args).await;
+                (t, e, c, Vec::new())
+            }
             "preview_console_logs" => {
                 let (t, e, c) = self.exec_preview_console_logs(args);
                 (t, e, c, Vec::new())
@@ -3843,6 +3855,161 @@ impl ToolDispatcher {
         }
     }
 
+    async fn exec_preview(&self, args: &Value) -> (String, bool, i32) {
+        let cwd = args.get("path").and_then(Value::as_str).unwrap_or("");
+        let network_blocked = args
+            .get("network_blocked")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let ws_ref = ac_backend::WorkspaceRef::new(
+            self.workspace_id.clone(),
+            self.workspace_root.clone(),
+        );
+        let fs = self.backend.workspace_fs(&ws_ref);
+        let detector = ac_backend::ProjectDetector::new();
+        let report = match detector.detect(fs.as_ref()).await {
+            Ok(r) => r,
+            Err(err) => return (format!("preview detection failed: {err}"), true, 1),
+        };
+        let cwd_ws = ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+        let active_kind = report.kind_for_cwd(&cwd_ws);
+        let supported_in_tier0 = matches!(
+            active_kind,
+            ac_backend::ProjectKind::WebSpa | ac_backend::ProjectKind::StaticSite
+        );
+        let preferred_sideload: Vec<&'static str> =
+            ac_backend::ProjectDetector::preferred_tiers(
+                active_kind,
+                ac_backend::DistributionFlavor::Sideload,
+            )
+            .into_iter()
+            .map(|k| k.as_str())
+            .collect();
+        let preferred_play: Vec<&'static str> =
+            ac_backend::ProjectDetector::preferred_tiers(
+                active_kind,
+                ac_backend::DistributionFlavor::Play,
+            )
+            .into_iter()
+            .map(|k| k.as_str())
+            .collect();
+
+        let payload = if supported_in_tier0 {
+            json!({
+                "ok": true,
+                "workspace_id": self.workspace_id,
+                "path": cwd,
+                "project_kind": active_kind,
+                "supported_in_tier0": true,
+                "backend": "instant",
+                "network_blocked": network_blocked,
+                "suggested_tiers": preferred_sideload,
+                "suggested_tiers_play": preferred_play,
+            })
+        } else {
+            json!({
+                "ok": false,
+                "workspace_id": self.workspace_id,
+                "path": cwd,
+                "project_kind": active_kind,
+                "supported_in_tier0": false,
+                "error_code": "UnsupportedProject",
+                "unsupported_reason": format!(
+                    "Project kind '{active_kind:?}' requires a full runtime backend beyond Tier 0 Instant Preview."
+                ),
+                "suggested_tiers": preferred_sideload,
+                "suggested_tiers_play": preferred_play,
+            })
+        };
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
+    fn exec_get_preview_errors(&self, args: &Value) -> (String, bool, i32) {
+        let since_ms = args.get("since_ms").and_then(Value::as_i64);
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(20)
+            .clamp(1, 20) as usize;
+        let all = self.preview_store.recent(&self.workspace_id, 200);
+        let filtered: Vec<Value> = all
+            .into_iter()
+            .filter(|e| since_ms.map(|s| e.timestamp_ms >= s).unwrap_or(true))
+            .rev()
+            .take(limit)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .map(|e| {
+                json!({
+                    "level": e.level,
+                    "message": redact_secrets(&e.message),
+                    "source_url": redact_secrets(&e.source_url),
+                    "line": e.line_number,
+                    "timestamp_ms": e.timestamp_ms,
+                })
+            })
+            .collect();
+        let payload = json!({
+            "workspace_id": self.workspace_id,
+            "count": filtered.len(),
+            "errors": filtered,
+        });
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
+    async fn exec_runtime_status(&self, args: &Value) -> (String, bool, i32) {
+        let cwd = args.get("cwd").and_then(Value::as_str).unwrap_or("");
+        let ws_ref = ac_backend::WorkspaceRef::new(
+            self.workspace_id.clone(),
+            self.workspace_root.clone(),
+        );
+        let fs = self.backend.workspace_fs(&ws_ref);
+        let detector = ac_backend::ProjectDetector::new();
+        let report = detector.detect(fs.as_ref()).await.ok();
+        let cwd_ws = ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+        let active_kind = report
+            .as_ref()
+            .map(|r| r.kind_for_cwd(&cwd_ws))
+            .unwrap_or(ac_backend::ProjectKind::Unknown);
+        let runtime_cfg = ac_backend::RuntimeConfig::load(fs.as_ref())
+            .await
+            .unwrap_or_default();
+        let status = self.backend.status().await;
+        let caps = self.backend.capabilities();
+        let preferred: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Sideload,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
+        let payload = json!({
+            "workspace_id": self.workspace_id,
+            "backend": self.backend.kind().as_str(),
+            "capabilities": caps.bits(),
+            "has_local_fs": caps.contains(ac_backend::Capabilities::LOCAL_FS),
+            "status": status,
+            "active_kind": active_kind,
+            "detected_entries": report.as_ref().map(|r| &r.projects),
+            "preferred_tiers": preferred,
+            "limits": runtime_cfg.runtime.limits,
+        });
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
     fn exec_preview_console_logs(&self, args: &Value) -> (String, bool, i32) {
         let limit = args
             .get("limit")
@@ -4729,6 +4896,9 @@ impl ToolDispatcher {
             }
             "git_status" => self.exec_git_status().await,
             "git_diff" => self.exec_git_diff(args).await,
+            "preview" => self.exec_preview(args).await,
+            "get_preview_errors" => self.exec_get_preview_errors(args),
+            "runtime_status" => self.exec_runtime_status(args).await,
             "preview_console_logs" => self.exec_preview_console_logs(args),
             "ask_user" => {
                 // Support OpenCode structured `fields` validated by `form_engine::validate_fields`

@@ -477,7 +477,8 @@ tasks:
       - ".agent/evidence/P1-11/gradle-unit-tests.log"
       - ".agent/evidence/P1-11/check-anti-fake.log"
       - ".agent/evidence/P1-11/invariant-review.md"
-    commits: []
+    commits:
+      - "8cdbf9cb"
     flags: []
 
   - id: P1-12
@@ -485,7 +486,7 @@ tasks:
     phase: 1
     depends: [P1-03, P1-04, P1-09, P1-11]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 5.1"
@@ -494,7 +495,19 @@ tasks:
       - "Nút Run Live Preview trên chat & File Viewer gọi InstantWebPreviewEngine; dự án Next/Nuxt hiển thị đề xuất backend thay vì crash"
       - "Tool Agent/Bots: preview(path?), get_preview_errors(since), runtime_status() hoạt động thật end-to-end"
       - "Web-ui tests & Rust tests PASS"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-12/red-test.log"
+      - ".agent/evidence/P1-12/cargo-clippy-tools.log"
+      - ".agent/evidence/P1-12/cargo-clippy-daemon.log"
+      - ".agent/evidence/P1-12/cargo-test-tools.log"
+      - ".agent/evidence/P1-12/cargo-test-agent.log"
+      - ".agent/evidence/P1-12/cargo-test-daemon.log"
+      - ".agent/evidence/P1-12/cargo-check-workspace.log"
+      - ".agent/evidence/P1-12/preview-engine-typecheck.log"
+      - ".agent/evidence/P1-12/preview-engine-vitest.log"
+      - ".agent/evidence/P1-12/webui-build.log"
+      - ".agent/evidence/P1-12/check-anti-fake.log"
+      - ".agent/evidence/P1-12/invariant-review.md"
     commits: []
     flags: []
 
@@ -503,8 +516,8 @@ tasks:
     phase: 1
     depends: [P1-12]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Kế hoạch Đợt 1"
       - "Thiết kế 1.10"

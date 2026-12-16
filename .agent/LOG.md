@@ -107,3 +107,10 @@
   - `PreviewSecurityPolicyTest.kt`: kiểm chứng chính sách điều hướng & `network_security_config.xml` (cleartext chỉ cho `127.0.0.1`/`localhost`).
 - G-FAST PASS 100%: `clipBridge=0`, `clipDaemon=0`, `testBridge=0`, `testDaemon=0`, `gradleUnit=0` (cả `sideload` & `play`), `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-11/`.
+
+## 2026-12-17T03:54:00+07:00 — P1-12 DONE
+- Thêm 3 tool Agent/Bot `remote_safe=true` (`preview`, `get_preview_errors`, `runtime_status`) trong `ac-tools` & `ac-agent/src/tools_dispatch.rs` (hỗ trợ cả React SPA lẫn trả về `UnsupportedProject` + gợi ý backend cho Next.js/Nuxt không crash).
+- Nối 4 RPC live trên kênh `androidcode-extensions` (`runtime.status`, `runtime.snapshotWorkspace`, `runtime.publishPreview`, `runtime.getPreviewErrors`) trong `ac-daemon/src/zcode_bridge_adapter.rs`.
+- Thêm nút **Run Live Preview** (`InstantPreviewButton.tsx` + `instantPreviewBridge.ts`) trên cả File Viewer (`PreviewPane.tsx`) lẫn Chat Preview Cards (`AssistantPreviewCards.tsx`), kèm thẻ đề xuất backend khi phát hiện SSR (Next.js/Nuxt).
+- G-FAST PASS 100%: `clipTools=0`, `clipDaemon=0`, `testAgent=0`, `testDaemon=0`, `ws=0`, `preview-engine typecheck/vitest=0`, `webui build=0`, `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-12/`.
