@@ -6,6 +6,7 @@ pub mod events;
 pub mod handlers;
 pub mod notifications;
 pub mod plugin_marketplace;
+pub mod preview;
 pub mod resource_guard;
 pub mod security;
 pub mod server;
@@ -42,6 +43,10 @@ pub use events::{
     RUNTIME_EVENT_SCHEMA_VERSION,
 };
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
+pub use preview::{
+    EsmMirror, EsmMirrorConfig, LockResolver, PreviewHost, PreviewHostConfig, PreviewLock,
+    PublishedPreview,
+};
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
     THERMAL_STATUS_LIGHT, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE, THERMAL_STATUS_SEVERE,
@@ -81,6 +86,8 @@ pub struct CoreDaemon {
     pub connectors: Arc<ConnectorsManager>,
     pub event_bus: Arc<EventBus>,
     pub supervisor: Arc<ProcessSupervisor>,
+    pub esm_mirror: Arc<EsmMirror>,
+    pub preview_host: Arc<tokio::sync::Mutex<Option<Arc<PreviewHost>>>>,
 }
 
 impl CoreDaemon {
@@ -104,6 +111,12 @@ impl CoreDaemon {
         let notification_hub = Arc::new(NotificationHub::new());
         let event_bus = Arc::new(EventBus::default());
         let supervisor = Arc::new(ProcessSupervisor::new(Arc::clone(&event_bus)));
+        let esm_cache_dir = paths.files_dir.join("cache").join("npm-esm");
+        let esm_mirror = Arc::new(
+            EsmMirror::open(EsmMirrorConfig::for_cache_dir(esm_cache_dir))
+                .map_err(|e| anyhow::anyhow!("init EsmMirror: {e}"))?,
+        );
+        let preview_host = Arc::new(tokio::sync::Mutex::new(None));
         {
             let btx = broadcast_tx.clone();
             let ev_bus = Arc::clone(&event_bus);
@@ -197,6 +210,8 @@ impl CoreDaemon {
             connectors,
             event_bus,
             supervisor,
+            esm_mirror,
+            preview_host,
         }))
     }
 
@@ -346,7 +361,31 @@ impl CoreDaemon {
             .notify_system_state(thermal_status, network_available, avail_mem_mb)
     }
 
+    pub async fn ensure_preview_host(
+        &self,
+        workspace_id: &str,
+    ) -> anyhow::Result<Arc<PreviewHost>> {
+        let mut guard = self.preview_host.lock().await;
+        if let Some(ref existing) = *guard {
+            existing.set_workspace_id(workspace_id);
+            return Ok(Arc::clone(existing));
+        }
+        let host = Arc::new(
+            PreviewHost::start(
+                PreviewHostConfig::new(workspace_id),
+                Arc::clone(&self.esm_mirror),
+                Arc::clone(&self.event_bus),
+            )
+            .await?,
+        );
+        *guard = Some(Arc::clone(&host));
+        Ok(host)
+    }
+
     pub async fn shutdown_sessions(&self) {
+        if let Some(host) = self.preview_host.lock().await.take() {
+            host.shutdown();
+        }
         let handles: Vec<SessionHandle> = self.sessions.write().await.drain().map(|(_, h)| h).collect();
         for h in handles {
             h.shutdown().await;

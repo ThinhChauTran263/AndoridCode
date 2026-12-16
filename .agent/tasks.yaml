@@ -347,7 +347,8 @@ tasks:
       - ".agent/evidence/P1-06/cargo-check-workspace.log"
       - ".agent/evidence/P1-06/check-anti-fake.log"
       - ".agent/evidence/P1-06/invariant-review.md"
-    commits: []
+    commits:
+      - "7764cf15"
     flags: []
 
   - id: P1-07
@@ -355,7 +356,7 @@ tasks:
     phase: 1
     depends: [P1-02, P1-06]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 1.2, 1.3, 1.5, 1.6, 1.8"
@@ -365,7 +366,14 @@ tasks:
       - "EsmMirror lưu index.sqlite + blobs/ SHA-256 integrity verify trước khi trả, allowlist 3 CDN, rewrite import về /npm/, LRU 500MB, offline ESM_NOT_CACHED, timeout 15s / concurrency 6"
       - "Lock resolver giải semver -> exact version vào preview-lock.json"
       - "Integration tests: mock CDN, blob corrupt -> detect & redownload, offline cache hit/miss, host ngoài allowlist bị chặn"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-07/red-test.log"
+      - ".agent/evidence/P1-07/rustfmt.log"
+      - ".agent/evidence/P1-07/cargo-clippy.log"
+      - ".agent/evidence/P1-07/cargo-test-p1-07.log"
+      - ".agent/evidence/P1-07/cargo-check-workspace.log"
+      - ".agent/evidence/P1-07/check-anti-fake.log"
+      - ".agent/evidence/P1-07/invariant-review.md"
     commits: []
     flags: []
 
@@ -374,8 +382,8 @@ tasks:
     phase: 1
     depends: [P0-07, P1-07]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 1.2, 1.3, 1.4, 1.5"
       - "Kế hoạch 4.1"

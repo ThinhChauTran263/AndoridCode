@@ -73,3 +73,12 @@
 - Tích hợp `event_bus` và `supervisor` vào `CoreDaemon` song song với `ResourceGuard`.
 - G-FAST PASS 100%: `fmt=0`, `clippy=0`, `test=0`, `ws=0`, `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-06/`.
+
+## 2026-12-17T03:32:00+07:00 — P1-07 DONE
+- Hiện thực `ac-daemon/src/preview/{mod,esm_mirror,lock,events,host}.rs`:
+  - `PreviewHost` bind cổng TCP loopback riêng (`127.0.0.1:0`), phục vụ `/`, `/bundle/*`, `/__ac/asset/*`, `/npm/*`, `/__ac/lock/resolve`, `/__ac/cache/prefetch`, `DELETE /__ac/cache`, và WebSocket `/__ac/events` (kiểm token constant-time).
+  - Sinh CSP HTTP header với `nonce` xoay mỗi lần tải trang + cookie `HttpOnly; SameSite=Strict` + chế độ `network_blocked` rút `connect-src`.
+  - `EsmMirror` lưu `index.sqlite` + `blobs/<ab>/<sha256>`, kiểm SHA-256 trước khi trả (phát hiện hỏng → xóa & tải lại, I-7), allowlist 3 CDN (`esm.sh`, `cdn.jsdelivr.net`, `unpkg.com`), rewrite import sang `/npm/`, LRU 500 MB giữ blob đang lock, offline `ESM_NOT_CACHED <spec>`, timeout 15s & semaphore 6 request song song.
+  - `LockResolver` giải semver → exact version lưu `.androidcode/preview-lock.json` qua `WorkspaceFs` (I-5).
+- G-FAST PASS 100%: `fmt=0`, `clippy=0`, `test=0` (3/3 integration tests với mock CDN + corrupt blob + offline + WS), `ws=0`, `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-07/`.
