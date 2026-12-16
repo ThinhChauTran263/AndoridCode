@@ -1,0 +1,11 @@
+{
+  "probeId": "RT-24",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "forgedJsBooleanRejected": false,
+    "directRpcLowerRejectedWithoutNativeSignature": false,
+    "cryptoObjectKeyBindingImplemented": false
+  }
+}

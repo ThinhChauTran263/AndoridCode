@@ -1,0 +1,15 @@
+{
+  "probeId": "RT-25",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "usesKeyInfoSecurityLevel": false,
+    "emulatorReportsSoftwareBackedHonestly": false,
+    "rawPosture": {
+      "deviceSecure": false,
+      "biometricHardwareReady": false,
+      "summary": "Hardware Keystore AES-256-GCM active (set a device PIN/Fingerprint in Android Settings to enable lock prompt)"
+    }
+  }
+}
