@@ -191,22 +191,33 @@ function VaultModalFrame({
   return (
     <motion.div
       initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.16 }}
+      animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }}
+      exit={{ opacity: 0, transition: { duration: 0.17, ease: [0.4, 0, 1, 1] } }}
+      style={{ willChange: "opacity" }}
       data-testid={testId}
-      className="fixed inset-0 z-[155] flex items-end justify-center bg-black/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+      className="fixed inset-0 z-[155] flex items-end justify-center bg-black/48 p-0 sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <motion.div
-        initial={{ opacity: 0, y: 26, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.98 }}
-        transition={botSprings.sheet}
-        className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] border border-border/75 bg-background text-foreground shadow-[0_24px_70px_rgba(0,0,0,0.32)] sm:rounded-[24px]"
+        initial={{ y: "100%", opacity: 0.96 }}
+        animate={{
+          y: 0,
+          opacity: 1,
+          transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
+        }}
+        exit={{
+          y: "100%",
+          opacity: 0.92,
+          transition: { duration: 0.21, ease: [0.32, 0.72, 0, 1] },
+        }}
+        style={{ willChange: "transform, opacity" }}
+        className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] border border-border/75 bg-background text-foreground shadow-[0_18px_48px_rgba(0,0,0,0.28)] sm:rounded-[24px]"
       >
+        <div className="flex shrink-0 justify-center pt-2.5 pb-0.5 sm:hidden">
+          <span className="h-1 w-9 rounded-full bg-border/80" />
+        </div>
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -716,6 +727,23 @@ export function BotVaultView({
               </span>
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+              {securityPolicy.unsafeRawModeUntilMs &&
+              securityPolicy.unsafeRawModeUntilMs > Date.now() ? (
+                <span
+                  data-testid="vault-zero-trust-raw-badge"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-amber-500/16 px-1.5 py-[1px] text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300"
+                >
+                  Temp raw
+                </span>
+              ) : null}
+              {securityPolicy.integrityStatus === "tampered_fail_closed" ? (
+                <span
+                  data-testid="vault-zero-trust-integrity-badge"
+                  className="shrink-0 whitespace-nowrap rounded-full bg-rose-500/14 px-1.5 py-[1px] text-[10px] font-semibold text-rose-600 dark:text-rose-300"
+                >
+                  Integrity reset
+                </span>
+              ) : null}
               {auditBlockedCount > 0 ? (
                 <span
                   data-testid="vault-zero-trust-blocked-badge"
@@ -725,13 +753,7 @@ export function BotVaultView({
                 </span>
               ) : null}
               <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[11.5px] text-foreground-subtle">
-                Core guards: {countActiveZeroTrustGuards(securityPolicy)}/6 enforced · Raw mode:{" "}
-                {securityPolicy.unsafeRawModeUntilMs &&
-                securityPolicy.unsafeRawModeUntilMs > Date.now()
-                  ? "active"
-                  : "none"}{" "}
-                · Integrity:{" "}
-                {securityPolicy.integrityStatus === "tampered_fail_closed" ? "fail-closed" : "OK"}
+                Phantom proxy · Zero-PII · Biometric lock
               </span>
             </div>
           </div>
@@ -1087,10 +1109,15 @@ export function BotVaultView({
       <BotVaultSecurityModal
         open={securityOpen}
         policy={securityPolicy}
+        secretItems={items
+          .filter((it) => it.kind === "env_secret" || it.kind === "api_key")
+          .map((it) => ({ id: it.id, label: it.label }))}
         onPolicyChange={setSecurityPolicy}
         onClose={() => {
           setSecurityOpen(false);
-          void refreshVault();
+          window.setTimeout(() => {
+            void refreshVault();
+          }, 240);
         }}
       />
     </div>
