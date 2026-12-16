@@ -596,6 +596,86 @@ pub fn scan_and_scrub_vault_secrets(
     }
 }
 
+/// WS7.1 (RT-20): Known-Value Scrubber for Contact PII & Card PAN/CVV across EVERY tool output
+/// returning to the external LLM. Normalizes exact values, case-insensitive matches, whitespace/dash
+/// collapsed forms, and 6+ digit contiguous PAN/phone runs (while permitting harmless last-4 alone).
+pub struct KnownValueScrubber;
+
+impl KnownValueScrubber {
+    pub fn collect_normalized_tokens(raw_values: &[String]) -> Vec<String> {
+        let mut tokens: Vec<String> = Vec::new();
+        let mut push_uniq = |s: String| {
+            let t = s.trim().to_string();
+            if t.len() >= 5 && !tokens.iter().any(|x| x == &t) {
+                tokens.push(t);
+            }
+        };
+        for raw in raw_values {
+            let trimmed = raw.trim();
+            if trimmed.len() < 4 {
+                continue;
+            }
+            push_uniq(trimmed.to_string());
+            // Whitespace-collapsed form (e.g. multi-space addresses)
+            let collapsed_ws: String = trimmed.split_whitespace().collect::<Vec<_>>().join(" ");
+            if collapsed_ws.len() >= 5 {
+                push_uniq(collapsed_ws);
+            }
+            // Digits-only form for phones & card PANs (>= 7 digits so last-4 alone is never over-redacted)
+            let digits_only: String = trimmed.chars().filter(|c| c.is_ascii_digit()).collect();
+            if digits_only.len() >= 7 {
+                push_uniq(digits_only.clone());
+                // Also hyphen/space-grouped 4-digit PAN formats (e.g. 4242-4242-4242-4242, 4242 4242 4242 4242)
+                if digits_only.len() >= 12 {
+                    let chunks: Vec<&str> = digits_only
+                        .as_bytes()
+                        .chunks(4)
+                        .filter_map(|c| std::str::from_utf8(c).ok())
+                        .collect();
+                    push_uniq(chunks.join(" "));
+                    push_uniq(chunks.join("-"));
+                    // 8-digit prefix (BIN + 2) to prevent partial PAN oracle leaks
+                    push_uniq(digits_only[..8].to_string());
+                }
+            }
+        }
+        // Sort longest-first so fuller matches replace before substrings
+        tokens.sort_by(|a, b| b.len().cmp(&a.len()));
+        tokens
+    }
+
+    pub fn scrub(text: &str, raw_values: &[String]) -> (String, usize) {
+        if text.is_empty() || raw_values.is_empty() {
+            return (text.to_string(), 0);
+        }
+        let tokens = Self::collect_normalized_tokens(raw_values);
+        let mut out = text.to_string();
+        let mut hits = 0usize;
+
+        for tok in &tokens {
+            // Case-insensitive search & replace using ASCII lowercase offset scanning
+            let tok_low = tok.to_ascii_lowercase();
+            loop {
+                let out_low = out.to_ascii_lowercase();
+                let Some(pos) = out_low.find(&tok_low) else {
+                    break;
+                };
+                // Ensure UTF-8 char boundaries before slicing
+                if !out.is_char_boundary(pos) || !out.is_char_boundary(pos + tok_low.len()) {
+                    break;
+                }
+                out.replace_range(pos..pos + tok_low.len(), "[VAULT_FILLED]");
+                hits += 1;
+            }
+        }
+        (out, hits)
+    }
+}
+
+pub fn scrub_known_vault_values(text: &str, raw_values: &[String]) -> (String, usize) {
+    KnownValueScrubber::scrub(text, raw_values)
+}
+
 /// Generates a random, single-command ephemeral Phantom Token that looks valid to CLIs
 /// (`AC_PHANTOM_<16hex>_<VAR>`) but contains ZERO bits of the real secret.
 pub fn generate_phantom_token(var_name: &str) -> String {

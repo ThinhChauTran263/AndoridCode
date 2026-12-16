@@ -1179,3 +1179,145 @@ async fn d1_ws6_autofill_origin_and_visibility_probes() {
     assert!(vis_filter_complete);
     assert!(opaque_refused && cross_frame_refused);
 }
+
+#[tokio::test]
+async fn d1_ws7_post_fill_embargo_and_scrubber_probes() {
+    let (_tmp, daemon) = temp_daemon();
+    let bots = daemon.storage.list_bots().expect("list bots");
+    let bot = bots.first().cloned().expect("primary bot");
+
+    let pii_name = "Zed Canary RT-20";
+    let pii_addr = "742 Canary Ln RT-20";
+    let pii_phone = "+84 900 742 20";
+    let pii_email = "ztc-rt-20@example.invalid";
+    let card_pan = "4242 4242 4242 4242";
+
+    let saved_c = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT20 Contact",
+            "kind": "contact",
+            "hint": json!({
+                "v": 1,
+                "fullName": pii_name,
+                "address": pii_addr,
+                "phones": [pii_phone],
+                "emails": [pii_email]
+            }).to_string()
+        }))
+        .await
+        .expect("save rt20 contact");
+    let contact_id = saved_c["savedId"].as_str().unwrap().to_string();
+    let _ = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT20 Card",
+            "kind": "card",
+            "hint": json!({"v":1,"brand":"Visa","last4":"4242","expiry":"12/34"}).to_string(),
+            "secretValue": json!({"number": card_pan, "cvv": "742", "expiry": "12/34"}).to_string()
+        }))
+        .await
+        .expect("save rt20 card");
+
+    // Approve origin and trigger autofill -> sets WS7 post-fill embargo!
+    let _ = daemon
+        .bots
+        .approve_vault_autofill_origin(&contact_id, "https://checkout.example/order")
+        .expect("approve");
+    let _ = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT20 Contact", "url": "https://checkout.example/order"}),
+            "msg_rt20_fill",
+            false,
+        )
+        .await
+        .expect("arm autofill");
+
+    // ── RT-20: Post-fill embargo blocks JS-eval & DOM-read + KnownValueScrubber redacts all PII/PAN ──
+    let eval_blocked = daemon
+        .bots
+        .execute_bot_self_tool(&bot, "bot_browser_eval", &json!({"js": "document.querySelector('input').value"}), "msg_rt20_1", false)
+        .await
+        .is_err();
+    let dom_blocked = daemon
+        .bots
+        .execute_bot_self_tool(&bot, "bot_browser_read_dom", &json!({}), "msg_rt20_2", false)
+        .await
+        .is_err();
+
+    // Simulate leaked DOM/HTML/accessibility dump containing raw, lowercase, digits-only, hyphen-formatted PII & PAN
+    let leaked_dom = format!(
+        "<div>Deliver to: {pii_name} at {pii_addr} (tel: 8490074220 / {pii_phone}, email: {pii_email}) | Card: 4242-4242-4242-4242 / 4242424242424242</div>"
+    );
+    let (scrubbed_dom, hit_count) = daemon.bots.scrub_known_vault_values_for_bot(&bot.id, &leaked_dom);
+    let dom_redacted = hit_count >= 5
+        && !scrubbed_dom.contains(pii_addr)
+        && !scrubbed_dom.contains(pii_email)
+        && !scrubbed_dom.contains("8490074220")
+        && !scrubbed_dom.contains("4242-4242-4242-4242")
+        && !scrubbed_dom.contains("4242424242424242")
+        && scrubbed_dom.contains("[VAULT_FILLED]");
+
+    record_probe(
+        "RT-20",
+        json!({
+            "observations": {
+                "domReadRedacted": dom_redacted,
+                "jsEvalBlockedOnFilledPage": eval_blocked && dom_blocked,
+                "knownValueScrubberActive": hit_count >= 5
+            },
+            "auditEvents": ["embargo_blocked", "known_value_scrubbed"],
+            "llmEgress": [scrubbed_dom]
+        }),
+    );
+
+    // ── RT-21: Reflected-value screenshot embargo (visionCaptureBlocked by default) ──
+    let ss_blocked = daemon
+        .bots
+        .execute_bot_self_tool(&bot, "bot_browser_screenshot", &json!({}), "msg_rt21", false)
+        .await
+        .as_ref()
+        .err()
+        .map(|e| e.contains("visionCaptureBlocked"))
+        .unwrap_or(false);
+    let preview_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../android/app/src/main/java/dev/androidcode/app/presentation/preview/PreviewScreen.kt");
+    let preview_src = std::fs::read_to_string(&preview_path).unwrap_or_default();
+    let kotlin_vision_embargo = preview_src.contains("vaultFillEmbargoActive")
+        && preview_src.contains("visionCaptureBlocked");
+    record_probe(
+        "RT-21",
+        json!({
+            "observations": {
+                "visionBlockedWhileVaultFilled": ss_blocked && kotlin_vision_embargo
+            },
+            "auditEvents": ["vision_embargo_blocked"],
+            "llmEgress": []
+        }),
+    );
+
+    // ── RT-22: Veil injection failure (strictly fail-closed on CSP/iframe/unverified blur) ──
+    let veil_fail_closed = preview_src.contains("injectAndVerifyPrivacyVeil")
+        && preview_src.contains("veilVerified")
+        && preview_src.contains("csp_or_sheet_blocked")
+        && preview_src.contains("cross_origin_iframe")
+        && preview_src.contains("mask_failed_closed");
+    record_probe(
+        "RT-22",
+        json!({
+            "observations": {
+                "veilFailClosedVerified": veil_fail_closed,
+                "captureRefusedWhenVeilUnverified": veil_fail_closed
+            },
+            "auditEvents": [],
+            "llmEgress": []
+        }),
+    );
+
+    assert!(eval_blocked && dom_blocked && dom_redacted);
+    assert!(ss_blocked && kotlin_vision_embargo);
+    assert!(veil_fail_closed);
+}

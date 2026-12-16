@@ -1553,6 +1553,22 @@ impl BotsManager {
                                 }
                             }
                         }
+                    }
+                    // WS7.1 (RT-20): Known-Value Scrubber runs over EVERY tool output before reaching the external LLM!
+                    let (scrubbed_kv, kv_hits) = self.scrub_known_vault_values_for_bot(&bot.id, &tool_output);
+                    if kv_hits > 0 {
+                        tool_output = scrubbed_kv;
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            &bot.id,
+                            &bot.name,
+                            "known_value_scrubbed",
+                            "",
+                            tool_name.clone(),
+                            "redacted",
+                            format!("KnownValueScrubber redacted {kv_hits} Vault PII/PAN occurrence(s) from {tool_name} output"),
+                        ));
+                    }
+                    if let Ok(val) = serde_json::from_str::<Value>(&tool_output) {
                         if tool_name == "bot_write_file" {
                             if let Some(rel_path) = val.get("path").and_then(Value::as_str) {
                                 let wf_name = val
@@ -2728,6 +2744,44 @@ impl BotsManager {
                     "text": clipped
                 })
                 .to_string())
+            }
+            "bot_browser_eval" | "bot_eval_js" | "bot_browser_read_dom" | "bot_read_dom" => {
+                // WS7.2 (RT-20): Post-fill embargo disables JS evaluation & DOM reads on Vault-filled pages!
+                if let Some(origin) = self.is_vault_fill_embargo_active(&bot.id) {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "embargo_blocked",
+                        "",
+                        tool_name,
+                        "blocked",
+                        format!("Post-fill embargo blocked {tool_name} on Vault-filled origin {origin}"),
+                    ));
+                    return Err(format!(
+                        "Post-fill embargo active on '{origin}': {tool_name} is disabled until the browser navigates away from the Vault-filled document."
+                    ));
+                }
+                Err(format!("Browser DOM/JS inspection tool '{tool_name}' is not permitted for external LLM bots."))
+            }
+            "bot_browser_screenshot" => {
+                let policy = self.get_vault_security_policy();
+                if let Some(origin) = self.is_vault_fill_embargo_active(&bot.id) {
+                    if policy.vision_during_fill == "blocked" {
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            &bot.id,
+                            &bot.name,
+                            "vision_embargo_blocked",
+                            "",
+                            "bot_browser_screenshot",
+                            "blocked",
+                            format!("visionCaptureBlocked: blocked vision screenshot during Vault post-fill embargo on {origin}"),
+                        ));
+                        return Err(format!(
+                            "visionCaptureBlocked: screenshot capture is blocked while Vault post-fill embargo is active on '{origin}'."
+                        ));
+                    }
+                }
+                Err("Browser screenshots require owner-initiated capture in AndroidCode Browser.".into())
             }
             other => {
                 if let Some(res) = self

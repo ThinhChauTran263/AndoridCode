@@ -19233,6 +19233,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map_err(RpcError::invalid_params)?;
                 Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "approvedOrigins": origins })))
             }
+            "bots.clearVaultFillEmbargo" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                self.bots.clear_vault_fill_embargo(bid);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true })))
+            }
             "bots.addPageComment" => {
                 let res = self.bots.add_page_comment(&param).await?;
                 Ok(RpcValue::from_json(res))

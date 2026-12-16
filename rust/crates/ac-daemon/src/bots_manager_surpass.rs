@@ -4257,6 +4257,75 @@ impl BotsManager {
             .unwrap_or_default()
     }
 
+    /// WS7.1: Collects all active Contact PII & Card PAN values for `bot_id` strictly in memory
+    /// so `KnownValueScrubber` can scrub EVERY tool output before it reaches the external LLM.
+    pub fn collect_known_vault_pii_and_pan_values(&self, bot_id: &str) -> Vec<String> {
+        let mut values: Vec<String> = Vec::new();
+        let items = self.storage.list_bot_vault_items(Some(bot_id)).unwrap_or_default();
+        for item in &items {
+            match item.kind.as_str() {
+                "contact" => {
+                    let resolved = self.resolve_vault_contact_json(item);
+                    if let (_, Some(meta)) = Self::parse_vault_hint_meta(&resolved) {
+                        for k in ["fullName", "address", "email", "phone"] {
+                            if let Some(s) = meta.get(k).and_then(Value::as_str) {
+                                if s.trim().len() >= 5 {
+                                    values.push(s.trim().to_string());
+                                }
+                            }
+                        }
+                        for arr_k in ["phones", "emails"] {
+                            if let Some(arr) = meta.get(arr_k).and_then(Value::as_array) {
+                                for v in arr {
+                                    if let Some(s) = v.as_str() {
+                                        if s.trim().len() >= 5 {
+                                            values.push(s.trim().to_string());
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                "card" => {
+                    if let Some(sec) = self.secrets.get(&item.keystore_ref) {
+                        if let Ok(card_obj) = serde_json::from_str::<Value>(sec.as_str()) {
+                            if let Some(num) = card_obj.get("number").and_then(Value::as_str) {
+                                if num.trim().len() >= 8 {
+                                    values.push(num.trim().to_string());
+                                }
+                            }
+                        } else if sec.as_str().trim().len() >= 8 {
+                            values.push(sec.as_str().trim().to_string());
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        values
+    }
+
+    pub fn scrub_known_vault_values_for_bot(&self, bot_id: &str, text: &str) -> (String, usize) {
+        let vals = self.collect_known_vault_pii_and_pan_values(bot_id);
+        crate::vault_security::scrub_known_vault_values(text, &vals)
+    }
+
+    pub fn is_vault_fill_embargo_active(&self, bot_id: &str) -> Option<String> {
+        let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
+        self.storage
+            .get_bot_kv(&key)
+            .ok()
+            .flatten()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    pub fn clear_vault_fill_embargo(&self, bot_id: &str) {
+        let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
+        let _ = self.storage.put_bot_kv(&key, "");
+    }
+
     /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1).
     pub fn approve_vault_autofill_origin(&self, vault_id: &str, raw_url: &str) -> Result<Vec<String>, String> {
         let (origin, _, _) = Self::canonical_autofill_origin(raw_url)?;

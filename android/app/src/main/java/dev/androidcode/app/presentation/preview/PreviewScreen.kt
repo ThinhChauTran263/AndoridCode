@@ -138,6 +138,9 @@ import dev.androidcode.app.core.KeystoreSecretStore
 import dev.androidcode.app.core.VaultBiometricGate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
 import dev.androidcode.app.presentation.VaultBrowserAutofillState
@@ -163,12 +166,33 @@ private const val INJECT_CLEAN_TAP_HIGHLIGHT_JS =
 private const val INJECT_SENSITIVE_SCREENSHOT_MASK_JS =
     "(function(){try{" +
         "var id='__ac_vault_privacy_veil';" +
-        "if(!document.getElementById(id)){" +
-        "var s=document.createElement('style');s.id=id;" +
+        "var frames=document.querySelectorAll('iframe');" +
+        "for(var f=0;f<frames.length;f++){try{var _=frames[f].contentDocument;}catch(ce){return JSON.stringify({veilVerified:false,reason:'cross_origin_iframe'});}}" +
+        "var s=document.getElementById(id);" +
+        "if(!s){" +
+        "s=document.createElement('style');s.id=id;" +
         "s.textContent='input[type=\"password\"],input[data-ac-vault-filled=\"1\"],textarea[data-ac-vault-filled=\"1\"],input[autocomplete*=\"cc-\" i],input[autocomplete*=\"password\" i],input[autocomplete=\"one-time-code\" i],input[name*=\"pass\" i],input[name*=\"pwd\" i],input[name*=\"card\" i],input[name*=\"cvv\" i],input[name*=\"cvc\" i],input[name*=\"secret\" i],input[name*=\"token\" i],input[name*=\"otp\" i],input[id*=\"card\" i],input[id*=\"cvv\" i],input[id*=\"pass\" i]{filter:blur(14px)!important;color:transparent!important;text-shadow:none!important;-webkit-text-security:disc!important;background-color:#111827!important;}';" +
         "(document.head||document.documentElement).appendChild(s);" +
         "}" +
-        "}catch(e){}})();"
+        "if(!document.getElementById(id)||!s.sheet){return JSON.stringify({veilVerified:false,reason:'csp_or_sheet_blocked'});}" +
+        "var filled=document.querySelectorAll('[data-ac-vault-filled=\"1\"],input[type=\"password\"]');" +
+        "for(var i=0;i<filled.length;i++){var cs=window.getComputedStyle(filled[i]);if(!cs||String(cs.filter||'').indexOf('blur')<0){return JSON.stringify({veilVerified:false,reason:'computed_filter_unverified'});}}" +
+        "return JSON.stringify({veilVerified:true,maskedCount:filled.length});" +
+        "}catch(e){return JSON.stringify({veilVerified:false,reason:String(e)});}})();"
+
+private suspend fun injectAndVerifyPrivacyVeil(wv: WebView): Boolean {
+    val raw = withTimeoutOrNull(1200L) {
+        suspendCancellableCoroutine<String?> { cont ->
+            wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS) { res ->
+                if (cont.isActive) cont.resume(res)
+            }
+        }
+    } ?: return false
+    val unquoted = raw.trim().trim('"').replace("\\\"", "\"")
+    return runCatching {
+        org.json.JSONObject(unquoted).optBoolean("veilVerified", false)
+    }.getOrDefault(false)
+}
 
 private const val REMOVE_SENSITIVE_SCREENSHOT_MASK_JS =
     "(function(){try{var s=document.getElementById('__ac_vault_privacy_veil');if(s&&s.parentNode){s.parentNode.removeChild(s);}}catch(e){}})();"
@@ -360,6 +384,8 @@ fun PreviewScreen(
     val secretStore = remember(context) { KeystoreSecretStore(context.applicationContext) }
     var vaultStatusMessage by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf<String?>(null) }
     var vaultStatusIsError by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf(false) }
+    var vaultFillEmbargoActive by remember { mutableStateOf(false) }
+    var vaultFillEmbargoUrl by remember { mutableStateOf("") }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -504,10 +530,35 @@ fun PreviewScreen(
             onScreenshotCaptured(reqId, ByteArray(0), 0, 0, "Browser WebView not laid out")
             return@LaunchedEffect
         }
+        // WS7.2 (RT-21): Default visionDuringFill == "blocked" -> REFUSE vision capture during post-fill embargo!
+        val visionPolicy = state.pendingVaultAutofill?.visionDuringFill ?: "blocked"
+        val visionCaptureBlocked = (vaultFillEmbargoActive || state.pendingVaultAutofill != null) && visionPolicy == "blocked"
+        if (visionCaptureBlocked) {
+            onScreenshotCaptured(
+                reqId,
+                ByteArray(0),
+                0,
+                0,
+                "visionCaptureBlocked: screenshots are blocked during Vault post-fill embargo until navigation",
+            )
+            return@LaunchedEffect
+        }
         val maxW = state.pendingScreenshotMaxWidth.coerceAtLeast(240)
         val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
         if (maskSensitive) {
-            runCatching { wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+            // WS7.3 (RT-22): Strictly fail-closed veil injection — if veilVerified != true, REFUSE capture!
+            val veilVerified = injectAndVerifyPrivacyVeil(wv)
+            if (!veilVerified) {
+                runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+                onScreenshotCaptured(
+                    reqId,
+                    ByteArray(0),
+                    0,
+                    0,
+                    "mask_failed_closed: privacy veil could not be verified on this document — screenshot refused",
+                )
+                return@LaunchedEffect
+            }
             delay(56)
         }
         runCatching {
@@ -860,10 +911,29 @@ fun PreviewScreen(
                 iconSize = 17.dp,
                 onClick = {
                     val wv = webViewRef
+                    val visionPolicy = state.pendingVaultAutofill?.visionDuringFill ?: "blocked"
+                    val visionCaptureBlocked = (vaultFillEmbargoActive || state.pendingVaultAutofill != null) && visionPolicy == "blocked"
+                    if (visionCaptureBlocked) {
+                        Toast.makeText(
+                            context,
+                            "Screenshot blocked during Vault post-fill embargo until navigation.",
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        return@BrowserIconButton
+                    }
                     val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
                     coroutineScope.launch {
                         if (maskSensitive && wv != null) {
-                            runCatching { wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+                            val veilVerified = injectAndVerifyPrivacyVeil(wv)
+                            if (!veilVerified) {
+                                runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+                                Toast.makeText(
+                                    context,
+                                    "Privacy veil unverified (mask_failed_closed) — screenshot refused.",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                return@launch
+                            }
                             delay(56)
                         }
                         val shot = captureCurrentPreviewJpeg(720)
@@ -1183,6 +1253,8 @@ fun PreviewScreen(
                                         vaultStatusMessage = "Blocked ($errCode): refused unsafe frame or opaque origin."
                                         vaultStatusIsError = true
                                     } else if (count > 0) {
+                                        vaultFillEmbargoActive = true
+                                        vaultFillEmbargoUrl = liveUrl
                                         val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
                                         vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
                                         vaultStatusIsError = false
@@ -1331,6 +1403,11 @@ fun PreviewScreen(
                                         favicon: Bitmap?,
                                     ) {
                                         val startedUrl = url.orEmpty()
+                                        if (vaultFillEmbargoActive && startedUrl.isNotBlank() && startedUrl != vaultFillEmbargoUrl) {
+                                            vaultFillEmbargoActive = false
+                                            vaultFillEmbargoUrl = ""
+                                            view?.clearFormData()
+                                        }
                                         if (startedUrl.isNotBlank() && !startedUrl.startsWith("chrome-error://")) {
                                             updateTab(tabIdForWebView) {
                                                 it.copy(
