@@ -46,3 +46,8 @@
 - Khóa cứng `#[deprecated] BackendKind::LocalKiri` (I-10) và cập nhật 2 test cũ theo `DECISIONS.md` D-002 (`TEST_CHANGED`).
 - G-FULL PASS 100%: `fmt=0`, `clippy=0`, `testBackend=0`, `testDaemon=0`, `wsCheck=0`, `antiFake=0`, `cargoNdk=0`, `verify16kb=0`, `gradle=0`, `playCompliance=0`.
 - Bằng chứng: `.agent/evidence/P1-01/`.
+
+## 2026-12-17T02:59:00+07:00 — P1-02 DONE
+- Bổ sung `sync_data()` bền vững crash cho `LocalFs::write_atomic` và bộ test đầy đủ `p1_02_workspace_fs_tests.rs` (chặn `..`/absolute/drive/NUL/symlink-junction escape, `write_atomic` sạch `.ac_tmp`, `grep-searcher`+`ignore`, `git_exec`, `watch`, `UnavailableWorkspaceFs`).
+- G-FULL PASS 100% (`fmt=0`, `clippy=0`, `test=0`, `antiFake=0`, `ndk=0`, `verify16kb=0`, `gradle=0`, `play=0`).
+- Bằng chứng: `.agent/evidence/P1-02/`.

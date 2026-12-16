@@ -396,7 +396,19 @@ impl WorkspaceFs for LocalFs {
             Some(parent) => parent.join(tmp_name),
             None => PathBuf::from(tmp_name),
         };
-        tokio::fs::write(&tmp_path, data).await?;
+        use tokio::io::AsyncWriteExt;
+        let mut tmp_file = tokio::fs::File::create(&tmp_path).await?;
+        if let Err(err) = tmp_file.write_all(data).await {
+            drop(tmp_file);
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(FsError::Io(err));
+        }
+        if let Err(err) = tmp_file.sync_data().await {
+            drop(tmp_file);
+            let _ = tokio::fs::remove_file(&tmp_path).await;
+            return Err(FsError::Io(err));
+        }
+        drop(tmp_file);
         if let Err(err) = tokio::fs::rename(&tmp_path, &resolved).await {
             let _ = tokio::fs::remove_file(&tmp_path).await;
             return Err(FsError::Io(err));

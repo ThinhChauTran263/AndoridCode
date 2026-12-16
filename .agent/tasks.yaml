@@ -206,7 +206,8 @@ tasks:
       - ".agent/evidence/P1-01/gradle-gfull.log"
       - ".agent/evidence/P1-01/check-play-compliance.log"
       - ".agent/evidence/P1-01/invariant-review.md"
-    commits: []
+    commits:
+      - "e6cb351a"
     flags:
       - "TEST_CHANGED"
 
@@ -215,8 +216,8 @@ tasks:
     phase: 1
     depends: [P1-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.3"
       - "Kế hoạch 4.5"
@@ -224,7 +225,16 @@ tasks:
       - "WsPath từ chối .. thoát gốc, đường dẫn tuyệt đối, symlink thoát ra ngoài (I-6)"
       - "LocalFs implement đủ read, write_atomic, list, stat, remove, rename, watch, search_text (grep-searcher+ignore), git_exec"
       - "Unit test path traversal, symlink escape, write_atomic, search_text, git_exec đều PASS"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-02/cargo-fmt.log"
+      - ".agent/evidence/P1-02/cargo-clippy.log"
+      - ".agent/evidence/P1-02/cargo-test.log"
+      - ".agent/evidence/P1-02/check-anti-fake.log"
+      - ".agent/evidence/P1-02/cargo-ndk.log"
+      - ".agent/evidence/P1-02/verify-16kb.log"
+      - ".agent/evidence/P1-02/gradle-gfull.log"
+      - ".agent/evidence/P1-02/check-play-compliance.log"
+      - ".agent/evidence/P1-02/invariant-review.md"
     commits: []
     flags: []
 
