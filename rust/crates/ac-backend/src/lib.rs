@@ -4,6 +4,7 @@ pub mod fs;
 pub mod local_pack;
 pub mod pack_installer;
 pub mod router;
+pub mod runtime_config;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -30,7 +31,11 @@ pub use local_pack::LocalPackBackend;
 pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
 pub use router::{
     detect_kiri_binary, probe_backends, BackendProbeConfig, BackendRouter, BackendRouterConfig,
-    BackendStatus, WorkspaceRoutedBackend,
+    BackendStatus, RouteDecision, RouteIntent, RouteRequest, WorkspaceRoutedBackend,
+};
+pub use runtime_config::{
+    detect_t1_escalation_signature, CompatEscalation, CompatStore, RuntimeConfig,
+    RuntimeLimitsConfig, RuntimePreviewConfig, RuntimeSection, SyncMode, T1_ESCALATION_SIGNATURES,
 };
 
 /// Distribution flavor of the running AndroidCode build (matches Gradle `distribution` dimension).

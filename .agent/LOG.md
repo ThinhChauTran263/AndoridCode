@@ -56,3 +56,8 @@
 - Hiện thực `ac-backend/src/detect.rs` (`ProjectDetector`, 13 `ProjectKind`, monorepo `kind_for_cwd`, đọc qua `WorkspaceFs` I-5, cache `.androidcode/detect.json` vô hiệu theo SHA-256).
 - G-FULL PASS 100% (`fmt=0`, `clippy=0`, `test=0` 22/22, `antiFake=0`, `ndk=0`, `verify16kb=0`, `gradle=0`, `play=0`).
 - Bằng chứng: `.agent/evidence/P1-03/`.
+
+## 2026-12-17T03:13:00+07:00 — P1-04 DONE
+- Hiện thực `ac-backend/src/runtime_config.rs` (`.androidcode/runtime.toml`, `.androidcode/compat.json`, `build_limit_env()` lọc khóa bí mật, `detect_t1_escalation_signature()` theo mục 2.4) và thuật toán `BackendRouter::route()` theo Thiết kế 0.5 (flavor Play lọc `PLAY_ALLOWED`, `required_caps`, override, `NeedsSetup`/`Suggest`, `SuggestRemote`, cấm tuyệt đối `LocalKiri` I-10).
+- G-FAST + G-FULL PASS 100%: `fmt=0`, `clippy=0`, `test=0`, `ws=0`, `antiFake=0`, `ndk=0`, `verify16kb=0` (4/4), `gradle=0`, `play=0`.
+- Bằng chứng: `.agent/evidence/P1-04/`.

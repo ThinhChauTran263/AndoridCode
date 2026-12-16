@@ -15,12 +15,150 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendKind, Capabilities, CommandOutput,
-    CommandSpec, ExecutionBackend, ExternalTermuxBackend, FileSlice, InstantBackend,
-    KiriContainerConfig, LineRange, LocalEndpoint, LocalKiriBackend, LocalPackBackend,
-    ProcessHandle, ProgressSink, RemoteSshBackend, RuntimeBackendStatus, SpawnRequest,
-    UnavailableBackend, WorkspaceFs, WorkspaceRef,
+    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendErrorCode, BackendKind,
+    Capabilities, CommandOutput, CommandSpec, CompatStore, DistributionFlavor, ExecutionBackend,
+    ExternalTermuxBackend, FileSlice, InstantBackend, KiriContainerConfig, LineRange,
+    LocalEndpoint, LocalKiriBackend, LocalPackBackend, ProcessHandle, ProgressSink,
+    ProjectDetector, ProjectKind, RemoteSshBackend, RuntimeBackendStatus, RuntimeConfig, SetupStep,
+    SpawnRequest, UnavailableBackend, WorkspaceFs, WorkspaceRef, WsPath,
 };
+
+/// Intent passed to [`BackendRouter::route`] matching Design Doc §0.5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RouteIntent {
+    Preview,
+    RunCommand { argv: Vec<String> },
+    Install,
+    Service { name: String },
+    AgentTool,
+}
+
+/// Inputs to [`BackendRouter::route`].
+#[derive(Debug, Clone)]
+pub struct RouteRequest {
+    pub cwd: WsPath,
+    pub intent: RouteIntent,
+    pub flavor: DistributionFlavor,
+}
+
+/// Decision returned by [`BackendRouter::route`] (Design Doc §0.5).
+pub enum RouteDecision {
+    Use {
+        kind: BackendKind,
+        backend: Arc<dyn ExecutionBackend>,
+        project_kind: ProjectKind,
+    },
+    AskSetup {
+        kind: BackendKind,
+        steps: Vec<SetupStep>,
+        project_kind: ProjectKind,
+    },
+    Suggest {
+        kind: BackendKind,
+        steps: Vec<SetupStep>,
+        reason: String,
+        project_kind: ProjectKind,
+    },
+    SuggestRemote {
+        reason: String,
+        project_kind: ProjectKind,
+    },
+    AskUser {
+        reason: String,
+    },
+}
+
+impl std::fmt::Debug for RouteDecision {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Use {
+                kind, project_kind, ..
+            } => f
+                .debug_struct("Use")
+                .field("kind", kind)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::AskSetup {
+                kind,
+                steps,
+                project_kind,
+            } => f
+                .debug_struct("AskSetup")
+                .field("kind", kind)
+                .field("steps", steps)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::Suggest {
+                kind,
+                steps,
+                reason,
+                project_kind,
+            } => f
+                .debug_struct("Suggest")
+                .field("kind", kind)
+                .field("steps", steps)
+                .field("reason", reason)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::SuggestRemote {
+                reason,
+                project_kind,
+            } => f
+                .debug_struct("SuggestRemote")
+                .field("reason", reason)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::AskUser { reason } => f.debug_struct("AskUser").field("reason", reason).finish(),
+        }
+    }
+}
+
+fn required_capabilities(kind: ProjectKind, intent: &RouteIntent) -> Capabilities {
+    match intent {
+        RouteIntent::Preview => match kind {
+            ProjectKind::WebSpa | ProjectKind::StaticSite => Capabilities::SPA_PREVIEW,
+            ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+            ProjectKind::PythonServer => Capabilities::PYTHON,
+            ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+            ProjectKind::Container => Capabilities::DOCKER,
+            _ => Capabilities::empty(),
+        },
+        RouteIntent::RunCommand { argv } => {
+            let cmd = argv
+                .first()
+                .map(|s| s.to_ascii_lowercase())
+                .unwrap_or_default();
+            if cmd == "docker" || cmd == "podman" || cmd == "docker-compose" {
+                return Capabilities::DOCKER;
+            }
+            match kind {
+                ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+                ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+                ProjectKind::PythonServer => Capabilities::PYTHON,
+                ProjectKind::Container => Capabilities::DOCKER,
+                _ => Capabilities::empty(),
+            }
+        }
+        RouteIntent::Install | RouteIntent::Service { .. } => match kind {
+            ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+            ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+            ProjectKind::PythonServer => Capabilities::PYTHON,
+            ProjectKind::Container => Capabilities::DOCKER,
+            _ => Capabilities::empty(),
+        },
+        RouteIntent::AgentTool => Capabilities::empty(),
+    }
+}
+
+fn is_play_allowed_kind(kind: BackendKind) -> bool {
+    matches!(
+        kind,
+        BackendKind::Instant
+            | BackendKind::AvfLinux
+            | BackendKind::RemoteSsh
+            | BackendKind::CloudSandbox
+    )
+}
 
 /// Structured diagnostic status for an execution backend returned by `probe_backends()`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -671,6 +809,196 @@ impl BackendRouter {
     pub async fn probe_all(&self) -> Vec<BackendStatus> {
         let cfg = self.probe_config();
         probe_backends(&cfg).await
+    }
+
+    /// Selects the optimal backend for `(fs, req)` strictly following Design Doc §0.5,
+    /// flavor compliance (I-1), and deprecation of `LocalKiri` (I-10).
+    #[allow(deprecated)]
+    pub async fn route(
+        &self,
+        fs: &dyn WorkspaceFs,
+        req: &RouteRequest,
+    ) -> Result<RouteDecision, BackendError> {
+        let cfg = RuntimeConfig::load(fs).await?;
+        let detector = ProjectDetector::new();
+
+        // 1. Explicit backend override in .androidcode/runtime.toml
+        if let Some(explicit_res) = cfg.explicit_backend() {
+            let kind = explicit_res.map_err(BackendError::Unavailable)?;
+            if kind == BackendKind::LocalKiri {
+                return Err(BackendError::Unavailable(
+                    "BackendKind::LocalKiri is deprecated and disabled (I-10)".into(),
+                ));
+            }
+            if req.flavor == DistributionFlavor::Play && !is_play_allowed_kind(kind) {
+                return Err(BackendError::coded(
+                    BackendErrorCode::NotAllowedInFlavor,
+                    format!(
+                        "Backend '{}' is not permitted in Google Play flavor",
+                        kind.as_str()
+                    ),
+                ));
+            }
+            let report = detector.detect(fs).await.ok();
+            let project_kind = report
+                .as_ref()
+                .map(|r| r.kind_for_cwd(&req.cwd))
+                .unwrap_or(ProjectKind::Unknown);
+            return match self.resolve(kind) {
+                Ok(backend) => match backend.status().await {
+                    RuntimeBackendStatus::Ready | RuntimeBackendStatus::Degraded { .. } => {
+                        Ok(RouteDecision::Use {
+                            kind,
+                            backend,
+                            project_kind,
+                        })
+                    }
+                    RuntimeBackendStatus::NeedsSetup { steps } => Ok(RouteDecision::AskSetup {
+                        kind,
+                        steps,
+                        project_kind,
+                    }),
+                    RuntimeBackendStatus::Unavailable { reason }
+                    | RuntimeBackendStatus::Error { message: reason, .. } => {
+                        Err(BackendError::Unavailable(reason))
+                    }
+                    RuntimeBackendStatus::Installing { stage, .. } => {
+                        Ok(RouteDecision::AskSetup {
+                            kind,
+                            steps: vec![SetupStep {
+                                title: "Backend installing".into(),
+                                description: stage,
+                                command_hint: None,
+                            }],
+                            project_kind,
+                        })
+                    }
+                },
+                Err(_) => Ok(RouteDecision::AskSetup {
+                    kind,
+                    steps: vec![SetupStep {
+                        title: format!("Configure {}", kind.as_str()),
+                        description: format!(
+                            "Backend '{}' is selected in .androidcode/runtime.toml but not yet configured.",
+                            kind.as_str()
+                        ),
+                        command_hint: None,
+                    }],
+                    project_kind,
+                }),
+            };
+        }
+
+        // 2. Automatic detection + flavor-filtered candidate ranking
+        let report = detector.detect(fs).await?;
+        let project_kind = report.kind_for_cwd(&req.cwd);
+        if project_kind == ProjectKind::Unknown
+            && matches!(req.intent, RouteIntent::Preview | RouteIntent::Install)
+        {
+            return Ok(RouteDecision::AskUser {
+                reason: "Could not identify project type; choose a runtime backend.".into(),
+            });
+        }
+
+        let mut candidates = ProjectDetector::preferred_tiers(project_kind, req.flavor);
+        let compat = CompatStore::load(fs).await;
+        if let Some(escalated) = compat.preferred_override_for_cwd(&req.cwd) {
+            if escalated != BackendKind::LocalKiri
+                && (req.flavor != DistributionFlavor::Play || is_play_allowed_kind(escalated))
+            {
+                candidates.retain(|k| *k != escalated);
+                candidates.insert(0, escalated);
+            }
+        }
+
+        let required = required_capabilities(project_kind, &req.intent);
+        let shell_required = matches!(
+            req.intent,
+            RouteIntent::RunCommand { .. } | RouteIntent::Install | RouteIntent::Service { .. }
+        );
+
+        let mut first_setup: Option<(BackendKind, Vec<SetupStep>)> = None;
+
+        for kind in candidates {
+            if kind == BackendKind::LocalKiri {
+                continue;
+            }
+            if req.flavor == DistributionFlavor::Play && !is_play_allowed_kind(kind) {
+                continue;
+            }
+            if shell_required && kind == BackendKind::Instant {
+                continue;
+            }
+            match self.resolve(kind) {
+                Ok(backend) => {
+                    let caps = backend.capabilities();
+                    if req.flavor == DistributionFlavor::Play
+                        && !caps.contains(Capabilities::PLAY_ALLOWED)
+                    {
+                        continue;
+                    }
+                    if !caps.contains(required) {
+                        continue;
+                    }
+                    match backend.status().await {
+                        RuntimeBackendStatus::Ready | RuntimeBackendStatus::Degraded { .. } => {
+                            return Ok(RouteDecision::Use {
+                                kind,
+                                backend,
+                                project_kind,
+                            });
+                        }
+                        RuntimeBackendStatus::NeedsSetup { steps } if first_setup.is_none() => {
+                            first_setup = Some((kind, steps));
+                        }
+                        _ => {}
+                    }
+                }
+                Err(_) => {
+                    if first_setup.is_none()
+                        && matches!(
+                            kind,
+                            BackendKind::AvfLinux
+                                | BackendKind::ProotLinux
+                                | BackendKind::LocalPack
+                        )
+                    {
+                        first_setup = Some((
+                            kind,
+                            vec![SetupStep {
+                                title: format!("Set up {}", kind.as_str()),
+                                description: format!(
+                                    "Configure '{}' to run {:?} projects.",
+                                    kind.as_str(),
+                                    project_kind
+                                ),
+                                command_hint: None,
+                            }],
+                        ));
+                    }
+                }
+            }
+        }
+
+        if let Some((kind, steps)) = first_setup {
+            return Ok(RouteDecision::Suggest {
+                kind,
+                steps,
+                reason: format!(
+                    "Project ({project_kind:?}) needs '{}' setup before running",
+                    kind.as_str()
+                ),
+                project_kind,
+            });
+        }
+
+        Ok(RouteDecision::SuggestRemote {
+            reason: format!(
+                "No ready local backend satisfies {:?} ({project_kind:?}) in {:?} flavor; connect a Remote SSH host or Cloud Sandbox.",
+                req.intent, req.flavor
+            ),
+            project_kind,
+        })
     }
 }
 

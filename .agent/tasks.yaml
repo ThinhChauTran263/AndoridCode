@@ -264,7 +264,8 @@ tasks:
       - ".agent/evidence/P1-03/gradle-gfull.log"
       - ".agent/evidence/P1-03/check-play-compliance.log"
       - ".agent/evidence/P1-03/invariant-review.md"
-    commits: []
+    commits:
+      - "a09661a7"
     flags: []
 
   - id: P1-04
@@ -272,8 +273,8 @@ tasks:
     phase: 1
     depends: [P1-03]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.5"
       - "Kế hoạch 2.1, 2.2"
@@ -281,7 +282,18 @@ tasks:
       - "Parse/load .androidcode/runtime.toml và .androidcode/compat.json"
       - "route(ws, intent) tôn trọng flavor (Play chỉ chọn PLAY_ALLOWED), required_caps, override backend, NeedsSetup Suggest, loại bỏ LocalKiri"
       - "Unit test đủ nhánh Play vs Sideload, override, NeedsSetup, LocalKiri never selected"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-04/red-test.log"
+      - ".agent/evidence/P1-04/cargo-fmt.log"
+      - ".agent/evidence/P1-04/cargo-clippy.log"
+      - ".agent/evidence/P1-04/cargo-test.log"
+      - ".agent/evidence/P1-04/cargo-check-workspace.log"
+      - ".agent/evidence/P1-04/check-anti-fake.log"
+      - ".agent/evidence/P1-04/cargo-ndk.log"
+      - ".agent/evidence/P1-04/verify-16kb.log"
+      - ".agent/evidence/P1-04/gradle-gfull.log"
+      - ".agent/evidence/P1-04/check-play-compliance.log"
+      - ".agent/evidence/P1-04/invariant-review.md"
     commits: []
     flags: []
 
@@ -290,8 +302,8 @@ tasks:
     phase: 1
     depends: [P1-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.2, 0.3, 0.7"
     dod:
