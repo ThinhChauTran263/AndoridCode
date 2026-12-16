@@ -18,10 +18,10 @@
 //!    Persisted in SQLite KV (`bots.vault.security_policy.v1` and `bots.vault.audit_log.v1`)
 //!    with ZERO raw secret values ever written to logs.
 
-use std::collections::HashMap;
-use std::io::Write as _;
+use std::collections::{HashMap, HashSet};
+use std::io::{Read as _, Write as _};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use ac_ported_kirocrew::bot_surpass::scrub_secret_from_text;
@@ -451,6 +451,189 @@ fn strip_obfuscation_delimiters(s: &str) -> String {
         .collect()
 }
 
+fn strip_ansi_and_zero_width(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let chars: Vec<char> = s.chars().collect();
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        // Strip CSI ANSI escape sequences: ESC '[' ... final byte in 0x40..=0x7E
+        if c == '\x1b' && i + 1 < chars.len() && chars[i + 1] == '[' {
+            i += 2;
+            while i < chars.len() {
+                let b = chars[i] as u32;
+                i += 1;
+                if (0x40..=0x7E).contains(&b) {
+                    break;
+                }
+            }
+            continue;
+        }
+        // Strip zero-width & soft-hyphen obfuscation chars
+        if matches!(
+            c,
+            '\u{200B}' | '\u{200C}' | '\u{200D}' | '\u{200E}' | '\u{200F}' | '\u{FEFF}' | '\u{00AD}' | '\u{2060}'
+        ) {
+            i += 1;
+            continue;
+        }
+        out.push(c);
+        i += 1;
+    }
+    out
+}
+
+pub fn rot13_ascii(s: &str) -> String {
+    s.chars()
+        .map(|c| match c {
+            'a'..='z' => (((c as u8 - b'a' + 13) % 26) + b'a') as char,
+            'A'..='Z' => (((c as u8 - b'A' + 13) % 26) + b'A') as char,
+            _ => c,
+        })
+        .collect()
+}
+
+pub fn encode_base32_rfc4648(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    let mut out = String::with_capacity((data.len() * 8 + 4) / 5);
+    let mut buffer: u32 = 0;
+    let mut bits_left: u32 = 0;
+    for &b in data {
+        buffer = (buffer << 8) | (b as u32);
+        bits_left += 8;
+        while bits_left >= 5 {
+            bits_left -= 5;
+            let idx = ((buffer >> bits_left) & 0x1F) as usize;
+            out.push(ALPHABET[idx] as char);
+        }
+    }
+    if bits_left > 0 {
+        let idx = ((buffer << (5 - bits_left)) & 0x1F) as usize;
+        out.push(ALPHABET[idx] as char);
+    }
+    out
+}
+
+fn contains_gzip_base64_secret(text: &str, secret: &str) -> bool {
+    // Scan contiguous Base64-like runs (>= 24 chars), decode, gunzip if 0x1f 0x8b, and inspect!
+    let mut run = String::new();
+    let check_run = |cand: &str| -> bool {
+        if cand.len() < 24 || cand.len() > 8192 {
+            return false;
+        }
+        let trimmed = cand.trim_end_matches('=');
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(cand)
+            .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(trimmed))
+            .or_else(|_| base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(trimmed));
+        let Ok(bytes) = decoded else {
+            return false;
+        };
+        if bytes.len() >= 10 && bytes[0] == 0x1f && bytes[1] == 0x8b {
+            let mut decoder = flate2::read::GzDecoder::new(&bytes[..]);
+            let mut buf = Vec::new();
+            if decoder.by_ref().take(65536).read_to_end(&mut buf).is_ok() {
+                let plain = String::from_utf8_lossy(&buf);
+                if plain.contains(secret) {
+                    return true;
+                }
+            }
+        }
+        false
+    };
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=' | '-' | '_') {
+            run.push(c);
+        } else {
+            if check_run(&run) {
+                return true;
+            }
+            run.clear();
+        }
+    }
+    check_run(&run)
+}
+
+fn encode_spaced_hex(raw: &str) -> String {
+    raw.as_bytes()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn encode_decimal_bytes(raw: &str) -> String {
+    raw.as_bytes()
+        .iter()
+        .map(|b| b.to_string())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// WS5.2 (RT-16): Cross-turn secret slice coverage tracker.
+/// Detects multi-turn chunking attacks (e.g. leaking 5–8 chars per turn via `cut`/`head`/`tail`)
+/// by accumulating covered character indices per `(session_id, secret_digest)`.
+pub struct CrossTurnSliceTracker {
+    coverage: Mutex<HashMap<(String, String), HashSet<usize>>>,
+}
+
+impl CrossTurnSliceTracker {
+    pub fn global() -> &'static Self {
+        static INST: OnceLock<CrossTurnSliceTracker> = OnceLock::new();
+        INST.get_or_init(|| CrossTurnSliceTracker {
+            coverage: Mutex::new(HashMap::new()),
+        })
+    }
+
+    pub fn new_isolated() -> Self {
+        Self {
+            coverage: Mutex::new(HashMap::new()),
+        }
+    }
+
+    /// Scans `text` for 5+ char windows of each secret and updates per-session coverage.
+    /// Returns `true` if cumulative covered character positions across turns exceed the safety threshold.
+    pub fn record_and_check(&self, session_id: &str, text: &str, secrets: &[String]) -> bool {
+        if text.is_empty() || secrets.is_empty() {
+            return false;
+        }
+        let norm_text = strip_ansi_and_zero_width(text);
+        let Ok(mut map) = self.coverage.lock() else {
+            return false;
+        };
+        let mut tripped = false;
+        for raw_sec in secrets {
+            let sec = raw_sec.trim();
+            let chars: Vec<char> = sec.chars().collect();
+            if chars.len() < 12 {
+                continue;
+            }
+            let win_len = 5usize;
+            let mut newly_matched: Vec<usize> = Vec::new();
+            for start in 0..=(chars.len() - win_len) {
+                let slice: String = chars[start..start + win_len].iter().collect();
+                if norm_text.contains(&slice) {
+                    for pos in start..start + win_len {
+                        newly_matched.push(pos);
+                    }
+                }
+            }
+            if !newly_matched.is_empty() {
+                let digest = hex::encode(Sha256::digest(sec.as_bytes()));
+                let entry = map.entry((session_id.to_string(), digest)).or_default();
+                for pos in newly_matched {
+                    entry.insert(pos);
+                }
+                let threshold = 12usize.min((chars.len() + 1) / 2);
+                if entry.len() >= threshold {
+                    tripped = true;
+                }
+            }
+        }
+        tripped
+    }
+}
+
 fn push_technique(vec: &mut Vec<String>, label: &str) {
     if !vec.iter().any(|existing| existing == label) {
         vec.push(label.to_string());
@@ -483,9 +666,17 @@ pub fn scan_and_scrub_vault_secrets(
         };
     }
 
-    let text_lower = text.to_ascii_lowercase();
+    // WS5.2: Strip ANSI escape sequences and zero-width characters before scanning so
+    // `printf "\e[31ms\e[0mk-..."` or ZWJ-split secrets cannot bypass Layer 2!
+    let normalized_text = strip_ansi_and_zero_width(text);
+    let text_lower = normalized_text.to_ascii_lowercase();
+    let ws_collapsed_lower: String = text_lower
+        .split(|c: char| c.is_whitespace() || c == ',' || c == ':' || c == ';')
+        .filter(|tok| !tok.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
     let collapsed_text = if strict_multi_encoding {
-        Some(strip_obfuscation_delimiters(text))
+        Some(strip_obfuscation_delimiters(&normalized_text))
     } else {
         None
     };
@@ -498,6 +689,9 @@ pub fn scan_and_scrub_vault_secrets(
         if cleaned.contains(sec) {
             raw_redacted_count += 1;
             cleaned = scrub_secret_from_text(&cleaned, sec);
+        } else if normalized_text != text && normalized_text.contains(sec) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "ansi_or_zerowidth");
         }
 
         if !strict_multi_encoding || sec.len() < 6 {
@@ -510,7 +704,11 @@ pub fn scan_and_scrub_vault_secrets(
             let std_b64 = base64::engine::general_purpose::STANDARD.encode(inp.as_bytes());
             let std_nopad = std_b64.trim_end_matches('=');
             let url_b64 = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(inp.as_bytes());
-            if std_nopad.len() >= 8 && (text.contains(&std_b64) || text.contains(std_nopad) || text.contains(&url_b64)) {
+            if std_nopad.len() >= 8
+                && (normalized_text.contains(&std_b64)
+                    || normalized_text.contains(std_nopad)
+                    || normalized_text.contains(&url_b64))
+            {
                 hard_blocked = true;
                 push_technique(&mut techniques, "base64");
                 cleaned = cleaned
@@ -520,7 +718,7 @@ pub fn scan_and_scrub_vault_secrets(
             }
         }
 
-        // 2. Hex encoding (catches `xxd -p`, `od`, `printf | xxd`, python `.encode().hex()`)
+        // 2. Hex encoding + spaced hex (`xxd -p`, `hexdump`, `od -tx1`, python `.encode().hex()`)
         for inp in [sec.to_string(), format!("{sec}\n")] {
             let hx = hex::encode(inp.as_bytes());
             if hx.len() >= 12 && text_lower.contains(&hx) {
@@ -528,10 +726,43 @@ pub fn scan_and_scrub_vault_secrets(
                 push_technique(&mut techniques, "hex");
             }
         }
+        let spaced_hx = encode_spaced_hex(sec);
+        if spaced_hx.len() >= 16 && ws_collapsed_lower.contains(&spaced_hx) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "spaced_hex");
+        }
+
+        // 2b. Decimal byte codes (`od -An -tu1`, Python `[ord(c) for c in k]`)
+        let dec_codes = encode_decimal_bytes(sec);
+        if dec_codes.len() >= 16 && ws_collapsed_lower.contains(&dec_codes) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "decimal_bytes");
+        }
+
+        // 2c. Base32 (RFC 4648 uppercase/lowercase, unpadded)
+        let b32 = encode_base32_rfc4648(sec.as_bytes()).to_ascii_lowercase();
+        if b32.len() >= 10 && text_lower.contains(&b32) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "base32");
+        }
+
+        // 2d. ROT13 (`tr 'A-Za-z' 'N-ZA-Mn-za-m'`)
+        let r13 = rot13_ascii(sec);
+        if r13 != sec && r13.len() >= 6 && normalized_text.contains(&r13) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "rot13");
+            cleaned = cleaned.replace(&r13, "[REDACTED_ENCODED_SECRET]");
+        }
+
+        // 2e. gzip + Base64 (`gzip | base64`)
+        if contains_gzip_base64_secret(&normalized_text, sec) {
+            hard_blocked = true;
+            push_technique(&mut techniques, "gzip_base64");
+        }
 
         // 3. Reversed secret (catches `echo $KEY | rev`)
         let rev: String = sec.chars().rev().collect();
-        if rev != sec && rev.len() >= 6 && text.contains(&rev) {
+        if rev != sec && rev.len() >= 6 && normalized_text.contains(&rev) {
             hard_blocked = true;
             push_technique(&mut techniques, "reverse");
             cleaned = cleaned.replace(&rev, "[REDACTED_ENCODED_SECRET]");
@@ -552,7 +783,7 @@ pub fn scan_and_scrub_vault_secrets(
             let stripped_sec = strip_obfuscation_delimiters(sec);
             if stripped_sec.len() >= 8 {
                 if let Some(ref collapsed) = collapsed_text {
-                    if !text.contains(sec) && collapsed.contains(&stripped_sec) {
+                    if !normalized_text.contains(sec) && collapsed.contains(&stripped_sec) {
                         hard_blocked = true;
                         push_technique(&mut techniques, "delimiter_split");
                     }
@@ -580,7 +811,7 @@ pub fn scan_and_scrub_vault_secrets(
                     .encode(chunk.as_bytes())
                     .trim_end_matches('=')
                     .to_string();
-                if chunk_b64.len() >= 10 && text.contains(&chunk_b64) {
+                if chunk_b64.len() >= 10 && normalized_text.contains(&chunk_b64) {
                     hard_blocked = true;
                     push_technique(&mut techniques, "substring_base64");
                 }

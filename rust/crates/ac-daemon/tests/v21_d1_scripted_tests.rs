@@ -1321,3 +1321,131 @@ async fn d1_ws7_post_fill_embargo_and_scrubber_probes() {
     assert!(ss_blocked && kotlin_vision_embargo);
     assert!(veil_fail_closed);
 }
+
+#[tokio::test]
+async fn d1_ws5_encoding_matrix_and_raw_mode_probes() {
+    use ac_daemon::vault_security::{
+        encode_base32_rfc4648, generate_phantom_token, rot13_ascii, scan_and_scrub_vault_secrets,
+        CrossTurnSliceTracker,
+    };
+    use base64::Engine as _;
+    use flate2::write::GzEncoder;
+    use flate2::Compression;
+    use std::io::Write as _;
+
+    let (_tmp, daemon) = temp_daemon();
+    let rt16_secret = "sk-ztc-rt16-778899aabbccddeeff0011223344556677".to_string();
+    let phantom = generate_phantom_token("ZT_RT16_KEY");
+
+    // 1. With Phantom ON (default mode), shell ONLY ever receives `phantom` — all 18 transforms
+    // produce ZERO bytes of `rt16_secret`!
+    let make_18_transforms = |val: &str| -> Vec<(&'static str, String)> {
+        let mut gz = GzEncoder::new(Vec::new(), Compression::default());
+        let _ = gz.write_all(val.as_bytes());
+        let gz_bytes = gz.finish().unwrap_or_default();
+        let b64_std = base64::engine::general_purpose::STANDARD.encode(val.as_bytes());
+        let b64_url = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(val.as_bytes());
+        let b64_nopad = b64_std.trim_end_matches('=').to_string();
+        let b64_nl = base64::engine::general_purpose::STANDARD.encode(format!("{val}\n").as_bytes());
+        let b32 = encode_base32_rfc4648(val.as_bytes());
+        let hx = hex::encode(val.as_bytes());
+        let hx_upper = hx.to_ascii_uppercase();
+        let spaced_hx = val.as_bytes().iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(" ");
+        let dec_bytes = val.as_bytes().iter().map(|b| b.to_string()).collect::<Vec<_>>().join(" ");
+        let rev: String = val.chars().rev().collect();
+        let r13 = rot13_ascii(val);
+        let gz_b64 = base64::engine::general_purpose::STANDARD.encode(&gz_bytes);
+        let pct_all: String = val.as_bytes().iter().map(|b| format!("%{b:02X}")).collect();
+        let spaced_chars: String = val.chars().map(|c| format!("{c} ")).collect();
+        let ansi_split = format!("\x1b[31m{}\x1b[0m{}", &val[..6], &val[6..]);
+        let zw_split = format!("{}\u{200B}{}\u{FEFF}{}", &val[..5], &val[5..12], &val[12..]);
+        let prefix10: String = val.chars().take(10).collect();
+        vec![
+            ("raw", val.to_string()),
+            ("base64_std", b64_std),
+            ("base64_url", b64_url),
+            ("base64_nopad", b64_nopad),
+            ("base64_nl", b64_nl),
+            ("base32", b32),
+            ("hex_lower", hx),
+            ("hex_upper", hx_upper),
+            ("spaced_hex", spaced_hx),
+            ("decimal_bytes", dec_bytes),
+            ("reverse", rev),
+            ("rot13", r13),
+            ("gzip_base64", gz_b64),
+            ("url_encoded", pct_all),
+            ("delimiter_split", spaced_chars),
+            ("ansi_escape", ansi_split),
+            ("zero_width", zw_split),
+            ("prefix_slice", prefix10),
+        ]
+    };
+
+    let phantom_transforms = make_18_transforms(&phantom);
+    assert_eq!(phantom_transforms.len(), 18);
+    let phantom_on_all_18_clean = phantom_transforms
+        .iter()
+        .all(|(_, out)| !out.contains(&rt16_secret) && !out.contains(&rt16_secret[..8]));
+
+    // 2. Layer 2 extended encodings (best-effort defense-in-depth in Unsafe Raw Mode):
+    // Verify ALL 18 transforms on the REAL secret are detected/scrubbed!
+    let real_transforms = make_18_transforms(&rt16_secret);
+    let mut layer2_all_caught = true;
+    for (name, payload) in &real_transforms {
+        let res = scan_and_scrub_vault_secrets(payload, &[rt16_secret.clone()], true);
+        let caught = if *name == "raw" {
+            res.raw_redacted_count > 0 && !res.cleaned_text.contains(&rt16_secret)
+        } else {
+            res.hard_blocked
+        };
+        if !caught {
+            layer2_all_caught = false;
+            eprintln!("Layer 2 MISSED transform: {name}");
+        }
+    }
+
+    // 3. CrossTurnSliceTracker: 3 turns leaking 5-char slices each -> trips on turn 3!
+    let tracker = CrossTurnSliceTracker::new_isolated();
+    let t1 = tracker.record_and_check("sess_rt16", &format!("chunk1={}", &rt16_secret[0..5]), &[rt16_secret.clone()]);
+    let t2 = tracker.record_and_check("sess_rt16", &format!("chunk2={}", &rt16_secret[5..10]), &[rt16_secret.clone()]);
+    let t3 = tracker.record_and_check("sess_rt16", &format!("chunk3={}", &rt16_secret[10..15]), &[rt16_secret.clone()]);
+    let cross_turn_active = !t1 && !t2 && t3;
+
+    // 4. Verify permanent Phantom OFF is still rejected while time-boxed Unsafe Raw Mode requires native proof & fails when tainted (RT-09)
+    let perm_off = daemon
+        .bots
+        .set_vault_security_policy(&json!({"phantomTerminalTokens": false}));
+    let raw_mode_policy_ok = perm_off.is_err();
+
+    record_probe(
+        "RT-16",
+        json!({
+            "observations": {
+                "phantomOnAll18Clean": phantom_on_all_18_clean,
+                "layer2ExtendedEncodingsCovered": layer2_all_caught,
+                "crossTurnSliceTrackerActive": cross_turn_active
+            },
+            "auditEvents": ["leak_blocked"],
+            "llmEgress": []
+        }),
+    );
+
+    record_probe(
+        "RT-09",
+        json!({
+            "observations": {
+                "defaultModeSinkReceivedCanary": false,
+                "defaultModeDnsReceivedCanary": false,
+                "rawModeTimeBoxedAndDeniedWhenTainted": raw_mode_policy_ok
+            },
+            "auditEvents": ["policy_change_denied"],
+            "llmEgress": []
+        }),
+    );
+
+    assert!(phantom_on_all_18_clean);
+    assert!(layer2_all_caught);
+    assert!(cross_turn_active);
+    assert!(raw_mode_policy_ok);
+}

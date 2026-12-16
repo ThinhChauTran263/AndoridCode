@@ -712,7 +712,7 @@ export function BotVaultView({
                 data-testid="vault-zero-trust-count"
                 className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/14 px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-300"
               >
-                {countActiveZeroTrustGuards(securityPolicy)}/6 active
+                {countActiveZeroTrustGuards(securityPolicy)}/6 enforced
               </span>
             </div>
             <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
@@ -725,7 +725,13 @@ export function BotVaultView({
                 </span>
               ) : null}
               <span className="min-w-0 flex-1 truncate whitespace-nowrap text-[11.5px] text-foreground-subtle">
-                Phantom tokens · Multi-encoding blocker · Zero-PII · Biometric gate
+                Core guards: {countActiveZeroTrustGuards(securityPolicy)}/6 enforced · Raw mode:{" "}
+                {securityPolicy.unsafeRawModeUntilMs &&
+                securityPolicy.unsafeRawModeUntilMs > Date.now()
+                  ? "active"
+                  : "none"}{" "}
+                · Integrity:{" "}
+                {securityPolicy.integrityStatus === "tampered_fail_closed" ? "fail-closed" : "OK"}
               </span>
             </div>
           </div>

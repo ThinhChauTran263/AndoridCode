@@ -399,16 +399,16 @@ export function BotVaultSecurityModal({
                   <div className="divide-y divide-border/55 overflow-hidden rounded-2xl border border-border/75 bg-card">
                     <GuardRow
                       icon={<Terminal className="size-4" />}
-                      title="Phantom terminal tokens & proxy"
-                      description="Injects ephemeral AC_PHANTOM_* placeholders instead of real keys. Swapped strictly inside local Rust proxy for locked HTTPS origins."
+                      title="Phantom terminal tokens & Proxy v2 (always enforced)"
+                      description="Injects single-command AC_PHANTOM_* placeholders swapped only inside the authenticated local Rust proxy for locked HTTPS origins. Permanent Phantom OFF is disabled; use time-boxed Unsafe Raw Mode (10–60m, biometric, denied when tainted) only when strictly necessary."
                       checked={policy.phantomTerminalTokens}
                       testId="vault-guard-phantom"
                       onChange={(v) => void handleToggleGuard("phantomTerminalTokens", v)}
                     />
                     <GuardRow
                       icon={<ShieldAlert className="size-4" />}
-                      title="Multi-encoding leak blocker"
-                      description="Hard-blocks Base64, Hex, Reverse, URL-encoded, spaced, and sliced secret exfiltration in outputs."
+                      title="Multi-encoding leak blocker (best-effort defense-in-depth)"
+                      description="Best-effort output scanner for Base64, Base32, ROT13, gzip+Base64, Hex/spaced-hex, decimal bytes, Reverse, URL, ANSI/zero-width obfuscation, and cross-turn slice tracking."
                       checked={policy.multiEncodingLeakBlocker}
                       testId="vault-guard-multienc"
                       onChange={(v) => void handleToggleGuard("multiEncodingLeakBlocker", v)}
@@ -439,8 +439,8 @@ export function BotVaultSecurityModal({
                     />
                     <GuardRow
                       icon={<EyeOff className="size-4" />}
-                      title="Browser DOM & screenshot masking"
-                      description="Blurs passwords, credit card fields, and Vault-filled inputs before capturing screenshots for Vision models."
+                      title="Browser post-fill embargo & fail-closed veil"
+                      description="Blocks Vision screenshots on Vault-filled pages by default (visionCaptureBlocked) and verifies CSS veil integrity before any opt-in masked capture."
                       checked={policy.maskSensitiveBrowserDom}
                       testId="vault-guard-dommask"
                       onChange={(v) => void handleToggleGuard("maskSensitiveBrowserDom", v)}

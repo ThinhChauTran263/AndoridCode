@@ -2422,12 +2422,21 @@ impl BotsManager {
                     &scrub_secrets,
                     vault_policy.multi_encoding_leak_blocker,
                 );
-                if scan_out.hard_blocked || scan_err.hard_blocked {
+                let cross_turn_tripped = vault_policy.multi_encoding_leak_blocker
+                    && crate::vault_security::CrossTurnSliceTracker::global().record_and_check(
+                        &bot.id,
+                        &format!("{raw_stdout_orig}\n{raw_stderr_orig}"),
+                        &scrub_secrets,
+                    );
+                if scan_out.hard_blocked || scan_err.hard_blocked || cross_turn_tripped {
                     let mut techniques = scan_out.matched_techniques;
                     for t in scan_err.matched_techniques {
                         if !techniques.contains(&t) {
                             techniques.push(t);
                         }
+                    }
+                    if cross_turn_tripped && !techniques.iter().any(|t| t == "cross_turn_slice") {
+                        techniques.push("cross_turn_slice".to_string());
                     }
                     self.record_vault_audit(VaultAuditEntry::new(
                         &bot.id,
