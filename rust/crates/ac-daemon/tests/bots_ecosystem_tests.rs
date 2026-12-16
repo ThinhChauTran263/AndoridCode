@@ -23,10 +23,10 @@ fn temp_daemon() -> (tempfile::TempDir, std::sync::Arc<CoreDaemon>) {
 async fn bots_full_lifecycle_kirocrew_parity_and_marketplace() {
     let (_tmp, daemon) = temp_daemon();
 
-    // 1. Initial seeded list includes starter Bot + palette (13 shapes × 12 colors)
+    // 1. Initial seeded list includes starter Bot + palette (27 shapes × 12 colors)
     let list0 = daemon.bots.list_bots().await.expect("list bots");
     assert_eq!(list0["bots"].as_array().unwrap().len(), 1);
-    assert_eq!(list0["palette"]["shapes"].as_array().unwrap().len(), 13);
+    assert_eq!(list0["palette"]["shapes"].as_array().unwrap().len(), 27);
     assert_eq!(list0["palette"]["colors"].as_array().unwrap().len(), 12);
     let starter_id = list0["bots"][0]["id"].as_str().unwrap().to_string();
 

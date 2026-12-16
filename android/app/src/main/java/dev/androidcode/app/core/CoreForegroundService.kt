@@ -186,6 +186,7 @@ class CoreForegroundService : Service() {
                 CoreNativeBridge.safePushCaCertsDer(caCerts)
             }
             secretStore.pushAllSecretsToNative()
+            VaultPolicyStore.initialize(applicationContext, secretStore)
             val deviceHost = DeviceConnectorHost(applicationContext, secretStore)
             CoreNativeBridge.safeAttachDeviceBridge(deviceHost, BuildConfig.LOCAL_PACKS_ENABLED)
             CoreNativeBridge.safeSyncConnectors()

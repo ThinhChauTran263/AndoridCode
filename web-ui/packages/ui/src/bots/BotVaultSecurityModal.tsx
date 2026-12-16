@@ -207,34 +207,59 @@ export function BotVaultSecurityModal({
 
   const handleToggleGuard = async (key: keyof VaultSecurityPolicy, nextVal: boolean) => {
     setStatusNotice(null);
-    // Turning OFF any Zero-Trust guard while Biometric Gate is active requires hardware verification
-    if (!nextVal && policy.biometricRequiredSensitive) {
-      const auth = await verifyVaultBiometric(
-        "Confirm lowering Vault security",
-        "Verify with biometrics or device PIN to disable a Zero-Trust guard",
-      );
-      if (!auth.authenticated) {
-        setStatusNotice(auth.reason || "Verification cancelled — guard kept enabled.");
+    const patchObj: Record<string, unknown> = { [key]: nextVal };
+
+    // WS2/WS8: Lowering ANY guard MUST obtain a native-signed authorization envelope
+    // from Kotlin VaultPolicyStore (BiometricPrompt + CryptoObject) — JS booleans are NEVER trusted!
+    if (!nextVal) {
+      const reqFn = (
+        window as unknown as {
+          __androidCodeRequestVaultPolicyChange?: (
+            patchJson: string,
+            title: string,
+            subtitle: string,
+          ) => Promise<string>;
+        }
+      ).__androidCodeRequestVaultPolicyChange;
+      if (!reqFn) {
+        setStatusNotice("Native security authorization bridge unavailable — guard kept enabled.");
         return;
       }
-      void botsApi
-        .recordVaultClientAudit({
-          action: "biometric_gate",
-          vaultLabel: String(key),
-          outcome: "allowed",
-          detail: `Verified via ${auth.method || "device"} before changing ${String(key)}`,
-        })
-        .catch(() => {});
+      try {
+        const raw = await reqFn(
+          JSON.stringify(patchObj),
+          "Confirm lowering Vault security",
+          "Hardware biometric verification is required to sign a lower Vault policy",
+        );
+        const env = JSON.parse(String(raw || "{}"));
+        if (!env.authorized || !env.nativeAuthNonce || !env.nativeAuthProofHex) {
+          setStatusNotice(env.reason || "Verification cancelled — guard kept enabled.");
+          return;
+        }
+        patchObj.nativeAuthNonce = env.nativeAuthNonce;
+        patchObj.nativeAuthProofHex = env.nativeAuthProofHex;
+        if (env.ecdsaSignatureB64) {
+          patchObj.ecdsaSignatureB64 = env.ecdsaSignatureB64;
+        }
+      } catch (err) {
+        setStatusNotice(
+          err instanceof Error ? err.message : "Native policy signing failed — guard kept enabled.",
+        );
+        return;
+      }
     }
 
     const optimistic: VaultSecurityPolicy = { ...policy, [key]: nextVal };
     onPolicyChange(optimistic);
     try {
-      const res = await botsApi.setVaultSecurityPolicy({ [key]: nextVal });
+      const res = await botsApi.setVaultSecurityPolicy(patchObj);
       if (res?.policy) onPolicyChange(res.policy);
       void loadAudit();
-    } catch {
+    } catch (err) {
       onPolicyChange(policy);
+      setStatusNotice(
+        err instanceof Error ? err.message : "Policy change rejected by Zero-Trust daemon.",
+      );
     }
   };
 

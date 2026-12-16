@@ -1484,6 +1484,27 @@ class MainActivity : AppCompatActivity() {
                     },
                 )
             }
+
+            override fun onRequestVaultPolicyChange(
+                patchJson: String,
+                title: String,
+                subtitle: String,
+                callbackId: String,
+            ) {
+                dev.androidcode.app.core.VaultPolicyStore.authorizePolicyChange(
+                    context = this@MainActivity,
+                    patchJson = patchJson,
+                    title = title,
+                    subtitle = subtitle,
+                    onResult = { envelope ->
+                        webCallbackDispatcher.resolveCallback(
+                            callbackId,
+                            value = envelope.toString(),
+                            error = null,
+                        )
+                    },
+                )
+            }
         }
         return AndroidCodeJsBridge(host)
     }

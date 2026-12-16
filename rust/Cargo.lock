@@ -96,6 +96,7 @@ dependencies = [
  "ed25519-dalek",
  "flate2",
  "futures",
+ "globset",
  "hex",
  "libc",
  "prost",
@@ -111,6 +112,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "zeroize",
  "zstd",
 ]
 

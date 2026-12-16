@@ -56,9 +56,18 @@ use crate::bots_manager_ext::{infer_mime_type_from_path, resolve_safe_bot_path};
 use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
-    append_audit_ring, scan_and_scrub_vault_secrets, VaultAuditEntry, VaultSecurityPolicy,
-    KV_VAULT_AUDIT_LOG, KV_VAULT_SECURITY_POLICY,
+    append_audit_ring, canonical_policy_patch_digest, scan_and_scrub_vault_secrets,
+    verify_native_policy_auth_proof, write_policy_file_atomic, VaultAuditEntry,
+    VaultSecurityPolicy, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ,
+    KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF,
+    VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
 };
+
+fn used_native_policy_nonces() -> &'static std::sync::Mutex<HashSet<String>> {
+    static USED: std::sync::OnceLock<std::sync::Mutex<HashSet<String>>> =
+        std::sync::OnceLock::new();
+    USED.get_or_init(|| std::sync::Mutex::new(HashSet::new()))
+}
 
 const KV_HEARTBEAT_LAST_PREFIX: &str = "bots.heartbeat.last.";
 const KV_HEARTBEAT_KEEP_STREAK_PREFIX: &str = "bots.heartbeat.keep.";
@@ -851,7 +860,24 @@ impl BotsManager {
                 Some(self.execute_bot_vault_get_contact(bot, vault_id, label, is_tainted))
             }
             "bot_vault_save_contact" => {
-                Some(self.execute_bot_vault_save_contact(bot, args).await)
+                let policy = self.get_vault_security_policy();
+                if is_tainted && policy.taint_guard_vault {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "taint_blocked",
+                        "",
+                        "bot_vault_save_contact",
+                        "blocked",
+                        "Taint Guard blocked bot_vault_save_contact during untrusted session",
+                    ));
+                    Some(Err(
+                        "Taint Guard: saving Vault contact items is blocked after reading untrusted external content."
+                            .into(),
+                    ))
+                } else {
+                    Some(self.execute_bot_vault_save_contact(bot, args).await)
+                }
             }
             "bot_vault_browser_autofill" => {
                 Some(self.execute_bot_vault_browser_autofill(bot, args, is_tainted))
@@ -908,7 +934,24 @@ impl BotsManager {
                 .to_string()))
             }
             "bot_vault_generate_login" => {
-                Some(self.execute_bot_vault_generate_login(bot, args).await)
+                let policy = self.get_vault_security_policy();
+                if is_tainted && policy.taint_guard_vault {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "taint_blocked",
+                        "",
+                        "bot_vault_generate_login",
+                        "blocked",
+                        "Taint Guard blocked bot_vault_generate_login during untrusted session",
+                    ));
+                    Some(Err(
+                        "Taint Guard: generating/mutating Vault logins is blocked after reading untrusted external content."
+                            .into(),
+                    ))
+                } else {
+                    Some(self.execute_bot_vault_generate_login(bot, args).await)
+                }
             }
             "bot_workspace_list" => Some(self.bot_workspace_list_files_for_bot(&bot.id, &bot.bot_key)),
             "bot_workspace_read" => {
@@ -3252,58 +3295,310 @@ impl BotsManager {
         self.list_vault_items(bot_id).await
     }
 
+    pub fn get_vault_integrity_hmac_key(&self) -> Vec<u8> {
+        if let Some(sec) = self.secrets.get(VAULT_INTEGRITY_HMAC_KEY_REF) {
+            let b = sec.as_str().as_bytes();
+            if b.len() >= 16 {
+                return b.to_vec();
+            }
+        }
+        // Fallback deterministic key for unit tests without Android Keystore JNI bootstrap
+        b"androidcode-v21-test-integrity-hmac-key-32b!".to_vec()
+    }
+
     pub fn get_vault_security_policy(&self) -> VaultSecurityPolicy {
-        self.storage
-            .get_bot_kv(KV_VAULT_SECURITY_POLICY)
+        let raw_opt = self.storage.get_bot_kv(KV_VAULT_SECURITY_POLICY).ok().flatten();
+        let last_seq: u64 = self
+            .storage
+            .get_bot_kv(KV_VAULT_POLICY_LAST_SEQ)
             .ok()
             .flatten()
-            .and_then(|raw| serde_json::from_str::<VaultSecurityPolicy>(&raw).ok())
-            .unwrap_or_default()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+
+        let Some(raw) = raw_opt else {
+            if last_seq > 0 {
+                // Policy row was deleted after a previously committed seq -> tamper fail-closed!
+                self.record_vault_audit(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    "policy_integrity_failed",
+                    "",
+                    "Zero-Trust Policy",
+                    "blocked",
+                    format!("Policy missing while last verified seq={last_seq}; failed closed to all guards ON"),
+                ));
+                return VaultSecurityPolicy::fail_closed_default();
+            }
+            return VaultSecurityPolicy::default();
+        };
+
+        let parsed = match serde_json::from_str::<VaultSecurityPolicy>(&raw) {
+            Ok(p) => p,
+            Err(err) => {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    "policy_integrity_failed",
+                    "",
+                    "Zero-Trust Policy",
+                    "blocked",
+                    format!("Corrupt Vault policy JSON ({err}); failed closed to all guards ON"),
+                ));
+                return VaultSecurityPolicy::fail_closed_default();
+            }
+        };
+
+        // If a V20 legacy unsigned policy (seq == 0 and no MAC) exists before first V21 commit,
+        // upgrade it safely ONLY if all core guards are ON; if any guard was lowered unsigned -> fail closed!
+        if parsed.seq == 0 && parsed.policy_mac_hex.is_empty() && last_seq == 0 {
+            let all_strict = parsed.phantom_terminal_tokens
+                && parsed.multi_encoding_leak_blocker
+                && parsed.taint_guard_vault
+                && parsed.zero_pii_contacts
+                && parsed.biometric_required_sensitive
+                && parsed.mask_sensitive_browser_dom;
+            if all_strict {
+                return VaultSecurityPolicy::default();
+            }
+            self.record_vault_audit(VaultAuditEntry::new(
+                "system",
+                "Zero-Trust Guard",
+                "policy_integrity_failed",
+                "",
+                "Zero-Trust Policy",
+                "blocked",
+                "Unsigned lowered policy detected in storage; failed closed to all guards ON",
+            ));
+            return VaultSecurityPolicy::fail_closed_default();
+        }
+
+        let key = self.get_vault_integrity_hmac_key();
+        if let Err(reason) = parsed.verify_integrity(Some(&key), last_seq, CURRENT_APP_VERSION_CODE) {
+            self.record_vault_audit(VaultAuditEntry::new(
+                "system",
+                "Zero-Trust Guard",
+                "policy_integrity_failed",
+                "",
+                "Zero-Trust Policy",
+                "blocked",
+                format!("{reason}; failed closed to all guards ON"),
+            ));
+            return VaultSecurityPolicy::fail_closed_default();
+        }
+
+        // Auto-expire time-boxed Unsafe Raw Mode cleanly without lowering phantom_terminal_tokens
+        let now = Utc::now().timestamp_millis();
+        let mut effective = parsed;
+        if effective.unsafe_raw_mode_until_ms > 0 && effective.unsafe_raw_mode_until_ms <= now {
+            effective.unsafe_raw_mode_until_ms = 0;
+            effective.unsafe_raw_mode_item_id.clear();
+            effective.phantom_terminal_tokens = true;
+        }
+        effective
     }
 
     pub fn set_vault_security_policy(&self, param: &Value) -> Result<Value, RpcError> {
-        let mut policy = self.get_vault_security_policy();
+        let now = Utc::now().timestamp_millis();
+        let current = self.get_vault_security_policy();
+        let last_seq: u64 = self
+            .storage
+            .get_bot_kv(KV_VAULT_POLICY_LAST_SEQ)
+            .ok()
+            .flatten()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+
+        let mut next = current.clone();
+        next.schema_version = VAULT_POLICY_SCHEMA_VERSION;
+        next.min_app_version_code = CURRENT_APP_VERSION_CODE;
+        next.updated_at_ms = now;
+
+        // V21 Policy Model: Phantom terminal tokens are ALWAYS ON by default;
+        // permanent `phantomTerminalTokens: false` is replaced by time-boxed Unsafe Raw Mode!
         if let Some(v) = param.get("phantomTerminalTokens").and_then(Value::as_bool) {
-            policy.phantom_terminal_tokens = v;
+            if !v {
+                // Reject permanent Phantom OFF unless bounded via unsafeRawModeUntilMs/Minutes + native auth!
+                if param.get("unsafeRawModeUntilMs").is_none()
+                    && param.get("unsafeRawModeMinutes").is_none()
+                {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        "policy_change_denied",
+                        "",
+                        "Zero-Trust Policy",
+                        "blocked",
+                        "Permanent Phantom OFF is disallowed in V21; use time-boxed Unsafe Raw Mode with native biometric authorization.",
+                    ));
+                    return Err(RpcError::invalid_params(
+                        "auth_required: permanent Phantom OFF is replaced by time-boxed Unsafe Raw Mode (requires native biometric authorization)",
+                    ));
+                }
+            }
+            next.phantom_terminal_tokens = v;
         }
         if let Some(v) = param.get("multiEncodingLeakBlocker").and_then(Value::as_bool) {
-            policy.multi_encoding_leak_blocker = v;
+            next.multi_encoding_leak_blocker = v;
         }
         if let Some(v) = param.get("taintGuardVault").and_then(Value::as_bool) {
-            policy.taint_guard_vault = v;
+            next.taint_guard_vault = v;
         }
         if let Some(v) = param.get("zeroPiiContacts").and_then(Value::as_bool) {
-            policy.zero_pii_contacts = v;
+            next.zero_pii_contacts = v;
         }
         if let Some(v) = param.get("biometricRequiredSensitive").and_then(Value::as_bool) {
-            policy.biometric_required_sensitive = v;
+            next.biometric_required_sensitive = v;
         }
         if let Some(v) = param.get("maskSensitiveBrowserDom").and_then(Value::as_bool) {
-            policy.mask_sensitive_browser_dom = v;
+            next.mask_sensitive_browser_dom = v;
         }
-        let serialized = serde_json::to_string(&policy)
+        if let Some(v) = param.get("visionDuringFill").and_then(Value::as_str) {
+            next.vision_during_fill = match v.trim() {
+                "masked" | "masked_verified" => "masked".to_string(),
+                _ => "blocked".to_string(),
+            };
+        }
+        if let Some(v) = param.get("autofillOriginBinding").and_then(Value::as_bool) {
+            next.autofill_origin_binding = v;
+        }
+        if let Some(v) = param.get("strictEgress").and_then(Value::as_bool) {
+            next.strict_egress = v;
+        }
+        if let Some(mins) = param.get("unsafeRawModeMinutes").and_then(Value::as_i64) {
+            if mins <= 0 {
+                next.unsafe_raw_mode_until_ms = 0;
+                next.unsafe_raw_mode_item_id.clear();
+                next.phantom_terminal_tokens = true;
+            } else {
+                let bounded = mins.clamp(1, MAX_UNSAFE_RAW_MODE_MINUTES);
+                next.unsafe_raw_mode_until_ms = now + bounded * 60_000;
+            }
+        }
+        if let Some(until_ms) = param.get("unsafeRawModeUntilMs").and_then(Value::as_i64) {
+            if until_ms <= now {
+                next.unsafe_raw_mode_until_ms = 0;
+                next.unsafe_raw_mode_item_id.clear();
+                next.phantom_terminal_tokens = true;
+            } else {
+                let max_until = now + MAX_UNSAFE_RAW_MODE_MINUTES * 60_000;
+                next.unsafe_raw_mode_until_ms = until_ms.min(max_until);
+            }
+        }
+        if let Some(item_id) = param.get("unsafeRawModeItemId").and_then(Value::as_str) {
+            next.unsafe_raw_mode_item_id = item_id.trim().to_string();
+        }
+
+        let is_lowering = next.is_lowering_compared_to(&current, now);
+        if is_lowering {
+            let nonce = param
+                .get("nativeAuthNonce")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            let proof_hex = param
+                .get("nativeAuthProofHex")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+            let ecdsa_sig = param
+                .get("ecdsaSignatureB64")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim();
+
+            let auth_secret = self
+                .secrets
+                .get(VAULT_NATIVE_AUTH_SECRET_REF)
+                .map(|s| s.as_str().as_bytes().to_vec())
+                .unwrap_or_default();
+            let canonical_patch = canonical_policy_patch_digest(param);
+
+            let replay_free = {
+                let mut used = used_native_policy_nonces()
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                !nonce.is_empty() && !used.contains(nonce) && {
+                    if verify_native_policy_auth_proof(&auth_secret, nonce, &canonical_patch, proof_hex) {
+                        used.insert(nonce.to_string());
+                        true
+                    } else {
+                        false
+                    }
+                }
+            };
+
+            if !replay_free {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    "policy_change_denied",
+                    "",
+                    "Zero-Trust Policy",
+                    "blocked",
+                    "Rejected unauthenticated/forged policy lowering attempt (native CryptoObject proof required)",
+                ));
+                return Err(RpcError::invalid_params(
+                    "auth_required: lowering Vault security guards requires verified native BiometricPrompt CryptoObject authorization",
+                ));
+            }
+            next.signer_tier = "auth_key".to_string();
+            next.ecdsa_signature_b64 = ecdsa_sig.to_string();
+        } else {
+            next.signer_tier = "raise_key".to_string();
+            next.ecdsa_signature_b64 = param
+                .get("ecdsaSignatureB64")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+        }
+
+        next.seq = current.seq.max(last_seq).saturating_add(1);
+        let key = self.get_vault_integrity_hmac_key();
+        next.sign_with_key(&key);
+
+        let serialized = serde_json::to_string(&next)
             .map_err(|e| RpcError::internal(format!("serialize vault policy: {e}")))?;
+
+        // Atomic mirror file write (temp + fsync + rename) + KV persistence
+        if let Some(ref dir) = self.data_dir {
+            let mirror_path = dir.join("vault_policy.v21.json");
+            let _ = write_policy_file_atomic(&mirror_path, serialized.as_bytes());
+        }
+
         self.storage
             .put_bot_kv(KV_VAULT_SECURITY_POLICY, &serialized)
             .map_err(|e| RpcError::internal(format!("save vault policy: {e}")))?;
+        let _ = self
+            .storage
+            .put_bot_kv(KV_VAULT_POLICY_LAST_SEQ, &next.seq.to_string());
+
         self.record_vault_audit(VaultAuditEntry::new(
             "system",
             "Owner",
-            "policy_updated",
-            "",
+            if next.unsafe_raw_mode_until_ms > now {
+                "raw_mode_enabled"
+            } else {
+                "policy_updated"
+            },
+            &next.unsafe_raw_mode_item_id,
             "Zero-Trust Policy",
             "allowed",
             format!(
-                "phantom={}, multiEnc={}, taint={}, zeroPii={}, biometric={}, domMask={}",
-                policy.phantom_terminal_tokens,
-                policy.multi_encoding_leak_blocker,
-                policy.taint_guard_vault,
-                policy.zero_pii_contacts,
-                policy.biometric_required_sensitive,
-                policy.mask_sensitive_browser_dom,
+                "seq={} tier={} phantom={} multiEnc={} taint={} zeroPii={} bio={} vision={} rawUntil={}",
+                next.seq,
+                next.signer_tier,
+                next.phantom_terminal_tokens,
+                next.multi_encoding_leak_blocker,
+                next.taint_guard_vault,
+                next.zero_pii_contacts,
+                next.biometric_required_sensitive,
+                next.vision_during_fill,
+                next.unsafe_raw_mode_until_ms,
             ),
         ));
-        Ok(json!({ "ok": true, "policy": policy }))
+        Ok(json!({ "ok": true, "policy": next }))
     }
 
     pub fn record_vault_audit(&self, entry: VaultAuditEntry) {

@@ -1636,7 +1636,7 @@ impl BotsManager {
         })
     }
 
-    pub(crate) async fn execute_bot_self_tool(
+    pub async fn execute_bot_self_tool(
         &self,
         bot: &BotRecord,
         tool_name: &str,

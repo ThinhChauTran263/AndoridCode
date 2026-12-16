@@ -485,12 +485,30 @@ export interface BotOutboundDraft {
 }
 
 export interface VaultSecurityPolicy {
+  schemaVersion?: number;
+  minAppVersionCode?: number;
+  seq?: number;
+  updatedAtMs?: number;
   phantomTerminalTokens: boolean;
   multiEncodingLeakBlocker: boolean;
   taintGuardVault: boolean;
   zeroPiiContacts: boolean;
   biometricRequiredSensitive: boolean;
   maskSensitiveBrowserDom: boolean;
+  visionDuringFill?: "blocked" | "masked";
+  autofillOriginBinding?: boolean;
+  strictEgress?: boolean;
+  unsafeRawModeUntilMs?: number;
+  unsafeRawModeItemId?: string;
+  signerTier?: string;
+  integrityStatus?: string;
+}
+
+export interface VaultPolicyMutationPayload extends Partial<VaultSecurityPolicy> {
+  unsafeRawModeMinutes?: number;
+  nativeAuthNonce?: string;
+  nativeAuthProofHex?: string;
+  ecdsaSignatureB64?: string;
 }
 
 export interface VaultAuditEntry {
@@ -1376,7 +1394,7 @@ export const botsApi = {
     ),
   getVaultSecurityPolicy: () =>
     botsCall<{ ok: boolean; policy: VaultSecurityPolicy }>("bots.getVaultSecurityPolicy"),
-  setVaultSecurityPolicy: (patch: Partial<VaultSecurityPolicy>) =>
+  setVaultSecurityPolicy: (patch: VaultPolicyMutationPayload) =>
     botsCall<{ ok: boolean; policy: VaultSecurityPolicy }>("bots.setVaultSecurityPolicy", patch),
   listVaultAuditLogs: (limit = 60) =>
     botsCall<{

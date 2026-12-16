@@ -280,14 +280,45 @@ export function installAndroidCallbackRegistry(): void {
         title: string,
         subtitle: string,
       ) => Promise<string>;
+      __androidCodeRequestVaultPolicyChange?: (
+        patchJson: string,
+        title: string,
+        subtitle: string,
+      ) => Promise<string>;
     }
   ).__androidCodeAuthenticateVaultBiometric = (title: string, subtitle: string) => {
     const bridge = getNativeBridge();
     if (!bridge?.authenticateVaultBiometric) {
-      return Promise.resolve(JSON.stringify({ authenticated: true, method: "bridge_unavailable" }));
+      return Promise.resolve(JSON.stringify({ authenticated: false, reason: "bridge_unavailable" }));
     }
     return invokeAsyncBridge<string>(
       (cbId) => bridge.authenticateVaultBiometric?.(title, subtitle, cbId),
+      45_000,
+    );
+  };
+
+  (
+    window as unknown as {
+      __androidCodeRequestVaultPolicyChange?: (
+        patchJson: string,
+        title: string,
+        subtitle: string,
+      ) => Promise<string>;
+    }
+  ).__androidCodeRequestVaultPolicyChange = (patchJson: string, title: string, subtitle: string) => {
+    const bridge = getNativeBridge() as (ReturnType<typeof getNativeBridge> & {
+      requestVaultPolicyChange?: (
+        patchJson: string,
+        title: string,
+        subtitle: string,
+        cbId: string,
+      ) => void;
+    }) | null;
+    if (!bridge?.requestVaultPolicyChange) {
+      return Promise.resolve(JSON.stringify({ authorized: false, reason: "native_policy_bridge_unavailable" }));
+    }
+    return invokeAsyncBridge<string>(
+      (cbId) => bridge.requestVaultPolicyChange?.(patchJson, title, subtitle, cbId),
       45_000,
     );
   };

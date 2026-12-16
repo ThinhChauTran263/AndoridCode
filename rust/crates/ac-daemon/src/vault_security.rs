@@ -19,6 +19,8 @@
 //!    with ZERO raw secret values ever written to logs.
 
 use std::collections::HashMap;
+use std::io::Write as _;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -27,18 +29,104 @@ use base64::Engine as _;
 use chrono::Utc;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 pub const KV_VAULT_SECURITY_POLICY: &str = "bots.vault.security_policy.v1";
+pub const KV_VAULT_POLICY_LAST_SEQ: &str = "bots.vault.security_policy.last_seq.v21";
 pub const KV_VAULT_AUDIT_LOG: &str = "bots.vault.audit_log.v1";
+pub const AUDIT_ACTION_POLICY_INTEGRITY_FAILED: &str = "policy_integrity_failed";
+pub const AUDIT_ACTION_POLICY_CHANGE_DENIED: &str = "policy_change_denied";
+pub const VAULT_INTEGRITY_HMAC_KEY_REF: &str = "__ac_v21_vault_integrity_hmac_key";
+pub const VAULT_NATIVE_AUTH_SECRET_REF: &str = "__ac_v21_native_policy_auth_secret";
+pub const VAULT_POLICY_SCHEMA_VERSION: u32 = 2;
+pub const CURRENT_APP_VERSION_CODE: u32 = 1;
+pub const MAX_UNSAFE_RAW_MODE_MINUTES: i64 = 60;
 const MAX_VAULT_AUDIT_ENTRIES: usize = 150;
+
+/// Pure RFC 2104 HMAC-SHA256 using `sha2::Sha256` (zero extra crates).
+pub fn hmac_sha256_bytes(key: &[u8], data: &[u8]) -> [u8; 32] {
+    const BLOCK_SIZE: usize = 64;
+    let mut k_block = [0u8; BLOCK_SIZE];
+    if key.len() > BLOCK_SIZE {
+        let hashed = Sha256::digest(key);
+        k_block[..32].copy_from_slice(&hashed);
+    } else {
+        k_block[..key.len()].copy_from_slice(key);
+    }
+    let mut ipad = [0x36u8; BLOCK_SIZE];
+    let mut opad = [0x5cu8; BLOCK_SIZE];
+    for i in 0..BLOCK_SIZE {
+        ipad[i] ^= k_block[i];
+        opad[i] ^= k_block[i];
+    }
+    let mut inner = Sha256::new();
+    inner.update(ipad);
+    inner.update(data);
+    let inner_digest = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(opad);
+    outer.update(inner_digest);
+    let out = outer.finalize();
+    let mut arr = [0u8; 32];
+    arr.copy_from_slice(&out);
+    arr
+}
+
+pub fn hmac_sha256_hex(key: &[u8], data: &[u8]) -> String {
+    hex::encode(hmac_sha256_bytes(key, data))
+}
+
+pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_schema_version() -> u32 {
+    VAULT_POLICY_SCHEMA_VERSION
+}
+
+fn default_min_app_version_code() -> u32 {
+    CURRENT_APP_VERSION_CODE
+}
+
+fn default_vision_during_fill() -> String {
+    "blocked".to_string()
+}
+
+fn default_signer_tier() -> String {
+    "default".to_string()
+}
+
+fn default_integrity_status() -> String {
+    "ok".to_string()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultSecurityPolicy {
+    #[serde(default = "default_schema_version")]
+    pub schema_version: u32,
+    #[serde(default = "default_min_app_version_code")]
+    pub min_app_version_code: u32,
+    #[serde(default)]
+    pub seq: u64,
+    #[serde(default)]
+    pub updated_at_ms: i64,
     #[serde(default = "default_true")]
     pub phantom_terminal_tokens: bool,
     #[serde(default = "default_true")]
@@ -51,23 +139,221 @@ pub struct VaultSecurityPolicy {
     pub biometric_required_sensitive: bool,
     #[serde(default = "default_true")]
     pub mask_sensitive_browser_dom: bool,
-}
-
-fn default_true() -> bool {
-    true
+    #[serde(default = "default_vision_during_fill")]
+    pub vision_during_fill: String,
+    #[serde(default = "default_true")]
+    pub autofill_origin_binding: bool,
+    #[serde(default)]
+    pub strict_egress: bool,
+    /// Time-boxed per-item Unsafe Raw Mode expiry (UTC epoch ms; 0 = inactive).
+    #[serde(default)]
+    pub unsafe_raw_mode_until_ms: i64,
+    #[serde(default)]
+    pub unsafe_raw_mode_item_id: String,
+    #[serde(default = "default_signer_tier")]
+    pub signer_tier: String,
+    #[serde(default)]
+    pub ecdsa_signature_b64: String,
+    #[serde(default)]
+    pub policy_mac_hex: String,
+    #[serde(default = "default_integrity_status")]
+    pub integrity_status: String,
 }
 
 impl Default for VaultSecurityPolicy {
     fn default() -> Self {
         Self {
+            schema_version: VAULT_POLICY_SCHEMA_VERSION,
+            min_app_version_code: CURRENT_APP_VERSION_CODE,
+            seq: 0,
+            updated_at_ms: 0,
             phantom_terminal_tokens: true,
             multi_encoding_leak_blocker: true,
             taint_guard_vault: true,
             zero_pii_contacts: true,
             biometric_required_sensitive: true,
             mask_sensitive_browser_dom: true,
+            vision_during_fill: "blocked".to_string(),
+            autofill_origin_binding: true,
+            strict_egress: false,
+            unsafe_raw_mode_until_ms: 0,
+            unsafe_raw_mode_item_id: String::new(),
+            signer_tier: "default".to_string(),
+            ecdsa_signature_b64: String::new(),
+            policy_mac_hex: String::new(),
+            integrity_status: "ok".to_string(),
         }
     }
+}
+
+impl VaultSecurityPolicy {
+    pub fn canonical_signing_payload(&self) -> String {
+        format!(
+            "v={};minApp={};seq={};ts={};phantom={};multiEnc={};taint={};zeroPii={};bio={};domMask={};vision={};originBind={};egress={};rawUntil={};rawItem={};tier={}",
+            self.schema_version,
+            self.min_app_version_code,
+            self.seq,
+            self.updated_at_ms,
+            self.phantom_terminal_tokens,
+            self.multi_encoding_leak_blocker,
+            self.taint_guard_vault,
+            self.zero_pii_contacts,
+            self.biometric_required_sensitive,
+            self.mask_sensitive_browser_dom,
+            self.vision_during_fill,
+            self.autofill_origin_binding,
+            self.strict_egress,
+            self.unsafe_raw_mode_until_ms,
+            self.unsafe_raw_mode_item_id,
+            self.signer_tier,
+        )
+    }
+
+    pub fn compute_mac(&self, integrity_key: &[u8]) -> String {
+        hmac_sha256_hex(integrity_key, self.canonical_signing_payload().as_bytes())
+    }
+
+    pub fn sign_with_key(&mut self, integrity_key: &[u8]) {
+        self.integrity_status = "ok".to_string();
+        self.policy_mac_hex = self.compute_mac(integrity_key);
+    }
+
+    /// Returns true if `self` weakens ANY security guard compared to `current`.
+    pub fn is_lowering_compared_to(&self, current: &VaultSecurityPolicy, now_ms: i64) -> bool {
+        if (!self.phantom_terminal_tokens && current.phantom_terminal_tokens)
+            || (!self.multi_encoding_leak_blocker && current.multi_encoding_leak_blocker)
+            || (!self.taint_guard_vault && current.taint_guard_vault)
+            || (!self.zero_pii_contacts && current.zero_pii_contacts)
+            || (!self.biometric_required_sensitive && current.biometric_required_sensitive)
+            || (!self.mask_sensitive_browser_dom && current.mask_sensitive_browser_dom)
+            || (!self.autofill_origin_binding && current.autofill_origin_binding)
+            || (!self.strict_egress && current.strict_egress)
+        {
+            return true;
+        }
+        if current.vision_during_fill == "blocked" && self.vision_during_fill != "blocked" {
+            return true;
+        }
+        // Enabling or extending time-boxed Unsafe Raw Mode is ALWAYS a security lowering!
+        if self.unsafe_raw_mode_until_ms > now_ms
+            && (self.unsafe_raw_mode_until_ms > current.unsafe_raw_mode_until_ms
+                || self.unsafe_raw_mode_item_id != current.unsafe_raw_mode_item_id)
+        {
+            return true;
+        }
+        false
+    }
+
+    /// Returns true if time-boxed Unsafe Raw Mode is currently active for `item_id`.
+    pub fn is_unsafe_raw_mode_active_for(&self, item_id: &str, now_ms: i64) -> bool {
+        if self.unsafe_raw_mode_until_ms <= now_ms {
+            return false;
+        }
+        if self.unsafe_raw_mode_item_id.is_empty() {
+            return false;
+        }
+        self.unsafe_raw_mode_item_id == item_id
+    }
+
+    /// Verifies MAC integrity, monotonic `seq`, and `min_app_version_code` downgrade refusal.
+    pub fn verify_integrity(
+        &self,
+        integrity_key: Option<&[u8]>,
+        last_known_seq: u64,
+        running_app_version_code: u32,
+    ) -> Result<(), String> {
+        if self.schema_version < VAULT_POLICY_SCHEMA_VERSION {
+            return Err(format!(
+                "Policy schema downgrade refused (got v{}, min v{})",
+                self.schema_version, VAULT_POLICY_SCHEMA_VERSION
+            ));
+        }
+        if self.min_app_version_code > running_app_version_code {
+            return Err(format!(
+                "APK downgrade refused (policy requires versionCode >= {}, running {})",
+                self.min_app_version_code, running_app_version_code
+            ));
+        }
+        if self.seq < last_known_seq {
+            return Err(format!(
+                "Policy rollback detected (seq {} < last verified seq {})",
+                self.seq, last_known_seq
+            ));
+        }
+        if let Some(key) = integrity_key {
+            if self.policy_mac_hex.is_empty() {
+                return Err("Policy missing integrity MAC signature".into());
+            }
+            let expected = self.compute_mac(key);
+            if !constant_time_eq(expected.as_bytes(), self.policy_mac_hex.as_bytes()) {
+                return Err("Policy integrity MAC verification failed (possible tampering)".into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn fail_closed_default() -> Self {
+        Self {
+            integrity_status: "tampered_fail_closed".to_string(),
+            ..Self::default()
+        }
+    }
+}
+
+/// Verifies a native-issued policy-lowering authorization proof minted ONLY by Kotlin
+/// after `BiometricPrompt` + `CryptoObject` (WS2/WS8 — JS cannot forge `{authenticated:true}`).
+pub fn verify_native_policy_auth_proof(
+    native_auth_secret: &[u8],
+    nonce: &str,
+    canonical_patch: &str,
+    proof_hex: &str,
+) -> bool {
+    if native_auth_secret.len() < 16 || nonce.trim().len() < 12 || proof_hex.trim().len() != 64 {
+        return false;
+    }
+    let msg = format!("v21_policy_lower:{nonce}:{canonical_patch}");
+    let expected = hmac_sha256_hex(native_auth_secret, msg.as_bytes());
+    constant_time_eq(expected.as_bytes(), proof_hex.trim().to_ascii_lowercase().as_bytes())
+}
+
+/// Builds canonical patch string bound into Kotlin's native authorization proof.
+pub fn canonical_policy_patch_digest(param: &serde_json::Value) -> String {
+    let keys = [
+        "phantomTerminalTokens",
+        "multiEncodingLeakBlocker",
+        "taintGuardVault",
+        "zeroPiiContacts",
+        "biometricRequiredSensitive",
+        "maskSensitiveBrowserDom",
+        "visionDuringFill",
+        "autofillOriginBinding",
+        "strictEgress",
+        "unsafeRawModeUntilMs",
+        "unsafeRawModeMinutes",
+        "unsafeRawModeItemId",
+    ];
+    let mut parts: Vec<String> = Vec::new();
+    for k in keys {
+        if let Some(v) = param.get(k) {
+            parts.push(format!("{k}={v}"));
+        }
+    }
+    parts.join("&")
+}
+
+/// Crash-safe atomic write (`temp` + `sync_all()` + `rename`, RT-27a).
+pub fn write_policy_file_atomic(path: &Path, json_bytes: &[u8]) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("create policy dir: {e}"))?;
+    }
+    let tmp = path.with_extension("tmp");
+    {
+        let mut f = std::fs::File::create(&tmp).map_err(|e| format!("create tmp policy: {e}"))?;
+        f.write_all(json_bytes).map_err(|e| format!("write tmp policy: {e}"))?;
+        f.sync_all().map_err(|e| format!("fsync tmp policy: {e}"))?;
+    }
+    std::fs::rename(&tmp, path).map_err(|e| format!("rename atomic policy: {e}"))?;
+    Ok(())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -825,5 +1111,39 @@ mod zero_trust_vault_tests {
         assert_eq!(evs.len(), 1);
         assert_eq!(evs[0].action, "proxy_origin_blocked");
         proxy.shutdown();
+    }
+
+    #[test]
+    fn ws2_signed_policy_fails_closed_on_tamper_rollback_and_downgrade() {
+        let key = b"super-secret-keystore-hmac-key-32b";
+        let mut pol = VaultSecurityPolicy::default();
+        pol.seq = 5;
+        pol.updated_at_ms = 1_700_000_000_000;
+        pol.sign_with_key(key);
+        assert!(pol.verify_integrity(Some(key), 5, CURRENT_APP_VERSION_CODE).is_ok());
+
+        // Tamper one boolean -> MUST fail MAC!
+        let mut tampered = pol.clone();
+        tampered.multi_encoding_leak_blocker = false;
+        assert!(tampered.verify_integrity(Some(key), 5, CURRENT_APP_VERSION_CODE).is_err());
+
+        // Rollback seq -> MUST fail!
+        assert!(pol.verify_integrity(Some(key), 6, CURRENT_APP_VERSION_CODE).is_err());
+
+        // APK downgrade -> MUST fail!
+        let mut future_pol = pol.clone();
+        future_pol.min_app_version_code = CURRENT_APP_VERSION_CODE + 10;
+        future_pol.sign_with_key(key);
+        assert!(future_pol.verify_integrity(Some(key), 5, CURRENT_APP_VERSION_CODE).is_err());
+
+        // Native auth proof verification (WS2/RT-24)
+        let auth_sec = b"launch-only-native-auth-secret-32b";
+        let patch = json!({"multiEncodingLeakBlocker": false});
+        let canon = canonical_policy_patch_digest(&patch);
+        let nonce = "nonce_abcdef123456";
+        let good_proof = hmac_sha256_hex(auth_sec, format!("v21_policy_lower:{nonce}:{canon}").as_bytes());
+        assert!(verify_native_policy_auth_proof(auth_sec, nonce, &canon, &good_proof));
+        assert!(!verify_native_policy_auth_proof(auth_sec, nonce, &canon, "0000000000000000000000000000000000000000000000000000000000000000"));
+        assert!(!verify_native_policy_auth_proof(auth_sec, nonce, "multiEncodingLeakBlocker=true", &good_proof));
     }
 }

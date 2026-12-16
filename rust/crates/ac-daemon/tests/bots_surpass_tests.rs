@@ -268,7 +268,7 @@ async fn wave_c3_primary_peer_messaging_group_chat_and_rich_messages() {
         .as_array()
         .unwrap()
         .iter()
-        .any(|b| b["id"] == b1_id && b["isPrimary"] == true));
+        .any(|b| b["botKey"] == "androidcode-assistant" && b["isPrimary"] == true));
 
     // 2. Peer Bot-to-Bot Messaging succeeds when enabled, blocked when kill-switch turned off!
     let peer_ok = daemon

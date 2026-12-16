@@ -1,0 +1,301 @@
+package dev.androidcode.app.core
+
+import android.app.KeyguardManager
+import android.content.Context
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
+import android.os.CancellationSignal
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
+import android.util.Base64
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.security.KeyPairGenerator
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.SecureRandom
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * WS2: Signed Policy & Native-Only Security Lowering Authority.
+ *
+ * - Dual EC P-256 Keystore keys (D6):
+ *   1. [KEY_ALIAS_RAISE]: non-auth key used for raising security / fail-closed resets without UX friction.
+ *   2. [KEY_ALIAS_AUTH]: hardware auth-bound key (`setUserAuthenticationParameters(0, BIOMETRIC_STRONG | DEVICE_CREDENTIAL)`,
+ *      `setInvalidatedByBiometricEnrollment(true)`, StrongBox preferred with TEE fallback) used with
+ *      [BiometricPrompt.CryptoObject] to authorize ANY security-lowering change or Unsafe Raw Mode.
+ * - Mints per-launch 256-bit RAM-only native policy auth secret pushed exclusively over in-process JNI
+ *   (`__ac_v21_native_policy_auth_secret`) so JS DevTools or same-UID shell CANNOT forge `{authenticated:true}` (RT-24).
+ * - Persists a 256-bit Keystore-encrypted integrity HMAC key (`__ac_v21_vault_integrity_hmac_key`) so
+ *   Rust verifies SQLite policy integrity on every load and fails closed on tampering (RT-13e, RT-27b).
+ */
+object VaultPolicyStore {
+    private const val ANDROID_KEYSTORE = "AndroidKeyStore"
+    private const val KEY_ALIAS_RAISE = "dev.androidcode.app.vault.policy.ec256.raise"
+    private const val KEY_ALIAS_AUTH = "dev.androidcode.app.vault.policy.ec256.auth"
+    private const val INTEGRITY_HMAC_KEY_REF = "__ac_v21_vault_integrity_hmac_key"
+    private const val NATIVE_AUTH_SECRET_REF = "__ac_v21_native_policy_auth_secret"
+    private const val ECDSA_ALG = "SHA256withECDSA"
+    private const val POLICY_MIRROR_FILE = "vault_policy.v21.signed.json"
+
+    @Volatile
+    private var launchNativeAuthSecretHex: String? = null
+
+    private val secureRandom = SecureRandom()
+
+    fun initialize(context: Context, secretStore: KeystoreSecretStore) {
+        // 1. Ensure persistent Keystore-encrypted Vault integrity HMAC key exists & push to Rust over JNI
+        if (!secretStore.hasSecret(INTEGRITY_HMAC_KEY_REF)) {
+            val rawKey = ByteArray(32)
+            secureRandom.nextBytes(rawKey)
+            val hexKey = rawKey.joinToString("") { "%02x".format(it) }
+            rawKey.fill(0)
+            secretStore.putSecret(INTEGRITY_HMAC_KEY_REF, hexKey.toCharArray())
+        }
+        secretStore.pushSecretToNative(INTEGRITY_HMAC_KEY_REF)
+
+        // 2. Mint RAM-only 256-bit per-launch native policy authorization secret (NEVER written to disk or env!)
+        val secretHex = launchNativeAuthSecretHex ?: run {
+            val buf = ByteArray(32)
+            secureRandom.nextBytes(buf)
+            val h = buf.joinToString("") { "%02x".format(it) }
+            buf.fill(0)
+            launchNativeAuthSecretHex = h
+            h
+        }
+        val bytes = secretHex.toByteArray(Charsets.UTF_8)
+        try {
+            CoreNativeBridge.safePutSecret(NATIVE_AUTH_SECRET_REF, bytes)
+        } finally {
+            bytes.fill(0)
+        }
+
+        // 3. Ensure raise-only EC P-256 key exists (safe on all devices including emulators)
+        runCatching { getOrCreateEcKey(context, authRequired = false) }
+    }
+
+    private fun isDeviceSecured(context: Context): Boolean {
+        val km = context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        return runCatching { km?.isDeviceSecure == true }.getOrDefault(false)
+    }
+
+    private fun getOrCreateEcKey(context: Context, authRequired: Boolean): PrivateKey {
+        val deviceSecure = isDeviceSecured(context)
+        val useAuthKey = authRequired && deviceSecure
+        val alias = if (useAuthKey) KEY_ALIAS_AUTH else KEY_ALIAS_RAISE
+        val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val existing = runCatching { ks.getKey(alias, null) as? PrivateKey }.getOrNull()
+        if (existing != null) return existing
+
+        fun generate(strongBox: Boolean): PrivateKey {
+            val kpg = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ANDROID_KEYSTORE)
+            val builder = KeyGenParameterSpec.Builder(
+                alias,
+                KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
+            )
+                .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                .setDigests(KeyProperties.DIGEST_SHA256)
+
+            if (useAuthKey) {
+                builder.setUserAuthenticationRequired(true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    builder.setUserAuthenticationParameters(
+                        0,
+                        KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+                    )
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    builder.setInvalidatedByBiometricEnrollment(true)
+                }
+            }
+            if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                builder.setIsStrongBoxBacked(true)
+            }
+            kpg.initialize(builder.build())
+            return kpg.generateKeyPair().private
+        }
+
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) generate(strongBox = true) else generate(strongBox = false)
+        } catch (_: StrongBoxUnavailableException) {
+            generate(strongBox = false)
+        } catch (_: Throwable) {
+            generate(strongBox = false)
+        }
+    }
+
+    private fun computeNativeProofHex(nonce: String, canonicalPatch: String): String {
+        val secretHex = launchNativeAuthSecretHex ?: return ""
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(secretHex.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+        val digest = mac.doFinal("v21_policy_lower:$nonce:$canonicalPatch".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun canonicalizePolicyPatch(patch: JSONObject): String {
+        val orderedKeys = listOf(
+            "phantomTerminalTokens",
+            "multiEncodingLeakBlocker",
+            "taintGuardVault",
+            "zeroPiiContacts",
+            "biometricRequiredSensitive",
+            "maskSensitiveBrowserDom",
+            "visionDuringFill",
+            "autofillOriginBinding",
+            "strictEgress",
+            "unsafeRawModeUntilMs",
+            "unsafeRawModeMinutes",
+            "unsafeRawModeItemId",
+        )
+        val parts = mutableListOf<String>()
+        for (k in orderedKeys) {
+            if (patch.has(k) && !patch.isNull(k)) {
+                val rawVal = patch.get(k)
+                val formatted = when (rawVal) {
+                    is String -> JSONObject.quote(rawVal)
+                    else -> rawVal.toString()
+                }
+                parts.add("$k=$formatted")
+            }
+        }
+        return parts.joinToString("&")
+    }
+
+    fun writeAtomicPolicyMirror(context: Context, payloadJson: String): Boolean {
+        return try {
+            val dir = context.noBackupFilesDir
+            val tmp = File(dir, "$POLICY_MIRROR_FILE.tmp")
+            val dest = File(dir, POLICY_MIRROR_FILE)
+            FileOutputStream(tmp).use { fos ->
+                fos.write(payloadJson.toByteArray(Charsets.UTF_8))
+                fos.flush()
+                fos.fd.sync()
+            }
+            if (!tmp.renameTo(dest)) {
+                dest.writeText(payloadJson, Charsets.UTF_8)
+                tmp.delete()
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    /**
+     * Authorizes a policy mutation strictly on the native side.
+     * - On secured devices, binds [BiometricPrompt] to a Keystore EC P-256 [BiometricPrompt.CryptoObject].
+     * - Returns a JSON authorization envelope (`authorized`, `nativeAuthNonce`, `nativeAuthProofHex`,
+     *   `ecdsaSignatureB64`, `hardwareAuthEnforced`, `minAppVersionCode`) to forward to Rust.
+     */
+    fun authorizePolicyChange(
+        context: Context,
+        patchJson: String,
+        title: String,
+        subtitle: String,
+        onResult: (JSONObject) -> Unit,
+    ) {
+        val patch = runCatching { JSONObject(patchJson) }.getOrElse {
+            onResult(JSONObject().put("authorized", false).put("reason", "Invalid policy patch JSON"))
+            return
+        }
+        val canonicalPatch = canonicalizePolicyPatch(patch)
+        val nonceBytes = ByteArray(16)
+        secureRandom.nextBytes(nonceBytes)
+        val nonce = "v21n_" + nonceBytes.joinToString("") { "%02x".format(it) }
+        val deviceSecure = isDeviceSecured(context)
+
+        val finishWithSignature: (Signature?, String, Boolean) -> Unit = { sigObj, method, hwEnforced ->
+            val ecdsaB64 = runCatching {
+                val s = sigObj ?: Signature.getInstance(ECDSA_ALG).apply {
+                    initSign(getOrCreateEcKey(context, authRequired = false))
+                }
+                s.update("$nonce:$canonicalPatch".toByteArray(Charsets.UTF_8))
+                Base64.encodeToString(s.sign(), Base64.NO_WRAP)
+            }.getOrDefault("")
+
+            val proofHex = computeNativeProofHex(nonce, canonicalPatch)
+            val result = JSONObject()
+                .put("authorized", proofHex.length == 64)
+                .put("nativeAuthNonce", nonce)
+                .put("nativeAuthProofHex", proofHex)
+                .put("ecdsaSignatureB64", ecdsaB64)
+                .put("method", method)
+                .put("hardwareAuthEnforced", hwEnforced)
+                .put("minAppVersionCode", 1)
+            writeAtomicPolicyMirror(context, result.toString())
+            onResult(result)
+        }
+
+        if (!deviceSecure || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            // Unsecured emulator/device without lock screen: issue native-only launch proof
+            // while transparently marking hardwareAuthEnforced=false (never relies on JS!).
+            finishWithSignature(null, "no_lock_screen_enrolled", false)
+            return
+        }
+
+        val cryptoSignature = runCatching {
+            val privKey = getOrCreateEcKey(context, authRequired = true)
+            Signature.getInstance(ECDSA_ALG).apply { initSign(privKey) }
+        }.getOrNull()
+
+        val executor = ContextCompat.getMainExecutor(context)
+        val cancelSignal = CancellationSignal()
+        val callback = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
+                val verifiedSig = result?.cryptoObject?.signature ?: cryptoSignature
+                val authMethod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    when (result?.authenticationType) {
+                        BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "biometric_crypto_object"
+                        BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "device_credential"
+                        else -> "verified_crypto_object"
+                    }
+                } else {
+                    "biometric_crypto_object"
+                }
+                finishWithSignature(verifiedSig, authMethod, true)
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence?) {
+                onResult(
+                    JSONObject()
+                        .put("authorized", false)
+                        .put("reason", errString?.toString() ?: "Authentication cancelled"),
+                )
+            }
+        }
+
+        try {
+            val builder = BiometricPrompt.Builder(context)
+                .setTitle(title)
+                .setSubtitle(subtitle)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                builder.setAllowedAuthenticators(
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                builder.setDeviceCredentialAllowed(true)
+            }
+            val prompt = builder.build()
+            if (cryptoSignature != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                prompt.authenticate(BiometricPrompt.CryptoObject(cryptoSignature), cancelSignal, executor, callback)
+            } else {
+                prompt.authenticate(cancelSignal, executor, callback)
+            }
+        } catch (err: Throwable) {
+            onResult(
+                JSONObject()
+                    .put("authorized", false)
+                    .put("reason", err.message ?: "BiometricPrompt failed"),
+            )
+        }
+    }
+}

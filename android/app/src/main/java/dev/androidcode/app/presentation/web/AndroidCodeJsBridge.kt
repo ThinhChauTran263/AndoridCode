@@ -386,6 +386,7 @@ interface AndroidCodeBridgeHost {
     fun onGetVaultHardwareSecurityJson(): String =
         "{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"summary\":\"Hardware Keystore active\"}"
     fun onAuthenticateVaultBiometric(title: String, subtitle: String, callbackId: String) {}
+    fun onRequestVaultPolicyChange(patchJson: String, title: String, subtitle: String, callbackId: String) {}
 }
 
 /**
@@ -1058,6 +1059,16 @@ class AndroidCodeJsBridge(
         val sub = AndroidCodeBridgeSecurity.normalizeJsOptionalString(subtitle)
             ?: "Authenticate to access sensitive Vault protection"
         runOnMain { host.onAuthenticateVaultBiometric(t, sub, cbId) }
+    }
+
+    @JavascriptInterface
+    fun requestVaultPolicyChange(patchJson: String?, title: String?, subtitle: String?, callbackId: String?) {
+        val cbId = AndroidCodeBridgeSecurity.normalizeJsOptionalString(callbackId) ?: return
+        val p = AndroidCodeBridgeSecurity.normalizeJsOptionalString(patchJson) ?: "{}"
+        val t = AndroidCodeBridgeSecurity.normalizeJsOptionalString(title) ?: "Confirm Vault Security Change"
+        val sub = AndroidCodeBridgeSecurity.normalizeJsOptionalString(subtitle)
+            ?: "Hardware biometric verification is required to lower Vault protection"
+        runOnMain { host.onRequestVaultPolicyChange(p, t, sub, cbId) }
     }
 
     private fun <T> runSyncOnMain(defaultValue: T, block: () -> T): T {
