@@ -138,30 +138,11 @@ async fn daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri(
         .expect("resolve local");
     assert_eq!(be_lp.kind(), CoreBackendKind::LocalPack);
 
-    // 2. Verify AvfLinux routes to real LocalKiriBackend and executes mock kiri script
-    let (rec_avf, be_avf) = daemon
+    // 2. Verify AvfLinux stays on AvfLinux and is NEVER redirected to deprecated LocalKiri (I-10)
+    let (_rec_avf, be_avf) = daemon
         .resolve_workspace_backend(&ws_avf_info.id)
         .expect("resolve avf");
-    assert_eq!(be_avf.kind(), CoreBackendKind::LocalKiri);
-    let out = be_avf
-        .exec_command(
-            CommandSpec {
-                program: "npm".into(),
-                args: vec!["test".into()],
-                cwd: PathBuf::from(&rec_avf.root_path),
-                extra_env: BTreeMap::new(),
-                timeout: Duration::from_secs(10),
-                limits: ProcessLimits::default(),
-            },
-            CancellationToken::new(),
-        )
-        .await
-        .expect("avf kiri exec");
-    assert_eq!(out.exit_code, 0);
-    assert!(out.stdout.contains("DAEMON_KIRI_RAN=run --rm -v"));
-    assert!(out.stdout.contains("--network=none"));
-    assert!(out.stdout.contains("--memory=256m"));
-    assert!(out.stdout.contains("npm test"));
+    assert_eq!(be_avf.kind(), CoreBackendKind::AvfLinux);
 
     // 3. Verify unconfigured RemoteSsh fails closed (NEVER silently executes on LocalPack)
     let (rec_ssh, be_ssh) = daemon
@@ -204,18 +185,19 @@ async fn daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri(
         other => panic!("expected GIT_ERROR for unconfigured RemoteSsh, got {other:?}"),
     }
 
-    // 4. Verify daemon exposes live backend & Kiri diagnostic info
+    // 4. Verify daemon exposes live backend diagnostics and marks LocalKiri unavailable (I-10)
     let statuses = daemon.probe_backends().await;
+    #[allow(deprecated)]
     let kiri_st = statuses
         .iter()
         .find(|s| s.kind == CoreBackendKind::LocalKiri)
         .expect("LocalKiri status");
-    assert!(kiri_st.available);
-    assert!(kiri_st.version_or_detail.contains("kiri 1.2.0-daemon-mock"));
+    assert!(!kiri_st.available);
+    assert!(kiri_st.version_or_detail.contains("Deprecated"));
 
     let diag_json = daemon.backend_diagnostics_json().await;
     assert!(diag_json.contains("local_kiri"));
-    assert!(diag_json.contains("kiri 1.2.0-daemon-mock"));
+    assert!(diag_json.contains("Deprecated"));
 }
 
 #[tokio::test]

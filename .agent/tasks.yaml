@@ -157,7 +157,8 @@ tasks:
       - ".agent/evidence/P0-07/kotlin-wasm-mime-test.log"
       - ".agent/evidence/P0-07/check-anti-fake.log"
       - ".agent/evidence/P0-07/check-play-compliance.log"
-    commits: []
+    commits:
+      - "3ef21007"
     flags: []
 
   - id: P0-08
@@ -182,8 +183,8 @@ tasks:
     phase: 1
     depends: [P0-01, P0-02, P0-03]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.2, 0.3"
       - "Kế hoạch 1.2, 8"
@@ -192,9 +193,22 @@ tasks:
       - "Mở rộng ExecutionBackend với default/adapter giữ nguyên 5 hàm cũ không gãy 18 crate (I-9)"
       - "BackendKind::LocalKiri status() trả Unavailable và router không bao giờ chọn (I-10)"
       - "Unit tests cho mọi biến thể mới và tương thích ngược"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-01/red-test.log"
+      - ".agent/evidence/P1-01/cargo-fmt.log"
+      - ".agent/evidence/P1-01/cargo-clippy.log"
+      - ".agent/evidence/P1-01/cargo-test-ac-backend.log"
+      - ".agent/evidence/P1-01/cargo-test-ac-daemon-kiri.log"
+      - ".agent/evidence/P1-01/cargo-check-workspace.log"
+      - ".agent/evidence/P1-01/check-anti-fake.log"
+      - ".agent/evidence/P1-01/cargo-ndk.log"
+      - ".agent/evidence/P1-01/verify-16kb.log"
+      - ".agent/evidence/P1-01/gradle-gfull.log"
+      - ".agent/evidence/P1-01/check-play-compliance.log"
+      - ".agent/evidence/P1-01/invariant-review.md"
     commits: []
-    flags: []
+    flags:
+      - "TEST_CHANGED"
 
   - id: P1-02
     title: "WorkspaceFs + LocalFs + WsPath (search_text bằng grep-searcher+ignore, git_exec, write_atomic)"

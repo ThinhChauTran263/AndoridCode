@@ -1,20 +1,28 @@
 pub mod backends;
+pub mod fs;
 pub mod local_pack;
 pub mod pack_installer;
 pub mod router;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use bitflags::bitflags;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 pub use backends::{
-    build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, KiriContainerConfig, LocalKiriBackend,
-    RemoteSshBackend, UnavailableBackend,
+    build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, InstantBackend, KiriContainerConfig,
+    LocalKiriBackend, RemoteSshBackend, UnavailableBackend,
+};
+pub use fs::{
+    FsEntry, FsError, FsWatchEvent, FsWatchStream, LocalFs, SearchMatch, SearchQuery,
+    UnavailableWorkspaceFs, WorkspaceFs, WsPath,
 };
 pub use local_pack::LocalPackBackend;
 pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
@@ -23,34 +31,271 @@ pub use router::{
     BackendStatus, WorkspaceRoutedBackend,
 };
 
+/// Distribution flavor of the running AndroidCode build (matches Gradle `distribution` dimension).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DistributionFlavor {
+    Sideload,
+    Play,
+}
+
+impl DistributionFlavor {
+    pub fn parse(raw: &str) -> Self {
+        if raw.trim().eq_ignore_ascii_case("play") {
+            Self::Play
+        } else {
+            Self::Sideload
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BackendKind {
+    Instant,
     LocalPack,
+    #[deprecated(
+        note = "kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts"
+    )]
     LocalKiri,
     ExternalTermux,
+    ProotLinux,
     AvfLinux,
     RemoteSsh,
+    CloudSandbox,
 }
 
 impl BackendKind {
+    #[allow(deprecated)]
     pub fn as_str(&self) -> &'static str {
         match self {
+            Self::Instant => "instant",
             Self::LocalPack => "local_pack",
             Self::LocalKiri => "local_kiri",
             Self::ExternalTermux => "external_termux",
+            Self::ProotLinux => "proot_linux",
             Self::AvfLinux => "avf_linux",
             Self::RemoteSsh => "remote_ssh",
+            Self::CloudSandbox => "cloud_sandbox",
         }
     }
 
+    #[allow(deprecated)]
     pub fn parse(raw: &str) -> Self {
         match raw.trim().to_ascii_lowercase().as_str() {
+            "instant" | "t0" => Self::Instant,
             "local_kiri" | "kiri" => Self::LocalKiri,
             "external_termux" | "termux" => Self::ExternalTermux,
-            "avf_linux" | "avf" => Self::AvfLinux,
+            "proot_linux" | "proot" | "t2a" => Self::ProotLinux,
+            "avf_linux" | "avf" | "t2b" => Self::AvfLinux,
             "remote_ssh" | "ssh" => Self::RemoteSsh,
+            "cloud_sandbox" | "cloud" => Self::CloudSandbox,
             _ => Self::LocalPack,
+        }
+    }
+}
+
+bitflags! {
+    /// Capability bitset advertised by each [`ExecutionBackend`] implementation.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+    pub struct Capabilities: u32 {
+        const SPA_PREVIEW    = 1 << 0;
+        const NODE           = 1 << 1;
+        const PYTHON         = 1 << 2;
+        const GLIBC          = 1 << 3;
+        const APT            = 1 << 4;
+        const DOCKER         = 1 << 5;
+        const NATIVE_SPEED   = 1 << 6;
+        const OFFLINE        = 1 << 7;
+        const PLAY_ALLOWED   = 1 << 8;
+        const GPU            = 1 << 9;
+        const PERSISTENT_PTY = 1 << 10;
+        const LOCAL_FS       = 1 << 11;
+    }
+}
+
+/// Standardized error codes surfaced to UI, EventBus, and Agents (Design Doc §0.7).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BackendErrorCode {
+    NotAllowedInFlavor,
+    SetupRequired,
+    IntegrityFailed,
+    StorageLow,
+    KilledBySystem,
+    Unreachable,
+    HostKeyMismatch,
+    UnsupportedProject,
+    UnsupportedOnRemoteWorkspace,
+}
+
+/// Actionable setup step surfaced when a backend reports [`RuntimeBackendStatus::NeedsSetup`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SetupStep {
+    pub title: String,
+    pub description: String,
+    pub command_hint: Option<String>,
+}
+
+/// Readiness status returned by [`ExecutionBackend::status`] (coexists with legacy
+/// [`router::BackendStatus`] struct for backwards compatibility per I-9).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "state", rename_all = "snake_case")]
+pub enum RuntimeBackendStatus {
+    Unavailable {
+        reason: String,
+    },
+    NeedsSetup {
+        steps: Vec<SetupStep>,
+    },
+    Installing {
+        progress: f32,
+        stage: String,
+    },
+    Ready,
+    Degraded {
+        warnings: Vec<String>,
+    },
+    Error {
+        code: BackendErrorCode,
+        message: String,
+    },
+}
+
+/// Reference to a workspace passed to backend lifecycle, FS, and port-forwarding APIs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkspaceRef {
+    pub id: String,
+    pub root_path: PathBuf,
+}
+
+impl WorkspaceRef {
+    pub fn new(id: impl Into<String>, root_path: PathBuf) -> Self {
+        Self {
+            id: id.into(),
+            root_path,
+        }
+    }
+}
+
+/// Process ownership tag tracked by `ProcessSupervisor`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "id", rename_all = "snake_case")]
+pub enum ProcTag {
+    Agent,
+    Bot(String),
+    User,
+    Service(String),
+}
+
+/// Terminal dimensions for PTY spawns.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PtySize {
+    pub cols: u16,
+    pub rows: u16,
+}
+
+/// Resource hints forwarded to spawned processes (maps to `CARGO_BUILD_JOBS`, `MAKEFLAGS`,
+/// `NODE_OPTIONS`, and command timeouts).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResourceHints {
+    pub max_parallel_jobs: u32,
+    pub node_heap_mb: u32,
+    pub timeout: Duration,
+}
+
+impl Default for ResourceHints {
+    fn default() -> Self {
+        Self {
+            max_parallel_jobs: 2,
+            node_heap_mb: 1024,
+            timeout: Duration::from_secs(900),
+        }
+    }
+}
+
+/// Loopback TCP endpoint reachable by the in-app Preview WebView.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalEndpoint {
+    pub host: String,
+    pub port: u16,
+    pub url: String,
+}
+
+impl LocalEndpoint {
+    pub fn loopback(port: u16) -> Self {
+        Self {
+            host: "127.0.0.1".to_string(),
+            port,
+            url: format!("http://127.0.0.1:{port}"),
+        }
+    }
+}
+
+/// Progress reporting callback used by [`ExecutionBackend::prepare`].
+pub type ProgressSink = Arc<dyn Fn(f32, String) + Send + Sync>;
+
+/// Unified process spawn request for [`ExecutionBackend::spawn`].
+#[derive(Debug, Clone)]
+pub struct SpawnRequest {
+    pub workspace: WorkspaceRef,
+    pub argv: Vec<String>,
+    pub cwd: WsPath,
+    pub env: BTreeMap<String, String>,
+    pub tag: ProcTag,
+    pub limits: ResourceHints,
+    pub pty: Option<PtySize>,
+    pub cancel: CancellationToken,
+}
+
+/// Handle to a spawned backend process supporting wait, cancellation/tree-kill, and PID lookup.
+pub struct ProcessHandle {
+    pid: Option<u32>,
+    cancel: CancellationToken,
+    done_rx: oneshot::Receiver<Result<CommandOutput, BackendError>>,
+}
+
+impl ProcessHandle {
+    pub fn from_output(
+        pid: Option<u32>,
+        cancel: CancellationToken,
+        result: Result<CommandOutput, BackendError>,
+    ) -> Self {
+        let (tx, rx) = oneshot::channel();
+        let _ = tx.send(result);
+        Self {
+            pid,
+            cancel,
+            done_rx: rx,
+        }
+    }
+
+    pub fn from_channel(
+        pid: Option<u32>,
+        cancel: CancellationToken,
+        done_rx: oneshot::Receiver<Result<CommandOutput, BackendError>>,
+    ) -> Self {
+        Self {
+            pid,
+            cancel,
+            done_rx,
+        }
+    }
+
+    pub fn pid_hint(&self) -> Option<u32> {
+        self.pid
+    }
+
+    pub fn kill_tree(&self) {
+        self.cancel.cancel();
+    }
+
+    pub async fn wait(self) -> Result<CommandOutput, BackendError> {
+        match self.done_rx.await {
+            Ok(res) => res,
+            Err(_) => Err(BackendError::Exec(
+                "spawned process handle dropped before completion".into(),
+            )),
         }
     }
 }
@@ -192,10 +437,27 @@ pub enum BackendError {
     PackVerification(String),
     #[error("backend unavailable: {0}")]
     Unavailable(String),
+    #[error("backend error [{code:?}]: {message}")]
+    Coded {
+        code: BackendErrorCode,
+        message: String,
+    },
+    #[error("workspace filesystem error: {0}")]
+    Fs(#[from] FsError),
+}
+
+impl BackendError {
+    pub fn coded(code: BackendErrorCode, message: impl Into<String>) -> Self {
+        Self::Coded {
+            code,
+            message: message.into(),
+        }
+    }
 }
 
 #[async_trait]
 pub trait ExecutionBackend: Send + Sync {
+    // --- Legacy 5 methods preserved verbatim for incremental compatibility (I-9) ---
     fn kind(&self) -> BackendKind;
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String>;
     async fn exec_command(
@@ -209,4 +471,84 @@ pub trait ExecutionBackend: Send + Sync {
         range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError>;
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError>;
+
+    // --- Extended 4-tier methods with safe default adapters ---
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::empty()
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        RuntimeBackendStatus::Unavailable {
+            reason: format!("backend '{}' status not implemented", self.kind().as_str()),
+        }
+    }
+
+    async fn prepare(
+        &self,
+        _ws: &WorkspaceRef,
+        _progress: Option<ProgressSink>,
+    ) -> Result<(), BackendError> {
+        Ok(())
+    }
+
+    async fn spawn(&self, req: SpawnRequest) -> Result<ProcessHandle, BackendError> {
+        let Some((program, args)) = req.argv.split_first() else {
+            return Err(BackendError::Exec("spawn argv cannot be empty".into()));
+        };
+        let cwd = if self.capabilities().contains(Capabilities::LOCAL_FS) {
+            req.cwd.resolve_within(&req.workspace.root_path)?
+        } else if req.cwd.is_root() {
+            req.workspace.root_path.clone()
+        } else {
+            req.workspace.root_path.join(req.cwd.as_str())
+        };
+        let spec = CommandSpec {
+            program: program.clone(),
+            args: args.to_vec(),
+            cwd,
+            extra_env: req.env,
+            timeout: req.limits.timeout,
+            limits: ProcessLimits {
+                max_memory_bytes: Some(u64::from(req.limits.node_heap_mb) * 1024 * 1024),
+                max_parallel_jobs: req.limits.max_parallel_jobs.max(1),
+                ..ProcessLimits::default()
+            },
+        };
+        let cancel = req.cancel.clone();
+        let res = self.exec_command(spec, req.cancel).await;
+        Ok(ProcessHandle::from_output(None, cancel, res))
+    }
+
+    fn workspace_fs(&self, ws: &WorkspaceRef) -> Arc<dyn WorkspaceFs> {
+        if self.capabilities().contains(Capabilities::LOCAL_FS) {
+            Arc::new(LocalFs::new(ws.root_path.clone()))
+        } else {
+            Arc::new(UnavailableWorkspaceFs::new(format!(
+                "remote WorkspaceFs not attached for backend '{}'",
+                self.kind().as_str()
+            )))
+        }
+    }
+
+    async fn expose_port(
+        &self,
+        _ws: &WorkspaceRef,
+        port: u16,
+    ) -> Result<LocalEndpoint, BackendError> {
+        if self.capabilities().contains(Capabilities::LOCAL_FS) {
+            Ok(LocalEndpoint::loopback(port))
+        } else {
+            Err(BackendError::coded(
+                BackendErrorCode::Unreachable,
+                format!(
+                    "port forwarding not configured for backend '{}'",
+                    self.kind().as_str()
+                ),
+            ))
+        }
+    }
+
+    async fn shutdown(&self, _ws: &WorkspaceRef) -> Result<(), BackendError> {
+        Ok(())
+    }
 }

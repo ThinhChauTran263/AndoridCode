@@ -68,9 +68,12 @@ impl PackInstaller {
     ) -> Result<String, BackendError> {
         let sig_bytes = base64::engine::general_purpose::STANDARD
             .decode(manifest.ed25519_signature_b64.trim())
-            .map_err(|e| BackendError::PackVerification(format!("invalid base64 signature: {e}")))?;
-        let signature = Signature::from_slice(&sig_bytes)
-            .map_err(|e| BackendError::PackVerification(format!("invalid ed25519 signature: {e}")))?;
+            .map_err(|e| {
+                BackendError::PackVerification(format!("invalid base64 signature: {e}"))
+            })?;
+        let signature = Signature::from_slice(&sig_bytes).map_err(|e| {
+            BackendError::PackVerification(format!("invalid ed25519 signature: {e}"))
+        })?;
 
         let signing_payload = Self::canonical_signing_payload(manifest);
         self.verifying_key
@@ -117,9 +120,10 @@ impl PackInstaller {
             }
         };
 
-        let stage_dir = self
-            .staging_root
-            .join(format!("{}-{}.staging", manifest.pack_name, manifest.version));
+        let stage_dir = self.staging_root.join(format!(
+            "{}-{}.staging",
+            manifest.pack_name, manifest.version
+        ));
         if stage_dir.exists() {
             std::fs::remove_dir_all(&stage_dir)?;
         }

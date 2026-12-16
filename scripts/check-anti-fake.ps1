@@ -101,9 +101,13 @@ if ($TargetDir) {
     }
 } else {
     # Git diff mode against BaseRef (committed + working tree changes)
-    $diffOutput = git -C $RepoRoot diff --unified=0 $BaseRef -- ':(exclude).agent/' ':(exclude)scripts/check-anti-fake.ps1' ':(exclude)scripts/check-play-compliance.ps1' ':(exclude)*.md' 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "git diff against '$BaseRef' failed: $($diffOutput -join "`n")"
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $diffOutput = git -C $RepoRoot -c core.safecrlf=false diff --unified=0 $BaseRef -- ':(exclude).agent/' ':(exclude)scripts/check-anti-fake.ps1' ':(exclude)scripts/check-play-compliance.ps1' ':(exclude)*.md' 2>$null
+    $diffEc = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($diffEc -ne 0) {
+        Write-Error "git diff against '$BaseRef' failed (exit=$diffEc)"
         exit 1
     }
 
@@ -129,7 +133,10 @@ if ($TargetDir) {
     }
 
     # Also scan untracked code files (excluding .agent/ and .md)
-    $untracked = git -C $RepoRoot ls-files --others --exclude-standard 2>&1
+    $prevEap2 = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $untracked = git -C $RepoRoot ls-files --others --exclude-standard 2>$null
+    $ErrorActionPreference = $prevEap2
     foreach ($u in $untracked) {
         if (-not $u) { continue }
         $norm = $u.Replace('\', '/')

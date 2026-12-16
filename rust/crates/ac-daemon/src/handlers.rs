@@ -1148,6 +1148,7 @@ impl CoreDaemon {
             (unix_shell(), vec!["-c".to_string(), req.command.clone()])
         };
 
+        #[allow(deprecated)]
         if routed_backend.kind() == CoreBackendKind::LocalKiri {
             if let Some(kiri_cfg) = self.backend_router.local_kiri_config() {
                 if let Some(bin) = detect_kiri_binary(Some(&kiri_cfg.binary_path)) {

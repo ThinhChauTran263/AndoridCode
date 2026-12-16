@@ -23,8 +23,77 @@ use tokio_util::sync::CancellationToken;
 use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
 use crate::router::detect_kiri_binary;
 use crate::{
-    BackendError, BackendKind, CommandOutput, CommandSpec, ExecutionBackend, FileSlice, LineRange,
+    AndroidRuntimePaths, BackendError, BackendErrorCode, BackendKind, Capabilities, CommandOutput,
+    CommandSpec, ExecutionBackend, FileSlice, LineRange, RuntimeBackendStatus, SetupStep,
 };
+
+/// Tier 0 Instant SPA Preview & WASM Runtime backend (Play + Sideload, Android 9-17).
+#[derive(Debug, Clone)]
+pub struct InstantBackend {
+    paths: AndroidRuntimePaths,
+}
+
+impl InstantBackend {
+    pub fn new(paths: AndroidRuntimePaths) -> Self {
+        Self { paths }
+    }
+
+    pub fn paths(&self) -> &AndroidRuntimePaths {
+        &self.paths
+    }
+}
+
+#[async_trait]
+impl ExecutionBackend for InstantBackend {
+    fn kind(&self) -> BackendKind {
+        BackendKind::Instant
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::SPA_PREVIEW
+            | Capabilities::OFFLINE
+            | Capabilities::PLAY_ALLOWED
+            | Capabilities::LOCAL_FS
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        RuntimeBackendStatus::Ready
+    }
+
+    fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        let mut env = BTreeMap::new();
+        env.insert("ANDROIDCODE_BACKEND".into(), "instant".into());
+        for (k, v) in extra_env {
+            if is_safe_extra_env_key(k) {
+                env.insert(k.clone(), v.clone());
+            }
+        }
+        env
+    }
+
+    async fn exec_command(
+        &self,
+        _spec: CommandSpec,
+        _cancel: CancellationToken,
+    ) -> Result<CommandOutput, BackendError> {
+        Err(BackendError::coded(
+            BackendErrorCode::UnsupportedProject,
+            "Instant backend executes SPA/WASM in PreviewEngine; select LocalPack, PRoot, AVF, or Remote SSH for shell commands",
+        ))
+    }
+
+    async fn read_file(
+        &self,
+        canonical_path: &Path,
+        range: Option<LineRange>,
+    ) -> Result<FileSlice, BackendError> {
+        read_local_file_slice(canonical_path, range).await
+    }
+
+    async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
+        write_local_file_atomic(canonical_path, content).await
+    }
+}
 
 /// Optional `kiri` container isolation configuration (for Local Kiri, AVF Linux VM & Remote Linux SSH hosts).
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -117,8 +186,19 @@ impl LocalKiriBackend {
 
 #[async_trait]
 impl ExecutionBackend for LocalKiriBackend {
+    #[allow(deprecated)]
     fn kind(&self) -> BackendKind {
         BackendKind::LocalKiri
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::empty()
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        RuntimeBackendStatus::Unavailable {
+            reason: "BackendKind::LocalKiri is deprecated: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android. Use ContainerRuntime::Kiri on AVF or Remote SSH hosts.".to_string(),
+        }
     }
 
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
@@ -269,6 +349,28 @@ impl ExecutionBackend for ExternalTermuxBackend {
         BackendKind::ExternalTermux
     }
 
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::NODE
+            | Capabilities::PYTHON
+            | Capabilities::NATIVE_SPEED
+            | Capabilities::OFFLINE
+            | Capabilities::PERSISTENT_PTY
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        if self.is_available() {
+            RuntimeBackendStatus::Ready
+        } else {
+            RuntimeBackendStatus::NeedsSetup {
+                steps: vec![SetupStep {
+                    title: "Enable Termux SSH".to_string(),
+                    description: "Install openssh and tmux in Termux, register AndroidCode public key, and start sshd on port 8022.".to_string(),
+                    command_hint: Some("pkg install -y openssh tmux && sshd".to_string()),
+                }],
+            }
+        }
+    }
+
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         let prefix = self.termux_prefix.to_string_lossy().to_string();
@@ -282,7 +384,10 @@ impl ExecutionBackend for ExternalTermuxBackend {
             format!("{prefix}/bin:/system/bin")
         };
         env.insert("PREFIX".into(), prefix);
-        env.insert("HOME".into(), self.termux_home.to_string_lossy().to_string());
+        env.insert(
+            "HOME".into(),
+            self.termux_home.to_string_lossy().to_string(),
+        );
         env.insert("PATH".into(), path_val);
         env.insert("TERM".into(), "xterm-256color".into());
         env.insert("COLORTERM".into(), "truecolor".into());
@@ -334,9 +439,7 @@ impl ExecutionBackend for ExternalTermuxBackend {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        let child = cmd
-            .spawn()
-            .map_err(|e| BackendError::Exec(e.to_string()))?;
+        let child = cmd.spawn().map_err(|e| BackendError::Exec(e.to_string()))?;
         let fut = child.wait_with_output();
         tokio::select! {
             _ = cancel.cancelled() => Ok(CommandOutput {
@@ -451,6 +554,31 @@ impl ExecutionBackend for AvfLinuxBackend {
         BackendKind::AvfLinux
     }
 
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::NODE
+            | Capabilities::PYTHON
+            | Capabilities::GLIBC
+            | Capabilities::APT
+            | Capabilities::NATIVE_SPEED
+            | Capabilities::OFFLINE
+            | Capabilities::PLAY_ALLOWED
+            | Capabilities::PERSISTENT_PTY
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        if self.probe_vm_reachable(Duration::from_millis(300)).await {
+            RuntimeBackendStatus::Ready
+        } else {
+            RuntimeBackendStatus::NeedsSetup {
+                steps: vec![SetupStep {
+                    title: "Enable AVF Linux Terminal SSH".to_string(),
+                    description: "Start Android Linux Terminal VM, install openssh-server + tmux on port 2222, and allow port forwarding.".to_string(),
+                    command_hint: Some("sudo apt-get update && sudo apt-get install -y openssh-server tmux".to_string()),
+                }],
+            }
+        }
+    }
+
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         env.insert("ANDROIDCODE_BACKEND".into(), "avf_linux".into());
@@ -546,6 +674,33 @@ impl ExecutionBackend for RemoteSshBackend {
         BackendKind::RemoteSsh
     }
 
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::NODE
+            | Capabilities::PYTHON
+            | Capabilities::GLIBC
+            | Capabilities::APT
+            | Capabilities::DOCKER
+            | Capabilities::NATIVE_SPEED
+            | Capabilities::PLAY_ALLOWED
+            | Capabilities::PERSISTENT_PTY
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        let addr = format!("{}:{}", self.host, self.port);
+        let reachable = matches!(
+            tokio::time::timeout(Duration::from_millis(500), TcpStream::connect(addr)).await,
+            Ok(Ok(_))
+        );
+        if reachable {
+            RuntimeBackendStatus::Ready
+        } else {
+            RuntimeBackendStatus::Error {
+                code: BackendErrorCode::Unreachable,
+                message: format!("SSH host {}:{} is unreachable", self.host, self.port),
+            }
+        }
+    }
+
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         env.insert("ANDROIDCODE_BACKEND".into(), "remote_ssh".into());
@@ -602,6 +757,16 @@ impl UnavailableBackend {
 impl ExecutionBackend for UnavailableBackend {
     fn kind(&self) -> BackendKind {
         self.kind
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::empty()
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        RuntimeBackendStatus::Unavailable {
+            reason: self.reason.clone(),
+        }
     }
 
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
@@ -698,9 +863,9 @@ fn shell_escape(s: &str) -> String {
     if s.is_empty() {
         return "''".to_string();
     }
-    if s.bytes().all(|b| {
-        b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b':' | b'=')
-    }) {
+    if s.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b':' | b'='))
+    {
         return s.to_string();
     }
     format!("'{}'", s.replace('\'', "'\\''"))

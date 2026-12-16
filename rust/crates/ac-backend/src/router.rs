@@ -15,9 +15,11 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendKind, CommandOutput, CommandSpec,
-    ExecutionBackend, ExternalTermuxBackend, FileSlice, KiriContainerConfig, LineRange,
-    LocalKiriBackend, LocalPackBackend, RemoteSshBackend, UnavailableBackend,
+    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendKind, Capabilities, CommandOutput,
+    CommandSpec, ExecutionBackend, ExternalTermuxBackend, FileSlice, InstantBackend,
+    KiriContainerConfig, LineRange, LocalEndpoint, LocalKiriBackend, LocalPackBackend,
+    ProcessHandle, ProgressSink, RemoteSshBackend, RuntimeBackendStatus, SpawnRequest,
+    UnavailableBackend, WorkspaceFs, WorkspaceRef,
 };
 
 /// Structured diagnostic status for an execution backend returned by `probe_backends()`.
@@ -256,38 +258,24 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
         },
     };
 
-    // 2. LocalKiri availability
-    let local_kiri_status = match (&kiri_bin, &kiri_version) {
-        (Some(path), Some(ver)) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: true,
-            version_or_detail: format!("{ver} ({})", path.display()),
-            kiri_supported: true,
-            recommended_action: "Ready for container-isolated local kiri execution".to_string(),
-        },
-        (Some(path), None) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: true,
-            version_or_detail: format!("kiri binary found at {}", path.display()),
-            kiri_supported: true,
-            recommended_action: "Ready for container-isolated local kiri execution".to_string(),
-        },
-        (None, _) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: false,
-            version_or_detail: format!(
-                "kiri CLI not found (checked '{}' and PATH)",
-                cfg.kiri_binary.as_deref().unwrap_or("kiri")
-            ),
-            kiri_supported: true,
-            recommended_action:
-                "Install kiri container CLI or configure kiri binary path in Runtime settings"
-                    .to_string(),
-        },
+    // 2. LocalKiri availability — ALWAYS Unavailable per Invariant I-10 (kiri cannot run on unrooted Android)
+    let _ = (&kiri_bin, &kiri_version);
+    #[allow(deprecated)]
+    let local_kiri_status = BackendStatus {
+        kind: BackendKind::LocalKiri,
+        available: false,
+        version_or_detail:
+            "Deprecated: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android"
+                .to_string(),
+        kiri_supported: false,
+        recommended_action:
+            "Use ContainerRuntime::Kiri on AVF Linux VM or a Remote Linux SSH host instead"
+                .to_string(),
     };
 
     // 3. AVF Linux Debian VM availability (loopback TCP probe on configured host:port, default 127.0.0.1:2222)
-    let avf_reachable = probe_tcp_reachable(&cfg.avf_host, cfg.avf_port, cfg.avf_probe_timeout).await;
+    let avf_reachable =
+        probe_tcp_reachable(&cfg.avf_host, cfg.avf_port, cfg.avf_probe_timeout).await;
     let ssh_present = detect_ssh_binary().is_some();
     let avf_status = BackendStatus {
         kind: BackendKind::AvfLinux,
@@ -297,7 +285,11 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                 "AVF Linux VM reachable at {}:{}{}",
                 cfg.avf_host,
                 cfg.avf_port,
-                if ssh_present { "" } else { " (ssh client not on PATH)" }
+                if ssh_present {
+                    ""
+                } else {
+                    " (ssh client not on PATH)"
+                }
             )
         } else {
             format!(
@@ -357,7 +349,11 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                     ssh.user,
                     ssh.host,
                     ssh.port,
-                    if reachable { "reachable" } else { "unreachable" },
+                    if reachable {
+                        "reachable"
+                    } else {
+                        "unreachable"
+                    },
                     if ssh.kiri.enabled { "on" } else { "off" }
                 ),
                 kiri_supported: true,
@@ -381,8 +377,8 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                 if ssh_present { "available" } else { "missing" }
             ),
             kiri_supported: true,
-            recommended_action: "Configure remote SSH host, user, and identity key in Runtime settings"
-                .to_string(),
+            recommended_action:
+                "Configure remote SSH host, user, and identity key in Runtime settings".to_string(),
         },
     };
 
@@ -465,9 +461,11 @@ impl BackendRouterConfig {
     }
 }
 
-/// Routes workspace execution dynamically across `LocalPack`, `LocalKiri`, `ExternalTermux`,
-/// `AvfLinux`, and `RemoteSsh` backends.
+/// Routes workspace execution dynamically across `Instant`, `LocalPack`, `ExternalTermux`,
+/// `ProotLinux`, `AvfLinux`, `RemoteSsh`, and `CloudSandbox` backends (`LocalKiri` is deprecated
+/// and never selected per Invariant I-10).
 pub struct BackendRouter {
+    instant: Arc<InstantBackend>,
     local_pack: Arc<LocalPackBackend>,
     local_kiri: RwLock<Option<Arc<LocalKiriBackend>>>,
     external_termux: RwLock<Option<Arc<ExternalTermuxBackend>>>,
@@ -496,7 +494,9 @@ impl BackendRouter {
         local_pack: Arc<LocalPackBackend>,
         cfg: BackendRouterConfig,
     ) -> Self {
+        let instant = Arc::new(InstantBackend::new(cfg.paths.clone()));
         Self {
+            instant,
             local_pack,
             local_kiri: RwLock::new(cfg.local_kiri.map(Arc::new)),
             external_termux: RwLock::new(cfg.external_termux.map(Arc::new)),
@@ -505,6 +505,10 @@ impl BackendRouter {
             prefer_local_kiri_for_avf: AtomicBool::new(cfg.prefer_local_kiri_for_avf),
             use_local_kiri_for_local_pack: AtomicBool::new(cfg.use_local_kiri_for_local_pack),
         }
+    }
+
+    pub fn instant(&self) -> Arc<InstantBackend> {
+        Arc::clone(&self.instant)
     }
 
     pub fn local_pack(&self) -> Arc<LocalPackBackend> {
@@ -553,41 +557,19 @@ impl BackendRouter {
     }
 
     /// Resolves the concrete `ExecutionBackend` for `kind`. Never silently falls back to `LocalPack`
-    /// when a distinct backend (`LocalKiri`, `ExternalTermux`, `RemoteSsh`) is requested but unavailable.
+    /// when a distinct backend is requested but unavailable, and NEVER selects deprecated `LocalKiri` (I-10).
+    #[allow(deprecated)]
     pub fn resolve(&self, kind: BackendKind) -> Result<Arc<dyn ExecutionBackend>, BackendError> {
         match kind {
+            BackendKind::Instant => Ok(Arc::clone(&self.instant) as Arc<dyn ExecutionBackend>),
             BackendKind::LocalPack => {
-                if self.use_local_kiri_for_local_pack.load(Ordering::Relaxed) {
-                    if let Ok(guard) = self.local_kiri.read() {
-                        if let Some(ref lk) = *guard {
-                            if lk.kiri.enabled && lk.is_available() {
-                                return Ok(Arc::clone(lk) as Arc<dyn ExecutionBackend>);
-                            }
-                        }
-                    }
-                }
+                let _ = self.use_local_kiri_for_local_pack.load(Ordering::Relaxed);
                 Ok(Arc::clone(&self.local_pack) as Arc<dyn ExecutionBackend>)
             }
-            BackendKind::LocalKiri => {
-                let configured = self
-                    .local_kiri
-                    .read()
-                    .ok()
-                    .and_then(|g| g.clone())
-                    .unwrap_or_else(|| {
-                        Arc::new(LocalKiriBackend::new(KiriContainerConfig {
-                            enabled: true,
-                            ..KiriContainerConfig::default()
-                        }))
-                    });
-                if !configured.is_available() {
-                    return Err(BackendError::Unavailable(format!(
-                        "Local Kiri backend unavailable: '{}' binary not found on PATH or filesystem",
-                        configured.kiri.binary_path
-                    )));
-                }
-                Ok(configured as Arc<dyn ExecutionBackend>)
-            }
+            BackendKind::LocalKiri => Err(BackendError::Unavailable(
+                "BackendKind::LocalKiri is deprecated and disabled (kiri cannot run on unrooted Android); use ContainerRuntime::Kiri on AVF or Remote SSH hosts"
+                    .into(),
+            )),
             BackendKind::ExternalTermux => {
                 let guard = self
                     .external_termux
@@ -607,16 +589,11 @@ impl BackendRouter {
                 }
                 Ok(Arc::clone(ext) as Arc<dyn ExecutionBackend>)
             }
+            BackendKind::ProotLinux => Err(BackendError::Unavailable(
+                "PRoot Debian backend is not yet installed or enabled in this flavor".into(),
+            )),
             BackendKind::AvfLinux => {
-                if self.prefer_local_kiri_for_avf.load(Ordering::Relaxed) {
-                    if let Ok(guard) = self.local_kiri.read() {
-                        if let Some(ref lk) = *guard {
-                            if lk.kiri.enabled && lk.is_available() {
-                                return Ok(Arc::clone(lk) as Arc<dyn ExecutionBackend>);
-                            }
-                        }
-                    }
-                }
+                let _ = self.prefer_local_kiri_for_avf.load(Ordering::Relaxed);
                 let avf = self
                     .avf_linux
                     .read()
@@ -637,6 +614,9 @@ impl BackendRouter {
                 };
                 Ok(Arc::clone(ssh) as Arc<dyn ExecutionBackend>)
             }
+            BackendKind::CloudSandbox => Err(BackendError::Unavailable(
+                "Cloud Sandbox provider is not configured".into(),
+            )),
         }
     }
 
@@ -743,5 +723,41 @@ impl ExecutionBackend for WorkspaceRoutedBackend {
         self.resolve_or_unavailable()
             .write_file(canonical_path, content)
             .await
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.resolve_or_unavailable().capabilities()
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        self.resolve_or_unavailable().status().await
+    }
+
+    async fn prepare(
+        &self,
+        ws: &WorkspaceRef,
+        progress: Option<ProgressSink>,
+    ) -> Result<(), BackendError> {
+        self.resolve_or_unavailable().prepare(ws, progress).await
+    }
+
+    async fn spawn(&self, req: SpawnRequest) -> Result<ProcessHandle, BackendError> {
+        self.resolve_or_unavailable().spawn(req).await
+    }
+
+    fn workspace_fs(&self, ws: &WorkspaceRef) -> Arc<dyn WorkspaceFs> {
+        self.resolve_or_unavailable().workspace_fs(ws)
+    }
+
+    async fn expose_port(
+        &self,
+        ws: &WorkspaceRef,
+        port: u16,
+    ) -> Result<LocalEndpoint, BackendError> {
+        self.resolve_or_unavailable().expose_port(ws, port).await
+    }
+
+    async fn shutdown(&self, ws: &WorkspaceRef) -> Result<(), BackendError> {
+        self.resolve_or_unavailable().shutdown(ws).await
     }
 }

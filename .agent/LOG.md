@@ -34,3 +34,15 @@
 - Chạy xác minh thật trên Node + Chromium 124 (`emulator-5554`): `streamingOk=true`, `arrayBufferFallbackOk=true`, `esbuildInitMs=509ms`, `esbuildBundleMs=541ms`, `reactInstanceCount=1`, `mounted=true`, `svgCount=1`, `renderedText="ReactSingletonOK:42"`.
 - Xác minh thêm `ZCodeWebViewShellTest` (MIME `application/wasm` PASS), `check-anti-fake.ps1` PASS, `check-play-compliance.ps1` PASS.
 - Bằng chứng: `.agent/evidence/P0-07/`.
+
+## 2026-12-17T02:48:00+07:00 — P1-01 START
+- Đọc `Thiết kế 0.2, 0.3` + `ac-backend/src/{lib,router,backends,local_pack}.rs` + các caller trong `ac-daemon`.
+- File sẽ sửa: `rust/Cargo.toml`, `rust/crates/ac-backend/Cargo.toml`, `rust/crates/ac-backend/src/{lib,backends,local_pack,router,fs}.rs`, cập nhật 2 test cũ vi phạm I-10 (`kiri_router_e2e_tests.rs`, `kiri_and_daemon_bugs_tests.rs`, cờ `TEST_CHANGED`).
+- Test viết trước: `rust/crates/ac-backend/tests/p1_01_execution_backend_tests.rs`.
+- Rủi ro bất biến cần canh: I-9 (không gãy 18 crate), I-10 (`LocalKiri` không bao giờ được router chọn).
+
+## 2026-12-17T02:55:00+07:00 — P1-01 DONE
+- Hoàn thành mở rộng `ExecutionBackend` (8 biến thể `BackendKind`, `Capabilities` bitflags, `RuntimeBackendStatus`, `BackendErrorCode`, `SpawnRequest`, `ProcessHandle`, `InstantBackend`, `WorkspaceFs`, `LocalFs`, `WsPath`) giữ tương thích ngược 100% qua 18 crate (I-9).
+- Khóa cứng `#[deprecated] BackendKind::LocalKiri` (I-10) và cập nhật 2 test cũ theo `DECISIONS.md` D-002 (`TEST_CHANGED`).
+- G-FULL PASS 100%: `fmt=0`, `clippy=0`, `testBackend=0`, `testDaemon=0`, `wsCheck=0`, `antiFake=0`, `cargoNdk=0`, `verify16kb=0`, `gradle=0`, `playCompliance=0`.
+- Bằng chứng: `.agent/evidence/P1-01/`.

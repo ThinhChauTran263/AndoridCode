@@ -99,6 +99,7 @@ async fn local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code(
         network_enabled: false,
         memory_limit_mb: Some(256),
     });
+    #[allow(deprecated)]
     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
     assert!(kiri_backend.is_available());
 
@@ -133,11 +134,24 @@ async fn local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code(
         "expected workspace mount flag, got: {}",
         out.stdout
     );
-    assert!(out.stdout.contains("-w /workspace"), "stdout={}", out.stdout);
-    assert!(out.stdout.contains("--network=none"), "stdout={}", out.stdout);
-    assert!(out.stdout.contains("--memory=256m"), "stdout={}", out.stdout);
     assert!(
-        out.stdout.contains("debian:bookworm-slim pytest -q tests/unit"),
+        out.stdout.contains("-w /workspace"),
+        "stdout={}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.contains("--network=none"),
+        "stdout={}",
+        out.stdout
+    );
+    assert!(
+        out.stdout.contains("--memory=256m"),
+        "stdout={}",
+        out.stdout
+    );
+    assert!(
+        out.stdout
+            .contains("debian:bookworm-slim pytest -q tests/unit"),
         "stdout={}",
         out.stdout
     );
@@ -269,7 +283,11 @@ async fn local_kiri_missing_binary_fails_closed_as_unavailable() {
     let tmp = TempDir::new().expect("tempdir");
     let kiri = LocalKiriBackend::new(KiriContainerConfig {
         enabled: true,
-        binary_path: tmp.path().join("does-not-exist-kiri").to_string_lossy().into(),
+        binary_path: tmp
+            .path()
+            .join("does-not-exist-kiri")
+            .to_string_lossy()
+            .into(),
         ..KiriContainerConfig::default()
     });
     assert!(!kiri.is_available());
@@ -325,14 +343,16 @@ async fn probe_backends_detects_real_mock_kiri_live_avf_loopback_termux_and_loca
     assert!(local_pack.available);
     assert!(local_pack.kiri_supported);
 
+    #[allow(deprecated)]
     let local_kiri = statuses
         .iter()
         .find(|s| s.kind == BackendKind::LocalKiri)
         .expect("LocalKiri");
-    assert!(local_kiri.available);
-    assert!(local_kiri.kiri_supported);
+    // Invariant I-10: BackendKind::LocalKiri is deprecated and always reported unavailable.
+    assert!(!local_kiri.available);
+    assert!(!local_kiri.kiri_supported);
     assert!(
-        local_kiri.version_or_detail.contains("kiri 0.9.4-mock"),
+        local_kiri.version_or_detail.contains("Deprecated"),
         "detail={}",
         local_kiri.version_or_detail
     );
@@ -401,36 +421,19 @@ async fn backend_router_routes_each_kind_and_fails_closed_when_unconfigured() {
         router.resolve(BackendKind::LocalPack).expect("lp").kind(),
         BackendKind::LocalPack
     );
-    assert_eq!(
-        router.resolve(BackendKind::LocalKiri).expect("lk").kind(),
-        BackendKind::LocalKiri
-    );
+    // Invariant I-10: router NEVER selects deprecated BackendKind::LocalKiri.
+    #[allow(deprecated)]
+    let kiri_res = router.resolve(BackendKind::LocalKiri);
+    assert!(matches!(kiri_res, Err(BackendError::Unavailable(_))));
     assert_eq!(
         router.resolve(BackendKind::AvfLinux).expect("avf").kind(),
         BackendKind::AvfLinux
     );
 
-    // Enabling prefer_local_kiri_for_avf routes AvfLinux workspaces through LocalKiriBackend
+    // Even with legacy prefer_local_kiri_for_avf flag set, AvfLinux stays on AvfLinux (I-10).
     router.set_prefer_local_kiri_for_avf(true);
     let avf_routed = router.routed_backend(BackendKind::AvfLinux);
-    assert_eq!(avf_routed.kind(), BackendKind::LocalKiri);
-    let out = avf_routed
-        .exec_command(
-            CommandSpec {
-                program: "cargo".into(),
-                args: vec!["--version".into()],
-                cwd: ws.clone(),
-                extra_env: BTreeMap::new(),
-                timeout: Duration::from_secs(10),
-                limits: ProcessLimits::default(),
-            },
-            CancellationToken::new(),
-        )
-        .await
-        .expect("routed kiri exec");
-    assert_eq!(out.exit_code, 0);
-    assert!(out.stdout.contains("--memory=384m"));
-    assert!(out.stdout.contains("cargo --version"));
+    assert_eq!(avf_routed.kind(), BackendKind::AvfLinux);
 
     // Unconfigured RemoteSsh and ExternalTermux fail closed (NEVER silently run on LocalPack)
     assert!(matches!(

@@ -10,8 +10,8 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    AndroidRuntimePaths, BackendError, BackendKind, CommandOutput, CommandSpec, ExecutionBackend,
-    FileSlice, LineRange,
+    AndroidRuntimePaths, BackendError, BackendKind, Capabilities, CommandOutput, CommandSpec,
+    ExecutionBackend, FileSlice, LineRange, RuntimeBackendStatus, SetupStep,
 };
 
 /// Allowlisted environment keys permitted from caller `extra_env` (secrets strictly excluded).
@@ -139,6 +139,42 @@ impl ExecutionBackend for LocalPackBackend {
         BackendKind::LocalPack
     }
 
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::NODE
+            | Capabilities::PYTHON
+            | Capabilities::NATIVE_SPEED
+            | Capabilities::OFFLINE
+            | Capabilities::LOCAL_FS
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        let prefix_bin = self.paths.prefix_dir().join("bin");
+        if prefix_bin.is_dir() {
+            if self.is_degraded_mode() {
+                RuntimeBackendStatus::Degraded {
+                    warnings: vec!["Device in thermal/memory degraded mode".to_string()],
+                }
+            } else {
+                RuntimeBackendStatus::Ready
+            }
+        } else if self.paths.files_dir.is_dir() {
+            RuntimeBackendStatus::NeedsSetup {
+                steps: vec![SetupStep {
+                    title: "Install Local Runtime Packs".to_string(),
+                    description: "Download and verify signed base/node/python runtime packs for native execution.".to_string(),
+                    command_hint: None,
+                }],
+            }
+        } else {
+            RuntimeBackendStatus::Unavailable {
+                reason: format!(
+                    "App runtime directory missing at {}",
+                    self.paths.files_dir.display()
+                ),
+            }
+        }
+    }
+
     fn build_child_env(&self, extra_env: &BTreeMap<String, String>) -> BTreeMap<String, String> {
         let mut env = BTreeMap::new();
         let prefix = self.paths.prefix_dir();
@@ -149,10 +185,7 @@ impl ExecutionBackend for LocalPackBackend {
         let path_val = if cfg!(windows) {
             std::env::var("PATH").unwrap_or_default()
         } else {
-            format!(
-                "{}:/system/bin:/system/xbin",
-                prefix_bin.to_string_lossy()
-            )
+            format!("{}:/system/bin:/system/xbin", prefix_bin.to_string_lossy())
         };
 
         env.insert("PREFIX".to_string(), prefix.to_string_lossy().into_owned());

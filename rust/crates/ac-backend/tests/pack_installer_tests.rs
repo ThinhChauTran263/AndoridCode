@@ -47,7 +47,8 @@ fn build_signed_zst_pack(
     };
     let sig_payload = PackInstaller::canonical_signing_payload(&manifest);
     let sig = signing_key.sign(&sig_payload);
-    manifest.ed25519_signature_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+    manifest.ed25519_signature_b64 =
+        base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
     (archive_path, manifest)
 }
 
@@ -57,8 +58,12 @@ fn verifies_ed25519_signature_and_extracts_pack_atomically() {
     let signing_key = SigningKey::from_bytes(&[7u8; 32]);
     let verifying_bytes = signing_key.verifying_key().to_bytes();
 
-    let (archive, manifest) =
-        build_signed_zst_pack(&signing_key, tmp.path(), "bin/hello.sh", b"#!/bin/sh\necho ok\n");
+    let (archive, manifest) = build_signed_zst_pack(
+        &signing_key,
+        tmp.path(),
+        "bin/hello.sh",
+        b"#!/bin/sh\necho ok\n",
+    );
 
     let prefix = tmp.path().join("usr");
     let staging = tmp.path().join("staging");
@@ -77,8 +82,7 @@ fn rejects_tampered_archive_and_deletes_temp_file() {
     let signing_key = SigningKey::from_bytes(&[9u8; 32]);
     let verifying_bytes = signing_key.verifying_key().to_bytes();
 
-    let (archive, manifest) =
-        build_signed_zst_pack(&signing_key, tmp.path(), "bin/tool", b"legit");
+    let (archive, manifest) = build_signed_zst_pack(&signing_key, tmp.path(), "bin/tool", b"legit");
 
     // Tamper 1 byte after signing
     let mut bytes = std::fs::read(&archive).expect("read");
@@ -128,6 +132,12 @@ fn env_scrubber_strips_secrets_and_injects_termux_exec_and_esbuild() {
     assert!(!env.contains_key("ANTHROPIC_API_KEY"));
     assert!(!env.contains_key("GITHUB_TOKEN"));
     assert_eq!(env.get("PORT").map(String::as_str), Some("5173"));
-    assert!(env.get("LD_PRELOAD").expect("LD_PRELOAD").contains("libtermux-exec-ld-preload.so"));
-    assert!(env.get("ESBUILD_BINARY_PATH").expect("ESBUILD_BINARY_PATH").contains("esbuild"));
+    assert!(env
+        .get("LD_PRELOAD")
+        .expect("LD_PRELOAD")
+        .contains("libtermux-exec-ld-preload.so"));
+    assert!(env
+        .get("ESBUILD_BINARY_PATH")
+        .expect("ESBUILD_BINARY_PATH")
+        .contains("esbuild"));
 }
