@@ -74,7 +74,8 @@ tasks:
       - ".agent/evidence/P0-03/pos-anti-fake.log"
       - ".agent/evidence/P0-03/play-native-libs.txt"
       - ".agent/evidence/P0-03/play-manifest-xmltree.txt"
-    commits: []
+    commits:
+      - "d393ae36"
     flags: []
 
   - id: P0-04
@@ -82,8 +83,8 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: HG-1
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs:
       - "Kế hoạch 3.1, 3.2, 4.3.1, Đợt 0"
       - "Thiết kế 3.1, Phụ lục C.1, C.2"
@@ -91,7 +92,9 @@ tasks:
       - "Build hoặc chuẩn bị script build + verify-16kb PASS cho libproot.so, libproot-loader.so, libtalloc.so (arm64-v8a, x86_64)"
       - "Smoke test --version + Debian apt/node/pnpm install (--link2symlink vs copy) qua scripts/spike/proot-smoke.ps1"
       - "Kết quả trên máy Android 17 thật & máy 16KB thật (NEEDS_DEVICE nếu chưa có máy thật kết nối)"
-    evidence: []
+    evidence:
+      - "scripts/spike/proot-smoke.ps1"
+      - "docs/spike/README-HG1.md"
     commits: []
     flags: []
 
@@ -100,8 +103,8 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: HG-1
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs:
       - "Kế hoạch 4.3.2, Đợt 0"
       - "Thiết kế 3.2, Phụ lục C.4"
@@ -109,7 +112,9 @@ tasks:
       - "Chuẩn bị PoC russh + scripts/spike/avf-poc.ps1 & hướng dẫn test trên Pixel Android 16/17 có Linux Terminal"
       - "Kiểm chứng kết nối 127.0.0.1:2222 không quyền hệ thống + docker run --rm hello-world trong VM"
       - "NEEDS_DEVICE cho phần chạy máy thật Pixel AVF"
-    evidence: []
+    evidence:
+      - "scripts/spike/avf-poc.ps1"
+      - "docs/spike/README-HG1.md"
     commits: []
     flags: []
 
@@ -118,15 +123,17 @@ tasks:
     phase: 0
     depends: [P0-04]
     gate: HG-1
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs:
       - "Kế hoạch 3.1, 5.1, Đợt 0"
       - "Thiết kế 0.6, 3.1"
     dod:
       - "scripts/spike/bench-process.ps1 đo số process đỉnh /proc/*/stat và thời gian pnpm install trên cùng 1 repo"
       - "Chạy đo thật (emulator + NEEDS_DEVICE trên máy thật 4GB Android 12 & Pixel AVF)"
-    evidence: []
+    evidence:
+      - "scripts/spike/bench-process.ps1"
+      - "docs/spike/README-HG1.md"
     commits: []
     flags: []
 
@@ -135,8 +142,8 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 2
     doc_refs:
       - "Kế hoạch 4.1, Đợt 0"
       - "Thiết kế 1.4, 1.5, 1.10"
@@ -144,7 +151,12 @@ tasks:
       - "PoC chứng minh esbuild-wasm khởi tạo thành công qua WebViewAssetLoader với MIME application/wasm và ArrayBuffer fallback"
       - "Importmap với ?external=react,react-dom chứng minh window.__AC_REACT_COUNT === 1 không invalid hook call"
       - "Lưu log + kết quả chạy thật trên emulator-5554 vào .agent/evidence/P0-07/"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P0-07/npm-install.log"
+      - ".agent/evidence/P0-07/poc-run.log"
+      - ".agent/evidence/P0-07/kotlin-wasm-mime-test.log"
+      - ".agent/evidence/P0-07/check-anti-fake.log"
+      - ".agent/evidence/P0-07/check-play-compliance.log"
     commits: []
     flags: []
 

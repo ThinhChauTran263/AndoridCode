@@ -27,3 +27,10 @@
 - Tạo `scripts/check-anti-fake.ps1` (quét `todo!`/`unimplemented!`/`panic!("not implemented")`/`// TODO` trong code production, `#[ignore]`/`@Ignore`/`.skip`/`#[allow(clippy::` mới, và regex secret PEM/`sk-`/`ghp_`/`AKIA`).
 - Chạy test âm phát hiện và sửa 2 bug thực tế (aapt2 stderr abort và backslash path trong ZIP tạo trên Windows); xác nhận cả 2 test âm FAIL đúng mã vi phạm và cả 2 test dương PASS trên `app-play-debug.apk` (6 native libs, `aapt2=True`, 0 violations).
 - Bằng chứng: `.agent/evidence/P0-03/`.
+
+## 2026-12-17T02:44:00+07:00 — P0-07 DONE
+- Xây dựng PoC `scripts/spike/p0-07-esbuild-poc/run-poc.mjs` (`esbuild-wasm` 0.28.2).
+- Phát hiện quan trọng: `esbuild.build({ write: false, sourcemap: "external" })` bắt buộc phải có `outfile: "/bundle.js"`.
+- Chạy xác minh thật trên Node + Chromium 124 (`emulator-5554`): `streamingOk=true`, `arrayBufferFallbackOk=true`, `esbuildInitMs=509ms`, `esbuildBundleMs=541ms`, `reactInstanceCount=1`, `mounted=true`, `svgCount=1`, `renderedText="ReactSingletonOK:42"`.
+- Xác minh thêm `ZCodeWebViewShellTest` (MIME `application/wasm` PASS), `check-anti-fake.ps1` PASS, `check-play-compliance.ps1` PASS.
+- Bằng chứng: `.agent/evidence/P0-07/`.

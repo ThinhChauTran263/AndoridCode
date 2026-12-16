@@ -1,8 +1,9 @@
 # AndroidCode Runtime 4-Tier — Agent State
 
 - **Branch:** `runtime-4-tier` (worktree: `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`, branched from `bots` @ `e164df20`)
-- **Current Phase:** Đợt 0 (Spike & Verification Foundation)
-- **Active Task:** `P0-03`
-- **Loop Iteration:** 3
-- **Last Updated:** 2026-12-17T02:36:00+07:00
-- **Completed Tasks:** `P0-01`, `P0-02`
+- **Current Phase:** Đợt 1 (Nền tảng + Tầng 0 — độc lập, không chờ HG-2)
+- **Active Task:** `P1-01`
+- **Loop Iteration:** 5
+- **Last Updated:** 2026-12-17T02:46:00+07:00
+- **Completed Tasks:** `P0-01`, `P0-02`, `P0-03`, `P0-07`
+- **Pending Human Gate / NEEDS_DEVICE:** `P0-04`, `P0-05`, `P0-06` (HG-1), `P0-08` (HG-2)

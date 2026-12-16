@@ -26,7 +26,7 @@
 | U-01 | `libproot.so` (16KB) chạy ổn định trên máy **Android 17 thật** và máy **16KB page size thật** | `P0-04` (HG-1) |
 | U-02 | App bên thứ ba không có `MANAGE_VIRTUAL_MACHINE` có kết nối `russh` tới `sshd:2222` trong VM AVF qua port forwarding của Terminal hệ thống được không; `docker run --rm hello-world` trong VM có chạy không | `P0-05` (HG-1) |
 | U-03 | Số process đỉnh thực tế khi chạy `pnpm install --child-concurrency=2` + `vite dev` trong PRoot, và benchmark `--link2symlink` vs `package-import-method=copy` vs Termux vs AVF | `P0-06` (HG-1) |
-| U-04 | `esbuild-wasm` khởi tạo qua `WebViewAssetLoader` (MIME + ArrayBuffer fallback) + `esm.sh` `?external=react,react-dom` đảm bảo đúng 1 instance React trên Android WebView | `P0-07` |
+| U-04 | **VERIFIED (P0-07)** — `esbuild-wasm` 0.28.2 khởi tạo thành công trên Chromium 124 (`emulator-5554`) bằng cả `compileStreaming` (`application/wasm`, `ZCodeWebViewShellTest.kt:191` PASS) lẫn `ArrayBuffer` fallback (`esbuildInitMs=509ms`, `esbuildBundleMs=541ms`); `esm.sh ?external=react,react-dom` đảm bảo `window.__AC_REACT_COUNT === 1` + render `lucide-react` OK. **Lưu ý kỹ thuật mới phát hiện:** khi dùng `write: false` + `sourcemap: "external"` bắt buộc truyền `outfile: "/bundle.js"` (nếu không `esbuild-wasm` báo lỗi *Cannot use an external source map without an output path*). | `P0-07` (DONE) |
 | U-05 | Subcommand CLI, cách mount/publish port và giấy phép thực tế của `https://github.com/libracoder/kiri` trước khi viết `ContainerRuntime::Kiri` | `P3-01` |
 | U-06 | Tương thích Tailscale SSH với `russh`, và tương thích gói `rolldown`/`@tailwindcss/oxide`/`lightningcss` trên `android-arm64` | `P0-04`/`P2-01` |
 
