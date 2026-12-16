@@ -21,6 +21,14 @@ import kotlinx.coroutines.delay
  * - Level-up -> gentle double-pulse confirmation
  * - Respects Android system haptic settings (never passes `FLAG_IGNORE_GLOBAL_SETTING`).
  */
+enum class TactileHaptic {
+    KEYCAP_DOWN,
+    KEYCAP_UP,
+    GRAB_START,
+    FLING_RELEASE,
+    TAP_POKE,
+}
+
 object AvatarHaptics {
 
     fun hapticConstantForState(state: BotState, sdkInt: Int = Build.VERSION.SDK_INT): Int? = when (state) {
@@ -35,6 +43,34 @@ object AvatarHaptics {
             HapticFeedbackConstants.VIRTUAL_KEY
         }
         else -> null
+    }
+
+    fun hapticConstantForTouch(kind: TactileHaptic, sdkInt: Int = Build.VERSION.SDK_INT): Int = when (kind) {
+        TactileHaptic.KEYCAP_DOWN -> if (sdkInt >= Build.VERSION_CODES.O_MR1) {
+            HapticFeedbackConstants.KEYBOARD_PRESS
+        } else {
+            HapticFeedbackConstants.VIRTUAL_KEY
+        }
+        TactileHaptic.KEYCAP_UP -> if (sdkInt >= Build.VERSION_CODES.O_MR1) {
+            HapticFeedbackConstants.KEYBOARD_RELEASE
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        }
+        TactileHaptic.GRAB_START -> if (sdkInt >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.GESTURE_START
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        }
+        TactileHaptic.FLING_RELEASE -> if (sdkInt >= Build.VERSION_CODES.R) {
+            HapticFeedbackConstants.GESTURE_END
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        }
+        TactileHaptic.TAP_POKE -> HapticFeedbackConstants.CLOCK_TICK
+    }
+
+    fun performTactileHaptic(view: View, kind: TactileHaptic): Boolean {
+        return view.performHapticFeedback(hapticConstantForTouch(kind))
     }
 
     fun performStateTransitionHaptic(view: View, state: BotState): Boolean {

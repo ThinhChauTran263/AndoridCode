@@ -7,12 +7,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,10 +43,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -183,8 +194,10 @@ fun LivingBotAvatar(
     pokeNonce: Int = 0,
     pokeKind: PokeKind = PokeKind.BOUNCE,
     interactive: Boolean = true,
+    onInteract: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val reduceMotion = reduceMotionOverride ?: remember(context) { isSystemReduceMotionEnabled(context) }
 
     if (sizeDp <= 24.dp) {
@@ -250,11 +263,18 @@ fun LivingBotAvatar(
                 detectTapGestures(
                     onPress = {
                         if (world.physics == WorldPhysicsMode.KEYCAP) {
+                            AvatarHaptics.performTactileHaptic(view, TactileHaptic.KEYCAP_DOWN)
                             controller.startGrab(world.physics)
+                            onInteract?.invoke()
                             tryAwaitRelease()
+                            AvatarHaptics.performTactileHaptic(view, TactileHaptic.KEYCAP_UP)
                             controller.releaseGrab(0f, 0f, world.physics, wasTap = false)
                         } else {
-                            if (tryAwaitRelease()) controller.poke(PokeKind.BOUNCE)
+                            if (tryAwaitRelease()) {
+                                AvatarHaptics.performTactileHaptic(view, TactileHaptic.TAP_POKE)
+                                controller.poke(PokeKind.BOUNCE)
+                                onInteract?.invoke()
+                            }
                         }
                     },
                 )
@@ -267,9 +287,18 @@ fun LivingBotAvatar(
                 detectDragGestures(
                     onDragStart = {
                         accX = 0f; accY = 0f; lastDx = 0f; lastDy = 0f
+                        AvatarHaptics.performTactileHaptic(
+                            view,
+                            if (world.physics == WorldPhysicsMode.KEYCAP) TactileHaptic.KEYCAP_DOWN else TactileHaptic.GRAB_START,
+                        )
                         controller.startGrab(world.physics)
+                        onInteract?.invoke()
                     },
                     onDragEnd = {
+                        AvatarHaptics.performTactileHaptic(
+                            view,
+                            if (world.physics == WorldPhysicsMode.KEYCAP) TactileHaptic.KEYCAP_UP else TactileHaptic.FLING_RELEASE,
+                        )
                         controller.releaseGrab(lastDx * 45f, lastDy * 45f, world.physics, wasTap = false)
                     },
                     onDragCancel = {
@@ -658,6 +687,81 @@ private fun DrawScope.drawCompactHudRing(
         else -> {
             val deg = (t * 210f) % 360f
             drawArc(color.copy(alpha = 0.90f * a), deg, 115f, false, Offset(cx - r, cy - r), Size(r * 2f, r * 2f), style = Stroke(sw, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/**
+ * Slot descriptor for [LiveBotSquadRow] representing one live AndroidCode workspace agent.
+ */
+data class SquadBotSlot(
+    val params: AvatarParams,
+    val expression: BotExpression,
+    val roleLabel: String,
+)
+
+/**
+ * Multi-Agent Live Squad Formation Composable ("Đội Hình Trực Chiến"):
+ * Renders up to 4 active AndroidCode workspace agents side-by-side. When the user taps
+ * or drags any bot, neighboring teammates turn their gaze toward it and give a subtle
+ * sympathetic nod ripple!
+ */
+@Composable
+fun LiveBotSquadRow(
+    members: List<SquadBotSlot>,
+    modifier: Modifier = Modifier,
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    avatarSizeDp: Dp = 76.dp,
+    reduceMotionOverride: Boolean? = null,
+) {
+    var activeIdx by remember { mutableIntStateOf(-1) }
+    var waveNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(waveNonce) {
+        if (activeIdx >= 0) {
+            delay(1800L)
+            activeIdx = -1
+        }
+    }
+
+    val labelCol = if (darkTheme) AvatarTokens.TextPrimaryDark else AvatarTokens.TextPrimaryLight
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        members.take(4).forEachIndexed { idx, slot ->
+            val neighborGazeX = when {
+                activeIdx < 0 || activeIdx == idx -> 0f
+                idx < activeIdx -> 0.72f
+                else -> -0.72f
+            }
+            val sympatheticNonce = if (activeIdx >= 0 && activeIdx != idx) waveNonce else 0
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                LivingBotAvatar(
+                    params = slot.params,
+                    expression = slot.expression,
+                    sizeDp = avatarSizeDp,
+                    darkTheme = darkTheme,
+                    reduceMotionOverride = reduceMotionOverride,
+                    gazeX = neighborGazeX,
+                    gazeY = 0f,
+                    pokeNonce = sympatheticNonce,
+                    pokeKind = PokeKind.NOD,
+                    onInteract = {
+                        activeIdx = idx
+                        waveNonce++
+                    },
+                )
+                Text(
+                    text = slot.roleLabel,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = labelCol,
+                )
+            }
         }
     }
 }

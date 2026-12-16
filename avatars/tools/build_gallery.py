@@ -28,6 +28,7 @@ sys.path.insert(0, str(TOOLS_DIR))
 
 import doi_hinh_svg as dh
 import motion_spec as ms
+import studio_modules_js as sm
 import world_puppeteer_js as wp
 from skins.free_skins import FREE_SKIN_DEFS
 from skins.premium_skins import PREMIUM_SKIN_DEFS
@@ -138,6 +139,7 @@ def build_gallery() -> Path:
     catalog, svg_bank = build_catalog_and_svgs()
     spec = ms.build_motion_spec()
     engine_js = wp.get_puppeteer_engine_js()
+    studio_js = sm.get_squad_and_seed_js()
 
     page = f"""<!doctype html>
 <html lang="vi">
@@ -218,6 +220,24 @@ button.on{{background:var(--acc);border-color:var(--acc);color:#fff}}
 .card .n{{font-weight:650;font-size:13.8px;margin-top:4px}}
 .card .e{{font-size:11px;color:var(--mute);font-family:ui-monospace,Menlo,Consolas,monospace}}
 .card .w{{font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.35;min-height:2.7em}}
+/* 4-Bot Multi-Agent Live Squad & FNV-1a Seed Playground */
+.squad-grid{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}}
+@media(max-width:680px){{.squad-grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+.sq-card{{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:10px 8px;text-align:center;transition:border-color .18s,box-shadow .18s}}
+.sq-card.focus{{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc) inset}}
+.sq-stage{{position:relative;width:132px;height:132px;margin:0 auto;cursor:grab;user-select:none;touch-action:none;border-radius:14px;background:radial-gradient(circle at 50% 42%, var(--stageBg) 0%, transparent 76%)}}
+.sq-stage:active{{cursor:grabbing}}
+.sq-stage .svg-layer,.sq-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.sq-stage .svg-layer{{padding:6px;z-index:1}}.sq-stage .fx-layer{{z-index:2}}
+.sq-role{{font-weight:700;font-size:13.5px;margin-top:4px}}
+.sq-state{{font-size:11.5px;color:var(--mute)}}
+.seed-grid{{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:18px;align-items:center;margin-top:10px}}
+@media(max-width:720px){{.seed-grid{{grid-template-columns:1fr}}}}
+.seed-stage{{position:relative;width:210px;height:210px;margin:0 auto;background:var(--stageBg);border:1px solid var(--line);border-radius:18px;cursor:pointer;user-select:none}}
+.seed-stage .bg-layer,.seed-stage .svg-layer,.seed-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.seed-stage .bg-layer{{z-index:0}}.seed-stage .svg-layer{{z-index:1;padding:8px}}.seed-stage .fx-layer{{z-index:2}}
+.swatch-dot{{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid var(--line);vertical-align:middle;margin-right:4px}}
+.seed-code{{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:var(--termBg);color:#7EE787;padding:8px 10px;border-radius:10px;margin-top:8px;overflow-x:auto}}
 .roster{{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-top:10px}}
 .m-card{{background:var(--bg);border:1px solid var(--line);border-radius:13px;padding:8px 6px;text-align:center;cursor:pointer;transition:border-color .15s,transform .12s}}
 .m-card:hover{{border-color:var(--acc);transform:translateY(-1px)}}
@@ -350,6 +370,78 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
     </div>
   </section>
 
+  <!-- 4-Bot Cross-Reactive Multi-Agent Live Squad -->
+  <section class="panel" style="margin-top:14px">
+    <div class="bar" style="margin:0;justify-content:space-between">
+      <div>
+        <strong style="font-size:15.5px">Sân Khấu Đội Hình 4 Bot Trực Chiến (Multi-Agent Live Squad)</strong>
+        <div class="sub">Chạm hoặc kéo bất kỳ bot nào — 3 đồng đội còn lại sẽ tự quay mắt nhìn &amp; phản ứng dây chuyền theo đúng thế giới đang chọn.</div>
+      </div>
+      <div class="bar" style="margin:0">
+        <button id="sqAutoBtn" class="on">⏸ Pipeline tự động</button>
+        <button id="sqBugBtn">🔥 Bắt lỗi test</button>
+        <button id="sqWaveBtn">🎉 Sóng ăn mừng</button>
+      </div>
+    </div>
+    <div class="squad-grid" id="squadGrid"></div>
+    <div class="seed-code" id="sqLog" style="margin:10px 0 0">squad> sẵn sàng điều phối 4 agent song song…</div>
+  </section>
+
+  <!-- Live Deterministic Seed Playground (1:1 Parity with AvatarGenerator.kt) -->
+  <section class="panel" style="margin-top:14px">
+    <div class="bar" style="margin:0;justify-content:space-between">
+      <div>
+        <strong style="font-size:15.5px">Phòng Thử Seed Tất Định — FNV-1a 64-bit + SplitMix64 (khớp 1:1 <code>AvatarGenerator.kt</code>)</strong>
+        <div class="sub">Nhập <code>botId / role / repoId</code> bất kỳ để sinh trực tiếp tượng Đội Hình vector 60fps (0 font ngoài) và kiểm chứng cơ chế tự tránh trùng số áo trong cùng workspace.</div>
+      </div>
+      <div class="bar" style="margin:0">
+        <button id="seedAddWs" class="on">+ Thêm vào Workspace</button>
+        <button id="seedClearWs">↺ Xóa Workspace</button>
+        <button id="seedCopyKt">📋 Sao chép BotConfig</button>
+      </div>
+    </div>
+    <div class="seed-grid">
+      <div class="seed-stage" id="seedStage" title="Bấm để xem bot tự sinh ăn mừng!">
+        <canvas class="bg-layer" id="seedBg"></canvas>
+        <div class="svg-layer" id="seedSvgHost"></div>
+        <canvas class="fx-layer" id="seedFx"></canvas>
+      </div>
+      <div>
+        <div class="ctrl-grid" style="margin-top:0">
+          <label>botId: <input type="search" id="seedBotId" value="deploy-bot-1" style="min-width:130px;width:140px"></label>
+          <label>role:
+            <select id="seedRole">
+              <option value="deployer" selected>deployer (Tiền Đạo #9)</option>
+              <option value="security">security (Thủ Môn #1)</option>
+              <option value="coder">coder (Tiền Vệ PN #4/#6)</option>
+              <option value="frontend">frontend (Tiền Vệ Cánh #7/#11)</option>
+              <option value="planner">planner (Kiến Thiết #8)</option>
+              <option value="architect">architect (Tấn Công #10)</option>
+              <option value="qa">qa (Hậu Vệ Cánh #2/#3)</option>
+              <option value="reviewer">reviewer (Trọng Tài)</option>
+              <option value="lead">lead (Đội Trưởng #6)</option>
+              <option value="pm">pm (Huấn Luyện Viên)</option>
+              <option value="subagent">subagent (Dự Bị #12–99)</option>
+              <option value="custom-ai">custom-ai (Tự do #12–99)</option>
+            </select>
+          </label>
+          <label>repoId: <input type="search" id="seedRepo" value="androidcode" style="min-width:120px;width:130px"></label>
+          <label>Trạng thái:
+            <select id="seedExpr">
+              <option value="idle">Rảnh (idle)</option>
+              <option value="working" selected>Đang làm (working)</option>
+              <option value="celebrate">Ăn mừng (celebrate)</option>
+              <option value="thinking">Đang nghĩ (thinking)</option>
+            </select>
+          </label>
+        </div>
+        <div class="kv" id="seedMeta"></div>
+        <div class="seed-code" id="seedKotlin"></div>
+        <div class="bar" id="seedWsList" style="margin:8px 0 0"><span class="note">Chưa có bot nào trong workspace giả lập — bấm "+ Thêm vào Workspace" nhiều lần với cùng vai trò để thấy số áo tự tránh trùng.</span></div>
+      </div>
+    </div>
+  </section>
+
   <h2>1. 17 Trạng thái lập trình thực tế (App Runtime)</h2>
   <p class="sub">Tất cả đều giữ nguyên tạo hình vector gốc của bộ đang chọn, phối hợp chuyển động rig đa lớp theo vật lý thế giới và ký hiệu lập trình sắc nét.</p>
   <div class="grid" id="g-work"></div>
@@ -412,6 +504,7 @@ function renderScale() {{ return Math.max(2, window.devicePixelRatio || 1); }}
 let RS = renderScale();
 
 {engine_js}
+{studio_js}
 
 /* ---------- Theme & Accent ---------- */
 function syncTheme() {{
@@ -712,6 +805,7 @@ function switchSet(slug, scrollTop = false) {{
   renderSetLists();
   renderRosterAndMeta();
   mountAllCardsForActiveMember();
+  mountSquadForActiveSet();
   selectExpression(selectedSlug, false);
   heroBot.poke('bounce', currentWorld());
   if (scrollTop) window.scrollTo({{ top: 0, behavior: 'smooth' }});
@@ -754,6 +848,10 @@ document.getElementById('copySpec').onclick = () => {{
 renderSetLists();
 renderRosterAndMeta();
 mountAllCardsForActiveMember();
+initSquadUi();
+mountSquadForActiveSet();
+initSeedPlayground();
+seedBot.setExpression('working');
 demoGo(0);
 
 let lastNow = performance.now();
@@ -774,6 +872,9 @@ function loop(now) {{
   applyRigToSvg(heroRig, hf, wp, true);
   drawBackStageCanvas(heroBgCv, hf, wp, true);
   drawStageFxCanvas(heroFxCv, hf, wp, true);
+
+  stepSquad(dt, wp);
+  stepSeedPlayground(dt);
 
   for (const c of Object.values(cards)) {{
     if (!c.bot.vis) continue;

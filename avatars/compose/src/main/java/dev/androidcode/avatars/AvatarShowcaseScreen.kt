@@ -134,10 +134,6 @@ fun AvatarShowcaseScreen(
                     gazeY = gyro.y,
                     pokeNonce = pokeNonce,
                     pokeKind = pokeKind,
-                    modifier = Modifier.clickable {
-                        pokeKind = PokeKind.BOUNCE
-                        pokeNonce++
-                    },
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -153,6 +149,30 @@ fun AvatarShowcaseScreen(
                     Button(onClick = { pokeKind = PokeKind.BLINK; pokeNonce++ }) { Text("👁 Chớp") }
                 }
                 Spacer(Modifier.height(10.dp))
+                val squad = remember(selectedSkinId, stats) {
+                    val configs = listOf(
+                        Triple("squad-plan", "planner", BotExpression.THINKING),
+                        Triple("squad-code", "coder", BotExpression.CODING),
+                        Triple("squad-test", "tester", BotExpression.RUNNING),
+                        Triple("squad-rev", "reviewer", BotExpression.APPROVING),
+                    )
+                    val labels = listOf("Planner", "Coder", "Tester", "Reviewer")
+                    val generated = AvatarGenerator.generateWorkspaceAvatars(
+                        configs.map { (id, role, expr) ->
+                            BotConfig(botId = id, role = role, repoId = "androidcode", skinId = selectedSkinId, state = expr.coreState, stats = stats)
+                        },
+                        nowMillis = now,
+                    )
+                    generated.mapIndexed { idx, p ->
+                        SquadBotSlot(params = p, expression = configs[idx].third, roleLabel = labels[idx])
+                    }
+                }
+                LiveBotSquadRow(
+                    members = squad,
+                    darkTheme = darkTheme,
+                    reduceMotionOverride = reduceMotion,
+                )
+                Spacer(Modifier.height(6.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,

@@ -47,4 +47,14 @@ class AvatarSensorsHapticsTest {
         assertNull(AvatarHaptics.hapticConstantForState(BotState.IDLE, sdkInt = 34))
         assertNull(AvatarHaptics.hapticConstantForState(BotState.WORKING, sdkInt = 34))
     }
+
+    @Test
+    fun tactileHaptics_matchApiLevelsCleanly() {
+        assertEquals(HapticFeedbackConstants.KEYBOARD_PRESS, AvatarHaptics.hapticConstantForTouch(TactileHaptic.KEYCAP_DOWN, sdkInt = 34))
+        assertEquals(HapticFeedbackConstants.KEYBOARD_RELEASE, AvatarHaptics.hapticConstantForTouch(TactileHaptic.KEYCAP_UP, sdkInt = 34))
+        assertEquals(HapticFeedbackConstants.GESTURE_START, AvatarHaptics.hapticConstantForTouch(TactileHaptic.GRAB_START, sdkInt = 30))
+        assertEquals(HapticFeedbackConstants.GESTURE_END, AvatarHaptics.hapticConstantForTouch(TactileHaptic.FLING_RELEASE, sdkInt = 34))
+        assertEquals(HapticFeedbackConstants.CLOCK_TICK, AvatarHaptics.hapticConstantForTouch(TactileHaptic.GRAB_START, sdkInt = 28))
+        assertEquals(HapticFeedbackConstants.CLOCK_TICK, AvatarHaptics.hapticConstantForTouch(TactileHaptic.TAP_POKE, sdkInt = 34))
+    }
 }
