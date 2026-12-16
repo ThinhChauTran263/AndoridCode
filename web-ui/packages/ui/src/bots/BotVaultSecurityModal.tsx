@@ -1,5 +1,5 @@
 /**
- * Zero-Trust Vault Security & Immutable Audit Log Modal (V20)
+ * Zero-Trust Vault Security & Tamper-evident Audit Log Modal (V21)
  *
  * Gives the owner full visibility and control over all 6 Zero-Trust layers protecting
  * Vault credentials from external cloud LLMs and prompt-injection exfiltration:
@@ -189,6 +189,7 @@ export function BotVaultSecurityModal({
 }: BotVaultSecurityModalProps) {
   const [tab, setTab] = useState<"protection" | "audit">("protection");
   const [auditEntries, setAuditEntries] = useState<VaultAuditEntry[]>([]);
+  const [auditIntegrity, setAuditIntegrity] = useState<"ok" | "broken">("ok");
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [hwStatus, setHwStatus] = useState<HardwareSecurityInfo>(() => readHardwareSecurityInfo());
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
@@ -198,6 +199,7 @@ export function BotVaultSecurityModal({
     try {
       const res = await botsApi.listVaultAuditLogs(60);
       setAuditEntries(res?.entries ?? []);
+      setAuditIntegrity(res?.auditIntegrity === "broken" ? "broken" : "ok");
       if (res?.policy) onPolicyChange(res.policy);
     } catch {
       // ignore transient error
@@ -450,9 +452,21 @@ export function BotVaultSecurityModal({
               ) : (
                 <div className="space-y-3" data-testid="vault-audit-log-list">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 text-[12px] leading-snug text-foreground-subtle">
-                      Local tamper-resistant Vault activity log (zero raw secrets stored)
-                    </span>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 text-[12px] leading-snug text-foreground-subtle">
+                        Tamper-evident Vault Audit Log (HMAC-chained Security tier; zero raw secrets)
+                      </span>
+                      <span
+                        data-testid="vault-audit-integrity"
+                        className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                          auditIntegrity === "ok"
+                            ? "bg-emerald-500/14 text-emerald-700 dark:text-emerald-300"
+                            : "bg-rose-500/14 text-rose-600 dark:text-rose-300"
+                        }`}
+                      >
+                        Integrity: {auditIntegrity === "ok" ? "OK" : "broken"}
+                      </span>
+                    </div>
                     {auditEntries.length > 0 ? (
                       <button
                         type="button"
@@ -461,7 +475,7 @@ export function BotVaultSecurityModal({
                         className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px] font-medium text-rose-600 hover:underline dark:text-rose-400"
                       >
                         <Trash2 className="size-3.5" />
-                        Clear
+                        Clear activity
                       </button>
                     ) : null}
                   </div>

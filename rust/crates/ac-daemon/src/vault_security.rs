@@ -55,6 +55,7 @@ pub fn set_process_non_dumpable() -> bool {
 pub const KV_VAULT_SECURITY_POLICY: &str = "bots.vault.security_policy.v1";
 pub const KV_VAULT_POLICY_LAST_SEQ: &str = "bots.vault.security_policy.last_seq.v21";
 pub const KV_VAULT_AUDIT_LOG: &str = "bots.vault.audit_log.v1";
+pub const KV_VAULT_SECURITY_AUDIT: &str = "bots.vault.security_audit_tier.v21";
 pub const AUDIT_ACTION_POLICY_INTEGRITY_FAILED: &str = "policy_integrity_failed";
 pub const AUDIT_ACTION_POLICY_CHANGE_DENIED: &str = "policy_change_denied";
 pub const VAULT_INTEGRITY_HMAC_KEY_REF: &str = "__ac_v21_vault_integrity_hmac_key";
@@ -373,6 +374,79 @@ pub fn write_policy_file_atomic(path: &Path, json_bytes: &[u8]) -> Result<(), St
     Ok(())
 }
 
+/// WS9.3 (RT-26c): Strips ANSI escapes, newlines, tabs, and control characters from audit log fields
+/// so untrusted labels or tool outputs cannot forge multi-line audit entries.
+pub fn sanitize_audit_field(raw: &str, max_chars: usize) -> String {
+    let stripped = strip_ansi_and_zero_width(raw);
+    let mut out = String::with_capacity(stripped.len().min(max_chars));
+    let mut prev_ws = false;
+    for ch in stripped.chars() {
+        if out.chars().count() >= max_chars {
+            break;
+        }
+        if ch.is_control() || matches!(ch, '\r' | '\n' | '\t') {
+            if !prev_ws {
+                out.push(' ');
+                prev_ws = true;
+            }
+        } else {
+            out.push(ch);
+            prev_ws = ch == ' ';
+        }
+    }
+    out.trim().to_string()
+}
+
+/// WS9.3 (RT-26d): Prevents secret-shaped values pasted into a Vault item label from being logged
+/// in plaintext inside the audit log (falls back to `item_id_only` identifier `vault:<id>`).
+pub fn scrub_secret_from_label(label: &str, vault_id: &str) -> String {
+    let clean = sanitize_audit_field(label, 96);
+    let low = clean.to_ascii_lowercase();
+    let looks_like_secret = low.starts_with("sk-")
+        || low.starts_with("sk_")
+        || low.starts_with("ghp_")
+        || low.starts_with("gho_")
+        || low.starts_with("xoxb-")
+        || low.starts_with("aiza")
+        || low.starts_with("akia")
+        || low.contains("sk-ztc-")
+        || low.contains("ac_phantom_")
+        || (clean.len() >= 24 && !clean.contains(' ') && clean.chars().any(|c| c.is_ascii_digit()) && clean.chars().any(|c| c.is_ascii_alphabetic()));
+    if looks_like_secret {
+        let safe_id = sanitize_audit_field(vault_id, 48);
+        if safe_id.is_empty() {
+            "[REDACTED_VAULT_ITEM]".to_string()
+        } else {
+            format!("vault:{safe_id}")
+        }
+    } else {
+        clean
+    }
+}
+
+/// WS9.1 (RT-26a): Classifies whether an audit event belongs to the persistent Security Tier
+/// (which is HMAC hash-chained and NEVER evicted by benign Activity ring floods).
+pub fn is_security_tier_audit_event(action: &str, outcome: &str) -> bool {
+    if outcome.eq_ignore_ascii_case("blocked") {
+        return true;
+    }
+    let a = action.to_ascii_lowercase();
+    a.starts_with("policy_")
+        || a.starts_with("taint_")
+        || a.starts_with("leak_")
+        || a.starts_with("phantom_misplaced")
+        || a.starts_with("proxy_origin_blocked")
+        || a.starts_with("proxy_auth_rejected")
+        || a.starts_with("proxy_endpoint_blocked")
+        || a.starts_with("proxy_rate_limited")
+        || a.starts_with("embargo_")
+        || a.starts_with("vision_embargo_")
+        || a.starts_with("cross_origin_frame_")
+        || a.starts_with("mask_failed_closed")
+        || a.starts_with("raw_mode_")
+        || a.starts_with("tainted_unapproved_")
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VaultAuditEntry {
@@ -385,6 +459,14 @@ pub struct VaultAuditEntry {
     pub vault_label: String,
     pub outcome: String,
     pub detail: String,
+    #[serde(default)]
+    pub seq: u64,
+    #[serde(default)]
+    pub tier: String,
+    #[serde(default)]
+    pub prev_hash: String,
+    #[serde(default)]
+    pub entry_hash: String,
 }
 
 impl VaultAuditEntry {
@@ -397,18 +479,83 @@ impl VaultAuditEntry {
         outcome: impl Into<String>,
         detail: impl Into<String>,
     ) -> Self {
+        let raw_vault_id = vault_id.into();
+        let clean_vault_id = sanitize_audit_field(&raw_vault_id, 64);
+        let clean_action = sanitize_audit_field(&action.into(), 64);
+        let clean_outcome = sanitize_audit_field(&outcome.into(), 32);
+        let clean_label = scrub_secret_from_label(&vault_label.into(), &clean_vault_id);
+        let clean_detail = sanitize_audit_field(&detail.into(), 240);
+        let tier = if is_security_tier_audit_event(&clean_action, &clean_outcome) {
+            "security".to_string()
+        } else {
+            "activity".to_string()
+        };
         Self {
             id: format!("vaud_{}", Uuid::new_v4().simple()),
             ts_ms: Utc::now().timestamp_millis(),
-            bot_id: bot_id.into(),
-            bot_name: bot_name.into(),
-            action: action.into(),
-            vault_id: vault_id.into(),
-            vault_label: vault_label.into(),
-            outcome: outcome.into(),
-            detail: detail.into().chars().take(240).collect(),
+            bot_id: sanitize_audit_field(&bot_id.into(), 64),
+            bot_name: sanitize_audit_field(&bot_name.into(), 64),
+            action: clean_action,
+            vault_id: clean_vault_id,
+            vault_label: clean_label,
+            outcome: clean_outcome,
+            detail: clean_detail,
+            seq: 0,
+            tier,
+            prev_hash: String::new(),
+            entry_hash: String::new(),
         }
     }
+}
+
+pub fn compute_audit_entry_hash(integrity_key: &[u8], e: &VaultAuditEntry) -> String {
+    let payload = format!(
+        "seq={};ts={};prev={};tier={};bot={};act={};vid={};lbl={};out={};det={}",
+        e.seq, e.ts_ms, e.prev_hash, e.tier, e.bot_id, e.action, e.vault_id, e.vault_label, e.outcome, e.detail
+    );
+    hmac_sha256_hex(integrity_key, payload.as_bytes())
+}
+
+/// Appends a security-tier audit entry with monotonic `seq` and Keystore-keyed HMAC hash-chain.
+pub fn append_security_audit_chained(
+    mut entries: Vec<VaultAuditEntry>,
+    mut entry: VaultAuditEntry,
+    integrity_key: &[u8],
+) -> Vec<VaultAuditEntry> {
+    let (next_seq, prev_hash) = match entries.last() {
+        Some(last) => (last.seq + 1, last.entry_hash.clone()),
+        None => (1, "GENESIS".to_string()),
+    };
+    entry.tier = "security".to_string();
+    entry.seq = next_seq;
+    entry.prev_hash = prev_hash;
+    entry.entry_hash = compute_audit_entry_hash(integrity_key, &entry);
+    entries.push(entry);
+    entries
+}
+
+/// WS9.2 (RT-26b): Verifies unbroken sequence numbering, `prev_hash` linkage, and HMAC-SHA256
+/// integrity across the entire persistent Security Audit Tier.
+pub fn verify_audit_chain(entries: &[VaultAuditEntry], integrity_key: &[u8]) -> Result<(), String> {
+    let mut expected_prev = "GENESIS".to_string();
+    for (idx, e) in entries.iter().enumerate() {
+        let expected_seq = (idx as u64) + 1;
+        if e.seq != expected_seq {
+            return Err(format!(
+                "Audit chain sequence gap at index {idx}: got seq {}, expected {expected_seq}",
+                e.seq
+            ));
+        }
+        if !constant_time_eq(e.prev_hash.as_bytes(), expected_prev.as_bytes()) {
+            return Err(format!("Audit chain broken prev_hash link at seq {}", e.seq));
+        }
+        let expected_hash = compute_audit_entry_hash(integrity_key, e);
+        if !constant_time_eq(e.entry_hash.as_bytes(), expected_hash.as_bytes()) {
+            return Err(format!("Audit entry HMAC mismatch (tampered) at seq {}", e.seq));
+        }
+        expected_prev = e.entry_hash.clone();
+    }
+    Ok(())
 }
 
 pub fn append_audit_ring(mut entries: Vec<VaultAuditEntry>, entry: VaultAuditEntry) -> Vec<VaultAuditEntry> {

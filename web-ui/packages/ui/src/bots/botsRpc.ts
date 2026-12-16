@@ -1400,6 +1400,9 @@ export const botsApi = {
     botsCall<{
       ok: boolean;
       entries: VaultAuditEntry[];
+      securityTierCount?: number;
+      auditIntegrity?: "ok" | "broken";
+      auditIntegrityError?: string;
       blockedCount: number;
       policy: VaultSecurityPolicy;
     }>("bots.listVaultAuditLogs", { limit }),

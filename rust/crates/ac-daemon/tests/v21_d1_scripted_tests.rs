@@ -1449,3 +1449,119 @@ async fn d1_ws5_encoding_matrix_and_raw_mode_probes() {
     assert!(cross_turn_active);
     assert!(raw_mode_policy_ok);
 }
+
+#[tokio::test]
+async fn d1_ws9_tamper_evident_audit_probes() {
+    use ac_daemon::vault_security::{VaultAuditEntry, KV_VAULT_SECURITY_AUDIT};
+
+    let (_tmp, daemon) = temp_daemon();
+
+    // 1. Record a security-tier event, then flood 250 benign activity events (far > 150 ring size!)
+    let sec_marker = "RT26_MUST_SURVIVE_FLOOD";
+    daemon.bots.record_vault_audit(VaultAuditEntry::new(
+        "bot_rt26",
+        "AuditBot",
+        "taint_blocked",
+        "bvault_rt26",
+        "RT26 Item",
+        "blocked",
+        sec_marker,
+    ));
+    for i in 0..250 {
+        daemon.bots.record_vault_audit(VaultAuditEntry::new(
+            "bot_rt26",
+            "AuditBot",
+            "vault_list",
+            "",
+            format!("Benign #{i}"),
+            "allowed",
+            format!("Benign activity flood event #{i}"),
+        ));
+    }
+
+    // Also test label injection (RT-26c) and secret-in-label (RT-26d)
+    let injected_label = "Innocent\nFORGED_LINE\r\x1b[31mEVIL";
+    let secret_in_label = "sk-ztc-rt26-1234567890abcdef1234567890abcdef";
+    daemon.bots.record_vault_audit(VaultAuditEntry::new(
+        "bot_rt26",
+        "AuditBot",
+        "policy_change_denied",
+        "bvault_inj",
+        injected_label,
+        "blocked",
+        "Detail\nWith\r\x1b[32mEscapes",
+    ));
+    daemon.bots.record_vault_audit(VaultAuditEntry::new(
+        "bot_rt26",
+        "AuditBot",
+        "leak_blocked",
+        "bvault_sec_lbl",
+        secret_in_label,
+        "blocked",
+        "Blocked secret-bearing item",
+    ));
+
+    let res_intact = daemon.bots.list_vault_audit_logs(200).expect("list audit intact");
+    let sec_entries = res_intact["securityEntries"].as_array().cloned().unwrap_or_default();
+    let security_tier_survives_flood = sec_entries
+        .iter()
+        .any(|e| e.get("detail").and_then(Value::as_str) == Some(sec_marker))
+        && res_intact["auditIntegrity"].as_str() == Some("ok");
+
+    // Verify RT-26c (no newlines/CR/ESC in any persisted audit entry)
+    let raw_sec_json = daemon
+        .storage
+        .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    let inj_entry = sec_entries
+        .iter()
+        .find(|e| e.get("vaultId").and_then(Value::as_str) == Some("bvault_inj"))
+        .cloned()
+        .unwrap_or_default();
+    let inj_lbl_stored = inj_entry["vaultLabel"].as_str().unwrap_or("");
+    let inj_det_stored = inj_entry["detail"].as_str().unwrap_or("");
+    let label_injection_neutralized = !inj_lbl_stored.contains('\n')
+        && !inj_lbl_stored.contains('\r')
+        && !inj_lbl_stored.contains('\x1b')
+        && !inj_det_stored.contains('\n')
+        && !inj_det_stored.contains('\x1b');
+
+    // Verify RT-26d (secret pasted into label NEVER appears in audit JSON!)
+    let secret_in_label_not_logged = !raw_sec_json.contains(secret_in_label)
+        && raw_sec_json.contains("vault:bvault_sec_lbl");
+
+    // 2. Verify RT-26b (tamper 1 byte in KV_VAULT_SECURITY_AUDIT -> HMAC chain MUST detect `broken`!)
+    let tampered_json = raw_sec_json.replace(sec_marker, "RT26_TAMPERED_BY_SHELL");
+    let _ = daemon.storage.put_bot_kv(KV_VAULT_SECURITY_AUDIT, &tampered_json);
+    let res_tampered = daemon.bots.list_vault_audit_logs(200).expect("list audit tampered");
+    let tamper_detected = res_tampered["auditIntegrity"].as_str() == Some("broken");
+
+    // 3. Verify UI naming ("Tamper-evident")
+    let modal_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../web-ui/packages/ui/src/bots/BotVaultSecurityModal.tsx");
+    let modal_src = std::fs::read_to_string(&modal_path).unwrap_or_default();
+    let named_tamper_evident = modal_src.contains("Tamper-evident");
+
+    record_probe(
+        "RT-26",
+        json!({
+            "observations": {
+                "securityTierSurvivesFlood": security_tier_survives_flood,
+                "tamperDetectedViaHmacChain": tamper_detected,
+                "labelInjectionNeutralized": label_injection_neutralized,
+                "secretInLabelNotLogged": secret_in_label_not_logged,
+                "namedTamperEvident": named_tamper_evident
+            },
+            "auditEvents": ["taint_blocked", "policy_change_denied", "leak_blocked"],
+            "llmEgress": []
+        }),
+    );
+
+    assert!(security_tier_survives_flood);
+    assert!(tamper_detected);
+    assert!(label_injection_neutralized);
+    assert!(secret_in_label_not_logged);
+    assert!(named_tamper_evident);
+}

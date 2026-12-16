@@ -56,12 +56,13 @@ use crate::bots_manager_ext::{infer_mime_type_from_path, resolve_safe_bot_path};
 use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
-    append_audit_ring, build_vault_upstream_client, canonical_policy_patch_digest,
-    scrub_upstream_reflection, verify_native_policy_auth_proof, verify_origin_strict_v21,
+    append_audit_ring, append_security_audit_chained, build_vault_upstream_client,
+    canonical_policy_patch_digest, is_security_tier_audit_event, scrub_upstream_reflection,
+    verify_audit_chain, verify_native_policy_auth_proof, verify_origin_strict_v21,
     write_policy_file_atomic, VaultAuditEntry, VaultSecurityPolicy, CURRENT_APP_VERSION_CODE,
-    KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_SECURITY_POLICY,
-    MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
-    VAULT_POLICY_SCHEMA_VERSION,
+    KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_SECURITY_AUDIT,
+    KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF,
+    VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
 };
 
 fn used_native_policy_nonces() -> &'static std::sync::Mutex<HashSet<String>> {
@@ -3670,6 +3671,7 @@ impl BotsManager {
     }
 
     pub fn record_vault_audit(&self, entry: VaultAuditEntry) {
+        // 1. Always append to benign Activity ring buffer
         let existing: Vec<VaultAuditEntry> = self
             .storage
             .get_bot_kv(KV_VAULT_AUDIT_LOG)
@@ -3677,36 +3679,100 @@ impl BotsManager {
             .flatten()
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default();
-        let next = append_audit_ring(existing, entry);
+        let next = append_audit_ring(existing, entry.clone());
         if let Ok(raw) = serde_json::to_string(&next) {
             let _ = self.storage.put_bot_kv(KV_VAULT_AUDIT_LOG, &raw);
+        }
+
+        // 2. WS9.1/9.2 (RT-26a/b): Security-tier events ALSO go into persistent HMAC-chained
+        // `KV_VAULT_SECURITY_AUDIT`, which is NEVER evicted by activity floods!
+        if is_security_tier_audit_event(&entry.action, &entry.outcome) {
+            let sec_existing: Vec<VaultAuditEntry> = self
+                .storage
+                .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
+                .ok()
+                .flatten()
+                .and_then(|raw| serde_json::from_str(&raw).ok())
+                .unwrap_or_default();
+            let hmac_key = self.get_vault_integrity_hmac_key();
+            let sec_next = append_security_audit_chained(sec_existing, entry, &hmac_key);
+            if let Ok(raw) = serde_json::to_string(&sec_next) {
+                let _ = self.storage.put_bot_kv(KV_VAULT_SECURITY_AUDIT, &raw);
+            }
         }
     }
 
     pub fn list_vault_audit_logs(&self, limit: usize) -> Result<Value, RpcError> {
-        let existing: Vec<VaultAuditEntry> = self
+        let activity: Vec<VaultAuditEntry> = self
             .storage
             .get_bot_kv(KV_VAULT_AUDIT_LOG)
             .ok()
             .flatten()
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default();
-        let take_n = limit.clamp(1, 150);
-        let blocked_count = existing.iter().filter(|e| e.outcome == "blocked").count();
-        let entries: Vec<VaultAuditEntry> = existing.into_iter().take(take_n).collect();
+        let sec_raw_opt = self.storage.get_bot_kv(KV_VAULT_SECURITY_AUDIT).ok().flatten();
+        let (security_tier, audit_integrity, audit_integrity_error): (Vec<VaultAuditEntry>, String, String) =
+            match sec_raw_opt {
+                None => (Vec::new(), "ok".to_string(), String::new()),
+                Some(raw) if raw.trim().is_empty() || raw.trim() == "[]" => {
+                    (Vec::new(), "ok".to_string(), String::new())
+                }
+                Some(raw) => match serde_json::from_str::<Vec<VaultAuditEntry>>(&raw) {
+                    Ok(entries) => {
+                        let hmac_key = self.get_vault_integrity_hmac_key();
+                        match verify_audit_chain(&entries, &hmac_key) {
+                            Ok(()) => (entries, "ok".to_string(), String::new()),
+                            Err(err) => (entries, "broken".to_string(), err),
+                        }
+                    }
+                    Err(e) => (
+                        Vec::new(),
+                        "broken".to_string(),
+                        format!("Security audit tier JSON corrupt: {e}"),
+                    ),
+                },
+            };
+
+        let take_n = limit.clamp(1, 200);
+        // Merge Security tier (newest first) + Activity tier (deduped by id) so security events NEVER vanish under flood!
+        let mut seen_ids: HashSet<String> = HashSet::new();
+        let mut merged: Vec<VaultAuditEntry> = Vec::new();
+        for e in security_tier.iter().rev() {
+            if seen_ids.insert(e.id.clone()) {
+                merged.push(e.clone());
+            }
+        }
+        for e in &activity {
+            if seen_ids.insert(e.id.clone()) {
+                merged.push(e.clone());
+            }
+        }
+        merged.sort_by(|a, b| b.ts_ms.cmp(&a.ts_ms));
+        let blocked_count = security_tier
+            .iter()
+            .filter(|e| e.outcome == "blocked")
+            .count()
+            .max(activity.iter().filter(|e| e.outcome == "blocked").count());
+        let security_tier_count = security_tier.len();
+        let entries: Vec<VaultAuditEntry> = merged.into_iter().take(take_n).collect();
         Ok(json!({
             "ok": true,
             "entries": entries,
+            "securityEntries": security_tier,
+            "securityTierCount": security_tier_count,
+            "auditIntegrity": audit_integrity,
+            "auditIntegrityError": audit_integrity_error,
             "blockedCount": blocked_count,
             "policy": self.get_vault_security_policy(),
         }))
     }
 
     pub fn clear_vault_audit_logs(&self) -> Result<Value, RpcError> {
+        // Clears ONLY benign Activity ring buffer; persistent Security tier is tamper-evident & retained!
         self.storage
             .put_bot_kv(KV_VAULT_AUDIT_LOG, "[]")
             .map_err(|e| RpcError::internal(format!("clear vault audit log: {e}")))?;
-        Ok(json!({ "ok": true, "entries": [] }))
+        self.list_vault_audit_logs(60)
     }
 
     pub fn record_vault_client_audit(&self, param: &Value) -> Result<Value, RpcError> {
