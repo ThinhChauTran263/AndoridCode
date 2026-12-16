@@ -88,3 +88,8 @@
   - `VirtualFS` (diff theo hash, bỏ `node_modules`/`.git`/`dist`, phát hiện sửa chỉ CSS), `detectPreviewProject` (SPA/Static/SSR/Tailwind), `buildImportMap` + `selectCdnWithFallback` (`esm.sh` → `cdn.jsdelivr.net` → `unpkg.com`, shared singletons `?external=react,react-dom,vue`), `EsbuildWasmTransformer` (`context()`/`rebuild()`, `compileStreaming` + `ArrayBuffer` fallback), `workers/bundler.worker.ts`, 6 plugin (`vfs-plugin`, `bare-external`, `vue-plugin`, `css-plugin`, `asset-plugin`, `env-plugin` lọc secret), `InstantWebPreviewEngine`, và Vite plugin `previewAssetsPlugin` đóng gói `esbuild.wasm` + `tailwindcss-browser.js` vào `web-ui/dist/preview-engine/`.
 - G-FAST PASS 100%: `typecheck=0`, `vitest=0` (4/4), `pnpm build=0` (đã phát `esbuild.wasm` & `tailwindcss-browser.js`), `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-08/`.
+
+## 2026-12-17T03:38:00+07:00 — P1-09 DONE
+- Hiện thực `workers/sfc.worker.ts` (`@vue/compiler-sfc` `parse` → `compileScript({ id, inlineTemplate: true })` → `compileStyle({ scoped, id })`, hỗ trợ `lang="ts"` và map `vue` runtime-only), `tailwind-v3.ts` (static runtime compiler hỗ trợ `tailwind.config.*` theme colors + utility classes + cảnh báo Sass/PostCSS), và `<style type="text/tailwindcss">` cho Tailwind v4 (`@tailwindcss/browser`).
+- G-FAST PASS 100%: `typecheck=0`, `vitest=0` (6/6), `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-09/`.

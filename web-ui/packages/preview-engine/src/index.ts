@@ -38,6 +38,16 @@ export {
   type VueSfcCompiler,
 } from "./plugins/vue-plugin.js";
 export {
+  compileTailwindV3Runtime,
+  type TailwindV3CompileResult,
+} from "./tailwind-v3.js";
+export {
+  compileVueSfc,
+  handleSfcWorkerMessage,
+  type SfcWorkerRequest,
+  type SfcWorkerResponse,
+} from "./workers/sfc.worker.js";
+export {
   EsbuildWasmTransformer,
   loadWasmModuleWithFallback,
   type TransformDiagnostic,

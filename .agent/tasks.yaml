@@ -401,7 +401,8 @@ tasks:
       - ".agent/evidence/P1-08/webui-build.log"
       - ".agent/evidence/P1-08/check-anti-fake.log"
       - ".agent/evidence/P1-08/invariant-review.md"
-    commits: []
+    commits:
+      - "fc900eb6"
     flags: []
 
   - id: P1-09
@@ -409,7 +410,7 @@ tasks:
     phase: 1
     depends: [P1-08]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 1.7"
@@ -418,7 +419,12 @@ tasks:
       - "sfc.worker.ts chạy @vue/compiler-sfc (script setup, scoped style, lang=ts, map vue runtime-only)"
       - "CSS Modules (local-css) + Tailwind v4 (@tailwindcss/browser trong assets/) + Tailwind v3 runtime + cảnh báo plugin/Sass"
       - "Unit/integration tests cho fixture vue3-setup-pinia-router và react-tailwind-lucide"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-09/red-test.log"
+      - ".agent/evidence/P1-09/typecheck.log"
+      - ".agent/evidence/P1-09/vitest.log"
+      - ".agent/evidence/P1-09/check-anti-fake.log"
+      - ".agent/evidence/P1-09/invariant-review.md"
     commits: []
     flags: []
 
@@ -427,8 +433,8 @@ tasks:
     phase: 1
     depends: [P1-07, P1-08]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 0.7, 1.8"
     dod:

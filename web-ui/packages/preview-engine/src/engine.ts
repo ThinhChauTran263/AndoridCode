@@ -8,12 +8,14 @@ import { detectPreviewProject, type PreviewProjectDetection } from "./detect.js"
 import { buildImportMap, type ImportMapSpec, type PreviewLock } from "./importmap.js";
 import { registerVfsAsset, type EmittedAsset } from "./plugins/asset-plugin.js";
 import type { VueSfcCompiler } from "./plugins/vue-plugin.js";
+import { compileTailwindV3Runtime } from "./tailwind-v3.js";
 import {
   EsbuildWasmTransformer,
   type TransformDiagnostic,
   type Transformer,
 } from "./transformer.js";
 import type { VirtualFS } from "./vfs.js";
+import { compileVueSfc } from "./workers/sfc.worker.js";
 
 export interface PreviewBuildRequest {
   readonly vfs: VirtualFS;
@@ -105,7 +107,7 @@ export class InstantWebPreviewEngine {
 
   constructor(options: InstantWebPreviewEngineOptions = {}) {
     this.transformer = options.transformer ?? new EsbuildWasmTransformer();
-    this.vueSfcCompiler = options.vueSfcCompiler;
+    this.vueSfcCompiler = options.vueSfcCompiler ?? compileVueSfc;
   }
 
   async build(req: PreviewBuildRequest): Promise<PreviewBuildOutput> {
@@ -183,7 +185,14 @@ export class InstantWebPreviewEngine {
       ...(this.vueSfcCompiler ? { vueSfcCompiler: this.vueSfcCompiler } : {}),
     });
 
-    const combinedCss = Array.from(transformed.cssFiles.values()).join("\n");
+    const cssChunks = Array.from(transformed.cssFiles.values());
+    let twV3StyleTag = "";
+    if (detection.tailwind === "v3") {
+      const compiledV3 = compileTailwindV3Runtime(req.vfs);
+      cssChunks.unshift(compiledV3.css);
+      twV3StyleTag = `<style data-ac-css="tailwind-v3">${compiledV3.css}</style>`;
+    }
+    const combinedCss = cssChunks.join("\n");
     const warnings = [
       ...detection.warnings,
       ...transformed.warnings.map((w) => w.text),
@@ -214,10 +223,22 @@ export class InstantWebPreviewEngine {
     const importMapTag = `<script type="importmap">${JSON.stringify(importMap, null, 2)}</script>`;
     const shimCode = req.shimScript ?? defaultShimSnippet(req.previewPort, req.previewToken);
     const shimTag = `<script data-ac-shim="1">${shimCode}</script>`;
-    const twTag =
-      detection.tailwind === "v4" && req.tailwindAssetUrl
-        ? `<script src="${req.tailwindAssetUrl}"></script>`
+    const twV4CssBlocks =
+      detection.tailwind === "v4"
+        ? Array.from(transformed.cssFiles.values())
+            .filter((css) => /@import\s+["']tailwindcss["']|@theme\b/.test(css))
+            .map((css) => `<style type="text/tailwindcss">${css}</style>`)
+            .join("\n")
         : "";
+    const twTag =
+      detection.tailwind === "v4"
+        ? [
+            `<script src="${req.tailwindAssetUrl ?? "./preview-engine/tailwindcss-browser.js"}"></script>`,
+            twV4CssBlocks,
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : twV3StyleTag;
     const headAdditions = [importMapTag, shimTag, twTag].filter(Boolean).join("\n");
     const withHead = injectIntoHead(stripped, headAdditions);
     const finalHtml = injectBeforeBodyEnd(
