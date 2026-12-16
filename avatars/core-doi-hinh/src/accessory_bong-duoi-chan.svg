@@ -5,7 +5,7 @@
   <g id="pattern"/>
   <g id="number"/>
   <g id="accessory">
-        <g>
+        <g data-rig="ball" data-px="322.0" data-py="416.0">
       <circle cx="322.0" cy="416.0" r="22.0" fill="#FFFFFF" stroke="#1A1D24" stroke-width="5.5"/>
       <path d="M 322.0 406.8 L 322.0 396.1 M 330.8 413.1 L 340.9 409.9 M 327.4 423.5 L 333.7 432.1 M 316.6 423.5 L 310.3 432.1 M 313.2 413.1 L 303.1 409.9" stroke="#1A1D24" stroke-width="3.2" stroke-linecap="round"/>
       <polygon points="322.0,406.8 330.8,413.1 327.4,423.5 316.6,423.5 313.2,413.1" fill="#1A1D24"/>

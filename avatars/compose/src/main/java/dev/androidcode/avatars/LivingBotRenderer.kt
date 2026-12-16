@@ -229,14 +229,14 @@ fun LivingBotAvatar(
             .semantics { contentDescription = "${params.contentDescription()} — ${expression.displayNameVi}" },
         contentAlignment = Alignment.Center,
     ) {
-        // 1. World-Native Back Atmosphere & Evolution Golden Aura
+        // 1. World-Native Studio Lighting, Dynamic Contact Shadow & Evolution Golden Aura
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawWorldAtmosphere(
                 s = min(size.width, size.height),
-                t = frame.elapsedSec,
+                frame = frame,
                 world = world,
                 evoLevel = params.evolution.level,
-                morphAmt = frame.morphAmount,
+                darkTheme = darkTheme,
                 disabled = params.disabled,
             )
         }
@@ -271,6 +271,8 @@ fun LivingBotAvatar(
                 parallaxX = gazeX,
                 parallaxY = gazeY,
                 modifier = actorMod,
+                articulated = frame,
+                showStateRing = false,
             )
         }
 
@@ -291,14 +293,44 @@ fun LivingBotAvatar(
 
 private fun DrawScope.drawWorldAtmosphere(
     s: Float,
-    t: Float,
+    frame: ExpressiveMotionFrame,
     world: WorldProfile,
     evoLevel: Int,
-    morphAmt: Float,
+    darkTheme: Boolean,
     disabled: Boolean,
 ) {
     val cx = size.width / 2f
     val cy = size.height / 2f
+    val t = frame.elapsedSec
+    val morphAmt = frame.morphAmount
+
+    // Interactive studio spotlight shifting gently with cursor/tilt gaze!
+    if (!disabled) {
+        val lx = cx + frame.eyeGazeX * s * 0.14f
+        val ly = s * 0.25f + frame.eyeGazeY * s * 0.10f
+        drawRect(
+            brush = Brush.radialGradient(
+                0f to world.fxColor.copy(alpha = if (darkTheme) 0.15f else 0.10f),
+                1f to Color.Transparent,
+                center = Offset(lx, ly),
+                radius = s * 0.56f,
+            ),
+        )
+    }
+
+    // Dynamic Ground Contact Shadow (shrinks on jump, shifts opposite light, skipped for hanging pendulums)
+    if (morphAmt < 0.75f && world.physics != WorldPhysicsMode.PENDULUM) {
+        val shW = s * (if (world.physics == WorldPhysicsMode.KEYCAP) 0.56f else 0.48f) * frame.shadowScale
+        val shH = s * (if (world.physics == WorldPhysicsMode.KEYCAP) 0.16f else 0.10f) * frame.shadowScale
+        val shX = cx + frame.offsetX * (s / DoiHinhPaths.VIEWBOX) * 0.5f - frame.eyeGazeX * s * 0.03f
+        val shY = s * (if (world.physics == WorldPhysicsMode.KEYCAP) 0.72f else 0.855f)
+        drawOval(
+            color = (if (darkTheme) Color.Black else Color(0xFF0F172A)).copy(alpha = (if (darkTheme) 0.44f else 0.18f) * frame.alpha),
+            topLeft = Offset(shX - shW / 2f, shY - shH / 2f),
+            size = Size(shW, shH),
+        )
+    }
+
     if (disabled) return
 
     if (evoLevel >= 4) {
@@ -319,6 +351,42 @@ private fun DrawScope.drawWorldAtmosphere(
     if (amp < 0.25f) return
 
     when (world.atmosphere) {
+        WorldAtmosphere.STADIUM -> {
+            drawOval(
+                color = world.fxColor.copy(alpha = 0.22f * amp),
+                topLeft = Offset(cx - s * 0.36f, s * 0.85f - s * 0.075f),
+                size = Size(s * 0.72f, s * 0.15f),
+                style = Stroke(width = s * 0.010f),
+            )
+        }
+        WorldAtmosphere.SPACE -> {
+            val fl = 0.8f + 0.35f * sin(t * 28f)
+            val tx = cx + frame.offsetX * (s / DoiHinhPaths.VIEWBOX)
+            val ty = s * 0.74f + frame.offsetY * (s / DoiHinhPaths.VIEWBOX)
+            drawOval(
+                brush = Brush.verticalGradient(
+                    0f to Color(0xFF38BDF8).copy(alpha = 0.82f * amp),
+                    0.5f to Color(0xFFF59E0B).copy(alpha = 0.70f * amp),
+                    1f to Color.Transparent,
+                    startY = ty,
+                    endY = ty + s * 0.20f * fl,
+                ),
+                topLeft = Offset(tx - s * 0.06f, ty),
+                size = Size(s * 0.12f, s * 0.20f * fl),
+            )
+        }
+        WorldAtmosphere.RGB -> {
+            drawOval(
+                brush = Brush.radialGradient(
+                    0f to world.fxColor.copy(alpha = 0.36f * amp),
+                    1f to Color.Transparent,
+                    center = Offset(cx, s * 0.68f),
+                    radius = s * 0.38f,
+                ),
+                topLeft = Offset(cx - s * 0.38f, s * 0.68f - s * 0.18f),
+                size = Size(s * 0.76f, s * 0.36f),
+            )
+        }
         WorldAtmosphere.WATER -> {
             for (i in 0 until 2) {
                 val p = (t * 0.48f + i * 0.5f) % 1f

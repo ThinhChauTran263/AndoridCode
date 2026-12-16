@@ -39,7 +39,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <path d="M 222.8 266.8 L 237.2 281.2 M 237.2 266.8 L 222.8 281.2 M 274.8 266.8 L 289.2 281.2 M 289.2 266.8 L 274.8 281.2" stroke="#1A1D24" stroke-width="5.0" stroke-linecap="round"/>
+    <g data-rig="eyes" data-px="256.0" data-py="274.0"><path d="M 222.8 266.8 L 237.2 281.2 M 237.2 266.8 L 222.8 281.2 M 274.8 266.8 L 289.2 281.2 M 289.2 266.8 L 274.8 281.2" stroke="#1A1D24" stroke-width="5.0" stroke-linecap="round"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

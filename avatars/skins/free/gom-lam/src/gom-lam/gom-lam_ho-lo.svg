@@ -20,7 +20,7 @@
     <ellipse cx="256" cy="398" rx="92" ry="18" fill="#1A3A75" opacity="0.22"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <circle cx="256" cy="316" r="76" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="202" r="52" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><rect x="238" y="132" width="36" height="26" rx="8" fill="#B45309" stroke="#1A1D24" stroke-width="6"/><path d="M 212 246 H 300" stroke="#D7263D" stroke-width="11" stroke-linecap="round"/><ellipse cx="220" cy="174" rx="12" ry="22" transform="rotate(-18 220 174)" fill="#FFFFFF" opacity="0.72"/>
+    <circle cx="256" cy="316" r="76" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><circle cx="256" cy="202" r="52" fill="url(#glz_5)" stroke="#1A1D24" stroke-width="7"/><g data-rig="lid" data-px="256" data-py="145"><rect x="238" y="132" width="36" height="26" rx="8" fill="#B45309" stroke="#1A1D24" stroke-width="6"/></g><path d="M 212 246 H 300" stroke="#D7263D" stroke-width="11" stroke-linecap="round"/><ellipse cx="220" cy="174" rx="12" ry="22" transform="rotate(-18 220 174)" fill="#FFFFFF" opacity="0.72"/>
   </g>
   <g id="jersey" opacity="1.0">
     
@@ -32,7 +32,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <circle cx="234.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="278.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="231.6" cy="197.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="197.6" r="2.7" fill="#FFFFFF"/><path d="M 246 218 Q 256 228 266 218" fill="none" stroke="#1A3A75" stroke-width="5" stroke-linecap="round"/>
+    <g data-rig="eyes" data-px="256.0" data-py="200.0"><circle cx="234.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="278.0" cy="200.0" r="8.5" fill="#1A3A75"/><circle cx="231.6" cy="197.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="197.6" r="2.7" fill="#FFFFFF"/></g><path d="M 246 218 Q 256 228 266 218" fill="none" stroke="#1A3A75" stroke-width="5" stroke-linecap="round"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

@@ -30,7 +30,7 @@
     
   </g>
   <g id="accessory" opacity="0.70" transform="translate(0,8) rotate(3 256 300)">
-    <path d="M 228.5 186.0 Q 236.0 193.5 243.5 186.0 M 268.5 186.0 Q 276.0 193.5 283.5 186.0" fill="none" stroke="#1C1917" stroke-width="4.1" stroke-linecap="round"/>
+    <g data-rig="eyes" data-px="256.0" data-py="186.0"><path d="M 228.5 186.0 Q 236.0 193.5 243.5 186.0 M 268.5 186.0 Q 276.0 193.5 283.5 186.0" fill="none" stroke="#1C1917" stroke-width="4.1" stroke-linecap="round"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

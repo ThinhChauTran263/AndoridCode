@@ -488,13 +488,15 @@ def svg_egg_head(
             'fill="none" stroke="#7A6A58" stroke-width="4.5" stroke-linecap="round"/>'
         )
     tf = f"translate({cx:.1f},{cy:.1f}) rotate({tilt_deg:.1f}) scale({scale:.3f})"
-    return f"""    <g transform="{tf}">
-      <rect x="-12" y="36" width="24" height="22" rx="8" fill="{SKIN_SHADE}" stroke="{OUTLINE}" stroke-width="6"/>
-      <path d="{egg_d}" fill="url(#{grad_id})" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>
-      <path d="{shade_d}" fill="{SKIN_SHADE}" opacity="0.55"/>
-      <ellipse cx="-16" cy="-22" rx="12" ry="18" transform="rotate(-22 -16 -22)" fill="#FFFFFF" opacity="0.72"/>
-      <circle cx="-22" cy="-3" r="4.5" fill="#FFFFFF" opacity="0.55"/>
-      {sleep_arcs}
+    return f"""    <g data-rig="head" data-px="{cx:.1f}" data-py="{cy + 40:.1f}">
+      <g transform="{tf}">
+        <rect x="-12" y="36" width="24" height="22" rx="8" fill="{SKIN_SHADE}" stroke="{OUTLINE}" stroke-width="6"/>
+        <path d="{egg_d}" fill="url(#{grad_id})" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>
+        <path d="{shade_d}" fill="{SKIN_SHADE}" opacity="0.55"/>
+        <ellipse cx="-16" cy="-22" rx="12" ry="18" transform="rotate(-22 -16 -22)" fill="#FFFFFF" opacity="0.72"/>
+        <circle cx="-22" cy="-3" r="4.5" fill="#FFFFFF" opacity="0.55"/>
+        {sleep_arcs}
+      </g>
     </g>"""
 
 
@@ -512,7 +514,7 @@ def svg_football(cx: float, cy: float, r: float = 21.0) -> str:
         ex, ey = cx + vx * 2.15, cy + vy * 2.15
         spokes.append(f"M {x:.1f} {y:.1f} L {ex:.1f} {ey:.1f}")
     spoke_d = " ".join(spokes)
-    return f"""    <g>
+    return f"""    <g data-rig="ball" data-px="{cx:.1f}" data-py="{cy:.1f}">
       <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r:.1f}" fill="#FFFFFF" stroke="{OUTLINE}" stroke-width="5.5"/>
       <path d="{spoke_d}" stroke="{OUTLINE}" stroke-width="3.2" stroke-linecap="round"/>
       <polygon points="{poly}" fill="{OUTLINE}"/>
@@ -1210,11 +1212,15 @@ def build_figurine_svg(
 {svg_base(base_hex)}
   <g id="body" opacity="{body_opacity}">
     {bench_svg}
-    {legs_svg}
-    {knees_svg}
-    {socks_stripe_svg}
+    <g data-rig="legs" data-px="256" data-py="336">
+      {legs_svg}
+      {knees_svg}
+      {socks_stripe_svg}
+    </g>
     <g transform="{torso_tf}">
-      {arms_svg}
+      <g data-rig="arms" data-px="256" data-py="228">
+        {arms_svg}
+      </g>
       {shorts_svg}
     </g>
 {head_svg}

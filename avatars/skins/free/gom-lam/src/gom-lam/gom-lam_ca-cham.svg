@@ -32,7 +32,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <circle cx="170.0" cy="262.0" r="8.5" fill="#1E4B9A"/><circle cx="214.0" cy="262.0" r="8.5" fill="#1E4B9A"/><circle cx="167.6" cy="259.6" r="2.7" fill="#FFFFFF"/><circle cx="211.6" cy="259.6" r="2.7" fill="#FFFFFF"/><path d="M 182 280 Q 192 290 202 280" fill="none" stroke="#1E4B9A" stroke-width="5" stroke-linecap="round"/>
+    <g data-rig="eyes" data-px="192.0" data-py="262.0"><circle cx="170.0" cy="262.0" r="8.5" fill="#1E4B9A"/><circle cx="214.0" cy="262.0" r="8.5" fill="#1E4B9A"/><circle cx="167.6" cy="259.6" r="2.7" fill="#FFFFFF"/><circle cx="211.6" cy="259.6" r="2.7" fill="#FFFFFF"/></g><path d="M 182 280 Q 192 290 202 280" fill="none" stroke="#1E4B9A" stroke-width="5" stroke-linecap="round"/>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

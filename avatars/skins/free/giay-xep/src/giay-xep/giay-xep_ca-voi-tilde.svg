@@ -29,7 +29,7 @@
     
   </g>
   <g id="accessory" opacity="1.0">
-    <circle cx="170" cy="248" r="6.5" fill="#1A1D24"/><circle cx="194" cy="248" r="6.5" fill="#1A1D24"/>
+    <g data-rig="eyes" data-px="182" data-py="248"><circle cx="170" cy="248" r="6.5" fill="#1A1D24"/><circle cx="194" cy="248" r="6.5" fill="#1A1D24"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

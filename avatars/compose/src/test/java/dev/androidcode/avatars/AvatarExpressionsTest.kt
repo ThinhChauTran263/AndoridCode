@@ -115,4 +115,42 @@ class AvatarExpressionsTest {
         repeat(12) { ctrl.advance(1f / 60f, autoTransition = false) }
         assertEquals(0f, ctrl.snapshot().blinkAmount, 0.01f)
     }
+
+    @Test
+    fun articulatedJoints_animateSmoothlyAndFreezeUnderReduceMotion() {
+        val ctrl = AvatarMotionController(BotExpression.WORKING)
+        var maxArmSwing = 0f
+        var maxLegStride = 0f
+        var minBallY = 0f
+        var sawCounterPhase = false
+        repeat(50) {
+            ctrl.advance(1f / 60f, autoTransition = false)
+            val f = ctrl.snapshot()
+            maxArmSwing = maxOf(maxArmSwing, abs(f.armLeftDeg))
+            maxLegStride = maxOf(maxLegStride, abs(f.legStrideDeg))
+            minBallY = minOf(minBallY, f.ballBounceY)
+            if (f.armLeftDeg * f.armRightDeg < -1f) sawCounterPhase = true
+        }
+        assertTrue("WORKING should swing arms counter-phase", sawCounterPhase)
+        assertTrue("WORKING should animate arms: maxArmSwing=$maxArmSwing", maxArmSwing > 8f)
+        assertTrue("WORKING should stride legs: maxLegStride=$maxLegStride", maxLegStride > 4f)
+        assertTrue("WORKING should bounce football: minBallY=$minBallY", minBallY < -8f)
+
+        ctrl.setExpression(BotExpression.CELEBRATE)
+        var minCelebrateBall = 0f
+        repeat(45) {
+            ctrl.advance(1f / 60f, autoTransition = false)
+            minCelebrateBall = minOf(minCelebrateBall, ctrl.snapshot().ballBounceY)
+        }
+        assertTrue("CELEBRATE should bounce football high: $minCelebrateBall", minCelebrateBall < -14f)
+
+        ctrl.reduceMotion = true
+        ctrl.advance(1f / 60f, autoTransition = false)
+        val frozen = ctrl.snapshot()
+        assertEquals(0f, frozen.headTiltDeg, 0.0001f)
+        assertEquals(0f, frozen.armLeftDeg, 0.0001f)
+        assertEquals(0f, frozen.armRightDeg, 0.0001f)
+        assertEquals(0f, frozen.legStrideDeg, 0.0001f)
+        assertEquals(0f, frozen.ballBounceY, 0.0001f)
+    }
 }

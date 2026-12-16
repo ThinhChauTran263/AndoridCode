@@ -38,7 +38,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(0,-6)">
-    <circle cx="222" cy="236" r="11" fill="#0F1528" stroke="#A3E635" stroke-width="6"/><circle cx="290" cy="236" r="11" fill="#0F1528" stroke="#A3E635" stroke-width="6"/>
+    <g data-rig="eyes" data-px="256" data-py="236"><circle cx="222" cy="236" r="11" fill="#0F1528" stroke="#A3E635" stroke-width="6"/><circle cx="290" cy="236" r="11" fill="#0F1528" stroke="#A3E635" stroke-width="6"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

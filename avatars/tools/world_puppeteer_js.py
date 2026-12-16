@@ -1,113 +1,111 @@
 #!/usr/bin/env python3
 """
-100% Original AndroidCode Multi-Layer SVG Puppeteer & World-Native Physics Engine.
+100% Original AndroidCode Sub-Part Articulated SVG Puppeteer, Studio Lighting,
+Live Circuit Pulse, Organic Micro-Life & World-SFX Engine.
 
-Preserves 100% of every set's authentic original vector artwork across ALL 56 worlds
-(560 unique characters/objects) while bringing them vividly to life at 60fps by:
-1. Rigging each SVG's real semantic layers independently:
-   - `rig-base`   (#base): firmly grounded on plinth with subtle 0.25x depth parallax
-   - `rig-torso`  (#body, #jersey, #pattern, #number): animates from each world's
-     authentic physical pivot (top-hook pendulum for Lanterns/Dogtags, Z-axis tactile
-     key press for Keycaps, buoyant pond bob for Water Puppets, weightless hover for
-     Space/Mecha/Neon/Clouds, grounded elastic squash-stretch for Đội Hình & Porcelain!)
-   - `rig-acc`    (#accessory): secondary spring follow-through lag + 1.65x 3D parallax
-   - `rig-detail` (#detail): foreground motion accents + 2.1x 3D parallax
-2. NEVER squashing or flipping 2D vector art into flat cardboard (zero scaleX collapse!).
-3. Running bespoke World-Native Ambient Particle & Studio-Lighting simulations behind
-   and around each bot (tea/food steam, lantern embers, neon circuit sparks, pond ripples,
-   tactile RGB waves, plasma thrusters, rising bubbles, sumi-e ink, gold leaf, confetti).
-4. Rendering 14 AndroidCode Compact Status HUD Badges that KEEP the real bot visible
-   and unmistakable instead of replacing it with a generic ball.
+Drives real independent joints inside all 614 authentic original SVGs:
+- Đội Hình: independent head neck-pivot, counter-phase left/right arms, striding legs,
+  bouncing/spinning football, grounded pedestal, and secondary accessory lag.
+- 55 Skins:
+  * Real original drawn eyes (`[data-rig="eyes"]`) blink naturally & track the cursor!
+  * Neon/Cyber/Blueprint sets (`mach-sang`, `h-ascii`, `h-mask`, `h-glitch`, `ban-ve`):
+    live luminous electric pulses (`stroke-dashoffset`) racing along actual vector paths!
+  * `gom-lam`: real porcelain lid lifts & chatters releasing warm steam wisps!
+  * `den-long`: real double-pendulum phase-lag swing on bottom silk tassel + warm candle aura!
+  * `h-keycap` / `h-bbs`: 3D mechanical switch socket + collapsing shadow + tactile Z-press!
+  * `vu-tru` / `mecha` / `hang-khong`: live flickering plasma thruster cone + parallax stars!
+  * `roi-nuoc`: shimmering lotus pond surface + concentric ripples + reactive splash droplets!
+- Interactive Studio Lighting: dynamic floor contact shadow, directional 3D drop-shadow
+  shifting opposite cursor light, world-specific stage atmosphere, organic idle micro-life,
+  and optional synthesized Web Audio world micro-SFX.
 """
 
 from __future__ import annotations
 import json
 from typing import Any, Dict
 
-# Authentic physical motion & ambient world atmosphere for EVERY ONE of the 56 sets!
 WORLD_PROFILES: Dict[str, Dict[str, Any]] = {
     # CORE
-    "doi-hinh":      {"phys": "tabletop", "pivotY": 418, "fx": "stadium",  "fxColor": "#22C55E", "worldVi": "Sân Bàn Bi-Lắc"},
+    "doi-hinh":      {"phys": "tabletop", "pivotY": 418, "fx": "stadium",  "fxColor": "#22C55E", "sfx": "whistle", "worldVi": "Sân Bàn Bi-Lắc"},
     # 9 FREE
-    "gom-lam":       {"phys": "tabletop", "pivotY": 396, "fx": "steam",    "fxColor": "#3B82F6", "worldVi": "Gốm Men Lam Bát Tràng"},
-    "giay-xep":      {"phys": "hover",    "pivotY": 270, "fx": "origami",  "fxColor": "#FB923C", "worldVi": "Nghệ Thuật Gấp Giấy"},
-    "den-long":      {"phys": "pendulum", "pivotY": 74,  "fx": "lantern",  "fxColor": "#F59E0B", "worldVi": "Đêm Đèn Lồng Hội An"},
-    "mach-sang":     {"phys": "hover",    "pivotY": 260, "fx": "neon",     "fxColor": "#22D3EE", "worldVi": "Mạch Phát Quang"},
-    "the-thao":      {"phys": "tabletop", "pivotY": 388, "fx": "stadium",  "fxColor": "#0EA5E9", "worldVi": "Sân Vận Động"},
-    "thoi-tiet":     {"phys": "hover",    "pivotY": 260, "fx": "nature",   "fxColor": "#38BDF8", "worldVi": "Khí Tượng Trực Quan"},
-    "thi-nghiem":    {"phys": "tabletop", "pivotY": 390, "fx": "bubbles",  "fxColor": "#A855F7", "worldVi": "Phòng Giả Kim"},
-    "ban-ve":        {"phys": "hover",    "pivotY": 260, "fx": "tactical", "fxColor": "#60A5FA", "worldVi": "Bản Vẽ Blueprint"},
-    "h-ascii":       {"phys": "hover",    "pivotY": 260, "fx": "neon",     "fxColor": "#4ADE80", "worldVi": "Terminal Phốt Pho CRT"},
+    "gom-lam":       {"phys": "tabletop", "pivotY": 396, "fx": "steam",    "fxColor": "#3B82F6", "sfx": "ceramic", "worldVi": "Gốm Men Lam Bát Tràng"},
+    "giay-xep":      {"phys": "hover",    "pivotY": 270, "fx": "origami",  "fxColor": "#FB923C", "sfx": "paper",   "worldVi": "Nghệ Thuật Gấp Giấy"},
+    "den-long":      {"phys": "pendulum", "pivotY": 74,  "fx": "lantern",  "fxColor": "#F59E0B", "sfx": "chime",   "worldVi": "Đêm Đèn Lồng Hội An"},
+    "mach-sang":     {"phys": "hover",    "pivotY": 260, "fx": "neon",     "fxColor": "#22D3EE", "sfx": "cyber",   "worldVi": "Mạch Phát Quang", "pulse": True},
+    "the-thao":      {"phys": "tabletop", "pivotY": 388, "fx": "stadium",  "fxColor": "#0EA5E9", "sfx": "whistle", "worldVi": "Sân Vận Động"},
+    "thoi-tiet":     {"phys": "hover",    "pivotY": 260, "fx": "nature",   "fxColor": "#38BDF8", "sfx": "chime",   "worldVi": "Khí Tượng Trực Quan"},
+    "thi-nghiem":    {"phys": "tabletop", "pivotY": 390, "fx": "bubbles",  "fxColor": "#A855F7", "sfx": "water",   "worldVi": "Phòng Giả Kim"},
+    "ban-ve":        {"phys": "hover",    "pivotY": 260, "fx": "tactical", "fxColor": "#60A5FA", "sfx": "paper",   "worldVi": "Bản Vẽ Blueprint", "pulse": True},
+    "h-ascii":       {"phys": "hover",    "pivotY": 260, "fx": "neon",     "fxColor": "#4ADE80", "sfx": "cyber",   "worldVi": "Terminal Phốt Pho CRT", "pulse": True},
     # 14 PREMIUM
-    "son-mai":       {"phys": "tabletop", "pivotY": 380, "fx": "gold",     "fxColor": "#FACC15", "worldVi": "Sơn Mài Khảm Vàng"},
-    "khoi-voxel":    {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#4ADE80", "worldVi": "Thế Giới Khối Voxel"},
-    "tem-thu":       {"phys": "hover",    "pivotY": 260, "fx": "origami",  "fxColor": "#F59E0B", "worldVi": "Bộ Sưu Tập Tem Thư"},
-    "vu-tru":        {"phys": "hover",    "pivotY": 264, "fx": "space",    "fxColor": "#38BDF8", "worldVi": "Quỹ Đạo Sứ Mệnh"},
-    "vo-thuat":      {"phys": "tabletop", "pivotY": 396, "fx": "ink",      "fxColor": "#1E293B", "worldVi": "Võ Đường Thủy Mặc"},
-    "co":            {"phys": "tabletop", "pivotY": 404, "fx": "gold",     "fxColor": "#C084FC", "worldVi": "Bàn Cờ Tinh Thể"},
-    "tham-tu":       {"phys": "tabletop", "pivotY": 390, "fx": "tactical", "fxColor": "#F59E0B", "worldVi": "Văn Phòng Noir"},
-    "roi-nuoc":      {"phys": "water",    "pivotY": 368, "fx": "water",    "fxColor": "#14B8A6", "worldVi": "Thủy Đình Ao Sen"},
-    "xuc-xac":       {"phys": "hover",    "pivotY": 260, "fx": "gold",     "fxColor": "#A855F7", "worldVi": "Hội Phiêu Lưu D20"},
-    "via-he":        {"phys": "tabletop", "pivotY": 400, "fx": "steam",    "fxColor": "#FB923C", "worldVi": "Phố Ẩm Thực Đêm"},
-    "h-mask":        {"phys": "hover",    "pivotY": 256, "fx": "neon",     "fxColor": "#F43F5E", "worldVi": "Mặt Nạ Cyber Neon"},
-    "h-keycap":      {"phys": "keycap",   "pivotY": 288, "fx": "rgb",      "fxColor": "#38BDF8", "worldVi": "Bàn Phím Cơ Custom"},
-    "a-patch":       {"phys": "tabletop", "pivotY": 380, "fx": "tactical", "fxColor": "#84CC16", "worldVi": "Phù Hiệu Thêu Dã Chiến"},
-    "a-nvg":         {"phys": "tabletop", "pivotY": 396, "fx": "neon",     "fxColor": "#4ADE80", "worldVi": "Tác Chiến Mắt Đêm"},
+    "son-mai":       {"phys": "tabletop", "pivotY": 380, "fx": "gold",     "fxColor": "#FACC15", "sfx": "ceramic", "worldVi": "Sơn Mài Khảm Vàng"},
+    "khoi-voxel":    {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#4ADE80", "sfx": "keycap",  "worldVi": "Thế Giới Khối Voxel"},
+    "tem-thu":       {"phys": "hover",    "pivotY": 260, "fx": "origami",  "fxColor": "#F59E0B", "sfx": "paper",   "worldVi": "Bộ Sưu Tập Tem Thư"},
+    "vu-tru":        {"phys": "hover",    "pivotY": 264, "fx": "space",    "fxColor": "#38BDF8", "sfx": "cyber",   "worldVi": "Quỹ Đạo Sứ Mệnh", "thruster": True},
+    "vo-thuat":      {"phys": "tabletop", "pivotY": 396, "fx": "ink",      "fxColor": "#1E293B", "sfx": "paper",   "worldVi": "Võ Đường Thủy Mặc"},
+    "co":            {"phys": "tabletop", "pivotY": 404, "fx": "gold",     "fxColor": "#C084FC", "sfx": "ceramic", "worldVi": "Bàn Cờ Tinh Thể"},
+    "tham-tu":       {"phys": "tabletop", "pivotY": 390, "fx": "tactical", "fxColor": "#F59E0B", "sfx": "keycap",  "worldVi": "Văn Phòng Noir"},
+    "roi-nuoc":      {"phys": "water",    "pivotY": 368, "fx": "water",    "fxColor": "#14B8A6", "sfx": "water",   "worldVi": "Thủy Đình Ao Sen"},
+    "xuc-xac":       {"phys": "hover",    "pivotY": 260, "fx": "gold",     "fxColor": "#A855F7", "sfx": "chime",   "worldVi": "Hội Phiêu Lưu D20"},
+    "via-he":        {"phys": "tabletop", "pivotY": 400, "fx": "steam",    "fxColor": "#FB923C", "sfx": "ceramic", "worldVi": "Phố Ẩm Thực Đêm"},
+    "h-mask":        {"phys": "hover",    "pivotY": 256, "fx": "neon",     "fxColor": "#F43F5E", "sfx": "cyber",   "worldVi": "Mặt Nạ Cyber Neon", "pulse": True},
+    "h-keycap":      {"phys": "keycap",   "pivotY": 288, "fx": "rgb",      "fxColor": "#38BDF8", "sfx": "keycap",  "worldVi": "Bàn Phím Cơ Custom"},
+    "a-patch":       {"phys": "tabletop", "pivotY": 380, "fx": "tactical", "fxColor": "#84CC16", "sfx": "paper",   "worldVi": "Phù Hiệu Thêu Dã Chiến"},
+    "a-nvg":         {"phys": "tabletop", "pivotY": 396, "fx": "neon",     "fxColor": "#4ADE80", "sfx": "cyber",   "worldVi": "Tác Chiến Mắt Đêm"},
     # 23 SEASONAL
-    "len-soi":       {"phys": "tabletop", "pivotY": 390, "fx": "nature",   "fxColor": "#FDA4AF", "worldVi": "Đan Len Thủ Công"},
-    "quan-su":       {"phys": "tabletop", "pivotY": 398, "fx": "tactical", "fxColor": "#84CC16", "worldVi": "Biệt Đội Chiến Thuật"},
-    "dua-xe":        {"phys": "tabletop", "pivotY": 380, "fx": "stadium",  "fxColor": "#EF4444", "worldVi": "Đường Đua Tốc Độ"},
-    "cuu-ho":        {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#F97316", "worldVi": "Đội Cứu Hộ Khẩn Cấp"},
-    "bep":           {"phys": "tabletop", "pivotY": 396, "fx": "steam",    "fxColor": "#F97316", "worldVi": "Lữ Đoàn Bếp Trưởng"},
-    "dan-nhac":      {"phys": "hover",    "pivotY": 265, "fx": "music",    "fxColor": "#FACC15", "worldVi": "Khán Phòng Giao Hưởng"},
-    "phim":          {"phys": "tabletop", "pivotY": 392, "fx": "music",    "fxColor": "#D97706", "worldVi": "Phim Trường Cổ Điển"},
-    "cong-truong":   {"phys": "tabletop", "pivotY": 400, "fx": "tactical", "fxColor": "#FACC15", "worldVi": "Công Trường Thi Công"},
-    "tau-ngam":      {"phys": "hover",    "pivotY": 265, "fx": "bubbles",  "fxColor": "#38BDF8", "worldVi": "Thám Hiểm Biển Sâu"},
-    "hang-khong":    {"phys": "hover",    "pivotY": 260, "fx": "space",    "fxColor": "#60A5FA", "worldVi": "Phi Đội Bầu Trời"},
-    "tarot":         {"phys": "hover",    "pivotY": 260, "fx": "gold",     "fxColor": "#FDE047", "worldVi": "Arcana Huyền Bí"},
-    "than-thoai":    {"phys": "tabletop", "pivotY": 392, "fx": "gold",     "fxColor": "#22C55E", "worldVi": "Truyền Thuyết Việt"},
-    "rap-xiec":      {"phys": "tabletop", "pivotY": 392, "fx": "origami",  "fxColor": "#F43F5E", "worldVi": "Rạp Xiếc Giấy"},
-    "vuon":          {"phys": "tabletop", "pivotY": 398, "fx": "nature",   "fxColor": "#22C55E", "worldVi": "Vườn Kính Terrarium"},
-    "kien-truc":     {"phys": "tabletop", "pivotY": 406, "fx": "tactical", "fxColor": "#F59E0B", "worldVi": "Phố Mô Hình Kiến Trúc"},
-    "mecha":         {"phys": "hover",    "pivotY": 280, "fx": "space",    "fxColor": "#3B82F6", "worldVi": "Hangar Phi Công Mecha"},
-    "h-glitch":      {"phys": "hover",    "pivotY": 256, "fx": "neon",     "fxColor": "#C084FC", "worldVi": "Hồ Ma Glitch RGB"},
-    "h-heist":       {"phys": "tabletop", "pivotY": 388, "fx": "neon",     "fxColor": "#F59E0B", "worldVi": "Băng Phá Két Đêm"},
-    "h-bbs":         {"phys": "keycap",   "pivotY": 300, "fx": "neon",     "fxColor": "#EC4899", "worldVi": "Phreaker Retro 1985"},
-    "a-poster":      {"phys": "tabletop", "pivotY": 396, "fx": "tactical", "fxColor": "#D97706", "worldVi": "Áp Phích 1943"},
-    "a-dogtag":      {"phys": "pendulum", "pivotY": 84,  "fx": "tactical", "fxColor": "#94A3B8", "worldVi": "Thẻ Bài Kim Loại"},
-    "a-convoy":      {"phys": "tabletop", "pivotY": 400, "fx": "tactical", "fxColor": "#84CC16", "worldVi": "Đoàn Xe Đúc"},
-    "a-kit":         {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#CA8A04", "worldVi": "Ba Lô Dã Chiến"},
+    "len-soi":       {"phys": "tabletop", "pivotY": 390, "fx": "nature",   "fxColor": "#FDA4AF", "sfx": "chime",   "worldVi": "Đan Len Thủ Công"},
+    "quan-su":       {"phys": "tabletop", "pivotY": 398, "fx": "tactical", "fxColor": "#84CC16", "sfx": "keycap",  "worldVi": "Biệt Đội Chiến Thuật"},
+    "dua-xe":        {"phys": "tabletop", "pivotY": 380, "fx": "stadium",  "fxColor": "#EF4444", "sfx": "cyber",   "worldVi": "Đường Đua Tốc Độ"},
+    "cuu-ho":        {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#F97316", "sfx": "whistle", "worldVi": "Đội Cứu Hộ Khẩn Cấp"},
+    "bep":           {"phys": "tabletop", "pivotY": 396, "fx": "steam",    "fxColor": "#F97316", "sfx": "ceramic", "worldVi": "Lữ Đoàn Bếp Trưởng"},
+    "dan-nhac":      {"phys": "hover",    "pivotY": 265, "fx": "music",    "fxColor": "#FACC15", "sfx": "chime",   "worldVi": "Khán Phòng Giao Hưởng"},
+    "phim":          {"phys": "tabletop", "pivotY": 392, "fx": "music",    "fxColor": "#D97706", "sfx": "keycap",  "worldVi": "Phim Trường Cổ Điển"},
+    "cong-truong":   {"phys": "tabletop", "pivotY": 400, "fx": "tactical", "fxColor": "#FACC15", "sfx": "keycap",  "worldVi": "Công Trường Thi Công"},
+    "tau-ngam":      {"phys": "hover",    "pivotY": 265, "fx": "bubbles",  "fxColor": "#38BDF8", "sfx": "water",   "worldVi": "Thám Hiểm Biển Sâu"},
+    "hang-khong":    {"phys": "hover",    "pivotY": 260, "fx": "space",    "fxColor": "#60A5FA", "sfx": "cyber",   "worldVi": "Phi Đội Bầu Trời", "thruster": True},
+    "tarot":         {"phys": "hover",    "pivotY": 260, "fx": "gold",     "fxColor": "#FDE047", "sfx": "chime",   "worldVi": "Arcana Huyền Bí"},
+    "than-thoai":    {"phys": "tabletop", "pivotY": 392, "fx": "gold",     "fxColor": "#22C55E", "sfx": "chime",   "worldVi": "Truyền Thuyết Việt"},
+    "rap-xiec":      {"phys": "tabletop", "pivotY": 392, "fx": "origami",  "fxColor": "#F43F5E", "sfx": "chime",   "worldVi": "Rạp Xiếc Giấy"},
+    "vuon":          {"phys": "tabletop", "pivotY": 398, "fx": "nature",   "fxColor": "#22C55E", "sfx": "water",   "worldVi": "Vườn Kính Terrarium"},
+    "kien-truc":     {"phys": "tabletop", "pivotY": 406, "fx": "tactical", "fxColor": "#F59E0B", "sfx": "ceramic", "worldVi": "Phố Mô Hình Kiến Trúc"},
+    "mecha":         {"phys": "hover",    "pivotY": 280, "fx": "space",    "fxColor": "#3B82F6", "sfx": "cyber",   "worldVi": "Hangar Phi Công Mecha", "thruster": True},
+    "h-glitch":      {"phys": "hover",    "pivotY": 256, "fx": "neon",     "fxColor": "#C084FC", "sfx": "cyber",   "worldVi": "Hồ Ma Glitch RGB", "pulse": True},
+    "h-heist":       {"phys": "tabletop", "pivotY": 388, "fx": "neon",     "fxColor": "#F59E0B", "sfx": "cyber",   "worldVi": "Băng Phá Két Đêm"},
+    "h-bbs":         {"phys": "keycap",   "pivotY": 300, "fx": "neon",     "fxColor": "#EC4899", "sfx": "keycap",  "worldVi": "Phreaker Retro 1985"},
+    "a-poster":      {"phys": "tabletop", "pivotY": 396, "fx": "tactical", "fxColor": "#D97706", "sfx": "paper",   "worldVi": "Áp Phích 1943"},
+    "a-dogtag":      {"phys": "pendulum", "pivotY": 84,  "fx": "tactical", "fxColor": "#94A3B8", "sfx": "ceramic", "worldVi": "Thẻ Bài Kim Loại"},
+    "a-convoy":      {"phys": "tabletop", "pivotY": 400, "fx": "tactical", "fxColor": "#84CC16", "sfx": "keycap",  "worldVi": "Đoàn Xe Đúc"},
+    "a-kit":         {"phys": "tabletop", "pivotY": 392, "fx": "tactical", "fxColor": "#CA8A04", "sfx": "paper",   "worldVi": "Ba Lô Dã Chiến"},
     # 9 INTERNAL-ONLY
-    "mu-quy-do":     {"phys": "tabletop", "pivotY": 414, "fx": "stadium",  "fxColor": "#EF4444", "worldVi": "Nội Bộ · Khán Đài Đỏ"},
-    "mu-tinh-cau":   {"phys": "hover",    "pivotY": 260, "fx": "space",    "fxColor": "#EF4444", "worldVi": "Nội Bộ · Tinh Cầu"},
-    "mu-tuong-chibi":{"phys": "tabletop", "pivotY": 414, "fx": "stadium",  "fxColor": "#DC2626", "worldVi": "Nội Bộ · Tượng Chibi"},
-    "s-vinyl":       {"phys": "tabletop", "pivotY": 408, "fx": "space",    "fxColor": "#3B82F6", "worldVi": "Nội Bộ · Liên Minh Vinyl"},
-    "s-emblem":      {"phys": "hover",    "pivotY": 256, "fx": "gold",     "fxColor": "#FACC15", "worldVi": "Nội Bộ · Huy Hiệu"},
-    "s-helmet":      {"phys": "hover",    "pivotY": 265, "fx": "neon",     "fxColor": "#EF4444", "worldVi": "Nội Bộ · Mũ Giáp"},
-    "w-chibi":       {"phys": "tabletop", "pivotY": 406, "fx": "gold",     "fxColor": "#A855F7", "worldVi": "Nội Bộ · Học Viện"},
-    "w-objects":     {"phys": "hover",    "pivotY": 264, "fx": "bubbles",  "fxColor": "#F59E0B", "worldVi": "Nội Bộ · Cổ Vật"},
-    "w-creatures":   {"phys": "hover",    "pivotY": 270, "fx": "gold",     "fxColor": "#F59E0B", "worldVi": "Nội Bộ · Linh Thú"},
+    "mu-quy-do":     {"phys": "tabletop", "pivotY": 414, "fx": "stadium",  "fxColor": "#EF4444", "sfx": "whistle", "worldVi": "Nội Bộ · Khán Đài Đỏ"},
+    "mu-tinh-cau":   {"phys": "hover",    "pivotY": 260, "fx": "space",    "fxColor": "#EF4444", "sfx": "cyber",   "worldVi": "Nội Bộ · Tinh Cầu"},
+    "mu-tuong-chibi":{"phys": "tabletop", "pivotY": 414, "fx": "stadium",  "fxColor": "#DC2626", "sfx": "whistle", "worldVi": "Nội Bộ · Tượng Chibi"},
+    "s-vinyl":       {"phys": "tabletop", "pivotY": 408, "fx": "space",    "fxColor": "#3B82F6", "sfx": "cyber",   "worldVi": "Nội Bộ · Liên Minh Vinyl"},
+    "s-emblem":      {"phys": "hover",    "pivotY": 256, "fx": "gold",     "fxColor": "#FACC15", "sfx": "chime",   "worldVi": "Nội Bộ · Huy Hiệu"},
+    "s-helmet":      {"phys": "hover",    "pivotY": 265, "fx": "neon",     "fxColor": "#EF4444", "sfx": "cyber",   "worldVi": "Nội Bộ · Mũ Giáp"},
+    "w-chibi":       {"phys": "tabletop", "pivotY": 406, "fx": "gold",     "fxColor": "#A855F7", "sfx": "chime",   "worldVi": "Nội Bộ · Học Viện"},
+    "w-objects":     {"phys": "hover",    "pivotY": 264, "fx": "bubbles",  "fxColor": "#F59E0B", "sfx": "chime",   "worldVi": "Nội Bộ · Cổ Vật"},
+    "w-creatures":   {"phys": "hover",    "pivotY": 270, "fx": "gold",     "fxColor": "#F59E0B", "sfx": "chime",   "worldVi": "Nội Bộ · Linh Thú"},
 }
 
-# Authentic AndroidCode mobile coding log lines synced to the 20-step Workday Simulator!
 AGENT_LOG_LINES: Dict[str, str] = {
     "idle":        "androidcode> sẵn sàng chờ lệnh trong workspace",
     "listening":   "mic> nhận prompt: 'Tối ưu render avatar 60fps trên Compose'",
     "thinking":    "planner> phân tích 3 module: core-rust · compose-ui · assets",
     "searching":   "ripgrep> quét 142 tệp tìm AvatarRenderer & EvolutionEngine",
     "reading":     "read> mở AvatarAnimations.kt (dòng 1–180) & tokens.json",
-    "coding":      "edit> viết SpringRig.kt (+114 dòng, 0 cảnh báo lint)",
+    "coding":      "edit> viết ArticulatedRig.kt (+148 dòng, 0 cảnh báo lint)",
     "running":     "gradle> :avatars:testDebugUnitTest --console=plain",
     "computing":   "sandbox> chạy benchmark 10.000 seed tất định (23.9ms)",
     "controlling": "adb> cài bản preview lên Pixel Android 15 · kiểm 60fps",
     "waiting":     "ci> chờ phản hồi kiểm định tương phản Light/Dark",
     "writing":     "doc> cập nhật qa/report-GD4.md và ghi chú phát hành",
     "streaming":   "chat> gửi tóm tắt chi tiết thay đổi kèm đường dẫn file…",
-    "sending":     "git> đẩy commit avatars: multi-layer-world-puppeteer",
+    "sending":     "git> đẩy commit avatars: articulated-joints-and-studio-lighting",
     "blocked":     "gate> cần bạn duyệt hợp nhất nhánh sang main",
     "failed":      "error> AssertionError tại AvatarTest.kt:106 — đang phân tích",
-    "working":     "fix> chỉnh bước thời gian 60fps và chạy lại kiểm thử…",
-    "finished":    "pass> 17/17 unit test xanh · 0 lỗi · tổng gói < 3 MB!",
+    "working":     "fix> tinh chỉnh khớp lò xo 60fps và chạy lại kiểm thử…",
+    "finished":    "pass> 18/18 unit test xanh · 0 lỗi · tổng gói < 3 MB!",
     "celebrate":   "level-up> đạt cấp Lv.4 Huyền Thoại · mở khóa hào quang vàng!",
     "sleeping":    "power> workspace nghỉ >15p — chuyển chế độ tiết kiệm pin",
     "waking":      "wake> khôi phục ngữ cảnh workspace trong 120ms…",
@@ -117,9 +115,7 @@ AGENT_LOG_LINES: Dict[str, str] = {
 def get_puppeteer_engine_js() -> str:
     return f"""
 /* ============================================================================
- * AndroidCode Multi-Layer Vector SVG Puppeteer & World-Native Physics Engine
- * Animates the REAL original SVG layers (#base, #body/#jersey/#pattern/#number,
- * #accessory, #detail) independently with zero cardboard deformation!
+ * AndroidCode Articulated Sub-Part SVG Puppeteer, Studio Lighting & World-SFX
  * ============================================================================ */
 const WORLD_PROFILES = {json.dumps(WORLD_PROFILES, ensure_ascii=False)};
 const AGENT_LOGS = {json.dumps(AGENT_LOG_LINES, ensure_ascii=False)};
@@ -128,6 +124,59 @@ const TAU = Math.PI * 2;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth01 = x => {{ x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }};
 const smoothBump = (u, a, b) => (u <= a || u >= b) ? 0 : Math.sin(Math.PI * (u - a) / (b - a)) ** 2;
+
+/* Optional Pure Web Audio Synthesized World Micro-SFX (zero external files!) */
+let SFX_ON = false;
+let _actx = null;
+function playWorldSfx(kind, action = 'poke') {{
+  if (!SFX_ON) return;
+  try {{
+    _actx = _actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (_actx.state === 'suspended') _actx.resume();
+    const now = _actx.currentTime;
+    const osc = _actx.createOscillator();
+    const gain = _actx.createGain();
+    osc.connect(gain); gain.connect(_actx.destination);
+
+    if (kind === 'keycap') {{
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(action === 'celebrate' ? 680 : 320, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.055);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.start(now); osc.stop(now + 0.065);
+    }} else if (kind === 'water') {{
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.13);
+    }} else if (kind === 'ceramic' || kind === 'chime') {{
+      osc.type = 'sine';
+      const base = action === 'celebrate' ? 880 : 660;
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.16);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now); osc.stop(now + 0.23);
+    }} else if (kind === 'cyber') {{
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(480, now);
+      osc.frequency.setValueAtTime(720, now + 0.045);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.start(now); osc.stop(now + 0.12);
+    }} else {{
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(action === 'celebrate' ? 520 : 410, now);
+      osc.frequency.exponentialRampToValueAtTime(action === 'celebrate' ? 860 : 540, now + 0.10);
+      gain.gain.setValueAtTime(0.10, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now); osc.stop(now + 0.13);
+    }}
+  }} catch (e) {{}}
+}}
 
 class Spring {{
   constructor(v = 0, omega = 14) {{ this.v = v; this.vel = 0; this.t = v; this.omega = omega; }}
@@ -144,11 +193,31 @@ class Spring {{
   }}
 }}
 
-/* Mount a clean multi-layer original SVG into a container with unique IDs & semantic rig wrappers! */
+/* Heuristic center-X/Y estimator for splitting limbs, lids & tassels cleanly without layout thrash */
+function estimateElPos(el) {{
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'line') {{
+    return {{ x: (+el.getAttribute('x1') + +el.getAttribute('x2')) / 2, y: (+el.getAttribute('y1') + +el.getAttribute('y2')) / 2 }};
+  }}
+  if (tag === 'circle' || tag === 'ellipse') {{
+    return {{ x: +el.getAttribute('cx') || 256, y: +el.getAttribute('cy') || 256 }};
+  }}
+  if (tag === 'rect') {{
+    return {{ x: (+el.getAttribute('x') || 0) + (+el.getAttribute('width') || 0) / 2, y: (+el.getAttribute('y') || 0) + (+el.getAttribute('height') || 0) / 2 }};
+  }}
+  const tf = el.getAttribute('transform') || '';
+  const tm = tf.match(/translate\\(([-0-9.]+)[,\\s]+([-0-9.]+)/);
+  if (tm) return {{ x: +tm[1], y: +tm[2] }};
+  const d = el.getAttribute('d') || '';
+  const dm = d.match(/M\\s*([-0-9.]+)[,\\s]+([-0-9.]+)/);
+  if (dm) return {{ x: +dm[1], y: +dm[2] }};
+  return {{ x: 256, y: 256 }};
+}}
+
+/* Mount a clean multi-layer original SVG & auto-wire ALL independent sub-part joints! */
 let SVG_UID = 0;
-function mountRiggedSvg(hostEl, rawSvg) {{
+function mountRiggedSvg(hostEl, rawSvg, setSlug, wp) {{
   const uid = 'r' + (++SVG_UID) + '_';
-  // Namespace internal clipPath/gradient IDs cleanly so 54+ inline SVGs never collide!
   let nsSvg = rawSvg
     .replace(/id="(jclip|hg|glz|g|grad|clip|pat|lg|rg)_([^"]+)"/g, (_, p, rest) => `id="${{uid}}${{p}}_${{rest}}"`)
     .replace(/url\\(#(jclip|hg|glz|g|grad|clip|pat|lg|rg)_([^)]+)\\)/g, (_, p, rest) => `url(#${{uid}}${{p}}_${{rest}})`);
@@ -180,10 +249,9 @@ function mountRiggedSvg(hostEl, rawSvg) {{
     if (lid === 'base') gBase.appendChild(ch);
     else if (lid === 'accessory') gAcc.appendChild(ch);
     else if (lid === 'detail') gDet.appendChild(ch);
-    else gTorso.appendChild(ch); // body, jersey, pattern, number
+    else gTorso.appendChild(ch);
   }}
 
-  // Assemble clean layered rig: base (grounded) -> torso -> accessory (secondary lag) -> detail
   const frag = document.createDocumentFragment();
   frag.appendChild(gBase);
   frag.appendChild(gTorso);
@@ -192,256 +260,346 @@ function mountRiggedSvg(hostEl, rawSvg) {{
   if (defsEnd && defsEnd.nextSibling) svg.insertBefore(frag, defsEnd.nextSibling);
   else svg.appendChild(frag);
 
-  return {{ svg, gBase, gTorso, gAcc, gDet }};
+  // --- Discover & split articulated joints inside the real SVG DOM! ---
+  const headEl = svg.querySelector('[data-rig="head"]');
+  const ballEl = svg.querySelector('[data-rig="ball"]');
+  const eyesEls = [...svg.querySelectorAll('[data-rig="eyes"]')];
+
+  // Auto-split left/right arms & legs for counter-phase stride & pumping!
+  let armL = null, armR = null, legL = null, legR = null;
+  const armsWrap = svg.querySelector('[data-rig="arms"]');
+  if (armsWrap) {{
+    armL = mkG('rig-arm-l'); armR = mkG('rig-arm-r');
+    for (const ch of [...armsWrap.children]) {{
+      const pos = estimateElPos(ch);
+      (pos.x < 256 ? armL : armR).appendChild(ch);
+    }}
+    armsWrap.appendChild(armL); armsWrap.appendChild(armR);
+  }}
+  const legsWrap = svg.querySelector('[data-rig="legs"]');
+  if (legsWrap) {{
+    legL = mkG('rig-leg-l'); legR = mkG('rig-leg-r');
+    for (const ch of [...legsWrap.children]) {{
+      const pos = estimateElPos(ch);
+      (pos.x < 256 ? legL : legR).appendChild(ch);
+    }}
+    legsWrap.appendChild(legL); legsWrap.appendChild(legR);
+  }}
+
+  // Explicit semantic porcelain lid & double-pendulum tassel joints!
+  const lidG = svg.querySelector('[data-rig="lid"]');
+  const tasselG = svg.querySelector('[data-rig="tassel"]');
+
+  // Auto-generate live electric circuit light-packet overlay on Neon / Cyber / Blueprint sets!
+  let pulseEls = [];
+  if (wp && wp.pulse) {{
+    const gPulse = mkG('rig-pulse');
+    const srcStrokes = [...gTorso.querySelectorAll('path,line,polyline,polygon,rect,circle')].filter(el => {{
+      const st = el.getAttribute('stroke');
+      const op = parseFloat(el.getAttribute('opacity') || '1');
+      if (!st || st === 'none' || st === '#1A1D24' || st === '#0E1116') return false;
+      if (setSlug === 'mach-sang' && (st === '#FFFFFF' || op < 0.5)) return false;
+      return true;
+    }});
+    srcStrokes.slice(0, 14).forEach((el, idx) => {{
+      const cl = el.cloneNode(false);
+      cl.setAttribute('fill', 'none');
+      cl.setAttribute('stroke', '#FFFFFF');
+      cl.setAttribute('stroke-opacity', '0.92');
+      const sw = parseFloat(el.getAttribute('stroke-width') || '5');
+      cl.setAttribute('stroke-width', (Math.max(3.2, Math.min(7.5, sw * 0.65))).toFixed(1));
+      cl.setAttribute('stroke-linecap', 'round');
+      cl.setAttribute('stroke-dasharray', '26 170');
+      cl.dataset.phase = String(idx * 41);
+      gPulse.appendChild(cl);
+      pulseEls.push(cl);
+    }});
+    if (pulseEls.length) gTorso.appendChild(gPulse);
+  }}
+
+  return {{
+    svg, gBase, gTorso, gAcc, gDet,
+    headEl, headPx: headEl ? +headEl.dataset.px : 256, headPy: headEl ? +headEl.dataset.py : 186,
+    ballEl, ballPx: ballEl ? +ballEl.dataset.px : 322, ballPy: ballEl ? +ballEl.dataset.py : 410,
+    eyesEls: eyesEls.map(el => ({{ el, px: +el.dataset.px || 256, py: +el.dataset.py || 256 }})),
+    armL, armR, legL, legR,
+    lidG, lidPx: lidG ? (+lidG.dataset.px || 256) : 256, lidPy: lidG ? (+lidG.dataset.py || 205) : 205,
+    tasselG, tasselPx: tasselG ? (+tasselG.dataset.px || 256) : 256, tasselPy: tasselG ? (+tasselG.dataset.py || 366) : 366,
+    pulseEls,
+  }};
 }}
 
-/* Evaluate world-aware expression pose (ZERO scaleX flattening — pure authentic body language!) */
-function evaluateWorldPose(slug, t, phys) {{
+/* Evaluate rich multi-joint pose (torso + head + counter-phase arms + legs + ball + lid + tassel!) */
+function evaluateArticulatedPose(slug, t, phys, microGlance) {{
   let ox = 0, oy = 0, sx = 1, sy = 1, rot = 0, accDy = 0, accRot = 0;
+  let headRot = microGlance * 9, headDy = 0;
+  let armL = 0, armR = 0, legL = 0, legR = 0;
+  let ballDy = 0, ballSpin = 0, lidPop = 0, tasselRot = 0;
 
-  // Base world idle motion
   if (phys === 'pendulum') {{
-    rot = Math.sin(TAU * t / 3.4) * 6.5;
+    rot = Math.sin(TAU * t / 3.4) * 7.2;
+    tasselRot = Math.sin(TAU * t / 3.4 - 0.85) * 14.0;
     oy = Math.sin(TAU * t / 1.7) * 2.5;
   }} else if (phys === 'hover') {{
-    oy = -9 * (0.5 - 0.5 * Math.cos(TAU * t / 2.8));
-    rot = Math.sin(TAU * t / 4.2) * 3.8;
+    oy = -10 * (0.5 - 0.5 * Math.cos(TAU * t / 2.7));
+    rot = Math.sin(TAU * t / 4.0) * 4.2;
   }} else if (phys === 'water') {{
-    oy = Math.sin(TAU * t / 2.2) * 6.5;
-    rot = Math.sin(TAU * t / 3.3) * 4.2;
+    oy = Math.sin(TAU * t / 2.1) * 7.2;
+    rot = Math.sin(TAU * t / 3.2) * 4.8;
   }} else if (phys === 'keycap') {{
-    const b = 0.5 - 0.5 * Math.cos(TAU * t / 3.0);
-    oy = b * 4;
+    const b = 0.5 - 0.5 * Math.cos(TAU * t / 2.8);
+    oy = b * 4.5;
   }} else {{
-    const b = 0.5 - 0.5 * Math.cos(TAU * t / 3.2);
-    oy = -5 * b; sx = 1 - 0.015 * b; sy = 1 + 0.030 * b;
-    rot = Math.sin(TAU * t / 5.4) * 2.2;
+    const b = 0.5 - 0.5 * Math.cos(TAU * t / 3.1);
+    oy = -5.5 * b; sx = 1 - 0.016 * b; sy = 1 + 0.032 * b;
+    rot = Math.sin(TAU * t / 5.2) * 2.4;
+    armL = Math.sin(TAU * t / 3.1) * 4.5;
+    armR = -Math.sin(TAU * t / 3.1) * 4.5;
+    ballDy = -Math.abs(Math.sin(TAU * t / 2.2)) * 7;
+    ballSpin = t * 40;
   }}
 
   switch (slug) {{
     case 'idle': break;
     case 'listening': {{
-      const p = 0.5 - 0.5 * Math.cos(TAU * t / 2.1);
-      oy -= 5 * p; sx = 1.02 + 0.018 * p; sy = 1.02 + 0.018 * p; rot += 3.5; accDy = -4 * p;
+      const p = 0.5 - 0.5 * Math.cos(TAU * t / 2.0);
+      oy -= 5 * p; sx = 1.02 + 0.02 * p; sy = 1.02 + 0.02 * p; rot += 3.5;
+      headRot = 9 + Math.sin(TAU * t / 2.8) * 4; headDy = -3 * p; accDy = -4 * p;
       break;
     }}
     case 'thinking':
     case 'dots': {{
       const s = Math.sin(TAU * t / 2.0);
-      rot = s * 7.5; oy -= 5 * Math.abs(s); accRot = s * 5; accDy = -3 * Math.abs(s);
+      rot = s * 6.5; oy -= 5 * Math.abs(s);
+      headRot = -12 + s * 8; headDy = -2; armL = -10 + s * 6; armR = 6; accRot = s * 6;
       break;
     }}
     case 'streaming': {{
-      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.72);
-      const w = Math.sin(TAU * t / 1.6);
-      oy -= 9 * p; sx = 1 - 0.03 * p; sy = 1 + 0.048 * p; rot = w * 4.5; accDy = -5 * p;
+      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.68);
+      const w = Math.sin(TAU * t / 1.5);
+      oy -= 9 * p; sx = 1 - 0.03 * p; sy = 1 + 0.05 * p; rot = w * 4.5;
+      headRot = w * 8; headDy = -5 * p; armL = -12 * p; armR = 12 * p; lidPop = 8 * p;
       break;
     }}
     case 'searching':
     case 'radar': {{
-      const s = Math.sin(TAU * t / 2.2);
-      ox = s * 10; rot = s * 6.5; accRot = s * 6;
+      const s = Math.sin(TAU * t / 2.1);
+      ox = s * 10; rot = s * 6; headRot = s * 14; armR = -12 * Math.abs(s); accRot = s * 7;
       break;
     }}
     case 'reading': {{
       const u = (t % 2.1) / 2.1;
       const sc = u < 0.78 ? -1 + 2 * smooth01(u / 0.78) : 1 - 2 * smooth01((u - 0.78) / 0.22);
-      ox = sc * 9; rot = sc * 5.0; oy += 3 * Math.sin(t * 9); accRot = sc * 3.5;
+      ox = sc * 9; rot = sc * 4.5; headRot = sc * 12; headDy = 5; oy += 2.5 * Math.sin(t * 9);
       break;
     }}
     case 'working': {{
-      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.70);
+      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.65);
+      const sw = Math.sin(TAU * t / 0.65);
       if (phys === 'keycap') {{
-        const hit = smoothBump((t % 0.55) / 0.55, 0, 0.45);
-        oy = 16 * hit; sx = 1 + 0.04 * hit; sy = 1 - 0.05 * hit;
+        const hit = smoothBump((t % 0.50) / 0.50, 0, 0.45);
+        oy = 18 * hit; sx = 1 + 0.045 * hit; sy = 1 - 0.055 * hit;
       }} else {{
-        ox = 7 * p; oy -= 13 * p; sx = 1.04 - 0.07 * p; sy = 0.96 + 0.08 * p; rot = 6 * p; accDy = -7 * p;
+        ox = 8 * p; oy -= 14 * p; sx = 1.04 - 0.07 * p; sy = 0.96 + 0.08 * p; rot = 6.5 * p;
+        headRot = 7 + sw * 5; headDy = -4 * p;
+        armL = sw * 22; armR = -sw * 22; legL = -sw * 14; legR = sw * 14;
+        ballDy = -Math.abs(sw) * 24; ballSpin = t * 320; lidPop = 12 * p;
       }}
       break;
     }}
     case 'coding': {{
-      const tap = Math.abs(Math.sin(TAU * t / 0.44));
-      const sw = Math.sin(TAU * t / 1.5);
+      const tap = Math.abs(Math.sin(TAU * t / 0.42));
+      const sw = Math.sin(TAU * t / 1.4);
       if (phys === 'keycap') {{
-        oy = 15 * tap; sx = 1 + 0.03 * tap; sy = 1 - 0.04 * tap; rot = sw * 2.5;
+        oy = 16 * tap; sx = 1 + 0.035 * tap; sy = 1 - 0.045 * tap; rot = sw * 2.5;
       }} else {{
-        ox = sw * 6; oy -= 9 * tap; sx = 1.04 - 0.05 * tap; sy = 0.96 + 0.06 * tap; rot = sw * 4.5; accDy = -5 * tap;
+        ox = sw * 6; oy -= 9 * tap; sx = 1.04 - 0.05 * tap; sy = 0.96 + 0.06 * tap; rot = sw * 4.5;
+        headRot = sw * 7; headDy = 4 - 4 * tap;
+        armL = 12 * Math.sin(TAU * t / 0.42); armR = -12 * Math.sin(TAU * t / 0.42);
+        lidPop = 9 * tap;
       }}
       break;
     }}
     case 'running': {{
-      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.78);
-      oy -= 11 * p; sx = 1 - 0.03 * p; sy = 1 + 0.05 * p; rot = Math.sin(TAU * t / 0.78) * 5; accDy = -6 * p;
+      const p = 0.5 - 0.5 * Math.cos(TAU * t / 0.72);
+      const sw = Math.sin(TAU * t / 0.72);
+      oy -= 12 * p; sx = 1 - 0.035 * p; sy = 1 + 0.055 * p; rot = sw * 5.5;
+      armL = sw * 24; armR = -sw * 24; legL = -sw * 16; legR = sw * 16;
+      ballDy = -Math.abs(sw) * 20; ballSpin = t * 280; lidPop = 10 * p;
       break;
     }}
     case 'computing': {{
-      const s = Math.sin(TAU * t / 1.9);
-      ox = s * 6; oy -= 5 * Math.abs(s); rot = s * 4.5; accRot = -s * 4;
+      const s = Math.sin(TAU * t / 1.8);
+      ox = s * 6; oy -= 5 * Math.abs(s); rot = s * 4.5; headRot = -s * 9; accRot = -s * 5;
       break;
     }}
     case 'controlling': {{
       const gx = Math.sin(TAU * t / 1.8), gy = Math.cos(TAU * t / 1.3);
-      ox = gx * 12; oy = gy * 8 - 5; rot = gx * 6.5; accDy = gy * 4;
+      ox = gx * 12; oy = gy * 8 - 5; rot = gx * 6.5; headRot = gx * 10; armL = gx * 14; armR = -gx * 14;
       break;
     }}
     case 'waiting':
     case 'orbit': {{
-      const f = Math.sin(TAU * t / 2.4);
-      oy -= 7 * f; rot = 3.5 * Math.cos(TAU * t / 2.4);
+      const f = Math.sin(TAU * t / 2.3);
+      oy -= 7 * f; rot = 3.5 * Math.cos(TAU * t / 2.3); headRot = Math.sin(TAU * t / 3.4) * 8;
       break;
     }}
     case 'blocked':
     case 'confused': {{
-      const u = (t % 2.0) / 2.0;
+      const u = (t % 1.9) / 1.9;
       const sh = u < 0.60 ? Math.sin(u / 0.60 * TAU * 2) * (1 - u / 0.60 * 0.55) : 0;
-      ox = sh * 14; rot = sh * 9.5; accRot = sh * 10;
+      ox = sh * 14; rot = sh * 9; headRot = sh * 18; armL = -10; armR = 14 * sh; accRot = sh * 11;
       break;
     }}
     case 'finished':
     case 'happy':
     case 'excited': {{
-      const cyc = slug === 'excited' ? 1.15 : 1.75;
+      const cyc = slug === 'excited' ? 1.12 : 1.70;
       const u = (t % cyc) / cyc;
-      const hop = u < 0.36 ? Math.sin(Math.PI * u / 0.36) : (u < 0.66 ? 0.55 * Math.sin(Math.PI * (u - 0.36) / 0.30) : 0);
+      const hop = u < 0.36 ? Math.sin(Math.PI * u / 0.36) : (u < 0.66 ? 0.56 * Math.sin(Math.PI * (u - 0.36) / 0.30) : 0);
       const sq = smoothBump(u, 0, 0.12) + smoothBump(u, 0.32, 0.42);
-      const amp = slug === 'excited' ? 32 : 24;
-      oy = -amp * hop; sx = 1 + 0.09 * sq - 0.07 * hop; sy = 1 - 0.10 * sq + 0.09 * hop;
+      const amp = slug === 'excited' ? 34 : 25;
+      oy = -amp * hop; sx = 1 + 0.095 * sq - 0.07 * hop; sy = 1 - 0.105 * sq + 0.095 * hop;
       rot = Math.sin(TAU * u) * (slug === 'excited' ? 9.5 : 5.5);
-      accDy = -12 * hop; accRot = Math.sin(TAU * u) * 7;
+      headRot = -Math.sin(TAU * u) * 10; headDy = -10 * hop;
+      armL = 24 * hop; armR = -24 * hop;
+      ballDy = -36 * hop; ballSpin = t * 240; lidPop = 22 * hop; accDy = -12 * hop;
       break;
     }}
     case 'laughing': {{
-      const g = Math.abs(Math.sin(TAU * t / 0.34));
-      oy = -11 * g; sx = 1.08 - 0.10 * g; sy = 0.92 + 0.12 * g; rot = 5.5 * Math.sin(TAU * t / 0.68);
-      accDy = -10 * g; accRot = -6 * Math.sin(TAU * t / 0.68);
+      const g = Math.abs(Math.sin(TAU * t / 0.32));
+      oy = -11 * g; sx = 1.08 - 0.10 * g; sy = 0.92 + 0.12 * g; rot = 5.5 * Math.sin(TAU * t / 0.64);
+      headRot = -9 * Math.sin(TAU * t / 0.64); headDy = -7 * g;
+      armL = 16 * g; armR = -16 * g; lidPop = 20 * g; accDy = -10 * g;
       break;
     }}
     case 'proud':
     case 'logo': {{
-      const s = 0.5 - 0.5 * Math.cos(TAU * t / 2.3);
-      oy = -10 - 5 * s; sx = 1.04 + 0.02 * s; sy = 1.06 + 0.025 * s; rot = Math.sin(TAU * t / 4.6) * 3; accDy = -6 * s;
+      const s = 0.5 - 0.5 * Math.cos(TAU * t / 2.2);
+      oy = -11 - 5 * s; sx = 1.04 + 0.02 * s; sy = 1.06 + 0.03 * s;
+      headRot = Math.sin(TAU * t / 4.4) * 6; headDy = -6 * s; armL = -8; armR = 8;
       break;
     }}
     case 'curious': {{
-      const side = Math.sin(TAU * t / 3.4);
-      ox = side * 11; rot = side * 12; sx = 1.04; sy = 1.04; accRot = side * 6;
+      const side = Math.sin(TAU * t / 3.2);
+      ox = side * 11; rot = side * 11; sx = 1.04; sy = 1.04; headRot = side * 16; accRot = side * 8;
       break;
     }}
     case 'playful':
     case 'showcase': {{
-      const u = (t % 3.2) / 3.2;
-      if (u < 0.25) {{ const a = Math.sin(Math.PI * u / 0.25); ox = -16 * a; oy = -8 * a; rot = -11 * a; accRot = -8 * a; }}
-      else if (u < 0.50) {{ const a = Math.sin(Math.PI * (u - 0.25) / 0.25); ox = 16 * a; oy = -8 * a; rot = 11 * a; accRot = 8 * a; }}
-      else {{ const a = Math.sin(Math.PI * (u - 0.50) / 0.50); oy = -28 * a; sx = 1 - 0.06 * a; sy = 1 + 0.09 * a; rot = 8 * Math.sin(TAU * (u - 0.5) * 2); accDy = -12 * a; }}
+      const u = (t % 3.1) / 3.1;
+      if (u < 0.25) {{ const a = Math.sin(Math.PI * u / 0.25); ox = -16 * a; oy = -8 * a; rot = -11 * a; headRot = -14 * a; armL = 18 * a; }}
+      else if (u < 0.50) {{ const a = Math.sin(Math.PI * (u - 0.25) / 0.25); ox = 16 * a; oy = -8 * a; rot = 11 * a; headRot = 14 * a; armR = -18 * a; }}
+      else {{ const a = Math.sin(Math.PI * (u - 0.50) / 0.50); oy = -30 * a; sx = 1 - 0.06 * a; sy = 1 + 0.09 * a; rot = 9 * Math.sin(TAU * (u - 0.5) * 2); headDy = -10 * a; lidPop = 20 * a; ballDy = -34 * a; }}
       break;
     }}
     case 'shy': {{
-      const s = 0.5 - 0.5 * Math.cos(TAU * t / 2.8);
-      ox = -9 * s; oy = 5 * s; sx = 0.95; sy = 0.95; rot = -8 * s; accRot = -5 * s;
+      const s = 0.5 - 0.5 * Math.cos(TAU * t / 2.7);
+      ox = -9 * s; oy = 5 * s; sx = 0.95; sy = 0.95; rot = -8 * s; headRot = -12 * s; headDy = 5 * s; armL = -10 * s; armR = 10 * s;
       break;
     }}
     case 'surprised': {{
-      const u = (t % 1.7) / 1.7;
+      const u = (t % 1.65) / 1.65;
       const pop = u < 0.34 ? Math.sin(Math.PI * u / 0.34) : 0.12 * Math.sin(TAU * u);
-      oy = -28 * pop; sx = 1 - 0.08 * pop; sy = 1 + 0.13 * pop; accDy = -14 * pop;
+      oy = -28 * pop; sx = 1 - 0.08 * pop; sy = 1 + 0.13 * pop; headDy = -11 * pop; armL = 22 * pop; armR = -22 * pop; lidPop = 26 * pop;
       break;
     }}
     case 'suspicious': {{
-      const s = Math.sin(TAU * t / 2.8);
-      ox = s * 8; oy = 6; sx = 1.06; sy = 0.93; rot = -4 * s;
+      const s = Math.sin(TAU * t / 2.7);
+      ox = s * 8; oy = 6; sx = 1.06; sy = 0.93; rot = -4 * s; headRot = s * 10; headDy = 4;
       break;
     }}
     case 'angry':
     case 'alerting': {{
-      const v = Math.sin(TAU * t * 11.5);
-      ox = v * 6.5; oy = 4; sx = 1.06; sy = 0.94; rot = v * 4.5; accRot = -v * 6;
+      const v = Math.sin(TAU * t * 12);
+      ox = v * 6.5; oy = 4; sx = 1.06; sy = 0.94; rot = v * 4.5; headRot = -v * 8; lidPop = 12 * Math.abs(v); accRot = -v * 7;
       break;
     }}
     case 'failed': {{
-      const u = (t % 2.2) / 2.2;
+      const u = (t % 2.1) / 2.1;
       if (u < 0.34) {{
         const sh = Math.sin(u / 0.34 * TAU * 2.5) * (1 - u / 0.34);
-        ox = sh * 16; rot = sh * 8.5; accRot = sh * 9;
+        ox = sh * 16; rot = sh * 8.5; headRot = sh * 16; armL = sh * 16; armR = sh * 16;
       }} else {{
-        oy = 13; sx = 1.04; sy = 0.93; rot = -6.5; accDy = 5;
+        oy = 13; sx = 1.04; sy = 0.93; rot = -6.5; headRot = -16; headDy = 10; armL = -14; armR = 14;
       }}
       break;
     }}
     case 'sad': {{
       const s = 0.5 - 0.5 * Math.cos(TAU * t / 3.2);
-      oy = 14 + 4 * s; sx = 1.02; sy = 0.93; rot = -6.5; accDy = 6;
+      oy = 14 + 4 * s; sx = 1.02; sy = 0.93; rot = -6.5; headRot = -14; headDy = 10 + 3 * s; armL = -12; armR = 12;
       break;
     }}
     case 'sleeping':
     case 'powering-down': {{
       const b = 0.5 - 0.5 * Math.cos(TAU * t / 4.6);
-      oy = 10 + 3 * b; sx = 1.025 + 0.015 * b; sy = 0.95 - 0.02 * b; rot = 5;
+      oy = 10 + 3 * b; sx = 1.025 + 0.015 * b; sy = 0.95 - 0.02 * b; rot = 5; headRot = 12 + 4 * b; headDy = 7 + 3 * b;
       break;
     }}
     case 'drowsy': {{
-      const n = 0.5 - 0.5 * Math.cos(TAU * t / 2.5);
-      oy = 7 + 10 * n; rot = 8 * Math.sin(TAU * t / 3.2); accDy = 6 * n;
+      const n = 0.5 - 0.5 * Math.cos(TAU * t / 2.4);
+      oy = 7 + 10 * n; rot = 8 * Math.sin(TAU * t / 3.0); headRot = 14 * n; headDy = 9 * n;
       break;
     }}
     case 'bored': {{
       const s = 0.5 - 0.5 * Math.cos(TAU * t / 4.0);
-      ox = -7; oy = 8 + 3 * s; sx = 1.03; sy = 0.95; rot = -8;
+      ox = -7; oy = 8 + 3 * s; sx = 1.03; sy = 0.95; rot = -8; headRot = -10;
       break;
     }}
     case 'scared': {{
       const sh = Math.sin(TAU * t * 13);
-      ox = -9 + sh * 4; oy = 8; sx = 0.90; sy = 0.90; rot = -5 + sh * 2.5; accDy = -4;
+      ox = -9 + sh * 4; oy = 8; sx = 0.90; sy = 0.90; rot = -5 + sh * 2.5; headRot = -8 + sh * 6; armL = 12; armR = -12;
       break;
     }}
     case 'celebrate': {{
-      const u = (t % 2.2) / 2.2;
+      const u = (t % 2.1) / 2.1;
       const hop = Math.abs(Math.sin(TAU * u));
-      oy = -28 * hop; sx = 0.94 + 0.09 * (1 - hop); sy = 1.09 * hop + 0.94 * (1 - hop);
-      rot = 11 * Math.sin(TAU * u); accDy = -14 * hop; accRot = 12 * Math.cos(TAU * u);
+      oy = -30 * hop; sx = 0.94 + 0.09 * (1 - hop); sy = 1.09 * hop + 0.94 * (1 - hop);
+      rot = 11 * Math.sin(TAU * u); headRot = -12 * Math.sin(TAU * u); headDy = -12 * hop;
+      armL = 26 * hop; armR = -26 * hop; ballDy = -40 * hop; ballSpin = t * 340; lidPop = 24 * hop; accDy = -14 * hop;
       break;
     }}
     case 'approving': {{
       const u = (t % 1.35) / 1.35;
       const nod = u < 0.72 ? Math.sin(u / 0.72 * TAU * 2) : 0;
-      oy = 10 * nod; sx = 1 + 0.035 * Math.abs(nod); sy = 1 - 0.035 * Math.abs(nod);
-      accDy = 7 * nod;
+      oy = 9 * nod; sx = 1 + 0.035 * Math.abs(nod); sy = 1 - 0.035 * Math.abs(nod);
+      headDy = 12 * nod; headRot = 6 * nod; accDy = 7 * nod;
       break;
     }}
     case 'waking': {{
       const u = (t % 1.6) / 1.6;
       const st = Math.sin(Math.PI * Math.min(1, u / 0.65));
-      oy = -22 * st; sx = 1 - 0.08 * st; sy = 1 + 0.14 * st; accDy = -11 * st;
+      oy = -22 * st; sx = 1 - 0.08 * st; sy = 1 + 0.14 * st; headDy = -10 * st; armL = 20 * st; armR = -20 * st; lidPop = 18 * st;
       break;
     }}
     case 'humming': {{
       const s = Math.sin(TAU * t / 1.7);
-      ox = s * 10; oy = -7 * Math.abs(s); rot = s * 8; accRot = s * 6;
+      ox = s * 10; oy = -7 * Math.abs(s); rot = s * 8; headRot = s * 12; armL = s * 10; armR = s * 10;
       break;
     }}
     case 'notifying': {{
       const u = (t % 1.5) / 1.5;
       const pop = u < 0.45 ? Math.sin(Math.PI * u / 0.45) : 0;
       const ring = u < 0.45 ? Math.sin(u * 38) * 9 * pop : 0;
-      oy = -22 * pop; rot = ring; sx = 1 - 0.05 * pop; sy = 1 + 0.09 * pop; accDy = -9 * pop;
+      oy = -22 * pop; rot = ring; headRot = -ring * 1.2; lidPop = 18 * pop;
       break;
     }}
     case 'dragging': {{
       const s = Math.sin(TAU * t / 1.8);
-      ox = s * 14; oy = -24 + Math.cos(TAU * t / 1.8) * 6; rot = -s * 12; accRot = -s * 8;
+      ox = s * 14; oy = -24 + Math.cos(TAU * t / 1.8) * 6; rot = -s * 12; headRot = s * 9; legL = s * 14; legR = s * 14;
       break;
     }}
     case 'turntable': {{
-      // Smooth orbital 3D parallax showcase (NEVER flat cardboard squishing!)
-      const a = TAU * ((t % 4.2) / 4.2);
+      const a = TAU * ((t % 4.0) / 4.0);
       ox = Math.sin(a) * 14; oy = Math.cos(a) * 6 - 6; rot = Math.sin(a) * 6;
-      accRot = Math.cos(a) * 5; accDy = Math.sin(a) * 4;
+      headRot = Math.cos(a) * 8; accRot = Math.cos(a) * 6;
       break;
     }}
   }}
-  return {{ ox, oy, sx, sy, rot, accDy, accRot }};
+  return {{ ox, oy, sx, sy, rot, accDy, accRot, headRot, headDy, armL, armR, legL, legR, ballDy, ballSpin, lidPop, tasselRot }};
 }}
 
-/* Multi-Layer Rigged Puppet Instance */
+/* Multi-Joint Spring Puppet Instance with Organic Micro-Life & Natural Blinking */
 class PuppetBot {{
   constructor(slug, phase = 0) {{
     this.slug = slug;
@@ -450,8 +608,15 @@ class PuppetBot {{
     this.vis = true;
     this.acc = 0;
     this.pokes = [];
-    this.gx = 0; this.gy = 0; this.gHeld = false;
     this.bursts = [];
+    this.gx = 0; this.gy = 0; this.gHeld = false;
+
+    // Organic idle micro-life (natural blinks + subtle autonomous glance shifts!)
+    this.blinkT = -1;
+    this.nextBlink = 1.4 + ((phase * 7.1) % 3.0);
+    this.doubleBlink = false;
+    this.microGlanceTarget = 0;
+    this.nextMicro = 2.6 + ((phase * 5.3) % 3.2);
 
     const ex = EXPR_BY_SLUG[slug] || SPEC.expressions[0];
     this.spX = new Spring(0, 15);
@@ -461,6 +626,16 @@ class PuppetBot {{
     this.spRot = new Spring(0, 14);
     this.spAccY = new Spring(0, 9.5);
     this.spAccR = new Spring(0, 9.0);
+    this.spHeadR = new Spring(0, 11.5);
+    this.spHeadY = new Spring(0, 12.5);
+    this.spArmL = new Spring(0, 12);
+    this.spArmR = new Spring(0, 12);
+    this.spLegL = new Spring(0, 13);
+    this.spLegR = new Spring(0, 13);
+    this.spBallY = new Spring(0, 11);
+    this.spLid = new Spring(0, 10);
+    this.spTassel = new Spring(0, 7.5);
+    this.spGlance = new Spring(0, 6.5);
     this.spMorph = new Spring(ex.morph ? 1 : 0, 13);
     this.spGray = new Spring(ex.gray ? 1 : 0, 9);
     this.spGx = new Spring(0, 11);
@@ -481,12 +656,19 @@ class PuppetBot {{
     }}
   }}
 
-  poke(kind) {{
+  blink() {{
     if (curReduceMotion) return;
+    this.blinkT = 0;
+  }}
+
+  poke(kind, wp) {{
+    if (curReduceMotion) return;
+    if (kind === 'blink') {{ this.blink(); return; }}
     const dur = kind === 'sprint' ? 0.85 : kind === 'celebrate' ? 0.95 : kind === 'nod' ? 0.55 : 0.65;
     this.pokes.push({{ kind, t: 0, dur }});
-    // Trigger world-native particle burst right at the bot!
     this.bursts.push({{ t: 0, dur: 0.95, kind }});
+    this.blink();
+    if (wp) playWorldSfx(wp.sfx, kind);
   }}
 
   setGaze(x, y) {{
@@ -499,12 +681,38 @@ class PuppetBot {{
     this.t += dt; this.stT += dt;
     const ex = EXPR_BY_SLUG[this.slug] || SPEC.expressions[0];
     if (curReduceMotion) {{
-      this.pokes.length = 0; this.bursts.length = 0;
+      this.pokes.length = 0; this.bursts.length = 0; this.blinkT = -1;
       this.spMorph.snap(ex.morph ? 1 : 0);
       this.spGray.snap(ex.gray ? 1 : 0);
       this.activeMorph = ex.morph || null;
       return;
     }}
+
+    // Natural blinking (with occasional realistic double-blink!)
+    if (this.blinkT >= 0) {{
+      this.blinkT += dt;
+      if (this.blinkT >= 0.22) {{
+        if (this.doubleBlink) {{ this.doubleBlink = false; this.blinkT = 0; }}
+        else this.blinkT = -1;
+      }}
+    }} else if (this.slug !== 'sleeping' && this.slug !== 'drowsy') {{
+      this.nextBlink -= dt;
+      if (this.nextBlink <= 0) {{
+        this.blinkT = 0;
+        this.doubleBlink = Math.random() < 0.22;
+        this.nextBlink = 2.4 + Math.random() * 3.4;
+      }}
+    }}
+
+    // Autonomous organic micro-glances in idle!
+    this.nextMicro -= dt;
+    if (this.nextMicro <= 0) {{
+      this.microGlanceTarget = (this.slug === 'idle') ? ((Math.random() - 0.5) * 2.0) : 0;
+      this.nextMicro = 2.6 + Math.random() * 3.0;
+    }}
+    this.spGlance.t = this.gHeld ? 0 : this.microGlanceTarget;
+    this.spGlance.step(dt);
+
     for (let i = this.pokes.length - 1; i >= 0; i--) {{
       this.pokes[i].t += dt;
       if (this.pokes[i].t >= this.pokes[i].dur) this.pokes.splice(i, 1);
@@ -514,18 +722,29 @@ class PuppetBot {{
       if (this.bursts[i].t >= this.bursts[i].dur) this.bursts.splice(i, 1);
     }}
 
-    const p = evaluateWorldPose(this.slug, this.stT, phys);
+    const p = evaluateArticulatedPose(this.slug, this.stT, phys, this.spGlance.v);
     this.spX.t = p.ox; this.spY.t = p.oy; this.spSx.t = p.sx; this.spSy.t = p.sy;
     this.spRot.t = p.rot;
     this.spAccY.t = p.accDy - this.spY.vel * 0.045;
     this.spAccR.t = p.accRot - this.spX.vel * 0.055;
+    this.spHeadR.t = p.headRot + (this.gHeld ? this.gx * 13 : 0);
+    this.spHeadY.t = p.headDy + (this.gHeld ? this.gy * 6 : 0);
+    this.spArmL.t = p.armL; this.spArmR.t = p.armR;
+    this.spLegL.t = p.legL; this.spLegR.t = p.legR;
+    this.spBallY.t = p.ballDy;
+    this.spLid.t = p.lidPop + Math.max(0, -this.spY.vel * 0.08);
+    this.spTassel.t = p.tasselRot - this.spRot.vel * 0.14;
     this.spMorph.t = ex.morph ? 1 : 0;
     this.spGray.t = ex.gray ? 1 : 0;
-    this.spGx.t = this.gHeld ? this.gx : 0;
+    this.spGx.t = this.gHeld ? this.gx : this.spGlance.v * 0.35;
     this.spGy.t = this.gHeld ? this.gy : 0;
 
     this.spX.step(dt); this.spY.step(dt); this.spSx.step(dt); this.spSy.step(dt);
     this.spRot.step(dt); this.spAccY.step(dt); this.spAccR.step(dt);
+    this.spHeadR.step(dt); this.spHeadY.step(dt);
+    this.spArmL.step(dt); this.spArmR.step(dt);
+    this.spLegL.step(dt); this.spLegR.step(dt);
+    this.spBallY.step(dt); this.spLid.step(dt); this.spTassel.step(dt);
     this.spMorph.step(dt); this.spGray.step(dt); this.spGx.step(dt); this.spGy.step(dt);
 
     if (!ex.morph && this.spMorph.v < 0.01) this.activeMorph = null;
@@ -534,40 +753,41 @@ class PuppetBot {{
 
   frame(phys, disabled = false) {{
     const ex = EXPR_BY_SLUG[this.slug] || SPEC.expressions[0];
-    if (curReduceMotion) {{
-      return {{ ex, t: this.t, ox: 0, oy: 0, sx: 1, sy: 1, rot: 0, accDy: 0, accRot: 0, m: ex.morph ? 1 : 0, morph: ex.morph, alpha: disabled ? 0.40 : (ex.gray ? 0.72 : 1), gray: ex.gray ? 1 : 0, gx: 0, gy: 0, bursts: [] }};
+    let blinkAmt = 0;
+    if (this.blinkT >= 0) {{
+      const u = this.blinkT / 0.22;
+      blinkAmt = u < 0.42 ? smooth01(u / 0.42) : (u < 0.56 ? 1 : 1 - smooth01((u - 0.56) / 0.44));
     }}
-    let pox = 0, poy = 0, psx = 1, psy = 1, prot = 0, paccY = 0;
+    if (curReduceMotion) {{
+      return {{ ex, t: this.t, ox: 0, oy: 0, sx: 1, sy: 1, rot: 0, accDy: 0, accRot: 0, headRot: 0, headDy: 0, armL: 0, armR: 0, legL: 0, legR: 0, ballDy: 0, ballSpin: 0, lidPop: 0, tasselRot: 0, blinkAmt: 0, m: ex.morph ? 1 : 0, morph: ex.morph, alpha: disabled ? 0.40 : (ex.gray ? 0.72 : 1), gray: ex.gray ? 1 : 0, gx: 0, gy: 0, bursts: [] }};
+    }}
+    let pox = 0, poy = 0, psx = 1, psy = 1, prot = 0, paccY = 0, pHeadR = 0, pArm = 0, pBall = 0, pLid = 0;
     for (const pk of this.pokes) {{
       const u = clamp(pk.t / pk.dur, 0, 1);
       if (pk.kind === 'bounce') {{
         if (phys === 'keycap') {{
-          // Real tactile MX keycap press down & crisp snap up!
-          const press = smoothBump(u, 0, 0.35);
-          const reb = smoothBump(u, 0.35, 0.78);
-          poy += 26 * press - 10 * reb; psx *= 1 + 0.05 * press; psy *= 1 - 0.07 * press + 0.04 * reb;
+          const press = smoothBump(u, 0, 0.35), reb = smoothBump(u, 0.35, 0.78);
+          poy += 28 * press - 12 * reb; psx *= 1 + 0.055 * press; psy *= 1 - 0.075 * press + 0.045 * reb;
         }} else if (phys === 'pendulum') {{
-          prot += Math.sin(u * TAU * 1.5) * 20 * (1 - u * 0.5);
-          paccY -= 12 * Math.sin(Math.PI * u);
+          prot += Math.sin(u * TAU * 1.5) * 22 * (1 - u * 0.45); paccY -= 12 * Math.sin(Math.PI * u);
         }} else {{
           const sq = smoothBump(u, 0, 0.18) + smoothBump(u, 0.80, 1);
           const st = smoothBump(u, 0.18, 0.80);
-          poy -= 44 * Math.sin(Math.PI * clamp((u - 0.12) / 0.74, 0, 1));
-          psx *= 1 + 0.11 * sq - 0.06 * st;
-          psy *= 1 - 0.12 * sq + 0.09 * st;
-          paccY -= 16 * Math.sin(Math.PI * u);
+          const hop = Math.sin(Math.PI * clamp((u - 0.12) / 0.74, 0, 1));
+          poy -= 46 * hop; psx *= 1 + 0.11 * sq - 0.06 * st; psy *= 1 - 0.12 * sq + 0.09 * st;
+          paccY -= 16 * hop; pArm += 24 * hop; pBall -= 48 * hop; pLid += 28 * hop;
         }}
       }} else if (pk.kind === 'sprint') {{
         const s = Math.sin(Math.PI * u);
         pox += 18 * Math.sin(TAU * u); poy -= 14 * s; prot += 12 * Math.sin(TAU * u);
-        psx *= 1 - 0.05 * s; psy *= 1 + 0.07 * s;
+        pArm += 26 * Math.sin(TAU * u * 2); pBall -= 24 * s;
       }} else if (pk.kind === 'celebrate') {{
         const h1 = u < 0.48 ? Math.sin(Math.PI * u / 0.48) : 0.6 * Math.sin(Math.PI * (u - 0.48) / 0.52);
-        poy -= 46 * h1; prot += Math.sin(TAU * u * 2) * 14;
-        psx *= 1 - 0.07 * h1; psy *= 1 + 0.10 * h1; paccY -= 18 * h1;
+        poy -= 48 * h1; prot += Math.sin(TAU * u * 2) * 14; pHeadR -= Math.sin(TAU * u * 2) * 12;
+        psx *= 1 - 0.07 * h1; psy *= 1 + 0.10 * h1; paccY -= 18 * h1; pArm += 32 * h1; pBall -= 54 * h1; pLid += 30 * h1;
       }} else if (pk.kind === 'nod') {{
         const nd = Math.sin(TAU * u * 2) * (1 - 0.3 * u);
-        poy += 12 * nd; psy *= 1 - 0.05 * Math.abs(nd); paccY += 9 * nd;
+        poy += 10 * nd; paccY += 10 * nd; pHeadR += 9 * nd;
       }}
     }}
 
@@ -583,7 +803,17 @@ class PuppetBot {{
       rot: (this.spRot.v + prot) * blend,
       accDy: (this.spAccY.v + paccY) * blend,
       accRot: this.spAccR.v * blend,
-      m, morph: this.activeMorph,
+      headRot: (this.spHeadR.v + pHeadR) * blend,
+      headDy: this.spHeadY.v * blend,
+      armL: (this.spArmL.v + pArm) * blend,
+      armR: (this.spArmR.v - pArm) * blend,
+      legL: this.spLegL.v * blend,
+      legR: this.spLegR.v * blend,
+      ballDy: (this.spBallY.v + pBall) * blend,
+      ballSpin: this.t * (this.slug === 'working' || this.slug === 'running' ? 320 : 55),
+      lidPop: Math.max(0, (this.spLid.v + pLid) * blend),
+      tasselRot: this.spTassel.v * blend,
+      blinkAmt, m, morph: this.activeMorph,
       alpha: disabled ? 0.40 : (this.slug === 'powering-down' ? 0.52 + 0.20 * Math.cos(this.stT * 2.2) : (this.slug === 'sleeping' ? 0.78 : 1)),
       gray: clamp(this.spGray.v, 0, 1),
       gx, gy, bursts: this.bursts,
@@ -591,8 +821,8 @@ class PuppetBot {{
   }}
 }}
 
-/* Apply Multi-Layer Spring Transforms to the REAL inline SVG DOM! */
-function applyRigToSvg(rig, f, wp) {{
+/* Apply Independent Multi-Joint Spring Transforms + Studio Lighting to REAL inline SVG! */
+function applyRigToSvg(rig, f, wp, isHero) {{
   if (!rig) return;
   const pv = wp.pivotY;
   const gx = f.gx, gy = f.gy;
@@ -600,16 +830,24 @@ function applyRigToSvg(rig, f, wp) {{
   const bottomMorph = (f.morph === 'dots' || f.morph === 'dictating' || f.morph === 'writing');
   const morphShiftY = bottomMorph ? -32 * f.m : 0;
 
-  // Overall opacity & grayscale for sleeping / powering-down / disabled
+  // Dynamic directional 3D studio drop-shadow shifting opposite the cursor light!
   rig.svg.style.opacity = f.alpha.toFixed(3);
-  rig.svg.style.filter = f.gray > 0.06 ? `grayscale(${{Math.round(f.gray * 92)}}%)` : '';
+  const filt = [];
+  if (f.gray > 0.06) filt.push(`grayscale(${{Math.round(f.gray * 92)}}%)`);
+  if (isHero && f.m < 0.7) {{
+    const shX = (-gx * 8).toFixed(1);
+    const shY = (10 - gy * 4 - f.oy * 0.12).toFixed(1);
+    const shCol = wp.fx === 'neon' ? `${{wp.fxColor}}55` : (DARK ? 'rgba(0,0,0,0.52)' : 'rgba(15,23,42,0.22)');
+    filt.push(`drop-shadow(${{shX}}px ${{shY}}px ${{wp.fx === 'neon' ? 14 : 11}}px ${{shCol}})`);
+  }}
+  rig.svg.style.filter = filt.join(' ');
 
-  // 1. BASE stays firmly planted on floor (only subtle 0.25x depth parallax + morph shrink!)
+  // 1. BASE grounded firmly on floor
   const bx = gx * 3.5 * (1 - f.m), by = gy * 2.5 * (1 - f.m) + morphShiftY;
   rig.gBase.setAttribute('transform',
     `translate(256,256) scale(${{morphShrink.toFixed(4)}}) translate(-256,-256) translate(${{bx.toFixed(2)}},${{by.toFixed(2)}})`);
 
-  // 2. TORSO (#body, #jersey, #pattern, #number) animates organically around authentic world pivot!
+  // 2. TORSO (#body, #jersey, #pattern, #number)
   const tx = f.ox + gx * 10 * (1 - f.m);
   const ty = f.oy + gy * 8 * (1 - f.m) + morphShiftY;
   const tRot = f.rot + gx * 3.5 * (1 - f.m);
@@ -618,7 +856,7 @@ function applyRigToSvg(rig, f, wp) {{
     `translate(${{(256 + tx).toFixed(2)}},${{(pv + ty).toFixed(2)}}) ` +
     `rotate(${{tRot.toFixed(2)}}) scale(${{f.sx.toFixed(4)}},${{f.sy.toFixed(4)}}) translate(-256,${{(-pv).toFixed(2)}})`);
 
-  // 3. ACCESSORY (#accessory) follows torso PLUS independent secondary spring lag & 1.65x 3D parallax!
+  // 3. ACCESSORY (#accessory) with secondary spring lag
   const ax = tx + gx * 7.5 * (1 - f.m);
   const ay = ty + f.accDy + gy * 6 * (1 - f.m);
   const aRot = tRot + f.accRot;
@@ -627,15 +865,51 @@ function applyRigToSvg(rig, f, wp) {{
     `translate(${{(256 + ax).toFixed(2)}},${{(pv + ay).toFixed(2)}}) ` +
     `rotate(${{aRot.toFixed(2)}}) scale(${{f.sx.toFixed(4)}},${{f.sy.toFixed(4)}}) translate(-256,${{(-pv).toFixed(2)}})`);
 
-  // 4. DETAIL (#detail) shifts with 2.1x foreground parallax
+  // 4. DETAIL (#detail)
   const dx = f.ox * 1.15 + gx * 16 * (1 - f.m);
   const dy = f.oy * 1.15 + gy * 12 * (1 - f.m) + morphShiftY;
   rig.gDet.setAttribute('transform',
     `translate(256,256) scale(${{morphShrink.toFixed(4)}}) translate(-256,-256) translate(${{dx.toFixed(2)}},${{dy.toFixed(2)}})`);
+
+  // 5. INDEPENDENT ARTICULATED SUB-JOINTS!
+  if (rig.headEl) {{
+    rig.headEl.setAttribute('transform',
+      `translate(${{(gx * 4.5).toFixed(2)}},${{f.headDy.toFixed(2)}}) rotate(${{f.headRot.toFixed(2)}} ${{rig.headPx}} ${{rig.headPy}})`);
+  }}
+  if (rig.armL) rig.armL.setAttribute('transform', `rotate(${{f.armL.toFixed(2)}} 202 226)`);
+  if (rig.armR) rig.armR.setAttribute('transform', `rotate(${{f.armR.toFixed(2)}} 310 226)`);
+  if (rig.legL) rig.legL.setAttribute('transform', `rotate(${{f.legL.toFixed(2)}} 232 336)`);
+  if (rig.legR) rig.legR.setAttribute('transform', `rotate(${{f.legR.toFixed(2)}} 280 336)`);
+  if (rig.ballEl) {{
+    rig.ballEl.setAttribute('transform',
+      `translate(0,${{f.ballDy.toFixed(2)}}) rotate(${{(f.ballSpin % 360).toFixed(1)}} ${{rig.ballPx}} ${{rig.ballPy}})`);
+  }}
+  if (rig.lidG) {{
+    const lr = Math.sin(f.t * 14) * Math.min(10, f.lidPop * 0.45);
+    rig.lidG.setAttribute('transform', `translate(0,${{(-f.lidPop).toFixed(2)}}) rotate(${{lr.toFixed(2)}} ${{rig.lidPx}} ${{rig.lidPy}})`);
+  }}
+  if (rig.tasselG) {{
+    rig.tasselG.setAttribute('transform', `rotate(${{f.tasselRot.toFixed(2)}} ${{rig.tasselPx}} ${{rig.tasselPy}})`);
+  }}
+  // Real original drawn eyes blink & track cursor!
+  for (const ey of rig.eyesEls) {{
+    const scY = Math.max(0.08, 1 - f.blinkAmt * 0.92);
+    const ex = gx * 5.2, eyOff = gy * 3.8;
+    ey.el.setAttribute('transform',
+      `translate(${{(ey.px + ex).toFixed(2)}},${{(ey.py + eyOff).toFixed(2)}}) scale(1,${{scY.toFixed(3)}}) translate(${{(-ey.px).toFixed(2)}},${{(-ey.py).toFixed(2)}})`);
+  }}
+  // Live electric data packets racing along neon/cyber/blueprint strokes!
+  if (rig.pulseEls.length) {{
+    const speed = (f.ex.coreState === 'working' ? 145 : 68);
+    for (const pel of rig.pulseEls) {{
+      const ph = +pel.dataset.phase || 0;
+      pel.setAttribute('stroke-dashoffset', (-(f.t * speed + ph)).toFixed(1));
+    }}
+  }}
 }}
 
 /* ============================================================================
- * World-Native Ambient Particle & AndroidCode Compact HUD Canvas Renderer
+ * Back Studio Environment + Dynamic Contact Shadow + Front World FX & HUD
  * ============================================================================ */
 function drawStar4(ctx, x, y, r, col) {{
   ctx.fillStyle = col;
@@ -649,62 +923,143 @@ function drawStar4(ctx, x, y, r, col) {{
   ctx.closePath(); ctx.fill();
 }}
 
+/* BACK CANVAS: World studio lighting, ground shadow, keycap socket, plasma thruster, pond reflection */
+function drawBackStageCanvas(cv, f, wp, isHero) {{
+  if (!cv) return;
+  const r = cv.getBoundingClientRect();
+  const S = r.width || cv.clientWidth || 340;
+  const px = Math.max(1, Math.round(S * RS));
+  if (cv.width !== px || cv.height !== px) {{ cv.width = px; cv.height = px; }}
+  const ctx = cv.getContext('2d');
+  const k = px / S;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  ctx.clearRect(0, 0, S, S);
+
+  const cx = S / 2, cy = S / 2, t = f.t;
+  const fxCol = wp.fxColor || solidOf();
+
+  // 1. Subtle interactive studio spotlight following cursor light!
+  if (isHero) {{
+    const lx = cx + f.gx * S * 0.16, ly = S * 0.24 + f.gy * S * 0.10;
+    const lg = ctx.createRadialGradient(lx, ly, S * 0.04, cx, cy, S * 0.56);
+    lg.addColorStop(0, DARK ? `${{fxCol}}24` : `${{fxCol}}18`);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, S, S);
+  }}
+
+  // 2. Dynamic Ground Contact Shadow aligned to each world's real floor plane (shrinks on jump, shifts opposite light!)
+  if (f.m < 0.75 && wp.phys !== 'pendulum' && wp.phys !== 'water') {{
+    const jumpFactor = clamp(1 + f.oy / 140, 0.52, 1.18);
+    const shW = S * (wp.phys === 'keycap' ? 0.30 : 0.26) * jumpFactor * (1 - f.m * 0.6);
+    const shH = S * (wp.phys === 'keycap' ? 0.09 : 0.052) * jumpFactor;
+    const shX = cx + f.ox * (S / 512) * 0.5 - f.gx * S * 0.03;
+    const floorNorm = wp.phys === 'keycap' ? 0.72 : (wp.phys === 'hover' ? 0.86 : clamp(0.03 + ((wp.pivotY + 18) / 512) * 0.94, 0.74, 0.87));
+    const shY = S * floorNorm;
+    const sg = ctx.createRadialGradient(shX, shY, shW * 0.1, shX, shY, shW);
+    sg.addColorStop(0, DARK ? 'rgba(0,0,0,0.58)' : 'rgba(15,23,42,0.20)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.save();
+    ctx.fillStyle = sg;
+    ctx.globalAlpha = f.alpha * (1 - f.m * 0.7);
+    ctx.beginPath(); ctx.ellipse(shX, shY, shW, shH, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+  }}
+
+  // 3. World-Specific Back Stage Props!
+  if (f.m < 0.65 && !(isHero && curDisabled)) {{
+    const amp = 1 - f.m;
+    if (wp.phys === 'keycap') {{
+      // 3D Mechanical Switch Housing & RGB Desk Underglow!
+      const hue = (t * 85) % 360;
+      const rg = ctx.createRadialGradient(cx, S * 0.68, S * 0.05, cx, S * 0.68, S * 0.40);
+      rg.addColorStop(0, `hsla(${{hue}},95%,60%,0.38)`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = rg; ctx.globalAlpha = amp;
+      ctx.beginPath(); ctx.ellipse(cx, S * 0.68, S * 0.38, S * 0.18, 0, 0, TAU); ctx.fill();
+    }} else if (wp.thruster) {{
+      // Live flickering plasma thruster cone beneath rocket/mecha/aircraft!
+      const fl = 0.85 + 0.35 * Math.sin(t * 28) + (f.ex.coreState === 'working' ? 0.45 : 0);
+      const tx = cx + f.ox * (S / 512), ty = S * 0.78 + f.oy * (S / 512);
+      const fg = ctx.createLinearGradient(tx, ty, tx, ty + S * 0.20 * fl);
+      fg.addColorStop(0, '#38BDF8'); fg.addColorStop(0.45, '#F59E0B'); fg.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.save(); ctx.fillStyle = fg; ctx.globalAlpha = 0.90 * amp;
+      ctx.beginPath(); ctx.moveTo(tx - S * 0.085, ty); ctx.quadraticCurveTo(tx, ty + S * 0.22 * fl, tx + S * 0.085, ty); ctx.fill();
+      ctx.restore();
+    }} else if (wp.fx === 'water') {{
+      // Shimmering Jade Lotus Pond Reflection & Concentric Ripples!
+      const wg = ctx.createRadialGradient(cx, S * 0.78, S * 0.04, cx, S * 0.78, S * 0.40);
+      wg.addColorStop(0, 'rgba(20,184,166,0.28)'); wg.addColorStop(1, 'rgba(20,184,166,0)');
+      ctx.fillStyle = wg; ctx.globalAlpha = amp;
+      ctx.beginPath(); ctx.ellipse(cx, S * 0.78, S * 0.40, S * 0.11, 0, 0, TAU); ctx.fill();
+    }} else if (wp.fx === 'stadium' && isHero) {{
+      // Crisp tabletop stadium pitch ring under pedestal!
+      ctx.strokeStyle = DARK ? 'rgba(34,197,94,0.20)' : 'rgba(22,163,74,0.18)';
+      ctx.lineWidth = S * 0.008; ctx.globalAlpha = amp;
+      ctx.beginPath(); ctx.ellipse(cx, S * 0.85, S * 0.36, S * 0.075, 0, 0, TAU); ctx.stroke();
+    }} else if (wp.fx === 'lantern') {{
+      const fl = 0.82 + 0.18 * Math.sin(t * 9.5);
+      const lg = ctx.createRadialGradient(cx, cy, S * 0.04, cx, cy, S * 0.46);
+      lg.addColorStop(0, 'rgba(251,191,36,0.34)'); lg.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = lg; ctx.globalAlpha = fl * amp;
+      ctx.beginPath(); ctx.arc(cx, cy, S * 0.46, 0, TAU); ctx.fill();
+    }}
+  }}
+
+  // 4. Evolution Lv.4/5 Golden Aura behind figurine
+  if (isHero && curEvo >= 4 && !curDisabled) {{
+    const pulse = 0.72 + 0.28 * Math.sin(t * 2.6);
+    const ag = ctx.createRadialGradient(cx, cy, S * 0.14, cx, cy, S * 0.48);
+    ag.addColorStop(0, curEvo >= 5 ? 'rgba(250,204,21,0.32)' : 'rgba(250,204,21,0.16)');
+    ag.addColorStop(1, 'rgba(250,204,21,0)');
+    ctx.fillStyle = ag; ctx.globalAlpha = pulse;
+    ctx.beginPath(); ctx.arc(cx, cy, S * 0.48, 0, TAU); ctx.fill();
+  }}
+}}
+
+/* FRONT CANVAS: Particles, splashes, steam, embers, interactive bursts & Compact HUD Badges */
 function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
   const cx = S / 2, cy = S / 2, r = S * 0.42, t = f.t;
   const fxCol = wp.fxColor || solidOf();
   ctx.save();
 
-  // Hero Evolution Lv.4/5 Golden Stadium Aura
-  if (isHero && curEvo >= 4 && !curDisabled) {{
-    const pulse = 0.72 + 0.28 * Math.sin(t * 2.6);
-    const ag = ctx.createRadialGradient(cx, cy, S * 0.14, cx, cy, S * 0.47);
-    ag.addColorStop(0, curEvo >= 5 ? 'rgba(250,204,21,0.28)' : 'rgba(250,204,21,0.14)');
-    ag.addColorStop(1, 'rgba(250,204,21,0)');
-    ctx.fillStyle = ag; ctx.globalAlpha = pulse;
-    ctx.beginPath(); ctx.arc(cx, cy, S * 0.47, 0, TAU); ctx.fill();
-  }}
-
-  // World-Native Ambient Motion (only when not heavily morphed & not disabled!)
   if (f.m < 0.65 && !(isHero && curDisabled)) {{
     const amp = (1 - f.m) * (isHero ? 1.0 : 0.72);
     if (wp.fx === 'steam') {{
-      for (let i = 0; i < (isHero ? 4 : 2); i++) {{
-        const p = (t * 0.45 + i * 0.27) % 1;
-        const sx = cx + (i % 2 ? -1 : 1) * S * 0.08 + Math.sin(p * 6 + i) * S * 0.04;
-        const sy = cy - S * 0.18 - p * S * 0.28;
-        ctx.fillStyle = DARK ? 'rgba(255,255,255,0.22)' : 'rgba(148,163,184,0.26)';
+      const extra = f.lidPop > 6 ? 2 : 0;
+      for (let i = 0; i < (isHero ? 4 + extra : 2); i++) {{
+        const p = (t * 0.50 + i * 0.23) % 1;
+        const sx = cx + (i % 2 ? -1 : 1) * S * 0.09 + Math.sin(p * 6 + i) * S * 0.045;
+        const sy = cy - S * 0.17 - p * S * 0.30;
+        ctx.fillStyle = DARK ? 'rgba(255,255,255,0.26)' : 'rgba(148,163,184,0.30)';
         ctx.globalAlpha = Math.sin(Math.PI * p) * amp;
-        ctx.beginPath(); ctx.arc(sx, sy, S * (0.025 + 0.032 * p), 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(sx, sy, S * (0.022 + 0.036 * p), 0, TAU); ctx.fill();
       }}
     }} else if (wp.fx === 'lantern') {{
-      const fl = 0.8 + 0.2 * Math.sin(t * 8.5);
-      const lg = ctx.createRadialGradient(cx, cy, S * 0.05, cx, cy, S * 0.44);
-      lg.addColorStop(0, 'rgba(251,191,36,0.26)'); lg.addColorStop(1, 'rgba(251,191,36,0)');
-      ctx.fillStyle = lg; ctx.globalAlpha = fl * amp;
-      ctx.beginPath(); ctx.arc(cx, cy, S * 0.44, 0, TAU); ctx.fill();
-      for (let i = 0; i < (isHero ? 5 : 2); i++) {{
-        const p = (t * 0.42 + i / 5) % 1;
+      for (let i = 0; i < (isHero ? 6 : 2); i++) {{
+        const p = (t * 0.45 + i / 6) % 1;
         ctx.fillStyle = '#FDE047'; ctx.globalAlpha = Math.sin(Math.PI * p) * amp;
-        ctx.beginPath(); ctx.arc(cx + Math.sin(p * 7 + i * 2) * S * 0.28, cy + S * 0.20 - p * S * 0.48, S * 0.012, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + Math.sin(p * 7 + i * 2) * S * 0.30, cy + S * 0.22 - p * S * 0.52, S * 0.013, 0, TAU); ctx.fill();
       }}
     }} else if (wp.fx === 'water') {{
       for (let i = 0; i < 2; i++) {{
-        const p = (t * 0.48 + i * 0.5) % 1;
-        ctx.strokeStyle = '#14B8A6'; ctx.lineWidth = S * 0.014;
-        ctx.globalAlpha = (1 - p) * 0.58 * amp;
-        ctx.beginPath(); ctx.ellipse(cx, S * 0.77, S * (0.20 + 0.22 * p), S * (0.045 + 0.04 * p), 0, 0, TAU); ctx.stroke();
+        const p = (t * 0.52 + i * 0.5) % 1;
+        ctx.strokeStyle = '#14B8A6'; ctx.lineWidth = S * 0.015;
+        ctx.globalAlpha = (1 - p) * 0.65 * amp;
+        ctx.beginPath(); ctx.ellipse(cx, S * 0.77, S * (0.20 + 0.23 * p), S * (0.042 + 0.042 * p), 0, 0, TAU); ctx.stroke();
       }}
-    }} else if (wp.fx === 'rgb') {{
-      const hue = (t * 85) % 360;
-      const rg = ctx.createRadialGradient(cx, S * 0.70, S * 0.04, cx, S * 0.70, S * 0.38);
-      rg.addColorStop(0, `hsla(${{hue}},95%,60%,0.32)`); rg.addColorStop(1, `hsla(${{(hue + 80) % 360}},95%,60%,0)`);
-      ctx.fillStyle = rg; ctx.globalAlpha = amp;
-      ctx.beginPath(); ctx.ellipse(cx, S * 0.70, S * 0.36, S * 0.16, 0, 0, TAU); ctx.fill();
+      // Sparkling splash droplets when puppet hops!
+      if (isHero && f.oy < -4) {{
+        for (let i = 0; i < 4; i++) {{
+          const p = (t * 1.6 + i / 4) % 1;
+          ctx.fillStyle = '#5EEAD4'; ctx.globalAlpha = Math.sin(Math.PI * p) * amp;
+          ctx.beginPath(); ctx.arc(cx + (i - 1.5) * S * 0.14, S * 0.74 - Math.sin(Math.PI * p) * S * 0.11, S * 0.013, 0, TAU); ctx.fill();
+        }}
+      }}
     }} else if (wp.fx === 'bubbles') {{
-      for (let i = 0; i < (isHero ? 5 : 2); i++) {{
-        const p = (t * 0.52 + i / 5) % 1;
-        const bx = cx + Math.sin(p * 5 + i * 1.8) * S * 0.26, by = cy + S * 0.22 - p * S * 0.52;
-        ctx.strokeStyle = fxCol; ctx.lineWidth = S * 0.010; ctx.globalAlpha = Math.sin(Math.PI * p) * 0.78 * amp;
+      for (let i = 0; i < (isHero ? 6 : 2); i++) {{
+        const p = (t * 0.55 + i / 6) % 1;
+        const bx = cx + Math.sin(p * 5 + i * 1.8) * S * 0.26, by = cy + S * 0.22 - p * S * 0.54;
+        ctx.strokeStyle = fxCol; ctx.lineWidth = S * 0.011; ctx.globalAlpha = Math.sin(Math.PI * p) * 0.82 * amp;
         ctx.beginPath(); ctx.arc(bx, by, S * (0.016 + 0.016 * (1 - p)), 0, TAU); ctx.stroke();
       }}
     }} else if (wp.fx === 'neon' || wp.fx === 'space') {{
@@ -712,22 +1067,22 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
       for (let i = 0; i < n; i++) {{
         const p = (t * 0.55 + i / n) % 1;
         const a = i * (TAU / n) + t * 0.35;
-        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.80 * amp;
-        drawStar4(ctx, cx + Math.cos(a) * r * (0.76 + 0.16 * p), cy + Math.sin(a) * r * (0.76 + 0.16 * p), S * 0.020, fxCol);
+        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.85 * amp;
+        drawStar4(ctx, cx + Math.cos(a) * r * (0.76 + 0.16 * p), cy + Math.sin(a) * r * (0.76 + 0.16 * p), S * 0.022, fxCol);
       }}
     }} else if (wp.fx === 'gold' || wp.fx === 'nature' || wp.fx === 'origami') {{
       const n = isHero ? 5 : 2;
       for (let i = 0; i < n; i++) {{
-        const p = (t * 0.38 + i / n) % 1;
+        const p = (t * 0.40 + i / n) % 1;
         const a = -Math.PI * 0.8 + i * 1.15 + t * 0.25;
-        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.75 * amp;
+        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.78 * amp;
         drawStar4(ctx, cx + Math.cos(a) * r * 0.84, cy + Math.sin(a) * r * 0.84 - p * S * 0.08, S * 0.022, fxCol);
       }}
     }} else if (wp.fx === 'music') {{
-      ctx.font = `700 ${{Math.round(S * 0.075)}}px system-ui`; ctx.fillStyle = fxCol;
+      ctx.font = `700 ${{Math.round(S * 0.078)}}px system-ui`; ctx.fillStyle = fxCol;
       for (let i = 0; i < 2; i++) {{
         const p = (t * 0.50 + i * 0.5) % 1;
-        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.82 * amp;
+        ctx.globalAlpha = Math.sin(Math.PI * p) * 0.85 * amp;
         ctx.fillText(i ? '♫' : '♪', cx + r * (0.58 + 0.14 * Math.sin(p * 4)), cy - r * (0.20 + 0.50 * p));
       }}
     }}
@@ -736,18 +1091,18 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
   // Interactive Click/Poke World-Native Burst!
   for (const b of f.bursts) {{
     const p = clamp(b.t / b.dur, 0, 1);
-    ctx.strokeStyle = fxCol; ctx.lineWidth = S * 0.022 * (1 - p);
-    ctx.globalAlpha = (1 - p) * 0.85;
-    ctx.beginPath(); ctx.arc(cx, cy, S * (0.20 + 0.28 * smooth01(p)), 0, TAU); ctx.stroke();
-    for (let i = 0; i < 6; i++) {{
-      const a = i * (TAU / 6) + p * 0.6;
-      const dist = S * (0.18 + 0.27 * smooth01(p));
-      ctx.globalAlpha = (1 - p) * 0.9;
-      drawStar4(ctx, cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, S * 0.028 * (1 - 0.5 * p), i % 2 ? '#FACC15' : fxCol);
+    ctx.strokeStyle = fxCol; ctx.lineWidth = S * 0.024 * (1 - p);
+    ctx.globalAlpha = (1 - p) * 0.88;
+    ctx.beginPath(); ctx.arc(cx, cy, S * (0.20 + 0.29 * smooth01(p)), 0, TAU); ctx.stroke();
+    for (let i = 0; i < 7; i++) {{
+      const a = i * (TAU / 7) + p * 0.7;
+      const dist = S * (0.18 + 0.28 * smooth01(p));
+      ctx.globalAlpha = (1 - p) * 0.92;
+      drawStar4(ctx, cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, S * 0.030 * (1 - 0.45 * p), i % 2 ? '#FACC15' : fxCol);
     }}
   }}
 
-  // AndroidCode Compact Status HUD Badges (KEEPS the REAL bot clearly visible inside!)
+  // AndroidCode Compact Status HUD Badges (keeps REAL bot clearly visible inside!)
   if (f.morph && f.m > 0.02) {{
     const col = f.gray > 0.5 ? '#94A3B8' : solidOf();
     const [g0, g1] = f.gray > 0.5 ? ['#94A3B8', '#64748B'] : gradOf();
@@ -755,8 +1110,6 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
     const bottomMorph = (f.morph === 'dots' || f.morph === 'dictating' || f.morph === 'writing');
     const medCy = bottomMorph ? S * 0.44 : cy;
     const medR = bottomMorph ? S * 0.27 : S * 0.29;
-
-    // Clean translucent AndroidCode badge ring framing the real bot
     ctx.strokeStyle = col; ctx.lineWidth = S * 0.015; ctx.globalAlpha = a * 0.26;
     ctx.beginPath(); ctx.arc(cx, medCy, medR, 0, TAU); ctx.stroke();
 
@@ -794,8 +1147,7 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
     }} else if (f.morph === 'spawning') {{
       const p = (t % 2.0) / 2.0, ease = smooth01(p);
       for (let i = 0; i < 6; i++) {{
-        const ang = i * (TAU / 6) + ease * 1.8;
-        const dist = r * (1.06 - 0.52 * ease);
+        const ang = i * (TAU / 6) + ease * 1.8, dist = r * (1.06 - 0.52 * ease);
         ctx.fillStyle = i % 2 ? g0 : g1; ctx.globalAlpha = a * Math.sin(Math.PI * p);
         ctx.beginPath(); ctx.arc(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist, S * 0.030, 0, TAU); ctx.fill();
       }}
@@ -814,11 +1166,9 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
       }}
     }} else if (f.morph === 'sending' || f.morph === 'receiving') {{
       for (let i = 0; i < 3; i++) {{
-        const p = (t * 0.95 + i / 3) % 1;
-        const q = f.morph === 'sending' ? p : (1 - p);
-        const px = cx + r * (0.45 + 0.60 * q), py = cy - r * (0.45 + 0.60 * q);
+        const p = (t * 0.95 + i / 3) % 1, q = f.morph === 'sending' ? p : (1 - p);
         ctx.fillStyle = g0; ctx.globalAlpha = a * Math.sin(Math.PI * p);
-        ctx.beginPath(); ctx.arc(px, py, S * (0.036 - 0.012 * q), 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + r * (0.45 + 0.60 * q), cy - r * (0.45 + 0.60 * q), S * (0.036 - 0.012 * q), 0, TAU); ctx.fill();
       }}
     }} else if (f.morph === 'uploading') {{
       for (let i = 0; i < 3; i++) {{
@@ -847,8 +1197,7 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
       ctx.fillText('!', cx + r * 0.70, cy - r * 0.70 + 1);
     }} else if (f.morph === 'bouncing') {{
       const u = (t * 1.45) % 1;
-      const bx = cx + (u - 0.5) * r * 1.35, by = S * 0.17 - Math.abs(Math.sin(Math.PI * u * 2)) * S * 0.08;
-      ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(bx, by, S * 0.040, 0, TAU); ctx.fill();
+      ctx.fillStyle = g0; ctx.beginPath(); ctx.arc(cx + (u - 0.5) * r * 1.35, S * 0.17 - Math.abs(Math.sin(Math.PI * u * 2)) * S * 0.08, S * 0.040, 0, TAU); ctx.fill();
     }} else if (f.morph === 'powering-down') {{
       const p = 0.5 + 0.5 * Math.cos(t * 2.1);
       ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = sw * 0.8; ctx.globalAlpha = a * (0.25 + 0.45 * p);
@@ -856,17 +1205,13 @@ function drawWorldAtmosphere(ctx, S, f, wp, isHero) {{
     }}
   }}
 
-  // Contextual Developer & Expressive Cues (subtle, crisp, never cluttering the artwork)
+  // Contextual Developer & Expressive Cues
   if (f.ex.cue && f.m < 0.25 && !(isHero && curDisabled)) {{
-    const col = solidOf();
-    const [g0] = gradOf();
-    const cue = f.ex.cue;
+    const col = solidOf(), [g0] = gradOf(), cue = f.ex.cue;
     if (cue === 'confetti') {{
       const cols = ['#FACC15', '#22C55E', '#3B82F6', '#FB7185', '#A855F7'];
       for (let i = 0; i < 8; i++) {{
-        const p = (t * 0.74 + i / 8) % 1;
-        const ang = -Math.PI * 0.90 + i * 0.34;
-        const dist = r * (0.62 + 0.44 * p);
+        const p = (t * 0.74 + i / 8) % 1, ang = -Math.PI * 0.90 + i * 0.34, dist = r * (0.62 + 0.44 * p);
         ctx.save(); ctx.translate(cx + Math.cos(ang) * dist, cy + Math.sin(ang) * dist + p * p * S * 0.07);
         ctx.rotate(p * 6 + i); ctx.globalAlpha = Math.sin(Math.PI * p);
         ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-S * 0.024, -S * 0.011, S * 0.048, S * 0.022); ctx.restore();

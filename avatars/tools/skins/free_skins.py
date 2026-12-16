@@ -52,15 +52,17 @@ def render_gom_lam(variant: str, idx: int, state: str) -> str:
             f'<path d="M 332 232 Q 392 222 384 282 Q 378 320 330 310" fill="none" stroke="{OUTLINE}" stroke-width="24" stroke-linecap="round"/>'
             f'<path d="M 332 232 Q 392 222 384 282 Q 378 320 330 310" fill="none" stroke="{glaze}" stroke-width="11" stroke-linecap="round"/>'
             f'<ellipse cx="252" cy="286" rx="94" ry="82" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<g data-rig="lid" data-px="252" data-py="208">'
             f'<path d="M 192 214 Q 252 178 312 214 Z" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="6.5" stroke-linejoin="round"/>'
             f'<circle cx="252" cy="180" r="16" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'</g>'
         )
         pat = f'<path d="M 170 320 Q 204 300 238 320 T 306 320 T 338 316" fill="none" stroke="{cobalt}" stroke-width="9" stroke-linecap="round"/>'
         ey_x, ey_y = 252, 266
     elif variant == "chum":
         body = (
             f'<path d="M 196 174 H 316 L 306 202 C 358 228 362 324 316 376 H 196 C 150 324 154 228 206 202 Z" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
-            f'<ellipse cx="256" cy="174" rx="64" ry="16" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="6.5"/>'
+            f'<g data-rig="lid" data-px="256" data-py="174"><ellipse cx="256" cy="174" rx="64" ry="16" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="6.5"/></g>'
         )
         pat = f'<path d="M 174 326 Q 214 304 256 326 T 338 326" fill="none" stroke="{cobalt}" stroke-width="10" stroke-linecap="round"/><circle cx="256" cy="354" r="8" fill="{cobalt_lt}"/>'
         ey_x, ey_y = 256, 264
@@ -83,8 +85,10 @@ def render_gom_lam(variant: str, idx: int, state: str) -> str:
     elif variant == "bat-nap":
         body = (
             f'<path d="M 152 250 H 360 C 354 344 314 382 256 382 C 198 382 158 344 152 250 Z" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
+            f'<g data-rig="lid" data-px="256" data-py="236">'
             f'<path d="M 156 248 C 174 176 338 176 356 248 Z" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="7" stroke-linejoin="round"/>'
             f'<ellipse cx="256" cy="182" rx="34" ry="13" fill="{glaze}" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'</g>'
         )
         pat = f'<path d="M 184 334 Q 256 356 328 334" fill="none" stroke="{cobalt}" stroke-width="9" stroke-linecap="round"/>'
         ey_x, ey_y = 256, 294
@@ -92,7 +96,7 @@ def render_gom_lam(variant: str, idx: int, state: str) -> str:
         body = (
             f'<circle cx="256" cy="316" r="76" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7"/>'
             f'<circle cx="256" cy="202" r="52" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7"/>'
-            f'<rect x="238" y="132" width="36" height="26" rx="8" fill="#B45309" stroke="{OUTLINE}" stroke-width="6"/>'
+            f'<g data-rig="lid" data-px="256" data-py="145"><rect x="238" y="132" width="36" height="26" rx="8" fill="#B45309" stroke="{OUTLINE}" stroke-width="6"/></g>'
             f'<path d="M 212 246 H 300" stroke="#D7263D" stroke-width="11" stroke-linecap="round"/>'
         )
         pat = f'<circle cx="256" cy="336" r="24" fill="none" stroke="{cobalt}" stroke-width="7" stroke-dasharray="10 8"/>'
@@ -102,8 +106,10 @@ def render_gom_lam(variant: str, idx: int, state: str) -> str:
             f'<path d="M 188 344 L 176 392 M 256 352 V 396 M 324 344 L 336 392" stroke="{cobalt}" stroke-width="18" stroke-linecap="round"/>'
             f'<path d="M 188 344 L 176 392 M 256 352 V 396 M 324 344 L 336 392" stroke="{OUTLINE}" stroke-width="6" stroke-linecap="round"/>'
             f'<rect x="166" y="218" width="180" height="134" rx="52" fill="url(#glz_{idx})" stroke="{OUTLINE}" stroke-width="7"/>'
+            f'<g data-rig="lid" data-px="256" data-py="210">'
             f'<path d="M 176 218 Q 256 146 336 218 Z" fill="{cobalt}" stroke="{OUTLINE}" stroke-width="7"/>'
             f'<circle cx="256" cy="156" r="14" fill="{glaze}" stroke="{OUTLINE}" stroke-width="5.5"/>'
+            f'</g>'
         )
         pat = f'<path d="M 192 318 H 320" stroke="{cobalt}" stroke-width="9" stroke-linecap="round"/>'
         ey_x, ey_y = 256, 274
@@ -249,9 +255,9 @@ def render_giay_xep(variant: str, idx: int, state: str) -> str:
         )
         eye_pt = (176, 214)
 
-    # Punched paper hole eyes
+    # Punched paper hole eyes (rigged for natural blinking & cursor gaze!)
     ex, ey = eye_pt
-    eyes = f'<circle cx="{ex - 12}" cy="{ey}" r="6.5" fill="{OUTLINE}"/><circle cx="{ex + 12}" cy="{ey}" r="6.5" fill="{OUTLINE}"/>'
+    eyes = f'<g data-rig="eyes" data-px="{ex}" data-py="{ey}"><circle cx="{ex - 12}" cy="{ey}" r="6.5" fill="{OUTLINE}"/><circle cx="{ex + 12}" cy="{ey}" r="6.5" fill="{OUTLINE}"/></g>'
     if state == "sleeping":
         eyes = cute_eyes(ex, ey, 14, 6, OUTLINE, state="sleeping")
     elif state == "error":
@@ -285,12 +291,14 @@ def render_den_long(variant: str, idx: int, state: str) -> str:
         f'<stop offset="100%" stop-color="{shade(c_silk, 0.65)}"/>'
         f"</radialGradient>"
     )
-    # Top string + gold caps + bottom tassel
+    # Top string + gold caps + articulated double-pendulum bottom tassel
     tassel = (
         f'<line x1="256" y1="74" x2="256" y2="122" stroke="{gold}" stroke-width="7" stroke-linecap="round"/>'
         f'<rect x="218" y="114" width="76" height="22" rx="7" fill="{gold}" stroke="{OUTLINE}" stroke-width="6"/>'
         f'<rect x="224" y="346" width="64" height="20" rx="6" fill="{gold}" stroke="{OUTLINE}" stroke-width="6"/>'
+        f'<g data-rig="tassel" data-px="256" data-py="366">'
         f'<path d="M 244 366 L 234 426 M 256 366 V 434 M 268 366 L 278 426" stroke="{c_silk}" stroke-width="8" stroke-linecap="round"/>'
+        f'</g>'
     )
     fill_ref = f"url(#ln_{idx}_{state})"
     if variant == "den-tron":
@@ -332,7 +340,7 @@ def render_den_long(variant: str, idx: int, state: str) -> str:
         ribs = ""
 
     eyes = cute_eyes(256 if variant != "den-ca" else 206, 240, spread=28, r=11, col="#FFFBE0", state=state, glow="#FFF59D")
-    return wrap_skin_svg(state=state, defs=defs, base=tassel, body=shape, pattern=ribs, accessory=eyes, state_accent=c_glow)
+    return wrap_skin_svg(state=state, defs=defs, base="", body=tassel + shape, pattern=ribs, accessory=eyes, state_accent=c_glow)
 
 
 # ===========================================================================
@@ -371,7 +379,7 @@ def render_mach_sang(variant: str, idx: int, state: str) -> str:
         f'<path d="{d}" fill="none" stroke="{neon}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"{dash}/>'
         f'<path d="{d}" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"{dash}/>'
     )
-    pads = f'<circle cx="222" cy="236" r="11" fill="#0F1528" stroke="{neon}" stroke-width="6"/><circle cx="290" cy="236" r="11" fill="#0F1528" stroke="{neon}" stroke-width="6"/>'
+    pads = f'<g data-rig="eyes" data-px="256" data-py="236"><circle cx="222" cy="236" r="11" fill="#0F1528" stroke="{neon}" stroke-width="6"/><circle cx="290" cy="236" r="11" fill="#0F1528" stroke="{neon}" stroke-width="6"/></g>'
     if state == "sleeping":
         pads = cute_eyes(256, 236, 32, 9, neon, state="sleeping")
     elif state == "error":

@@ -290,6 +290,13 @@ data class ExpressiveMotionFrame(
     val eyeGazeX: Float = 0f,
     val eyeGazeY: Float = 0f,
     val propLag: Float = 0f,
+    val headTiltDeg: Float = 0f,
+    val headOffsetY: Float = 0f,
+    val armLeftDeg: Float = 0f,
+    val armRightDeg: Float = 0f,
+    val legStrideDeg: Float = 0f,
+    val ballBounceY: Float = 0f,
+    val ballSpinDeg: Float = 0f,
 )
 
 private data class ActivePoke(val kind: PokeKind, var t: Float = 0f)
@@ -324,6 +331,12 @@ class AvatarMotionController(
     private val spGazeX = CriticallyDampedSpring(0f, 12f)
     private val spGazeY = CriticallyDampedSpring(0f, 12f)
     private val spProp = CriticallyDampedSpring(0f, 8.5f)
+    private val spHeadRot = CriticallyDampedSpring(0f, 11.5f)
+    private val spHeadY = CriticallyDampedSpring(0f, 12.5f)
+    private val spArmL = CriticallyDampedSpring(0f, 12f)
+    private val spArmR = CriticallyDampedSpring(0f, 12f)
+    private val spLeg = CriticallyDampedSpring(0f, 13f)
+    private val spBallY = CriticallyDampedSpring(0f, 11f)
     private var activeMorph: MorphIndicator? = initialExpression.morph
     private var currentEyeMood: EyeMood = LivingEyeGeometry.moodForExpression(initialExpression)
     private var previousEyeMood: EyeMood = currentEyeMood
@@ -349,6 +362,7 @@ class AvatarMotionController(
             spGray.snap(if (next.usesGrayscale) 1f else 0f)
             spX.snap(0f); spY.snap(0f); spSx.snap(1f); spSy.snap(1f)
             spRot.snap(0f); spYaw.snap(0f); spPitch.snap(0f)
+            spHeadRot.snap(0f); spHeadY.snap(0f); spArmL.snap(0f); spArmR.snap(0f); spLeg.snap(0f); spBallY.snap(0f)
             if (next.morph == null) activeMorph = null
         }
     }
@@ -439,11 +453,18 @@ class AvatarMotionController(
         spGazeX.target = if (gazeHeld) gazeTargetX else 0f
         spGazeY.target = if (gazeHeld) gazeTargetY else 0f
         spProp.target = (-spX.velocity * 0.015f + pose.rot * 0.04f).coerceIn(-1.2f, 1.2f)
+        spHeadRot.target = pose.headRot + if (gazeHeld) gazeTargetX * 12f else 0f
+        spHeadY.target = pose.headDy + if (gazeHeld) gazeTargetY * 6f else 0f
+        spArmL.target = pose.armL
+        spArmR.target = pose.armR
+        spLeg.target = pose.legStride
+        spBallY.target = pose.ballDy
 
         spX.step(dt); spY.step(dt); spSx.step(dt); spSy.step(dt)
         spRot.step(dt); spYaw.step(dt); spPitch.step(dt)
         spMorph.step(dt); spGray.step(dt)
         spGazeX.step(dt); spGazeY.step(dt); spProp.step(dt)
+        spHeadRot.step(dt); spHeadY.step(dt); spArmL.step(dt); spArmR.step(dt); spLeg.step(dt); spBallY.step(dt)
 
         if (expression.morph == null && spMorph.value < 0.01f) {
             activeMorph = null
@@ -477,6 +498,9 @@ class AvatarMotionController(
         var pokeSx = 1f
         var pokeSy = 1f
         var spark = 0f
+        var pokeArm = 0f
+        var pokeHeadR = 0f
+        var pokeBallY = 0f
         for (p in pokes) {
             val u = (p.t / p.kind.durationSec).coerceIn(0f, 1f)
             when (p.kind) {
@@ -484,23 +508,30 @@ class AvatarMotionController(
                     // Smooth 360-degree showcase spin
                     pokeYaw += 180f * (1f - cos(PI * u).toFloat())
                     pokeLift -= 10f * sin(PI * u).toFloat()
+                    pokeArm += 20f * sin(PI * u).toFloat()
                 }
                 PokeKind.BOUNCE -> {
                     val squash = smoothBump(u, 0f, 0.20f) + smoothBump(u, 0.80f, 1f)
                     val stretch = smoothBump(u, 0.20f, 0.80f)
-                    pokeLift -= 36f * sin(PI * ((u - 0.14f) / 0.72f).coerceIn(0f, 1f)).toFloat()
+                    val hop = sin(PI * ((u - 0.14f) / 0.72f).coerceIn(0f, 1f)).toFloat()
+                    pokeLift -= 36f * hop
                     pokeSx *= 1f + 0.11f * squash - 0.06f * stretch
                     pokeSy *= 1f - 0.12f * squash + 0.08f * stretch
+                    pokeArm += 24f * hop
+                    pokeBallY -= 44f * hop
                 }
                 PokeKind.NOD -> {
-                    pokePitch += 18f * sin(PI * 2f * u).toFloat() * (1f - 0.3f * u)
+                    val nd = sin(PI * 2f * u).toFloat() * (1f - 0.3f * u)
+                    pokePitch += 18f * nd
                     pokeLift += 6f * sin(PI * 2f * u).toFloat()
+                    pokeHeadR += 10f * nd
                 }
                 PokeKind.SPARK -> {
                     val pulse = sin(PI * u).toFloat()
                     spark = max(spark, pulse)
                     pokeSx *= 1f + 0.05f * pulse
                     pokeSy *= 1f + 0.05f * pulse
+                    pokeArm += 16f * pulse
                 }
                 PokeKind.BLINK -> Unit
             }
@@ -562,6 +593,13 @@ class AvatarMotionController(
             eyeGazeX = spGazeX.value.coerceIn(-1f, 1f),
             eyeGazeY = spGazeY.value.coerceIn(-1f, 1f),
             propLag = spProp.value,
+            headTiltDeg = (spHeadRot.value + pokeHeadR) * bodyBlend,
+            headOffsetY = spHeadY.value * bodyBlend,
+            armLeftDeg = (spArmL.value + pokeArm) * bodyBlend,
+            armRightDeg = (spArmR.value - pokeArm) * bodyBlend,
+            legStrideDeg = spLeg.value * bodyBlend,
+            ballBounceY = (spBallY.value + pokeBallY) * bodyBlend,
+            ballSpinDeg = (elapsedSec * if (expression == BotExpression.WORKING || expression == BotExpression.RUNNING) 320f else 55f) % 360f,
         )
     }
 
@@ -573,6 +611,12 @@ class AvatarMotionController(
         val rot: Float = 0f,
         val yaw: Float = 0f,
         val pitch: Float = 0f,
+        val headRot: Float = 0f,
+        val headDy: Float = 0f,
+        val armL: Float = 0f,
+        val armR: Float = 0f,
+        val legStride: Float = 0f,
+        val ballDy: Float = 0f,
     )
 
     private fun evaluateClipTarget(expr: BotExpression, t: Float): ClipPose {
@@ -581,42 +625,65 @@ class AvatarMotionController(
             BotExpression.IDLE -> {
                 val b = 0.5f - 0.5f * cos(tau * t / 3.2f)
                 val look = sin(tau * t / 5.4f)
-                ClipPose(ox = look * 5f, oy = -6f * b, sx = 1f - 0.014f * b, sy = 1f + 0.032f * b, rot = look * 2.2f, yaw = look * 12f)
+                val sw = sin(tau * t / 3.2f)
+                ClipPose(
+                    ox = look * 5f, oy = -6f * b, sx = 1f - 0.014f * b, sy = 1f + 0.032f * b,
+                    rot = look * 2.2f, yaw = look * 12f,
+                    headRot = look * 6f, armL = sw * 4.5f, armR = -sw * 4.5f,
+                    ballDy = -abs(sin(tau * t / 2.2f)) * 7f,
+                )
             }
             BotExpression.LISTENING -> {
                 val p = 0.5f - 0.5f * cos(tau * t / 2.4f)
-                ClipPose(oy = -5f * p, sx = 1.02f + 0.02f * p, sy = 1.02f + 0.02f * p, pitch = -8f - 4f * p, rot = 2f * sin(tau * t / 3.2f))
+                ClipPose(oy = -5f * p, sx = 1.02f + 0.02f * p, sy = 1.02f + 0.02f * p, pitch = -8f - 4f * p, rot = 2f * sin(tau * t / 3.2f), headRot = 9f + 4f * sin(tau * t / 2.8f), headDy = -3f * p)
             }
             BotExpression.THINKING, BotExpression.DOTS -> {
                 val s = sin(tau * t / 2.0f)
-                ClipPose(oy = -5f * abs(s), rot = s * 5f, yaw = s * 14f)
+                ClipPose(oy = -5f * abs(s), rot = s * 5f, yaw = s * 14f, headRot = -11f + s * 7f, armL = -10f + s * 6f, armR = 6f)
             }
             BotExpression.STREAMING -> {
                 val p = 0.5f - 0.5f * cos(tau * t / 0.85f)
                 val w = sin(tau * t / 1.7f)
-                ClipPose(oy = -8f * p, sx = 1f - 0.03f * p, sy = 1f + 0.045f * p, rot = w * 4f, yaw = w * 10f)
+                ClipPose(oy = -8f * p, sx = 1f - 0.03f * p, sy = 1f + 0.045f * p, rot = w * 4f, yaw = w * 10f, headRot = w * 8f, headDy = -4f * p, armL = -12f * p, armR = 12f * p)
             }
             BotExpression.SEARCHING, BotExpression.RADAR -> {
                 val s = sin(tau * t / 2.4f)
-                ClipPose(ox = s * 6f, yaw = s * 22f, rot = s * 4f)
+                ClipPose(ox = s * 6f, yaw = s * 22f, rot = s * 4f, headRot = s * 14f, armR = -12f * abs(s))
             }
             BotExpression.READING -> {
                 val scan = sin(tau * t / 2.2f)
                 val line = sin(tau * t / 0.73f)
-                ClipPose(ox = scan * 8f, oy = 3f * line, yaw = scan * 18f, pitch = 8f, rot = scan * 3.5f)
+                ClipPose(ox = scan * 8f, oy = 3f * line, yaw = scan * 18f, pitch = 8f, rot = scan * 3.5f, headRot = scan * 12f, headDy = 5f)
             }
             BotExpression.WORKING -> {
                 val p = 0.5f - 0.5f * cos(tau * t / 0.78f)
-                ClipPose(ox = 7f * p, oy = -12f * p, sx = 1.03f - 0.06f * p, sy = 0.97f + 0.07f * p, rot = 5.5f * p, yaw = 10f * p)
+                val sw = sin(tau * t / 0.78f)
+                ClipPose(
+                    ox = 7f * p, oy = -12f * p, sx = 1.03f - 0.06f * p, sy = 0.97f + 0.07f * p,
+                    rot = 5.5f * p, yaw = 10f * p,
+                    headRot = 7f + sw * 5f, headDy = -4f * p,
+                    armL = sw * 22f, armR = -sw * 22f, legStride = sw * 14f,
+                    ballDy = -abs(sw) * 24f,
+                )
             }
             BotExpression.CODING -> {
                 val tap = abs(sin(tau * t / 0.55f))
+                val sw = sin(tau * t / 0.55f)
                 val sway = sin(tau * t / 1.6f)
-                ClipPose(ox = sway * 5f, oy = -7f * tap, sx = 1.03f - 0.04f * tap, sy = 0.97f + 0.05f * tap, rot = sway * 3.5f, pitch = 6f)
+                ClipPose(
+                    ox = sway * 5f, oy = -7f * tap, sx = 1.03f - 0.04f * tap, sy = 0.97f + 0.05f * tap,
+                    rot = sway * 3.5f, pitch = 6f,
+                    headRot = sway * 7f, headDy = 4f - 4f * tap,
+                    armL = 12f * sw, armR = -12f * sw,
+                )
             }
             BotExpression.RUNNING -> {
                 val pulse = 0.5f - 0.5f * cos(tau * t / 0.95f)
-                ClipPose(oy = -9f * pulse, sx = 1f - 0.025f * pulse, sy = 1f + 0.04f * pulse, rot = 3f * sin(tau * t / 0.95f))
+                val sw = sin(tau * t / 0.95f)
+                ClipPose(
+                    oy = -9f * pulse, sx = 1f - 0.025f * pulse, sy = 1f + 0.04f * pulse, rot = 3f * sw,
+                    armL = sw * 24f, armR = -sw * 24f, legStride = sw * 16f, ballDy = -abs(sw) * 20f,
+                )
             }
             BotExpression.COMPUTING -> {
                 val s = sin(tau * t / 2.2f)
@@ -646,7 +713,10 @@ class AvatarMotionController(
                 }
                 val amp = if (expr == BotExpression.EXCITED) 30f else 22f
                 val tilt = sin(tau * u) * (if (expr == BotExpression.EXCITED) 9f else 5f)
-                ClipPose(oy = -amp * hop, sx = 1f - 0.07f * hop, sy = 1f + 0.09f * hop, rot = tilt)
+                ClipPose(
+                    oy = -amp * hop, sx = 1f - 0.07f * hop, sy = 1f + 0.09f * hop, rot = tilt,
+                    headRot = -tilt * 1.1f, headDy = -10f * hop, armL = 24f * hop, armR = -24f * hop, ballDy = -36f * hop,
+                )
             }
             BotExpression.LAUGHING -> {
                 val gigg = abs(sin(tau * t / 0.38f))
@@ -721,7 +791,12 @@ class AvatarMotionController(
             BotExpression.CELEBRATE -> {
                 val u = (t % 2.6f) / 2.6f
                 val hop = abs(sin(tau * u))
-                ClipPose(oy = -24f * hop, sx = 0.95f + 0.08f * (1f - hop), sy = 1.08f * hop + 0.95f * (1f - hop), yaw = 360f * u, rot = 7f * sin(tau * u))
+                ClipPose(
+                    oy = -24f * hop, sx = 0.95f + 0.08f * (1f - hop), sy = 1.08f * hop + 0.95f * (1f - hop),
+                    yaw = 360f * u, rot = 7f * sin(tau * u),
+                    headRot = -12f * sin(tau * u), headDy = -12f * hop,
+                    armL = 28f * hop, armR = -28f * hop, ballDy = -40f * hop,
+                )
             }
             BotExpression.APPROVING -> {
                 val u = (t % 1.4f) / 1.4f

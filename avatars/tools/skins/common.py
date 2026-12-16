@@ -129,33 +129,35 @@ def cute_eyes(cx: float, cy: float, spread: float = 22.0, r: float = 7.5, col: s
     """Reusable expressive pure-vector eyes adapting automatically to the 6 mandatory states."""
     lx, rx = cx - spread, cx + spread
     if state == "sleeping":
-        return (
+        inner = (
             f'<path d="M {lx - r:.1f} {cy:.1f} Q {lx:.1f} {cy + r:.1f} {lx + r:.1f} {cy:.1f} '
             f'M {rx - r:.1f} {cy:.1f} Q {rx:.1f} {cy + r:.1f} {rx + r:.1f} {cy:.1f}" '
             f'fill="none" stroke="{col}" stroke-width="{max(3.5, r * 0.55):.1f}" stroke-linecap="round"/>'
         )
-    if state == "success":
-        return (
+    elif state == "success":
+        inner = (
             f'<path d="M {lx - r:.1f} {cy + r * 0.3:.1f} Q {lx:.1f} {cy - r:.1f} {lx + r:.1f} {cy + r * 0.3:.1f} '
             f'M {rx - r:.1f} {cy + r * 0.3:.1f} Q {rx:.1f} {cy - r:.1f} {rx + r:.1f} {cy + r * 0.3:.1f}" '
             f'fill="none" stroke="{col}" stroke-width="{max(4.0, r * 0.6):.1f}" stroke-linecap="round"/>'
         )
-    if state == "error":
+    elif state == "error":
         d = r * 0.8
-        return (
+        inner = (
             f'<path d="M {lx - d:.1f} {cy - d:.1f} L {lx + d:.1f} {cy + d:.1f} M {lx + d:.1f} {cy - d:.1f} L {lx - d:.1f} {cy + d:.1f} '
             f'M {rx - d:.1f} {cy - d:.1f} L {rx + d:.1f} {cy + d:.1f} M {rx + d:.1f} {cy - d:.1f} L {rx - d:.1f} {cy + d:.1f}" '
             f'stroke="{col}" stroke-width="{max(4.0, r * 0.55):.1f}" stroke-linecap="round"/>'
         )
-    dy = -r * 0.35 if state == "thinking" else 0.0
-    gl = f'<circle cx="{lx:.1f}" cy="{cy + dy:.1f}" r="{r * 1.55:.1f}" fill="{glow}" opacity="0.35"/><circle cx="{rx:.1f}" cy="{cy + dy:.1f}" r="{r * 1.55:.1f}" fill="{glow}" opacity="0.35"/>' if glow else ""
-    return (
-        f'{gl}'
-        f'<circle cx="{lx:.1f}" cy="{cy + dy:.1f}" r="{r:.1f}" fill="{col}"/>'
-        f'<circle cx="{rx:.1f}" cy="{cy + dy:.1f}" r="{r:.1f}" fill="{col}"/>'
-        f'<circle cx="{lx - r * 0.28:.1f}" cy="{cy + dy - r * 0.28:.1f}" r="{r * 0.32:.1f}" fill="#FFFFFF"/>'
-        f'<circle cx="{rx - r * 0.28:.1f}" cy="{cy + dy - r * 0.28:.1f}" r="{r * 0.32:.1f}" fill="#FFFFFF"/>'
-    )
+    else:
+        dy = -r * 0.35 if state == "thinking" else 0.0
+        gl = f'<circle cx="{lx:.1f}" cy="{cy + dy:.1f}" r="{r * 1.55:.1f}" fill="{glow}" opacity="0.35"/><circle cx="{rx:.1f}" cy="{cy + dy:.1f}" r="{r * 1.55:.1f}" fill="{glow}" opacity="0.35"/>' if glow else ""
+        inner = (
+            f'{gl}'
+            f'<circle cx="{lx:.1f}" cy="{cy + dy:.1f}" r="{r:.1f}" fill="{col}"/>'
+            f'<circle cx="{rx:.1f}" cy="{cy + dy:.1f}" r="{r:.1f}" fill="{col}"/>'
+            f'<circle cx="{lx - r * 0.28:.1f}" cy="{cy + dy - r * 0.28:.1f}" r="{r * 0.32:.1f}" fill="#FFFFFF"/>'
+            f'<circle cx="{rx - r * 0.28:.1f}" cy="{cy + dy - r * 0.28:.1f}" r="{r * 0.32:.1f}" fill="#FFFFFF"/>'
+        )
+    return f'<g data-rig="eyes" data-px="{cx:.1f}" data-py="{cy:.1f}">{inner}</g>'
 
 
 def state_decor(state: str, accent: Optional[str] = None) -> Tuple[str, str]:

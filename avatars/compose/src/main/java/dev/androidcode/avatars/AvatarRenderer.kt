@@ -440,6 +440,8 @@ fun DoiHinhCanvas(
     parallaxX: Float = 0f,
     parallaxY: Float = 0f,
     modifier: Modifier = Modifier,
+    articulated: ExpressiveMotionFrame? = null,
+    showStateRing: Boolean = true,
 ) {
     val palette = AvatarTokens.PALETTES[params.paletteIndex.coerceIn(0, AvatarTokens.PALETTES.lastIndex)]
     val baseColorRaw = AvatarTokens.BASES[params.baseIndex.coerceIn(0, AvatarTokens.BASES.lastIndex)].color
@@ -477,7 +479,9 @@ fun DoiHinhCanvas(
         scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
             // 1. Layer: state-bg & evo-aura
             if (!params.disabled) {
-                drawStateBackground(state, ringColor, motion, params.progress)
+                if (showStateRing) {
+                    drawStateBackground(state, ringColor, motion, params.progress)
+                }
                 if (evo.level >= 5) {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -541,13 +545,28 @@ fun DoiHinhCanvas(
                         )
                     }
 
-                    // Legs & boots
-                    drawRoleLegs(params.figure, state, socksCol, c2, params.accessory == Accessory.TAT_SOC, baseAlpha)
+                    // Legs & boots (articulated left/right hip stride!)
+                    drawRoleLegs(
+                        figure = params.figure,
+                        state = state,
+                        socksCol = socksCol,
+                        stripeCol = c2,
+                        stripedSocks = params.accessory == Accessory.TAT_SOC,
+                        alpha = baseAlpha,
+                        strideDeg = articulated?.legStrideDeg ?: 0f,
+                    )
 
                     // Torso group (arms, shorts, jersey, pattern, trim, number, medals, torso accessories)
                     translate(top = torsoDy) {
                         rotate(degrees = torsoRot, pivot = Offset(256f, 290f)) {
-                            drawRoleArms(params.figure, state, c1, baseAlpha)
+                            drawRoleArms(
+                                figure = params.figure,
+                                state = state,
+                                sleeveCol = c1,
+                                alpha = baseAlpha,
+                                armLeftDeg = articulated?.armLeftDeg ?: 0f,
+                                armRightDeg = articulated?.armRightDeg ?: 0f,
+                            )
 
                             if (!params.figure.isCoat) {
                                 drawPath(DoiHinhPaths.shortsPath, color = shortsCol.copy(alpha = baseAlpha))
@@ -654,14 +673,15 @@ fun DoiHinhCanvas(
                         }
                     }
 
-                    // Glossy faceless egg head
-                    val headX = 256f + if (params.figure == Figure.THU_MON && state in setOf(BotState.IDLE, BotState.WORKING)) -20f else if (state == BotState.SLEEPING) 10f else 0f
-                    val headY = 146f + torsoDy + motion.headOffsetY + if (state == BotState.SLEEPING) 10f else 0f
-                    drawEggHead(headX, headY, motion.headTiltDeg, state == BotState.SLEEPING, baseAlpha)
+                    // Glossy faceless egg head (articulated neck tilt + vertical bob!)
+                    val headX = 256f + (if (params.figure == Figure.THU_MON && state in setOf(BotState.IDLE, BotState.WORKING)) -20f else if (state == BotState.SLEEPING) 10f else 0f) + (articulated?.eyeGazeX ?: 0f) * 4.5f
+                    val headY = 146f + torsoDy + motion.headOffsetY + (articulated?.headOffsetY ?: 0f) + if (state == BotState.SLEEPING) 10f else 0f
+                    val headTilt = motion.headTiltDeg + (articulated?.headTiltDeg ?: 0f)
+                    drawEggHead(headX, headY, headTilt, state == BotState.SLEEPING, baseAlpha)
                 }
             }
 
-            // Soccer ball on pitch/base
+            // Soccer ball on pitch/base (bounces & spins independently!)
             val showBall = (params.accessory == Accessory.BONG_DUOI_CHAN ||
                 params.figure == Figure.TIEN_DAO ||
                 params.figure == Figure.TIEN_VE_KIEN_THIET ||
@@ -670,8 +690,8 @@ fun DoiHinhCanvas(
                 params.figure != Figure.THU_MON && state != BotState.SLEEPING
             if (showBall) {
                 val bx = if (params.figure == Figure.TIEN_DAO && state == BotState.IDLE) 382f else if (params.figure == Figure.TIEN_VE_KIEN_THIET) 186f else 322f
-                val by = if (params.figure == Figure.TIEN_DAO && state == BotState.IDLE) 356f else 414f
-                drawFootball(bx + pBase.x, by + pBase.y, 19.5f, baseAlpha)
+                val by = (if (params.figure == Figure.TIEN_DAO && state == BotState.IDLE) 356f else 414f) + (articulated?.ballBounceY ?: 0f)
+                drawFootball(bx + pBase.x, by + pBase.y, 19.5f, baseAlpha, articulated?.ballSpinDeg ?: 0f)
             }
 
             // 4. Layer: detail (foreground state markers)
@@ -916,8 +936,11 @@ private fun DrawScope.drawRoleLegs(
     stripeCol: Color,
     stripedSocks: Boolean,
     alpha: Float,
+    strideDeg: Float = 0f,
 ) {
     val legCol = if (figure.isCoat) Color(0xFF252B36) else socksCol
+    val lPivot = Offset(232f, 336f)
+    val rPivot = Offset(280f, 336f)
     when {
         state == BotState.SLEEPING -> {
             drawLimb(226f, 354f, 214f, 412f, 22f, legCol, alpha)
@@ -926,54 +949,55 @@ private fun DrawScope.drawRoleLegs(
             drawBoot(304f, 424f, 6f, alpha)
         }
         figure == Figure.THU_MON && state in setOf(BotState.IDLE, BotState.WORKING) -> {
-            drawLimb(236f, 336f, 206f, 414f, 23f, legCol, alpha)
-            drawLimb(278f, 330f, 334f, 386f, 22f, legCol, alpha)
-            drawBoot(198f, 422f, -14f, alpha)
-            drawBoot(346f, 396f, 34f, alpha)
+            rotate(-strideDeg, lPivot) { drawLimb(236f, 336f, 206f, 414f, 23f, legCol, alpha); drawBoot(198f, 422f, -14f, alpha) }
+            rotate(strideDeg, rPivot) { drawLimb(278f, 330f, 334f, 386f, 22f, legCol, alpha); drawBoot(346f, 396f, 34f, alpha) }
         }
         state == BotState.WORKING || (figure == Figure.TIEN_VE_CANH && state == BotState.IDLE) -> {
-            drawLimb(236f, 334f, 184f, 384f, 22f, legCol, alpha)
-            drawLimb(278f, 334f, 294f, 414f, 23f, legCol, alpha)
-            drawBoot(172f, 390f, 36f, alpha)
-            drawBoot(304f, 422f, 6f, alpha)
+            rotate(-strideDeg, lPivot) { drawLimb(236f, 334f, 184f, 384f, 22f, legCol, alpha); drawBoot(172f, 390f, 36f, alpha) }
+            rotate(strideDeg, rPivot) { drawLimb(278f, 334f, 294f, 414f, 23f, legCol, alpha); drawBoot(304f, 422f, 6f, alpha) }
         }
         figure == Figure.TIEN_DAO && state == BotState.IDLE -> {
-            drawLimb(232f, 336f, 224f, 416f, 23f, legCol, alpha)
-            drawLimb(280f, 332f, 344f, 376f, 22f, legCol, alpha)
-            drawBoot(220f, 424f, -5f, alpha)
-            drawBoot(356f, 382f, 16f, alpha)
+            rotate(-strideDeg, lPivot) { drawLimb(232f, 336f, 224f, 416f, 23f, legCol, alpha); drawBoot(220f, 424f, -5f, alpha) }
+            rotate(strideDeg, rPivot) { drawLimb(280f, 332f, 344f, 376f, 22f, legCol, alpha); drawBoot(356f, 382f, 16f, alpha) }
         }
         else -> {
-            drawLimb(232f, 334f, 220f, 416f, 23f, legCol, alpha)
-            drawLimb(280f, 334f, 292f, 416f, 23f, legCol, alpha)
-            drawBoot(214f, 424f, -5f, alpha)
-            drawBoot(298f, 424f, 5f, alpha)
+            rotate(-strideDeg, lPivot) { drawLimb(232f, 334f, 220f, 416f, 23f, legCol, alpha); drawBoot(214f, 424f, -5f, alpha) }
+            rotate(strideDeg, rPivot) { drawLimb(280f, 334f, 292f, 416f, 23f, legCol, alpha); drawBoot(298f, 424f, 5f, alpha) }
         }
     }
     if (stripedSocks && !figure.isCoat) {
-        drawRoundRect(stripeCol.copy(alpha = alpha), Offset(210f, 378f), Size(26f, 8f), CornerRadius(3f, 3f))
-        drawRoundRect(stripeCol.copy(alpha = alpha), Offset(276f, 378f), Size(26f, 8f), CornerRadius(3f, 3f))
+        rotate(-strideDeg, lPivot) { drawRoundRect(stripeCol.copy(alpha = alpha), Offset(210f, 378f), Size(26f, 8f), CornerRadius(3f, 3f)) }
+        rotate(strideDeg, rPivot) { drawRoundRect(stripeCol.copy(alpha = alpha), Offset(276f, 378f), Size(26f, 8f), CornerRadius(3f, 3f)) }
     }
 }
 
-private fun DrawScope.drawRoleArms(figure: Figure, state: BotState, sleeveCol: Color, alpha: Float) {
+private fun DrawScope.drawRoleArms(
+    figure: Figure,
+    state: BotState,
+    sleeveCol: Color,
+    alpha: Float,
+    armLeftDeg: Float = 0f,
+    armRightDeg: Float = 0f,
+) {
     val isKeeper = figure == Figure.THU_MON
+    val lSh = Offset(202f, 226f)
+    val rSh = Offset(310f, 226f)
     when {
         state == BotState.SUCCESS -> {
-            drawLimb(202f, 226f, 146f, 140f, 22f, sleeveCol, alpha)
-            drawLimb(310f, 226f, 366f, 140f, 22f, sleeveCol, alpha)
-            if (!isKeeper) { drawHand(142f, 132f, alpha); drawHand(370f, 132f, alpha) }
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 226f, 146f, 140f, 22f, sleeveCol, alpha); if (!isKeeper) drawHand(142f, 132f, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(310f, 226f, 366f, 140f, 22f, sleeveCol, alpha); if (!isKeeper) drawHand(370f, 132f, alpha) }
         }
         state == BotState.THINKING -> {
-            drawLimb(204f, 226f, 166f, 206f, 21f, sleeveCol, alpha)
-            drawLimb(166f, 206f, 198f, 164f, 19f, AvatarTokens.SkinBase, alpha)
-            drawLimb(308f, 226f, 336f, 276f, 21f, sleeveCol, alpha)
-            if (!isKeeper) { drawHand(198f, 160f, alpha); drawHand(338f, 282f, alpha) }
+            rotate(armLeftDeg, lSh) {
+                drawLimb(204f, 226f, 166f, 206f, 21f, sleeveCol, alpha)
+                drawLimb(166f, 206f, 198f, 164f, 19f, AvatarTokens.SkinBase, alpha)
+                if (!isKeeper) drawHand(198f, 160f, alpha)
+            }
+            rotate(armRightDeg, rSh) { drawLimb(308f, 226f, 336f, 276f, 21f, sleeveCol, alpha); if (!isKeeper) drawHand(338f, 282f, alpha) }
         }
         state == BotState.ERROR -> {
-            drawLimb(202f, 228f, 152f, 246f, 21f, sleeveCol, alpha)
-            drawLimb(308f, 228f, 344f, 268f, 21f, sleeveCol, alpha)
-            if (!isKeeper) { drawHand(146f, 248f, alpha); drawHand(346f, 274f, alpha) }
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 228f, 152f, 246f, 21f, sleeveCol, alpha); if (!isKeeper) drawHand(146f, 248f, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(308f, 228f, 344f, 268f, 21f, sleeveCol, alpha); if (!isKeeper) drawHand(346f, 274f, alpha) }
         }
         state == BotState.SLEEPING -> {
             drawLimb(206f, 250f, 184f, 316f, 20f, sleeveCol, alpha)
@@ -981,28 +1005,24 @@ private fun DrawScope.drawRoleArms(figure: Figure, state: BotState, sleeveCol: C
             if (!isKeeper) { drawHand(184f, 322f, alpha); drawHand(326f, 322f, alpha) }
         }
         isKeeper -> {
-            drawLimb(194f, 244f, 130f, 278f, 22f, sleeveCol, alpha)
-            drawLimb(308f, 240f, 366f, 274f, 22f, sleeveCol, alpha)
+            rotate(armLeftDeg, lSh) { drawLimb(194f, 244f, 130f, 278f, 22f, sleeveCol, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(308f, 240f, 366f, 274f, 22f, sleeveCol, alpha) }
         }
         figure == Figure.DOI_TRUONG -> {
-            drawLimb(202f, 226f, 158f, 124f, 22f, sleeveCol, alpha)
-            drawLimb(310f, 228f, 342f, 294f, 21f, sleeveCol, alpha)
-            drawHand(154f, 114f, alpha, 14f); drawHand(344f, 302f, alpha)
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 226f, 158f, 124f, 22f, sleeveCol, alpha); drawHand(154f, 114f, alpha, 14f) }
+            rotate(armRightDeg, rSh) { drawLimb(310f, 228f, 342f, 294f, 21f, sleeveCol, alpha); drawHand(344f, 302f, alpha) }
         }
         figure == Figure.TRONG_TAI -> {
-            drawLimb(202f, 226f, 168f, 134f, 21f, sleeveCol, alpha)
-            drawLimb(310f, 228f, 336f, 296f, 21f, sleeveCol, alpha)
-            drawHand(166f, 126f, alpha); drawHand(338f, 304f, alpha)
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 226f, 168f, 134f, 21f, sleeveCol, alpha); drawHand(166f, 126f, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(310f, 228f, 336f, 296f, 21f, sleeveCol, alpha); drawHand(338f, 304f, alpha) }
         }
         figure == Figure.TIEN_VE_KIEN_THIET -> {
-            drawLimb(202f, 226f, 124f, 214f, 21f, sleeveCol, alpha)
-            drawLimb(310f, 228f, 336f, 292f, 21f, sleeveCol, alpha)
-            drawHand(114f, 214f, alpha); drawHand(338f, 300f, alpha)
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 226f, 124f, 214f, 21f, sleeveCol, alpha); drawHand(114f, 214f, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(310f, 228f, 336f, 292f, 21f, sleeveCol, alpha); drawHand(338f, 300f, alpha) }
         }
         else -> {
-            drawLimb(202f, 228f, 152f, 274f, 21f, sleeveCol, alpha)
-            drawLimb(310f, 228f, 360f, 256f, 21f, sleeveCol, alpha)
-            drawHand(146f, 280f, alpha); drawHand(366f, 260f, alpha)
+            rotate(armLeftDeg, lSh) { drawLimb(202f, 228f, 152f, 274f, 21f, sleeveCol, alpha); drawHand(146f, 280f, alpha) }
+            rotate(armRightDeg, rSh) { drawLimb(310f, 228f, 360f, 256f, 21f, sleeveCol, alpha); drawHand(366f, 260f, alpha) }
         }
     }
 }
@@ -1039,19 +1059,21 @@ private fun DrawScope.drawRoleAccessories(params: AvatarParams, state: BotState,
     }
 }
 
-private fun DrawScope.drawFootball(cx: Float, cy: Float, r: Float, alpha: Float) {
+private fun DrawScope.drawFootball(cx: Float, cy: Float, r: Float, alpha: Float, spinDeg: Float = 0f) {
     drawCircle(Color.White.copy(alpha = alpha), r, Offset(cx, cy))
     drawCircle(AvatarTokens.Outline.copy(alpha = alpha), r, Offset(cx, cy), style = Stroke(5.5f))
-    val pent = Path().apply {
-        for (k in 0..4) {
-            val rad = Math.toRadians((-90 + k * 72).toDouble())
-            val px = cx + r * 0.42f * cos(rad).toFloat()
-            val py = cy + r * 0.42f * sin(rad).toFloat()
-            if (k == 0) moveTo(px, py) else lineTo(px, py)
+    rotate(spinDeg, pivot = Offset(cx, cy)) {
+        val pent = Path().apply {
+            for (k in 0..4) {
+                val rad = Math.toRadians((-90 + k * 72).toDouble())
+                val px = cx + r * 0.42f * cos(rad).toFloat()
+                val py = cy + r * 0.42f * sin(rad).toFloat()
+                if (k == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
         }
-        close()
+        drawPath(pent, color = AvatarTokens.Outline.copy(alpha = alpha))
     }
-    drawPath(pent, color = AvatarTokens.Outline.copy(alpha = alpha))
 }
 
 private fun DrawScope.drawStateBackground(

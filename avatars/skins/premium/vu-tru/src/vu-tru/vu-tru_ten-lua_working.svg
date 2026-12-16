@@ -35,7 +35,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(4,-4) rotate(4 256 260)">
-    <circle cx="234.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="278.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="234.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="278.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="231.6" cy="247.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="247.6" r="2.7" fill="#FFFFFF"/>
+    <g data-rig="eyes" data-px="256.0" data-py="250.0"><circle cx="234.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="278.0" cy="250.0" r="13.2" fill="#38BDF8" opacity="0.35"/><circle cx="234.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="278.0" cy="250.0" r="8.5" fill="#67E8F9"/><circle cx="231.6" cy="247.6" r="2.7" fill="#FFFFFF"/><circle cx="275.6" cy="247.6" r="2.7" fill="#FFFFFF"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

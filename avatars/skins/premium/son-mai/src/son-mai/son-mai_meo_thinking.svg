@@ -22,7 +22,7 @@
     <circle cx="256" cy="256" r="184" fill="#161418" stroke="#E6B83A" stroke-width="12"/><circle cx="256" cy="256" r="168" fill="none" stroke="#FFF0A8" stroke-width="3" stroke-dasharray="14 8" opacity="0.65"/><path d="M 122 178 Q 196 108 326 116" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.18"/>
   </g>
   <g class="anim-actor"><g id="body" opacity="1.0">
-    <polygon points="172,188 188,128 232,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="340,188 324,128 280,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><ellipse cx="256" cy="264" rx="92" ry="82" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5"/><polygon points="244,274 268,274 256,288" fill="#B8292F"/><circle cx="228.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="284.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="225.3" cy="238.0" r="3.0" fill="#FFFFFF"/><circle cx="281.3" cy="238.0" r="3.0" fill="#FFFFFF"/>
+    <polygon points="172,188 188,128 232,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><polygon points="340,188 324,128 280,172" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/><ellipse cx="256" cy="264" rx="92" ry="82" fill="#E6B83A" stroke="#1A1D24" stroke-width="6.5"/><polygon points="244,274 268,274 256,288" fill="#B8292F"/><g data-rig="eyes" data-px="256.0" data-py="244.0"><circle cx="228.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="284.0" cy="240.7" r="9.5" fill="#1A1D24"/><circle cx="225.3" cy="238.0" r="3.0" fill="#FFFFFF"/><circle cx="281.3" cy="238.0" r="3.0" fill="#FFFFFF"/></g>
   </g>
   <g id="jersey" opacity="1.0">
     

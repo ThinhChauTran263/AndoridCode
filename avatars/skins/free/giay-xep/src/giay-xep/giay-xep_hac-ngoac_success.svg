@@ -38,7 +38,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(0,-6)">
-    <circle cx="244" cy="178" r="6.5" fill="#1A1D24"/><circle cx="268" cy="178" r="6.5" fill="#1A1D24"/>
+    <g data-rig="eyes" data-px="256" data-py="178"><circle cx="244" cy="178" r="6.5" fill="#1A1D24"/><circle cx="268" cy="178" r="6.5" fill="#1A1D24"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     <polygon points="256.0,86.0 261.3,100.7 276.9,101.2 264.6,110.8 268.9,125.8 256.0,117.0 243.1,125.8 247.4,110.8 235.1,101.2 250.7,100.7" fill="#FFD54A" stroke="#1A1D24" stroke-width="4"/>

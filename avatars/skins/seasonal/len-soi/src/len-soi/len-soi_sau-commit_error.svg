@@ -39,7 +39,7 @@
     
   </g>
   <g id="accessory" opacity="1.0" transform="translate(-4,4) rotate(-6 256 260)">
-    <circle cx="212" cy="272" r="11" fill="#FB7185" opacity="0.55"/><circle cx="300" cy="272" r="11" fill="#FB7185" opacity="0.55"/><path d="M 223.2 243.2 L 236.8 256.8 M 236.8 243.2 L 223.2 256.8 M 275.2 243.2 L 288.8 256.8 M 288.8 243.2 L 275.2 256.8" stroke="#1A1D24" stroke-width="4.7" stroke-linecap="round"/>
+    <circle cx="212" cy="272" r="11" fill="#FB7185" opacity="0.55"/><circle cx="300" cy="272" r="11" fill="#FB7185" opacity="0.55"/><g data-rig="eyes" data-px="256.0" data-py="250.0"><path d="M 223.2 243.2 L 236.8 256.8 M 236.8 243.2 L 223.2 256.8 M 275.2 243.2 L 288.8 256.8 M 288.8 243.2 L 275.2 256.8" stroke="#1A1D24" stroke-width="4.7" stroke-linecap="round"/></g>
   </g>
   </g><g class="anim-detail"><g id="detail">
     

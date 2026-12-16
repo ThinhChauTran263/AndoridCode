@@ -184,9 +184,10 @@ button.on{{background:var(--acc);border-color:var(--acc);color:#fff}}
 @media(max-width:860px){{.stage{{grid-template-columns:1fr}}}}
 .hero-box{{background:var(--stageBg);border:1px solid var(--line);border-radius:18px;padding:12px 10px 10px;text-align:center}}
 .rig-stage{{position:relative;width:100%;max-width:340px;aspect-ratio:1;margin:0 auto;cursor:pointer;user-select:none;touch-action:none}}
-.rig-stage .svg-layer,.rig-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
-.rig-stage .fx-layer{{z-index:2}}
+.rig-stage .bg-layer,.rig-stage .svg-layer,.rig-stage .fx-layer{{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}}
+.rig-stage .bg-layer{{z-index:0}}
 .rig-stage .svg-layer{{z-index:1;padding:10px}}
+.rig-stage .fx-layer{{z-index:2}}
 .world-tag{{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--mute);margin-bottom:6px}}
 .cap{{font-size:20px;font-weight:700;margin:0 0 4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}}
 .kv{{font-size:13px;color:var(--mute);margin:3px 0}}.kv b{{color:var(--ink);font-weight:600}}
@@ -247,12 +248,12 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
 <header>
   <h1>
     <span>AndroidCode Bot Studio — 56 Thế Giới Nguyên Bản</span>
-    <span class="live-pill"><i></i>MULTI-LAYER SVG RIG · 560 TẠO HÌNH GỐC × 54 BIỂU CẢM</span>
+    <span class="live-pill"><i></i>ARTICULATED SUB-PART RIG · 560 TẠO HÌNH GỐC × 54 BIỂU CẢM</span>
   </h1>
-  <p class="sub">Giữ nguyên <strong>100% tạo hình vector nguyên bản</strong> của từng bộ (tượng Đội Hình, Gốm Lam, Giấy Xếp, Đèn Lồng, Mạch Sáng, Sứ Mệnh, Thủy Đình, Phím Cơ, Mecha…), rig sống độc lập từng lớp <code>#base / #body / #jersey / #accessory</code> theo đúng vật lý thế giới (đèn lồng lắc từ móc treo, phím cơ nhấn lún trục Z, rối nước nhấp nhô trên ao sen, tàu vũ trụ lơ lửng) kết hợp hiệu ứng hạt riêng từng chất liệu.</p>
+  <p class="sub">Giữ nguyên <strong>100% tạo hình vector nguyên bản</strong> của 56 thế giới với <strong>khớp động từng bộ phận độc lập</strong> (đầu xoay cổ, tay chân đánh nhịp ngược pha, bóng nảy xoay, nắp ấm gốm bật hơi nước, tua đèn lồng lắc con lắc kép, mắt gốc chớp &amp; dõi theo chuột, xung điện chạy dọc mạch neon, luồng phản lực plasma, bóng đổ studio 3D &amp; âm thanh chất liệu).</p>
   <div class="bar">
     <span class="chip ok">● tạo hình gốc 100% vector</span>
-    <span class="chip inf">● rig lò xo 4 lớp + vật lý riêng từng thế giới</span>
+    <span class="chip inf">● khớp động từng chi + ánh sáng studio 3D + vật lý 56 thế giới</span>
     <button id="themeBtn">☾ / ☀ Nền Sáng (#FAF9F5) / Tối (#0E1116)</button>
     <span class="sw" id="sw" title="Đổi màu chỉ báo HUD"></span>
   </div>
@@ -280,6 +281,7 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
       <div class="hero-box">
         <div class="world-tag" id="worldTag">Thế giới · Vật lý</div>
         <div class="rig-stage" id="heroStage" title="Bấm trực tiếp lên bot để kích hoạt tương tác chất liệu!">
+          <canvas class="bg-layer" id="heroBg"></canvas>
           <div class="svg-layer" id="heroSvgHost"></div>
           <canvas class="fx-layer" id="heroFx"></canvas>
         </div>
@@ -288,7 +290,9 @@ a{{color:var(--acc);text-decoration:none}}a:hover{{text-decoration:underline}}
           <button data-poke="sprint">⚡ Tăng tốc</button>
           <button data-poke="celebrate">🎉 Ăn mừng</button>
           <button data-poke="nod">✓ Xác nhận</button>
+          <button id="blinkBtn" title="Chớp mắt (các bộ có mắt gốc)">👁 Chớp</button>
           <button id="gazeBtn" class="on">👀 Parallax 3D</button>
+          <button id="sfxBtn" title="Bật/tắt âm thanh chất liệu (Web Audio)">🔇 Âm thanh</button>
         </div>
       </div>
 
@@ -462,6 +466,7 @@ for (const ex of SPEC.expressions) {{
 
 /* ---------- Hero Stage & Live Rig Mounting ---------- */
 const heroStage = document.getElementById('heroStage');
+const heroBgCv = document.getElementById('heroBg');
 const heroSvgHost = document.getElementById('heroSvgHost');
 const heroFxCv = document.getElementById('heroFx');
 const heroBot = new PuppetBot('working', 0);
@@ -471,9 +476,10 @@ let selectedSlug = 'working';
 
 function mountAllCardsForActiveMember() {{
   heroMountedSvgKey = '';
+  const wp = currentWorld();
   for (const c of Object.values(cards)) {{
     const st = (curSet.set === 'doi-hinh' && !c.ex.morph) ? c.ex.coreState : 'idle';
-    c.rig = mountRiggedSvg(c.svgHost, svgForMember(st));
+    c.rig = mountRiggedSvg(c.svgHost, svgForMember(st), curSet.set, wp);
   }}
   ensureHeroSvg(selectedSlug);
 }}
@@ -483,7 +489,8 @@ function ensureHeroSvg(slug) {{
   const st = (curSet.set === 'doi-hinh' && !ex.morph) ? ex.coreState : 'idle';
   const k = curMember.poses[st] || curMember.poses.idle;
   if (k !== heroMountedSvgKey) {{
-    heroRig = mountRiggedSvg(heroSvgHost, SVG_BANK[k]);
+    heroRig = mountRiggedSvg(heroSvgHost, SVG_BANK[k], curSet.set, currentWorld());
+    window._heroRig = heroRig;
     heroMountedSvgKey = k;
   }}
 }}
@@ -507,8 +514,16 @@ function selectExpression(slug, fromUser) {{
   document.getElementById('ideLog').textContent = AGENT_LOGS[ex.slug] || `androidcode> state=${{ex.slug}} (${{curSet.set}}/${{curMember.slug}})`;
 }}
 
-document.querySelectorAll('[data-poke]').forEach(b => b.onclick = () => heroBot.poke(b.dataset.poke));
-heroStage.onclick = () => heroBot.poke('bounce');
+document.querySelectorAll('[data-poke]').forEach(b => b.onclick = () => heroBot.poke(b.dataset.poke, currentWorld()));
+heroStage.onclick = () => heroBot.poke('bounce', currentWorld());
+document.getElementById('blinkBtn').onclick = () => heroBot.blink();
+const sfxBtn = document.getElementById('sfxBtn');
+sfxBtn.onclick = () => {{
+  SFX_ON = !SFX_ON;
+  sfxBtn.classList.toggle('on', SFX_ON);
+  sfxBtn.textContent = SFX_ON ? '🔊 Âm thanh' : '🔇 Âm thanh';
+  if (SFX_ON) playWorldSfx(currentWorld().sfx, 'poke');
+}};
 
 let gazeOn = true;
 const gazeBtn = document.getElementById('gazeBtn');
@@ -625,7 +640,7 @@ function renderRosterAndMeta() {{
       renderRosterAndMeta();
       mountAllCardsForActiveMember();
       selectExpression(selectedSlug, false);
-      heroBot.poke('bounce');
+      heroBot.poke('bounce', currentWorld());
     }};
   }});
 
@@ -654,7 +669,7 @@ function switchSet(slug, scrollTop = false) {{
   renderRosterAndMeta();
   mountAllCardsForActiveMember();
   selectExpression(selectedSlug, false);
-  heroBot.poke('bounce');
+  heroBot.poke('bounce', currentWorld());
   if (scrollTop) window.scrollTo({{ top: 0, behavior: 'smooth' }});
 }}
 
@@ -663,7 +678,7 @@ document.getElementById('memberSel').onchange = e => {{
   renderRosterAndMeta();
   mountAllCardsForActiveMember();
   selectExpression(selectedSlug, false);
-  heroBot.poke('bounce');
+  heroBot.poke('bounce', currentWorld());
 }};
 document.getElementById('evoSel').onchange = e => {{ curEvo = +e.target.value; }};
 document.getElementById('dustSel').onchange = e => {{ curDust = +e.target.value; }};
@@ -712,7 +727,8 @@ function loop(now) {{
 
   heroBot.step(dt * (demo.on ? spd : 1), wp.phys);
   const hf = heroBot.frame(wp.phys, curDisabled);
-  applyRigToSvg(heroRig, hf, wp);
+  applyRigToSvg(heroRig, hf, wp, true);
+  drawBackStageCanvas(heroBgCv, hf, wp, true);
   drawStageFxCanvas(heroFxCv, hf, wp, true);
 
   for (const c of Object.values(cards)) {{
@@ -722,7 +738,7 @@ function loop(now) {{
     c.bot.step(c.bot.acc, wp.phys);
     c.bot.acc = 0;
     const cf = c.bot.frame(wp.phys, false);
-    applyRigToSvg(c.rig, cf, wp);
+    applyRigToSvg(c.rig, cf, wp, false);
     drawStageFxCanvas(c.fxCv, cf, wp, false);
   }}
   requestAnimationFrame(loop);
