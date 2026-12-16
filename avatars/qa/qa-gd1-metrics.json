@@ -1,0 +1,1956 @@
+{
+  "phase": 1,
+  "svg_checked": 108,
+  "svg_passed": 108,
+  "svg_failed": 0,
+  "failures": [],
+  "webp": {
+    "count": 440,
+    "total_bytes": 2262300,
+    "total_mb": 2.157,
+    "elapsed_sec": 8.45,
+    "under_3mb": true
+  },
+  "details": [
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.11,
+        "contrast_dark_mean": 6.34,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 11.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.56,
+        "contrast_dark_mean": 5.76,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.55
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 8.1,
+        "contrast_dark_mean": 6.57,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.55
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.11,
+        "contrast_dark_mean": 6.34,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 11.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.84,
+        "contrast_dark_mean": 5.8,
+        "contrast_light_p75": 14.93,
+        "contrast_dark_p75": 10.73
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.98,
+        "contrast_dark_mean": 6.91,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 13.14
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.01,
+        "contrast_dark_mean": 7.22,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_doi-truong_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.5,
+        "contrast_dark_mean": 6.03,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 6.89
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.96,
+        "contrast_dark_mean": 6.8,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 11.96
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.47,
+        "contrast_dark_mean": 5.92,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 7.71
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 8.22,
+        "contrast_dark_mean": 6.65,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 7.71
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.96,
+        "contrast_dark_mean": 6.8,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 11.96
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.13,
+        "contrast_dark_mean": 6.48,
+        "contrast_light_p75": 13.8,
+        "contrast_dark_p75": 9.92
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.86,
+        "contrast_dark_mean": 7.12,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 13.14
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.91,
+        "contrast_dark_mean": 7.39,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_du-bi_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.35,
+        "contrast_dark_mean": 6.31,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 7.89
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.66,
+        "contrast_dark_mean": 6.38,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.39,
+        "contrast_dark_mean": 5.58,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 8.04
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 6.97,
+        "contrast_dark_mean": 7.09,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 8.04
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.66,
+        "contrast_dark_mean": 6.38,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.33,
+        "contrast_dark_mean": 5.94,
+        "contrast_light_p75": 14.63,
+        "contrast_dark_p75": 8.54
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.79,
+        "contrast_dark_mean": 6.86,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.82,
+        "contrast_dark_mean": 7.02,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_hau-ve-canh_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.22,
+        "contrast_dark_mean": 6.04,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 8.04
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.13,
+        "contrast_dark_mean": 3.86,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 2.81
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.14,
+        "contrast_dark_mean": 3.84,
+        "contrast_light_p75": 14.4,
+        "contrast_dark_p75": 3.81
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          79,
+          433,
+          449
+        ],
+        "max_radius": 207.74,
+        "contrast_light_mean": 10.25,
+        "contrast_dark_mean": 4.12,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 1.73
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.13,
+        "contrast_dark_mean": 3.86,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 2.81
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.49,
+        "contrast_dark_mean": 3.97,
+        "contrast_light_p75": 12.76,
+        "contrast_dark_p75": 2.97
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.7,
+        "contrast_dark_mean": 4.98,
+        "contrast_light_p75": 15.11,
+        "contrast_dark_p75": 5.55
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.73,
+        "contrast_dark_mean": 5.03,
+        "contrast_light_p75": 14.4,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_huan-luyen-vien_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.23,
+        "contrast_dark_mean": 4.01,
+        "contrast_light_p75": 14.4,
+        "contrast_dark_p75": 3.93
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 11.88,
+        "contrast_dark_mean": 3.95,
+        "contrast_light_p75": 16.35,
+        "contrast_dark_p75": 3.69
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.21,
+        "contrast_dark_mean": 3.99,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 3.81
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          74,
+          83,
+          437,
+          449
+        ],
+        "max_radius": 207.71,
+        "contrast_light_mean": 12.02,
+        "contrast_dark_mean": 4.91,
+        "contrast_light_p75": 16.35,
+        "contrast_dark_p75": 10.02
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 11.88,
+        "contrast_dark_mean": 3.95,
+        "contrast_light_p75": 16.35,
+        "contrast_dark_p75": 3.69
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 11.34,
+        "contrast_dark_mean": 3.82,
+        "contrast_light_p75": 16.17,
+        "contrast_dark_p75": 3.69
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.56,
+        "contrast_dark_mean": 5.29,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.55
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.82,
+        "contrast_dark_mean": 5.26,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_thu-mon_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.71,
+        "contrast_dark_mean": 3.95,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 3.93
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.98,
+        "contrast_dark_mean": 5.15,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.92,
+        "contrast_dark_mean": 4.87,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 10.52,
+        "contrast_dark_mean": 4.78,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.98,
+        "contrast_dark_mean": 5.15,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.02,
+        "contrast_dark_mean": 4.96,
+        "contrast_light_p75": 14.76,
+        "contrast_dark_p75": 9.24
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.02,
+        "contrast_dark_mean": 6.33,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.48,
+        "contrast_dark_mean": 6.24,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-dao_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.04,
+        "contrast_dark_mean": 5.02,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.6
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.38,
+        "contrast_dark_mean": 6.73,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.8
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.04,
+        "contrast_dark_mean": 5.98,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 8.47
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 6.47,
+        "contrast_dark_mean": 8.72,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 18.91
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.38,
+        "contrast_dark_mean": 6.73,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 9.8
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.92,
+        "contrast_dark_mean": 6.43,
+        "contrast_light_p75": 14.48,
+        "contrast_dark_p75": 9.92
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.51,
+        "contrast_dark_mean": 7.18,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 11.73
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.47,
+        "contrast_dark_mean": 7.44,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-canh_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 6.91,
+        "contrast_dark_mean": 6.37,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 8.47
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.41,
+        "contrast_dark_mean": 4.51,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.31,
+        "contrast_dark_mean": 4.31,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 4.48
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 10.83,
+        "contrast_dark_mean": 4.11,
+        "contrast_light_p75": 16.62,
+        "contrast_dark_p75": 5.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.41,
+        "contrast_dark_mean": 4.51,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.76,
+        "contrast_dark_mean": 4.2,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.08
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.38,
+        "contrast_dark_mean": 5.76,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.88,
+        "contrast_dark_mean": 5.66,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_tien-ve-kien-thiet_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.39,
+        "contrast_dark_mean": 4.42,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 5.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 12.46,
+        "contrast_dark_mean": 3.38,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 1.34
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.82,
+        "contrast_dark_mean": 3.41,
+        "contrast_light_p75": 16.0,
+        "contrast_dark_p75": 3.81
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          74,
+          83,
+          437,
+          449
+        ],
+        "max_radius": 207.71,
+        "contrast_light_mean": 11.95,
+        "contrast_dark_mean": 4.04,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 1.28
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 12.46,
+        "contrast_dark_mean": 3.38,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 1.34
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 12.06,
+        "contrast_dark_mean": 3.38,
+        "contrast_light_p75": 15.83,
+        "contrast_dark_p75": 1.84
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 9.95,
+        "contrast_dark_mean": 4.89,
+        "contrast_light_p75": 16.0,
+        "contrast_dark_p75": 5.55
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 10.46,
+        "contrast_dark_mean": 4.72,
+        "contrast_light_p75": 16.0,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trong-tai_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 11.17,
+        "contrast_dark_mean": 3.48,
+        "contrast_light_p75": 16.0,
+        "contrast_dark_p75": 3.93
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.83,
+        "contrast_dark_mean": 6.36,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 13.66
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_error.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.2,
+        "contrast_dark_mean": 5.55,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 4.67
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_glyph24.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          78,
+          85,
+          433,
+          449
+        ],
+        "max_radius": 205.96,
+        "contrast_light_mean": 7.12,
+        "contrast_dark_mean": 8.96,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 18.91
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_idle.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.83,
+        "contrast_dark_mean": 6.36,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 13.66
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_sleeping.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.89,
+        "contrast_dark_mean": 5.41,
+        "contrast_light_p75": 15.85,
+        "contrast_dark_p75": 10.06
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_success.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.54,
+        "contrast_dark_mean": 6.72,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 13.14
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_thinking.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          49,
+          49,
+          462,
+          462
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 7.68,
+        "contrast_dark_mean": 7.01,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 10.31
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\doi-hinh\\doi-hinh_trung-ve_working.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          48,
+          463,
+          463
+        ],
+        "max_radius": 214.95,
+        "contrast_light_mean": 8.25,
+        "contrast_dark_mean": 5.84,
+        "contrast_light_p75": 16.01,
+        "contrast_dark_p75": 6.87
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_bang-deo-tay.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          153,
+          253,
+          192,
+          272
+        ],
+        "max_radius": 102.94
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_bang-doi-truong.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          309,
+          229,
+          346,
+          251
+        ],
+        "max_radius": 92.58
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_bong-duoi-chan.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          297,
+          391,
+          346,
+          440
+        ],
+        "max_radius": 198.05
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_coi.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          234,
+          197,
+          277,
+          264
+        ],
+        "max_radius": 61.66
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_gang-thu-mon.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          126,
+          238,
+          385,
+          293
+        ],
+        "max_radius": 129.78
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_khan-co-vu.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          211,
+          192,
+          300,
+          276
+        ],
+        "max_radius": 75.86
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\accessory_tat-soc.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          208,
+          376,
+          303,
+          389
+        ],
+        "max_radius": 141.04
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\base.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          160,
+          407,
+          351,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_doi-truong.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_du-bi.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_hau-ve-canh.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_huan-luyen-vien.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_thu-mon.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tien-dao.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tien-ve-canh.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tien-ve-kien-thiet.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tien-ve-phong-ngu.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tien-ve-tan-cong.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tro-ly-hlv.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_tro-ly-trong-tai.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          461
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_trong-tai.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\figure_trung-ve.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          50,
+          50,
+          461,
+          462
+        ],
+        "max_radius": 214.95
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_chevron.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_halves.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_hoops.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_pinstripes.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_plain.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    },
+    {
+      "file": "core-doi-hinh\\src\\jersey_pattern_sash.svg",
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "metrics": {
+        "bbox": [
+          172,
+          190,
+          339,
+          329
+        ],
+        "max_radius": 92.9
+      }
+    }
+  ]
+}

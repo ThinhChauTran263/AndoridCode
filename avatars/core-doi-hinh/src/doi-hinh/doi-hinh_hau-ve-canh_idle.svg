@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="jclip_s_hau_ve_canh_idle">
+      <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z"/>
+    </clipPath>
+    <radialGradient id="hg_s_hau_ve_canh_idle" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FFF7EC"/>
+      <stop offset="55%" stop-color="#F4E5D2"/>
+      <stop offset="100%" stop-color="#DEC4A4"/>
+    </radialGradient>
+  </defs>
+  <g id="state-bg">
+    <circle cx="256" cy="256" r="202" fill="none" stroke="#9AA0A6" stroke-width="8" opacity="0.38"/>
+  </g>
+  <g id="base">
+    <ellipse cx="256" cy="446.0" rx="96.0" ry="14.0" fill="#000000" opacity="0.22"/>
+    
+    <path d="M 164.0 428.0 L 164.0 441.0 A 92.0 17.0 0 0 0 348.0 441.0 L 348.0 428.0 Z" fill="#92866C" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/>
+    <ellipse cx="256" cy="428.0" rx="92.0" ry="17.0" fill="#D8C6A0" stroke="#1A1D24" stroke-width="6.5"/>
+    <ellipse cx="256" cy="426.0" rx="69.9" ry="9.9" fill="#DDCDAD" opacity="0.32"/>
+    <path d="M 189.8 423.8 Q 256 413.6 306.6 422.1" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.50"/>
+  </g>
+  <g id="body" opacity="1.0">
+    
+    <line x1="228.0" y1="334.0" x2="194.0" y2="416.0" stroke="#1A1D24" stroke-width="36.0" stroke-linecap="round"/>
+    <line x1="228.0" y1="334.0" x2="194.0" y2="416.0" stroke="#5AB0F2" stroke-width="23.0" stroke-linecap="round"/>
+    <line x1="284.0" y1="334.0" x2="326.0" y2="408.0" stroke="#1A1D24" stroke-width="36.0" stroke-linecap="round"/>
+    <line x1="284.0" y1="334.0" x2="326.0" y2="408.0" stroke="#5AB0F2" stroke-width="23.0" stroke-linecap="round"/>
+    <g transform="translate(188.0,424.0) rotate(-10.0)"><ellipse cx="0" cy="0" rx="20.0" ry="11.0" fill="#22262E" stroke="#1A1D24" stroke-width="6"/><ellipse cx="-4" cy="-3" rx="9.0" ry="3.8" fill="#3B4250" opacity="0.65"/></g>
+    <g transform="translate(334.0,418.0) rotate(18.0)"><ellipse cx="0" cy="0" rx="20.0" ry="11.0" fill="#22262E" stroke="#1A1D24" stroke-width="6"/><ellipse cx="-4" cy="-3" rx="9.0" ry="3.8" fill="#3B4250" opacity="0.65"/></g>
+    <circle cx="228" cy="360" r="11" fill="#EAD4BA" stroke="#1A1D24" stroke-width="5"/><circle cx="284" cy="360" r="11" fill="#EAD4BA" stroke="#1A1D24" stroke-width="5"/>
+    <rect x="210" y="378" width="26" height="8" rx="3" fill="#FFFFFF" stroke="#1A1D24" stroke-width="2.5"/><rect x="276" y="378" width="26" height="8" rx="3" fill="#FFFFFF" stroke="#1A1D24" stroke-width="2.5"/>
+    <g transform="translate(0.0,8.0) rotate(5.0 256 290)">
+      <line x1="202.0" y1="228.0" x2="144.0" y2="290.0" stroke="#1A1D24" stroke-width="34.0" stroke-linecap="round"/>
+    <line x1="202.0" y1="228.0" x2="144.0" y2="290.0" stroke="#5AB0F2" stroke-width="21.0" stroke-linecap="round"/>
+    <line x1="310.0" y1="224.0" x2="362.0" y2="186.0" stroke="#1A1D24" stroke-width="34.0" stroke-linecap="round"/>
+    <line x1="310.0" y1="224.0" x2="362.0" y2="186.0" stroke="#5AB0F2" stroke-width="21.0" stroke-linecap="round"/>
+    <circle cx="138.0" cy="296.0" r="12.5" fill="#F4E5D2" stroke="#1A1D24" stroke-width="6"/>
+    <circle cx="370.0" cy="180.0" r="12.5" fill="#F4E5D2" stroke="#1A1D24" stroke-width="6"/>
+      <path d="M 198 320 H 314 L 318 356 Q 318 364 308 364 H 264 L 256 346 L 248 364 H 204 Q 194 364 194 356 Z" fill="#1C2A4A" stroke="#1A1D24" stroke-width="6.5" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(260.0,154.0) rotate(4.0) scale(1.000)">
+      <rect x="-12" y="36" width="24" height="22" rx="8" fill="#DEC4A4" stroke="#1A1D24" stroke-width="6"/>
+      <path d="M 0 -52 C 28 -52 43 -28 42 2 C 41 28 24 46 0 46 C -24 46 -41 28 -42 2 C -43 -28 -28 -52 0 -52 Z" fill="url(#hg_s_hau_ve_canh_idle)" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M 26 -30 C 40 -10 40 24 14 40 C -4 46 -22 39 -28 30 C -6 36 18 26 26 0 C 30 -12 28 -22 26 -30 Z" fill="#DEC4A4" opacity="0.55"/>
+      <ellipse cx="-16" cy="-22" rx="12" ry="18" transform="rotate(-22 -16 -22)" fill="#FFFFFF" opacity="0.72"/>
+      <circle cx="-22" cy="-3" r="4.5" fill="#FFFFFF" opacity="0.55"/>
+      
+    </g>
+  </g>
+  <g id="jersey" opacity="1.0" transform="translate(0.0,8.0) rotate(5.0 256 290)">
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="#5AB0F2" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+    
+  </g>
+  <g id="pattern" opacity="1.0" transform="translate(0.0,8.0) rotate(5.0 256 290)">
+    <g clip-path="url(#jclip_s_hau_ve_canh_idle)">
+      
+      <rect x="174" y="190" width="38" height="192" fill="#FFFFFF" opacity="0.16"/><rect x="292" y="190" width="50" height="192" fill="#000000" opacity="0.14"/>
+    </g>
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="none" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M 226 194 Q 256 220 286 194" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/><path d="M 224 194 Q 256 222 288 194" fill="none" stroke="#1A1D24" stroke-width="4.5" stroke-linecap="round"/>
+    
+  </g>
+  <g id="number" opacity="1.0" transform="translate(0.0,8.0) rotate(5.0 256 290)">
+    <path d="M 8 22 L 24 0 H 78 L 96 20 V 56 L 78 78 L 40 112 H 96 V 140 H 6 V 110 L 64 56 V 28 H 36 V 44 H 8 Z" transform="translate(234.57,238.00) scale(0.4286,0.4286)" fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="19.83" stroke-linejoin="round"/>
+    <path d="M 8 22 L 24 0 H 78 L 96 20 V 56 L 78 78 L 40 112 H 96 V 140 H 6 V 110 L 64 56 V 28 H 36 V 44 H 8 Z" transform="translate(234.57,238.00) scale(0.4286,0.4286)" fill="#14171F" fill-rule="evenodd"/>
+  </g>
+  <g id="accessory" opacity="1.0">
+
+  </g>
+  <g id="detail">
+    
+  </g>
+  <g id="evo-placeholder"/>
+</svg>

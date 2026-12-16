@@ -1,0 +1,18 @@
+{
+  "theme": "light",
+  "tokens": {
+    "bg/app": "#FAF9F5",
+    "bg/surface": "#FFFFFF",
+    "avatar/base-shadow": "#0000001F",
+    "state/idle": "#9AA0A6",
+    "state/thinking": "#F2B53C",
+    "state/working": "#2F6FD6",
+    "state/success": "#2E9E5B",
+    "state/error": "#D7263D",
+    "state/sleeping": "#B8BCC2",
+    "evo/glow": "#FFD54A",
+    "evo/medal-gold": "#D4A73A",
+    "evo/dust": "#A89F91",
+    "text/primary": "#141413"
+  }
+}

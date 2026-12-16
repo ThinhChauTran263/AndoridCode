@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="gclip_g_du_bi">
+      <path d="M 188 96 L 102 142 Q 82 154 90 184 L 114 242 L 156 222 L 156 410 Q 156 424 174 424 H 338 Q 356 424 356 410 L 356 222 L 398 242 L 422 184 Q 430 154 410 142 L 324 96 Q 256 134 188 96 Z"/>
+    </clipPath>
+  </defs>
+  <g id="base">
+    <ellipse cx="256" cy="436" rx="96" ry="14" fill="#6C757D" opacity="0.90"/>
+  </g>
+  <g id="body">
+    
+  </g>
+  <g id="jersey">
+    <path d="M 188 96 L 102 142 Q 82 154 90 184 L 114 242 L 156 222 L 156 410 Q 156 424 174 424 H 338 Q 356 424 356 410 L 356 222 L 398 242 L 422 184 Q 430 154 410 142 L 324 96 Q 256 134 188 96 Z" fill="#FF7F6E" stroke="#1A1D24" stroke-width="18" stroke-linejoin="round"/>
+  </g>
+  <g id="pattern">
+    <g clip-path="url(#gclip_g_du_bi)">
+      
+    </g>
+    <path d="M 188 96 L 102 142 Q 82 154 90 184 L 114 242 L 156 222 L 156 410 Q 156 424 174 424 H 338 Q 356 424 356 410 L 356 222 L 398 242 L 422 184 Q 430 154 410 142 L 324 96 Q 256 134 188 96 Z" fill="none" stroke="#1A1D24" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M 186 96 Q 256 154 326 96" fill="none" stroke="#FFF1D6" stroke-width="22" stroke-linecap="round"/>
+    <path d="M 186 110 H 214 Q 256 164 298 110 H 326 L 346 184 V 426 H 166 V 184 Z" fill="#F28C28" stroke="#1A1D24" stroke-width="14" stroke-linejoin="round"/>
+  </g>
+  <g id="number">
+    <path d="M 36 0 H 72 V 112 H 94 V 140 H 12 V 112 H 38 V 34 L 14 48 V 18 Z" transform="translate(146.80,206.00) scale(1.0320,1.2000)" fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="20.35" stroke-linejoin="round"/>
+    <path d="M 8 22 L 24 0 H 78 L 96 20 V 56 L 78 78 L 40 112 H 96 V 140 H 6 V 110 L 64 56 V 28 H 36 V 44 H 8 Z" transform="translate(262.00,206.00) scale(1.0320,1.2000)" fill="#FFFFFF" fill-rule="evenodd" stroke="#FFFFFF" stroke-width="20.35" stroke-linejoin="round"/>
+    <path d="M 36 0 H 72 V 112 H 94 V 140 H 12 V 112 H 38 V 34 L 14 48 V 18 Z" transform="translate(146.80,206.00) scale(1.0320,1.2000)" fill="#14171F" fill-rule="evenodd"/>
+    <path d="M 8 22 L 24 0 H 78 L 96 20 V 56 L 78 78 L 40 112 H 96 V 140 H 6 V 110 L 64 56 V 28 H 36 V 44 H 8 Z" transform="translate(262.00,206.00) scale(1.0320,1.2000)" fill="#14171F" fill-rule="evenodd"/>
+  </g>
+  <g id="accessory">
+    
+  </g>
+  <g id="detail"/>
+  <g id="evo-placeholder"/>
+</svg>

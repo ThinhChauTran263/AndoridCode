@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey"/>
+  <g id="pattern"/>
+  <g id="number"/>
+  <g id="accessory">
+    <g transform="translate(152.0,266.0) rotate(-22.0)"><rect x="-20" y="-23" width="40" height="46" rx="16" fill="#39FF88" stroke="#1A1D24" stroke-width="6.5"/><rect x="-15" y="10" width="30" height="12" rx="4" fill="#17B85A" stroke="#1A1D24" stroke-width="4"/><path d="M -9 -14 V -2 M 0 -16 V -2 M 9 -14 V -2" stroke="#1A1D24" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/><ellipse cx="-7" cy="-10" rx="6" ry="9" fill="#FFFFFF" opacity="0.55"/></g>
+    <g transform="translate(360.0,266.0) rotate(22.0)"><rect x="-20" y="-23" width="40" height="46" rx="16" fill="#39FF88" stroke="#1A1D24" stroke-width="6.5"/><rect x="-15" y="10" width="30" height="12" rx="4" fill="#17B85A" stroke="#1A1D24" stroke-width="4"/><path d="M -9 -14 V -2 M 0 -16 V -2 M 9 -14 V -2" stroke="#1A1D24" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/><ellipse cx="-7" cy="-10" rx="6" ry="9" fill="#FFFFFF" opacity="0.55"/></g>
+  </g>
+  <g id="detail"/>
+  <g id="evo-placeholder"/>
+</svg>

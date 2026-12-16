@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="jpat_pinstripes">
+      <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z"/>
+    </clipPath>
+  </defs>
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey">
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="#2F6FD6" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <g id="pattern">
+    <g clip-path="url(#jpat_pinstripes)">
+      <rect x="170.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="192.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="214.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="236.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="258.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="280.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="302.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="324.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+      <rect x="346.0" y="165.0" width="10" height="195.0" fill="#FFFFFF"/>
+    </g>
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="none" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <g id="number"/>
+  <g id="accessory"/>
+  <g id="detail"/>
+  <g id="evo-placeholder"/>
+</svg>

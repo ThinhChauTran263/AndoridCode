@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="jpat_chevron">
+      <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z"/>
+    </clipPath>
+  </defs>
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey">
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="#2F6FD6" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <g id="pattern">
+    <g clip-path="url(#jpat_chevron)">
+      <polygon points="140.0,201.0 256.0,253.0 372.0,201.0 372.0,229.0 256.0,281.0 140.0,229.0" fill="#FFFFFF"/><polygon points="140.0,249.0 256.0,301.0 372.0,249.0 372.0,273.0 256.0,325.0 140.0,273.0" fill="#FFFFFF"/>
+    </g>
+    <path d="M 218 194 L 184 210 Q 174 216 176 232 L 184 252 L 194 252 L 196 318 Q 196 326 206 326 H 306 Q 316 326 316 318 L 318 252 L 328 252 L 336 232 Q 338 216 328 210 L 294 194 Z" fill="none" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <g id="number"/>
+  <g id="accessory"/>
+  <g id="detail"/>
+  <g id="evo-placeholder"/>
+</svg>
