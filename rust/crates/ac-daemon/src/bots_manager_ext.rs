@@ -2276,14 +2276,52 @@ impl BotsManager {
                                         let phantom = generate_phantom_token(candidate_var);
                                         cmd_builder.env(candidate_var, &phantom);
                                         injected_env_vars.push(candidate_var.to_string());
-                                        phantom_bindings.push(PhantomBinding {
-                                            phantom_token: phantom,
-                                            real_secret: zeroize::Zeroizing::new(raw),
-                                            var_name: candidate_var.to_string(),
-                                            vault_id: item.id.clone(),
-                                            vault_label: item.label.clone(),
-                                            allowed_origin: item.allowed_origin.clone(),
-                                        });
+                                        let placement_hdr = if item.placement_header.trim().is_empty() {
+                                            "authorization".to_string()
+                                        } else {
+                                            item.placement_header.trim().to_string()
+                                        };
+                                        let allowed_methods = meta_opt
+                                            .as_ref()
+                                            .and_then(|m| m.get("allowedMethods"))
+                                            .and_then(Value::as_array)
+                                            .map(|arr| {
+                                                arr.iter()
+                                                    .filter_map(Value::as_str)
+                                                    .map(str::to_string)
+                                                    .collect::<Vec<_>>()
+                                            })
+                                            .unwrap_or_default();
+                                        let allowed_paths = meta_opt
+                                            .as_ref()
+                                            .and_then(|m| m.get("allowedPaths"))
+                                            .and_then(Value::as_array)
+                                            .map(|arr| {
+                                                arr.iter()
+                                                    .filter_map(Value::as_str)
+                                                    .map(str::to_string)
+                                                    .collect::<Vec<_>>()
+                                            })
+                                            .unwrap_or_default();
+                                        let max_requests = meta_opt
+                                            .as_ref()
+                                            .and_then(|m| m.get("maxRequests"))
+                                            .and_then(Value::as_u64)
+                                            .map(|v| v as u32)
+                                            .unwrap_or(20);
+                                        let mut binding = PhantomBinding::with_defaults(
+                                            phantom,
+                                            zeroize::Zeroizing::new(raw),
+                                            candidate_var.to_string(),
+                                            item.id.clone(),
+                                            item.label.clone(),
+                                            item.allowed_origin.clone(),
+                                        );
+                                        binding.placement_header = placement_hdr;
+                                        binding.allowed_methods = allowed_methods;
+                                        binding.allowed_paths = allowed_paths;
+                                        binding.max_requests = max_requests;
+                                        phantom_bindings.push(binding);
                                     } else if requested_raw_vars.is_empty()
                                         || requested_raw_vars.contains(&candidate_var.to_ascii_uppercase())
                                     {
@@ -2306,9 +2344,10 @@ impl BotsManager {
                     .await
                     {
                         Ok(proxy) => {
-                            let proxy_url = proxy.proxy_base_url();
+                            let proxy_url = proxy.authenticated_base_url();
                             cmd_builder.env("ANDROIDCODE_VAULT_PROXY_URL", &proxy_url);
-                            cmd_builder.env("VAULT_PROXY_MODE", "phantom_token");
+                            cmd_builder.env("ANDROIDCODE_VAULT_PROXY_AUTH", proxy.proxy_auth_token());
+                            cmd_builder.env("VAULT_PROXY_MODE", "phantom_token_v2");
                             self.record_vault_audit(VaultAuditEntry::new(
                                 &bot.id,
                                 &bot.name,

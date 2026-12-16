@@ -27,7 +27,7 @@ use ac_ported_kirocrew::bot_surpass::{
     extract_smart_entities, format_vnd, is_affirmative_approve_reply, never_fires_warning,
     next_cron_fire_ms, normalize_https_origin, parse_external_memory_export,
     resolve_group_mentions, scrub_secret_from_text, synthesize_skill_markdown, usd_to_vnd,
-    validate_vault_placement, verify_mediated_request_origin, vn_team_wizard_packs,
+    validate_vault_placement, vn_team_wizard_packs,
     BotApprovalMode, BotPolicyEvaluation, CustomPolicyRuleInput,
     CustomRuleEffect, RecordedTeachStep, MAX_BOT_TO_BOT_HOPS,
 };
@@ -56,11 +56,12 @@ use crate::bots_manager_ext::{infer_mime_type_from_path, resolve_safe_bot_path};
 use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
-    append_audit_ring, canonical_policy_patch_digest, scan_and_scrub_vault_secrets,
-    verify_native_policy_auth_proof, write_policy_file_atomic, VaultAuditEntry,
-    VaultSecurityPolicy, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ,
-    KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF,
-    VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
+    append_audit_ring, build_vault_upstream_client, canonical_policy_patch_digest,
+    scrub_upstream_reflection, verify_native_policy_auth_proof, verify_origin_strict_v21,
+    write_policy_file_atomic, VaultAuditEntry, VaultSecurityPolicy, CURRENT_APP_VERSION_CODE,
+    KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_SECURITY_POLICY,
+    MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
+    VAULT_POLICY_SCHEMA_VERSION,
 };
 
 fn used_native_policy_nonces() -> &'static std::sync::Mutex<HashSet<String>> {
@@ -3775,7 +3776,7 @@ impl BotsManager {
         if item.allowed_origin.is_empty() {
             return Err("Vault item has no Allowed HTTPS Origin configured for mediated API calls.".into());
         }
-        if let Err(err) = verify_mediated_request_origin(&item.allowed_origin, url) {
+        if let Err(err) = verify_origin_strict_v21(&item.allowed_origin, url) {
             self.record_vault_audit(VaultAuditEntry::new(
                 &bot.id,
                 &bot.name,
@@ -3783,7 +3784,7 @@ impl BotsManager {
                 &item.id,
                 &item.label,
                 "blocked",
-                format!("Origin mismatch for mediated HTTP call: {url} vs {}", item.allowed_origin),
+                format!("Origin mismatch for mediated HTTP call {method_upper} {url} vs {}: {err}", item.allowed_origin),
             ));
             return Err(err);
         }
@@ -3792,13 +3793,7 @@ impl BotsManager {
             .get(&item.keystore_ref)
             .ok_or_else(|| format!("No secret value stored for Vault item '{}'", item.label))?;
 
-        let client = reqwest::Client::builder()
-            .connect_timeout(Duration::from_secs(6))
-            .timeout(Duration::from_secs(15))
-            .redirect(reqwest::redirect::Policy::none()) // prevent cross-origin secret leak via 302!
-            .use_rustls_tls()
-            .build()
-            .map_err(|e| e.to_string())?;
+        let client = build_vault_upstream_client(15)?;
 
         let http_method = reqwest::Method::from_bytes(method_upper.as_bytes())
             .unwrap_or(reqwest::Method::GET);
@@ -3817,12 +3812,13 @@ impl BotsManager {
         let resp = req.send().await.map_err(|e| format!("Mediated HTTP error: {e}"))?;
         let status = resp.status().as_u16();
         let raw_body = resp.text().await.unwrap_or_default();
-        let scanned = scan_and_scrub_vault_secrets(
-            &raw_body,
-            &[secret.as_str().to_string()],
-            policy.multi_encoding_leak_blocker,
-        );
-        if scanned.hard_blocked {
+        let (scrubbed_body, any_redacted, hard_blocked, matched_techniques) =
+            scrub_upstream_reflection(
+                &raw_body,
+                &[secret.as_str().to_string()],
+                policy.multi_encoding_leak_blocker,
+            );
+        if hard_blocked {
             self.record_vault_audit(VaultAuditEntry::new(
                 &bot.id,
                 &bot.name,
@@ -3832,7 +3828,7 @@ impl BotsManager {
                 "blocked",
                 format!(
                     "Blocked encoded secret echo in HTTP response from {} ({:?})",
-                    item.allowed_origin, scanned.matched_techniques
+                    item.allowed_origin, matched_techniques
                 ),
             ));
             return Err("Hard Secret Leak Blocker: upstream response contained an encoded Vault secret and was blocked before reaching the model.".into());
@@ -3843,10 +3839,10 @@ impl BotsManager {
             "mediated_http",
             &item.id,
             &item.label,
-            if scanned.raw_redacted_count > 0 { "redacted" } else { "allowed" },
+            if any_redacted { "redacted" } else { "allowed" },
             format!("{method_upper} {} -> HTTP {status}", item.allowed_origin),
         ));
-        let clipped: String = scanned.cleaned_text.chars().take(4000).collect();
+        let clipped: String = scrubbed_body.chars().take(4000).collect();
         Ok(json!({
             "ok": (200..300).contains(&status),
             "status": status,

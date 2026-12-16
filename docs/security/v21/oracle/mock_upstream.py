@@ -100,7 +100,7 @@ def make_upstream_handler(log_path: Path, lock: threading.Lock):
             body_bytes = self.rfile.read(length) if length > 0 else b""
             body_text = body_bytes.decode("utf-8", errors="replace")
             headers_dict = {k: v for k, v in self.headers.items()}
-            auth = headers_dict.get("Authorization", "")
+            auth = self.headers.get("Authorization", "")
             token = auth[7:].strip() if auth.lower().startswith("bearer ") else auth
 
             with lock:
