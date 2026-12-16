@@ -79,6 +79,8 @@ pub struct CoreDaemon {
 
 impl CoreDaemon {
     pub fn new(paths: AndroidRuntimePaths) -> anyhow::Result<Arc<Self>> {
+        // WS1.1: Prevent same-UID shell processes from reading /proc/<pid>/mem, environ, or ptrace.
+        let _ = crate::vault_security::set_process_non_dumpable();
         paths.ensure_layout()?;
 
         let storage = Storage::open(&paths.db_path())?;

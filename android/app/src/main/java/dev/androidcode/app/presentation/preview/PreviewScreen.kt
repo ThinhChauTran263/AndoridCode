@@ -1250,6 +1250,8 @@ fun PreviewScreen(
                                     allowFileAccess = false
                                     allowContentAccess = false
                                     @Suppress("DEPRECATION")
+                                    saveFormData = false
+                                    @Suppress("DEPRECATION")
                                     allowFileAccessFromFileURLs = false
                                     @Suppress("DEPRECATION")
                                     allowUniversalAccessFromFileURLs = false
@@ -1364,6 +1366,7 @@ fun PreviewScreen(
                                     }
 
                                     override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                        view?.clearFormData()
                                         view?.evaluateJavascript(INJECT_CLEAN_TAP_HIGHLIGHT_JS, null)
                                     }
 

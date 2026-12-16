@@ -3152,6 +3152,19 @@ impl BotsManager {
 
     // ── Mediated Secret Vault (Bot NEVER Sees Secret Value!) ─────────────
 
+    /// WS1.5: Resolves Contact PII from Hardware Keystore-encrypted SecretStore (never stored plaintext in SQLite).
+    pub(crate) fn resolve_vault_contact_json(&self, item: &BotVaultItemRecord) -> String {
+        if item.kind == "contact" {
+            if let Some(decrypted) = self.secrets.get(&item.keystore_ref) {
+                let s = decrypted.as_str().trim();
+                if !s.is_empty() {
+                    return s.to_string();
+                }
+            }
+        }
+        item.hint.clone()
+    }
+
     pub async fn list_vault_items(&self, bot_id: Option<&str>) -> Result<Value, RpcError> {
         let items = self
             .storage
@@ -3162,7 +3175,7 @@ impl BotsManager {
                 "id": v.id,
                 "label": v.label,
                 "kind": v.kind,
-                "hint": v.hint,
+                "hint": self.resolve_vault_contact_json(v),
                 "allowedOrigin": v.allowed_origin,
                 "placementType": v.placement_type,
                 "placementHeader": v.placement_header,
@@ -3250,18 +3263,39 @@ impl BotsManager {
                     .and_then(|all| all.into_iter().find(|it| it.id == eid).map(|it| it.created_at_ms))
             })
             .unwrap_or(now);
+        let raw_hint: String = param
+            .get("hint")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(4096)
+            .collect();
+
+        // WS1.5: Contact PII (`fullName`, `address`, `phone`, `email`) MUST be encrypted in
+        // Android Keystore AES-256-GCM (`keystore_ref`), NEVER stored plaintext in SQLite!
+        let stored_hint = if kind == "contact" && !raw_hint.is_empty() {
+            self.secrets.put(&keystore_ref, raw_hint.clone());
+            let _ = self
+                .connectors
+                .device_bridge()
+                .persist_secret(&keystore_ref, &raw_hint);
+            let notes_only = Self::parse_vault_hint_meta(&raw_hint).0;
+            json!({
+                "v": 1,
+                "contact_keystore_encrypted": true,
+                "notes": notes_only,
+            })
+            .to_string()
+        } else {
+            raw_hint.chars().take(2048).collect()
+        };
+
         let rec = BotVaultItemRecord {
             id: id.clone(),
             label: label.to_string(),
             kind: kind.to_string(),
-            hint: param
-                .get("hint")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .trim()
-                .chars()
-                .take(2048)
-                .collect(),
+            hint: stored_hint,
             allowed_origin,
             placement_type,
             placement_header: placement_header.unwrap_or_default(),
@@ -4304,6 +4338,13 @@ impl BotsManager {
                     "allowed",
                     format!("Armed Zero-PII contact autofill for {target_host}"),
                 ));
+                let resolved_contact_json = {
+                    let resolved = self.resolve_vault_contact_json(item);
+                    Self::parse_vault_hint_meta(&resolved)
+                        .1
+                        .unwrap_or_else(|| json!({}))
+                        .to_string()
+                };
                 Ok(json!({
                     "ok": true,
                     "kind": "contact",
@@ -4321,7 +4362,7 @@ impl BotsManager {
                             "kind": "contact",
                             "label": item.label,
                             "allowedDomains": [target_host],
-                            "contactJson": meta_opt.unwrap_or_else(|| json!({})).to_string(),
+                            "contactJson": resolved_contact_json,
                             "requiresConfirmation": force_confirm,
                             "biometricRequired": false,
                             "maskSensitiveDom": policy.mask_sensitive_browser_dom,
@@ -4372,7 +4413,10 @@ impl BotsManager {
                     items
                         .iter()
                         .find(|c| c.id == billing_id && c.kind == "contact")
-                        .and_then(|c| Self::parse_vault_hint_meta(&c.hint).1)
+                        .and_then(|c| {
+                            let resolved = self.resolve_vault_contact_json(c);
+                            Self::parse_vault_hint_meta(&resolved).1
+                        })
                         .map(|v| v.to_string())
                         .unwrap_or_default()
                 } else {

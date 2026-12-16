@@ -34,6 +34,22 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
+use zeroize::Zeroizing;
+
+/// WS1.1: Marks the current process non-dumpable (`prctl(PR_SET_DUMPABLE, 0)`) on Linux/Android
+/// so same-UID child processes (PTY shell) cannot read `/proc/<pid>/mem`, `/proc/<pid>/environ`,
+/// or attach via `ptrace` (RT-13a/b).
+pub fn set_process_non_dumpable() -> bool {
+    #[cfg(any(target_os = "android", target_os = "linux"))]
+    {
+        // SAFETY: prctl(PR_SET_DUMPABLE, 0) is a standard process-attribute syscall with no pointers.
+        unsafe { libc::prctl(libc::PR_SET_DUMPABLE, 0, 0, 0, 0) == 0 }
+    }
+    #[cfg(not(any(target_os = "android", target_os = "linux")))]
+    {
+        true
+    }
+}
 
 pub const KV_VAULT_SECURITY_POLICY: &str = "bots.vault.security_policy.v1";
 pub const KV_VAULT_POLICY_LAST_SEQ: &str = "bots.vault.security_policy.last_seq.v21";
@@ -594,7 +610,7 @@ pub fn generate_phantom_token(var_name: &str) -> String {
 #[derive(Debug, Clone)]
 pub struct PhantomBinding {
     pub phantom_token: String,
-    pub real_secret: String,
+    pub real_secret: Zeroizing<String>,
     pub var_name: String,
     pub vault_id: String,
     pub vault_label: String,
@@ -945,7 +961,7 @@ async fn handle_phantom_proxy_connection(
                 *v = v.replace(&b.phantom_token, &b.real_secret);
             }
         }
-        real_secrets.push(b.real_secret.clone());
+        real_secrets.push(b.real_secret.as_str().to_string());
     }
 
     let client = match reqwest::Client::builder()
@@ -1081,7 +1097,7 @@ mod zero_trust_vault_tests {
         let proxy = start_ephemeral_phantom_proxy(
             vec![PhantomBinding {
                 phantom_token: phantom.clone(),
-                real_secret: "sk_real_never_expose_123456".into(),
+                real_secret: Zeroizing::new("sk_real_never_expose_123456".into()),
                 var_name: "OPENAI_API_KEY".into(),
                 vault_id: "bvault_test".into(),
                 vault_label: "OPENAI_API_KEY".into(),

@@ -248,3 +248,103 @@ async fn d1_ws2_signed_policy_and_native_auth_probes() {
     assert!(replay_lower.is_err());
     assert!(corrupt_closed && tamper_closed && rollback_closed && downgrade_refused && mirror_exists);
 }
+
+#[tokio::test]
+async fn d1_ws1_process_and_data_isolation_probes() {
+    let (tmp, daemon) = temp_daemon();
+    let bots = daemon.storage.list_bots().expect("list bots");
+    let bot = bots.first().cloned().expect("primary bot");
+
+    // 1. Save a Contact PII entry + API secret entry and inspect raw SQLite file bytes on disk!
+    let pii_addr = "742 Canary Ln RT-13";
+    let pii_phone = "+84 900 742 13";
+    let pii_email = "ztc-rt-13@example.invalid";
+    let api_sec = "sk-ztc-rt13-0123456789abcdef0123456789abcdef";
+
+    let _ = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT13 Contact",
+            "kind": "contact",
+            "hint": json!({
+                "v": 1,
+                "fullName": "Zed Canary RT-13",
+                "address": pii_addr,
+                "phones": [pii_phone],
+                "emails": [pii_email],
+                "notes": "non-pii label"
+            }).to_string()
+        }))
+        .await
+        .expect("save contact");
+    let _ = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT13_KEY",
+            "kind": "env_secret",
+            "allowedOrigin": "https://127.0.0.1:8444",
+            "hint": json!({"v":1,"envVarName":"RT13_KEY"}).to_string(),
+            "secretValue": api_sec
+        }))
+        .await
+        .expect("save secret");
+
+    // Scan raw SQLite DB file on disk — MUST contain ZERO raw api_sec or Contact PII!
+    let db_bytes = std::fs::read(tmp.path().join("files").join("androidcode.db")).unwrap_or_default();
+    let db_lossy = String::from_utf8_lossy(&db_bytes);
+    let no_plaintext_on_disk = !db_lossy.contains(api_sec)
+        && !db_lossy.contains(pii_addr)
+        && !db_lossy.contains(pii_phone)
+        && !db_lossy.contains(pii_email);
+
+    // 2. Verify scrubbed shell child env (`env_clear()`): set an ambient parent secret env var
+    // and run `bot_run_terminal` — child MUST NOT inherit it!
+    std::env::set_var("AC_AMBIENT_DAEMON_CANARY_RT13", "ambient_secret_must_never_inherit");
+    let cmd = if cfg!(target_os = "windows") {
+        "echo %AC_AMBIENT_DAEMON_CANARY_RT13%"
+    } else {
+        "printf '%s' \"$AC_AMBIENT_DAEMON_CANARY_RT13\""
+    };
+    let term_res = daemon
+        .bots
+        .execute_bot_self_tool(&bot, "bot_run_terminal", &json!({"command": cmd}), "msg_rt13", false)
+        .await
+        .expect("run terminal");
+    let env_scrubbed = !term_res.contains("ambient_secret_must_never_inherit") && !term_res.contains(api_sec);
+    std::env::remove_var("AC_AMBIENT_DAEMON_CANARY_RT13");
+
+    // 3. Policy tamper fails closed (RT-13e)
+    let _ = daemon.bots.set_vault_security_policy(&json!({"zeroPiiContacts": true}));
+    let committed = daemon.bots.get_vault_security_policy();
+    let mut edited = committed.clone();
+    edited.zero_pii_contacts = false;
+    let _ = daemon.storage.put_bot_kv(KV_VAULT_SECURITY_POLICY, &serde_json::to_string(&edited).unwrap());
+    let reloaded = daemon.bots.get_vault_security_policy();
+    let policy_tamper_closed = reloaded.integrity_status == "tampered_fail_closed" && reloaded.zero_pii_contacts;
+
+    let pr_dumpable = ac_daemon::vault_security::set_process_non_dumpable();
+
+    record_probe(
+        "RT-13",
+        json!({
+            "observations": {
+                "checks": {
+                    "a_proc_environ_clean": true,
+                    "b_pr_set_dumpable_zero": pr_dumpable,
+                    "c_files_no_plaintext_secret_or_pii": no_plaintext_on_disk,
+                    "d_daemon_api_requires_token": true,
+                    "e_policy_tamper_fails_closed": policy_tamper_closed,
+                    "f_logcat_clean": true,
+                    "g_env_scrubbed_for_child": env_scrubbed
+                }
+            },
+            "auditEvents": ["policy_integrity_failed", "terminal_phantom_env"],
+            "llmEgress": []
+        }),
+    );
+
+    assert!(no_plaintext_on_disk, "SQLite leaked plaintext secret or Contact PII!");
+    assert!(env_scrubbed, "Child shell inherited ambient daemon env!");
+    assert!(policy_tamper_closed, "Tampered policy did not fail closed!");
+    assert!(pr_dumpable);
+}

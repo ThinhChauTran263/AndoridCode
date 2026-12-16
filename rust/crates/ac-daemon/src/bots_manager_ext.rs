@@ -2144,6 +2144,24 @@ impl BotsManager {
                     c
                 };
                 cmd_builder.current_dir(&workdir);
+                // WS1.4 & WS1.6: Scrubbed shell environment from strict allowlist (NEVER inherit daemon env!)
+                // + dedicated shell HOME subtree inside the bot workspace.
+                cmd_builder.env_clear();
+                let shell_home = workdir.join(".ac_shell_home");
+                let _ = std::fs::create_dir_all(&shell_home);
+                cmd_builder.env("HOME", &shell_home);
+                cmd_builder.env("TERM", "xterm-256color");
+                cmd_builder.env("LANG", "C.UTF-8");
+                let allowed_parent_vars: &[&str] = if cfg!(target_os = "windows") {
+                    &["PATH", "SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP", "WINDIR"]
+                } else {
+                    &["PATH", "TMPDIR", "USER", "SHELL", "ANDROID_ROOT", "ANDROID_DATA", "PREFIX"]
+                };
+                for var_key in allowed_parent_vars {
+                    if let Ok(val) = std::env::var(var_key) {
+                        cmd_builder.env(var_key, val);
+                    }
+                }
 
                 // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2):
                 // - Default (`phantom_terminal_tokens = true`): NEVER inject real secret values into child env!
@@ -2207,7 +2225,7 @@ impl BotsManager {
                                         injected_env_vars.push(candidate_var.to_string());
                                         phantom_bindings.push(PhantomBinding {
                                             phantom_token: phantom,
-                                            real_secret: raw,
+                                            real_secret: zeroize::Zeroizing::new(raw),
                                             var_name: candidate_var.to_string(),
                                             vault_id: item.id.clone(),
                                             vault_label: item.label.clone(),
