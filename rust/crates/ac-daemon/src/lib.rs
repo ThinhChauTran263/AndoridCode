@@ -2,12 +2,14 @@
 //! and desktop/host binary `androidcode-cored`.
 
 pub mod connectors_manager;
+pub mod events;
 pub mod handlers;
 pub mod notifications;
 pub mod plugin_marketplace;
 pub mod resource_guard;
 pub mod security;
 pub mod server;
+pub mod supervisor;
 pub mod zcode_bridge_adapter;
 
 use std::collections::HashMap;
@@ -34,12 +36,22 @@ use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
 
 pub use connectors_manager::ConnectorsManager;
+pub use events::{
+    EventBus, EventLocation, EventSeverity, RuntimeEvent, RuntimeEventKind,
+    EVENT_DEDUP_WINDOW_MS, MAX_AGENT_CONTEXT_EVENTS, MAX_STACK_LINES, MAX_TERMINAL_TAIL_BYTES,
+    RUNTIME_EVENT_SCHEMA_VERSION,
+};
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
     THERMAL_STATUS_LIGHT, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE, THERMAL_STATUS_SEVERE,
 };
 pub use security::TlsCertBundle;
+pub use supervisor::{
+    ProcessSupervisor, RestartPolicy, ServiceRestartDecision, ServiceRestartTracker, ServiceSpec,
+    ServicesConfig, SpawnGateDecision, SupervisorSnapshot, DEFAULT_MEMORY_PRESSURE_PCT,
+    PROCESS_COUNT_BLOCK_THRESHOLD, PROCESS_COUNT_WARN_THRESHOLD,
+};
 pub use zcode_bridge_adapter::ZCodeBridgeState;
 
 pub struct CoreDaemon {
@@ -67,6 +79,8 @@ pub struct CoreDaemon {
     pub zcode_state: Arc<ZCodeBridgeState>,
     pub notification_hub: Arc<NotificationHub>,
     pub connectors: Arc<ConnectorsManager>,
+    pub event_bus: Arc<EventBus>,
+    pub supervisor: Arc<ProcessSupervisor>,
 }
 
 impl CoreDaemon {
@@ -88,9 +102,29 @@ impl CoreDaemon {
         let (agent_events_tx, _) = broadcast::channel::<(String, AgentEvent)>(512);
         let zcode_state = Arc::new(ZCodeBridgeState::new(&paths.files_dir));
         let notification_hub = Arc::new(NotificationHub::new());
+        let event_bus = Arc::new(EventBus::default());
+        let supervisor = Arc::new(ProcessSupervisor::new(Arc::clone(&event_bus)));
         {
             let btx = broadcast_tx.clone();
+            let ev_bus = Arc::clone(&event_bus);
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
+                for p in ports {
+                    ev_bus.publish(
+                        RuntimeEvent::new(
+                            RuntimeEventKind::PortOpened,
+                            workspace_id,
+                            "local_pack",
+                            EventSeverity::Info,
+                            format!("Dev server listening on {} ({})", p.url, p.label),
+                        )
+                        .with_meta(serde_json::json!({
+                            "port": p.port,
+                            "url": p.url,
+                            "label": p.label,
+                            "verified_listening": p.verified_listening,
+                        })),
+                    );
+                }
                 let proto_ports: Vec<DevServerPort> = ports
                     .iter()
                     .map(|p| DevServerPort {
@@ -161,6 +195,8 @@ impl CoreDaemon {
             zcode_state,
             notification_hub,
             connectors,
+            event_bus,
+            supervisor,
         }))
     }
 

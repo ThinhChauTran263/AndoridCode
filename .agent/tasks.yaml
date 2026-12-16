@@ -321,7 +321,8 @@ tasks:
       - ".agent/evidence/P1-05/cargo-check-workspace.log"
       - ".agent/evidence/P1-05/check-anti-fake.log"
       - ".agent/evidence/P1-05/invariant-review.md"
-    commits: []
+    commits:
+      - "cd28c203"
     flags: []
 
   - id: P1-06
@@ -329,7 +330,7 @@ tasks:
     phase: 1
     depends: [P1-01]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 0.6, 0.7"
@@ -338,7 +339,14 @@ tasks:
       - "ProcessSupervisor theo dõi cây tiến trình/ProcTag, đếm process UID (ngưỡng cảnh báo 20 / chặn 28), đọc PSS, phát hiện SIGKILL từ ngoài (killed_externally), parser + restart backoff cho services.toml"
       - "EventBus schema v1 đủ các loại sự kiện, gộp trùng 2 giây theo message+file+line, giới hạn 20 sự kiện / 15 dòng stack / 4KB terminal (che secrets)"
       - "Unit tests đầy đủ cho đếm process, deduplication, secret redaction, services.toml backoff"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-06/red-test.log"
+      - ".agent/evidence/P1-06/rustfmt.log"
+      - ".agent/evidence/P1-06/cargo-clippy.log"
+      - ".agent/evidence/P1-06/cargo-test-p1-06.log"
+      - ".agent/evidence/P1-06/cargo-check-workspace.log"
+      - ".agent/evidence/P1-06/check-anti-fake.log"
+      - ".agent/evidence/P1-06/invariant-review.md"
     commits: []
     flags: []
 
@@ -347,8 +355,8 @@ tasks:
     phase: 1
     depends: [P1-02, P1-06]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 1.2, 1.3, 1.5, 1.6, 1.8"
       - "Kế hoạch 4.1"

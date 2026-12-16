@@ -67,3 +67,9 @@
 - Cấu hình `rust/crates/ac-tools/clippy.toml` (`clippy::disallowed_methods` cho `std::fs::*`, `tokio::fs::*`, `Command::new`, `WalkBuilder::new`) kèm allowlist phân tách nhóm (b) & nhóm (a) chờ P2-03 (`DECISIONS.md` D-003); test âm `neg-clippy-disallowed.log` chứng minh clippy FAIL (exit 101) nếu thêm `std::fs::read` mới.
 - G-FAST PASS 100%: `fmt=0`, `clippy=0`, `testTools=0`, `testAgent=0`, `ws=0`, `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-05/`.
+
+## 2026-12-17T03:25:00+07:00 — P1-06 DONE
+- Hiện thực `ac-daemon/src/events.rs` (`EventBus` schema v1, 10 loại sự kiện, gộp trùng 2s theo `message+file+line`, giới hạn 20 sự kiện / 15 dòng stack / 4 KB terminal tail đã che secrets I-4) và `ac-daemon/src/supervisor.rs` (`ProcessSupervisor` theo dõi cây tiến trình theo `ProcTag`, ngưỡng đếm process UID 20 cảnh báo / 28 chặn, parser `/proc/<pid>/stat` + `smaps_rollup` PSS + `meminfo` 60%, phát hiện `SIGKILL` từ ngoài → `process.killed_externally`, parser `.androidcode/services.toml` qua `WorkspaceFs` + restart backoff 1s→30s tối đa 5 lần).
+- Tích hợp `event_bus` và `supervisor` vào `CoreDaemon` song song với `ResourceGuard`.
+- G-FAST PASS 100%: `fmt=0`, `clippy=0`, `test=0`, `ws=0`, `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-06/`.
