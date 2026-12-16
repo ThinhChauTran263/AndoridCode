@@ -374,7 +374,8 @@ tasks:
       - ".agent/evidence/P1-07/cargo-check-workspace.log"
       - ".agent/evidence/P1-07/check-anti-fake.log"
       - ".agent/evidence/P1-07/invariant-review.md"
-    commits: []
+    commits:
+      - "09754dbe"
     flags: []
 
   - id: P1-08
@@ -382,7 +383,7 @@ tasks:
     phase: 1
     depends: [P0-07, P1-07]
     gate: null
-    status: IN_PROGRESS
+    status: DONE
     attempts: 1
     doc_refs:
       - "Thiết kế 1.2, 1.3, 1.4, 1.5"
@@ -391,7 +392,15 @@ tasks:
       - "Package web-ui/packages/preview-engine với interface Transformer, bundler.worker (esbuild-wasm đóng trong assets/ + ArrayBuffer fallback), 6 plugins (vfs, bare-external, vue, css, asset, env)"
       - "importmap.ts pin exact version từ preview-lock.json, shared singletons (?external=react,react-dom,vue), fallback >= 2 CDN"
       - "Unit/integration test React + lucide-react chứng minh 1 bản React duy nhất"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P1-08/pnpm-install.log"
+      - ".agent/evidence/P1-08/red-test.log"
+      - ".agent/evidence/P1-08/pnpm-link.log"
+      - ".agent/evidence/P1-08/typecheck.log"
+      - ".agent/evidence/P1-08/vitest.log"
+      - ".agent/evidence/P1-08/webui-build.log"
+      - ".agent/evidence/P1-08/check-anti-fake.log"
+      - ".agent/evidence/P1-08/invariant-review.md"
     commits: []
     flags: []
 
@@ -400,8 +409,8 @@ tasks:
     phase: 1
     depends: [P1-08]
     gate: null
-    status: TODO
-    attempts: 0
+    status: IN_PROGRESS
+    attempts: 1
     doc_refs:
       - "Thiết kế 1.7"
       - "Kế hoạch 4.1"

@@ -1,0 +1,27 @@
+{
+  "name": "@androidcode/preview-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./vite/previewAssetsPlugin.ts",
+    "./shim": "./src/shim/ac-preview-shim.ts"
+  },
+  "scripts": {
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@tailwindcss/browser": "4.3.5",
+    "@vue/compiler-sfc": "3.5.47",
+    "esbuild-wasm": "0.28.2",
+    "source-map-js": "1.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.5.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.2",
+    "vitest": "^4.1.1"
+  }
+}

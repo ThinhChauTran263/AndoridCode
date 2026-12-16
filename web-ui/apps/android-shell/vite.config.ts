@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { pdfJsCMapsPlugin } from "../../packages/ui/vite/pdfJsCMapsPlugin.js";
+import { previewAssetsPlugin } from "../../packages/preview-engine/vite/previewAssetsPlugin.js";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const WORKSPACE_ROOT = resolve(HERE, "../..");
@@ -12,7 +13,7 @@ export default defineConfig(({ mode }) => ({
   // Relative base ensures the static bundle loads cleanly from Android
   // WebViewAssetLoader (https://appassets.androidplatform.net/...) or any subpath.
   base: "./",
-  plugins: [pdfJsCMapsPlugin(), react(), tailwindcss()],
+  plugins: [pdfJsCMapsPlugin(), previewAssetsPlugin(), react(), tailwindcss()],
   resolve: {
     alias: [
       { find: "@", replacement: resolve(WORKSPACE_ROOT, "packages/ui/src") },

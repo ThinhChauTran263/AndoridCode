@@ -82,3 +82,9 @@
   - `LockResolver` giải semver → exact version lưu `.androidcode/preview-lock.json` qua `WorkspaceFs` (I-5).
 - G-FAST PASS 100%: `fmt=0`, `clippy=0`, `test=0` (3/3 integration tests với mock CDN + corrupt blob + offline + WS), `ws=0`, `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-07/`.
+
+## 2026-12-17T03:36:00+07:00 — P1-08 DONE
+- Tạo package workspace `web-ui/packages/preview-engine` (`@androidcode/preview-engine`) theo Thiết kế 1.2–1.5:
+  - `VirtualFS` (diff theo hash, bỏ `node_modules`/`.git`/`dist`, phát hiện sửa chỉ CSS), `detectPreviewProject` (SPA/Static/SSR/Tailwind), `buildImportMap` + `selectCdnWithFallback` (`esm.sh` → `cdn.jsdelivr.net` → `unpkg.com`, shared singletons `?external=react,react-dom,vue`), `EsbuildWasmTransformer` (`context()`/`rebuild()`, `compileStreaming` + `ArrayBuffer` fallback), `workers/bundler.worker.ts`, 6 plugin (`vfs-plugin`, `bare-external`, `vue-plugin`, `css-plugin`, `asset-plugin`, `env-plugin` lọc secret), `InstantWebPreviewEngine`, và Vite plugin `previewAssetsPlugin` đóng gói `esbuild.wasm` + `tailwindcss-browser.js` vào `web-ui/dist/preview-engine/`.
+- G-FAST PASS 100%: `typecheck=0`, `vitest=0` (4/4), `pnpm build=0` (đã phát `esbuild.wasm` & `tailwindcss-browser.js`), `antiFake=0`.
+- Bằng chứng: `.agent/evidence/P1-08/`.
