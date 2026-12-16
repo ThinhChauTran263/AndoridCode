@@ -49,7 +49,8 @@ tasks:
       - ".agent/evidence/P0-02/webui-build.log"
       - ".agent/evidence/P0-02/webui-typecheck.log"
       - ".agent/evidence/P0-02/gradle-baseline.log"
-    commits: []
+    commits:
+      - "d7e1de87"
     flags: []
 
   - id: P0-03
@@ -57,8 +58,8 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 2
     doc_refs:
       - "Prompt mục 1 (I-1, I-2, I-4), mục 2.4, mục 7"
       - "Kế hoạch 2.2"
@@ -66,7 +67,13 @@ tasks:
       - "scripts/check-play-compliance.ps1 giải nén APK play, xác minh không chứa libproot*/libtalloc.so, không quyền/queries com.termux, LOCAL_PACKS_ENABLED=false"
       - "Script quét grep chống fake-completion (todo!/unimplemented!/panic not implemented, #[ignore]/.skip mới, #[allow(clippy mới, secret pattern)"
       - "Chạy thử test âm (fixture vi phạm phải FAIL) và test dương trên APK play baseline (PASS)"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P0-03/neg-play-compliance.log"
+      - ".agent/evidence/P0-03/neg-anti-fake.log"
+      - ".agent/evidence/P0-03/pos-play-compliance.log"
+      - ".agent/evidence/P0-03/pos-anti-fake.log"
+      - ".agent/evidence/P0-03/play-native-libs.txt"
+      - ".agent/evidence/P0-03/play-manifest-xmltree.txt"
     commits: []
     flags: []
 

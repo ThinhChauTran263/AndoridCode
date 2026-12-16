@@ -21,3 +21,9 @@
   - `cargo clippy --lib -- -D warnings`: PASS (exit 0) trên `ac-backend`, `ac-tools`, `ac-zcode-bridge`, `ac-pty`.
 - Ghi 6 lỗi có sẵn từ baseline `bots` (B-01..B-06) vào `.agent/DISCREPANCIES.md` mà không sửa lẫn.
 - Cập nhật `.agent/COMMANDS.md` và lưu đầy đủ log tại `.agent/evidence/P0-02/`.
+
+## 2026-12-17T02:41:00+07:00 — P0-03 DONE
+- Tạo `scripts/check-play-compliance.ps1` (kiểm tra zip entries `libproot*`/`libtalloc*`, dump `AndroidManifest.xml` qua `aapt2` + raw fallback, kiểm tra source manifests & `BuildConfig.java` Play flavor `LOCAL_PACKS_ENABLED=false`).
+- Tạo `scripts/check-anti-fake.ps1` (quét `todo!`/`unimplemented!`/`panic!("not implemented")`/`// TODO` trong code production, `#[ignore]`/`@Ignore`/`.skip`/`#[allow(clippy::` mới, và regex secret PEM/`sk-`/`ghp_`/`AKIA`).
+- Chạy test âm phát hiện và sửa 2 bug thực tế (aapt2 stderr abort và backslash path trong ZIP tạo trên Windows); xác nhận cả 2 test âm FAIL đúng mã vi phạm và cả 2 test dương PASS trên `app-play-debug.apk` (6 native libs, `aapt2=True`, 0 violations).
+- Bằng chứng: `.agent/evidence/P0-03/`.
