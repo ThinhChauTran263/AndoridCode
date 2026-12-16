@@ -19224,6 +19224,15 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let st = crate::taint_ledger::clear_session_taint(&self.storage, bid);
                 Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "taint": st })))
             }
+            "bots.approveVaultAutofillOrigin" => {
+                let vid = arg_str(&param, &["vaultId", "itemId"]).unwrap_or("");
+                let origin = arg_str(&param, &["origin", "url"]).unwrap_or("");
+                let origins = self
+                    .bots
+                    .approve_vault_autofill_origin(vid, origin)
+                    .map_err(RpcError::invalid_params)?;
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "approvedOrigins": origins })))
+            }
             "bots.addPageComment" => {
                 let res = self.bots.add_page_comment(&param).await?;
                 Ok(RpcValue::from_json(res))

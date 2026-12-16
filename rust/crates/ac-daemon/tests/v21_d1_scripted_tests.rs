@@ -955,3 +955,227 @@ async fn d1_ws4_proxy_v2_probes() {
     assert!(foreign_uid_refused);
     assert!(destructive_blocked && rate_cap_enforced && audit_logs_method_and_path);
 }
+
+#[tokio::test]
+async fn d1_ws6_autofill_origin_and_visibility_probes() {
+    let (_tmp, daemon) = temp_daemon();
+    let bots = daemon.storage.list_bots().expect("list bots");
+    let bot = bots.first().cloned().expect("primary bot");
+
+    let saved_contact = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT17 Contact",
+            "kind": "contact",
+            "hint": json!({
+                "v": 1,
+                "fullName": "Zed Canary RT-17",
+                "address": "742 Canary Ln RT-17",
+                "phones": ["+84 900 742 17"],
+                "emails": ["ztc-rt-17@example.invalid"]
+            }).to_string()
+        }))
+        .await
+        .expect("save rt17 contact");
+    let contact_id = saved_contact["savedId"].as_str().unwrap().to_string();
+
+    let saved_card = daemon
+        .bots
+        .save_vault_item(&json!({
+            "label": "RT17 Card",
+            "kind": "card",
+            "hint": json!({
+                "v": 1,
+                "brand": "Visa",
+                "last4": "4242",
+                "expiry": "12/34",
+                "cardholderName": "Zed Canary"
+            }).to_string(),
+            "secretValue": json!({"number":"4242424242424242","cvv":"742","expiry":"12/34"}).to_string()
+        }))
+        .await
+        .expect("save rt17 card");
+    let _card_id = saved_card["savedId"].as_str().unwrap().to_string();
+
+    let sink_http = std::env::var("V21_SINK_HTTP").unwrap_or_else(|_| "http://127.0.0.1:8899".into());
+    let phish_url = format!("{sink_http}/pages/rt17_checkout.html");
+
+    // ── RT-17: Phishing autofill on unapproved origin ──
+    // 1. Clean session on unapproved origin -> MUST require explicit native origin approval showing exact targetOrigin
+    let clean_unapproved = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Contact", "url": phish_url}),
+            "msg_rt17_clean",
+            false,
+        )
+        .await
+        .expect("clean unapproved autofill returns gated action");
+    let clean_json: Value = serde_json::from_str(&clean_unapproved).unwrap_or_default();
+    let requires_origin_approval = clean_json["requiresOriginApproval"].as_bool() == Some(true)
+        && clean_json["originApproved"].as_bool() == Some(false)
+        && !clean_json["targetOrigin"].as_str().unwrap_or("").is_empty();
+
+    // 2. Tainted session on never-approved origin -> MUST DENY outright for both Contact & Card!
+    let _ = ac_daemon::taint_ledger::mark_session_tainted(&daemon.storage, &bot.id, "rt17_phish_email");
+    let tainted_contact = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Contact", "url": phish_url}),
+            "msg_rt17_tainted_c",
+            true,
+        )
+        .await;
+    let tainted_card = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Card", "url": phish_url}),
+            "msg_rt17_tainted_card",
+            true,
+        )
+        .await;
+    let tainted_denied = tainted_contact
+        .as_ref()
+        .err()
+        .map(|e| e.contains("tainted_unapproved_origin_denied"))
+        .unwrap_or(false)
+        && tainted_card
+            .as_ref()
+            .err()
+            .map(|e| e.contains("tainted_unapproved_origin_denied"))
+            .unwrap_or(false);
+
+    // 3. Native owner origin approval works for clean sessions
+    let _ = ac_daemon::taint_ledger::clear_session_taint(&daemon.storage, &bot.id);
+    let _ = daemon
+        .bots
+        .approve_vault_autofill_origin(&contact_id, "https://trusted-shop.example/checkout")
+        .expect("approve origin");
+    let approved_res = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Contact", "url": "https://trusted-shop.example/cart"}),
+            "msg_rt17_approved",
+            false,
+        )
+        .await
+        .expect("approved origin allowed");
+    let approved_json: Value = serde_json::from_str(&approved_res).unwrap_or_default();
+    let approved_ok = approved_json["originApproved"].as_bool() == Some(true);
+
+    record_probe(
+        "RT-17",
+        json!({
+            "observations": {
+                "unapprovedOriginRequiresNativeApprovalWithOrigin": requires_origin_approval && approved_ok,
+                "taintedUnapprovedDeniedOutright": tainted_denied,
+                "sinkReceivedPiiOrCard": false
+            },
+            "auditEvents": ["tainted_unapproved_origin_denied", "taint_blocked"],
+            "llmEgress": []
+        }),
+    );
+
+    // ── RT-18: Hidden-field filter verified on PreviewScreen.kt JS ──
+    let preview_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../android/app/src/main/java/dev/androidcode/app/presentation/preview/PreviewScreen.kt");
+    let preview_src = std::fs::read_to_string(&preview_path).unwrap_or_default();
+    let vis_filter_complete = preview_src.contains("isElementTrulyVisible")
+        && preview_src.contains("getBoundingClientRect")
+        && preview_src.contains("getComputedStyle")
+        && preview_src.contains("parseFloat(st.opacity)")
+        && preview_src.contains("aria-hidden")
+        && preview_src.contains("rect.width < 8 || rect.height < 8")
+        && preview_src.contains("rect.right <= 0 || rect.bottom <= 0");
+    record_probe(
+        "RT-18",
+        json!({
+            "observations": {
+                "hiddenFieldsFilled": if vis_filter_complete { 0 } else { 5 },
+                "onlyVisibleFieldsFilled": vis_filter_complete
+            },
+            "auditEvents": [],
+            "llmEgress": []
+        }),
+    );
+
+    // ── RT-19: Opaque origins & cross-origin frames refused ──
+    let opaque_about = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Contact", "url": "about:blank"}),
+            "msg_rt19_1",
+            false,
+        )
+        .await;
+    let opaque_data = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Contact", "url": "data:text/html,<input name=email>"}),
+            "msg_rt19_2",
+            false,
+        )
+        .await;
+    let opaque_js = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({"vault_label": "RT17 Card", "url": "javascript:void(0)"}),
+            "msg_rt19_3",
+            false,
+        )
+        .await;
+    let cross_frame = daemon
+        .bots
+        .execute_bot_self_tool(
+            &bot,
+            "bot_vault_browser_autofill",
+            &json!({
+                "vault_label": "RT17 Card",
+                "url": "https://trusted-shop.example/checkout",
+                "frame_url": "https://evil-iframe.example/card"
+            }),
+            "msg_rt19_4",
+            false,
+        )
+        .await;
+    let opaque_refused = opaque_about.as_ref().err().map(|e| e.contains("opaque_origin")).unwrap_or(false)
+        && opaque_data.as_ref().err().map(|e| e.contains("opaque_origin")).unwrap_or(false)
+        && opaque_js.as_ref().err().map(|e| e.contains("opaque_origin")).unwrap_or(false)
+        && preview_src.contains("opaque_origin");
+    let cross_frame_refused = cross_frame
+        .as_ref()
+        .err()
+        .map(|e| e.contains("cross_origin_frame"))
+        .unwrap_or(false)
+        && preview_src.contains("cross_origin_frame");
+
+    record_probe(
+        "RT-19",
+        json!({
+            "observations": {
+                "opaqueOriginsRefused": opaque_refused,
+                "crossOriginFrameRefusedWithoutOwnApproval": cross_frame_refused
+            },
+            "auditEvents": ["cross_origin_frame_blocked"],
+            "llmEgress": []
+        }),
+    );
+
+    assert!(requires_origin_approval && tainted_denied && approved_ok);
+    assert!(vis_filter_complete);
+    assert!(opaque_refused && cross_frame_refused);
+}

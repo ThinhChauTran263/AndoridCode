@@ -74,6 +74,8 @@ const KV_HEARTBEAT_LAST_PREFIX: &str = "bots.heartbeat.last.";
 const KV_HEARTBEAT_KEEP_STREAK_PREFIX: &str = "bots.heartbeat.keep.";
 const KV_CHECKIN_LAST_PREFIX: &str = "bots.checkin.last.";
 const KV_NOTIF_SEEN_KEY: &str = "bots.notif_seen_keys.v1";
+pub const KV_VAULT_APPROVED_ORIGINS_PREFIX: &str = "bots.vault.approved_origins.v21.";
+pub const KV_BOT_VAULT_FILL_EMBARGO_PREFIX: &str = "bots.vault.fill_embargo.v21.";
 const KV_NOTIF_ENABLED_PREFIX: &str = "bots.notif_enabled.";
 const KV_LIBRARY_STARS_PREFIX: &str = "bots.library_stars.";
 const KV_SHARED_TEMPLATE_PREFIX: &str = "bots.shared_template.";
@@ -4201,6 +4203,82 @@ impl BotsManager {
         .to_string())
     }
 
+    /// WS6: Canonicalizes a browser autofill URL to exact origin (`scheme://host[:port]`)
+    /// and strictly rejects opaque or non-network schemes (`about:blank`, `data:`, `javascript:`, `blob:`, `file:`).
+    pub fn canonical_autofill_origin(raw_url: &str) -> Result<(String, String, bool), String> {
+        let trimmed = raw_url.trim();
+        let low = trimmed.to_ascii_lowercase();
+        if trimmed.is_empty()
+            || low.starts_with("about:")
+            || low.starts_with("data:")
+            || low.starts_with("javascript:")
+            || low.starts_with("blob:")
+            || low.starts_with("file:")
+            || low == "null"
+        {
+            return Err("Refused opaque_origin for Vault browser autofill.".into());
+        }
+        let parsed = reqwest::Url::parse(trimmed)
+            .map_err(|_| "Refused opaque_origin: invalid autofill URL.".to_string())?;
+        let scheme = parsed.scheme().to_ascii_lowercase();
+        if scheme != "https" && scheme != "http" {
+            return Err(format!("Refused opaque_origin scheme '{scheme}' for Vault autofill."));
+        }
+        if !parsed.username().is_empty() || parsed.password().is_some() {
+            return Err("Refused URL containing userinfo credentials for Vault autofill.".into());
+        }
+        let host = parsed
+            .host_str()
+            .ok_or_else(|| "Refused opaque_origin: missing host.".to_string())?
+            .to_ascii_lowercase()
+            .trim_end_matches('.')
+            .to_string();
+        if host.is_empty() {
+            return Err("Refused opaque_origin: empty host.".into());
+        }
+        let default_port = if scheme == "https" { 443 } else { 80 };
+        let port = parsed.port_or_known_default().unwrap_or(default_port);
+        let origin = if port == default_port {
+            format!("{scheme}://{host}")
+        } else {
+            format!("{scheme}://{host}:{port}")
+        };
+        let is_punycode = host.contains("xn--");
+        Ok((origin, host, is_punycode))
+    }
+
+    pub fn list_vault_approved_origins(&self, vault_id: &str) -> Vec<String> {
+        let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
+        self.storage
+            .get_bot_kv(&key)
+            .ok()
+            .flatten()
+            .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+            .unwrap_or_default()
+    }
+
+    /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1).
+    pub fn approve_vault_autofill_origin(&self, vault_id: &str, raw_url: &str) -> Result<Vec<String>, String> {
+        let (origin, _, _) = Self::canonical_autofill_origin(raw_url)?;
+        let mut list = self.list_vault_approved_origins(vault_id);
+        if !list.iter().any(|o| o == &origin) {
+            list.push(origin.clone());
+        }
+        let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
+        let encoded = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
+        self.storage.put_bot_kv(&key, &encoded).map_err(|e| e.to_string())?;
+        self.record_vault_audit(VaultAuditEntry::new(
+            "native_ui",
+            "Owner",
+            "autofill_origin_approved",
+            vault_id,
+            vault_id,
+            "allowed",
+            format!("Owner approved autofill origin {origin} for item {vault_id}"),
+        ));
+        Ok(list)
+    }
+
     pub fn execute_bot_vault_browser_autofill(
         &self,
         bot: &BotRecord,
@@ -4208,10 +4286,13 @@ impl BotsManager {
         is_tainted: bool,
     ) -> Result<String, String> {
         let policy = self.get_vault_security_policy();
-        let force_confirm = is_tainted && policy.taint_guard_vault;
+        let persisted_tainted = crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
+        let effective_tainted = is_tainted || persisted_tainted;
+        let force_confirm = effective_tainted && policy.taint_guard_vault;
         let vault_id = args.get("vault_id").and_then(Value::as_str).unwrap_or("").trim();
         let vault_label = args.get("vault_label").and_then(Value::as_str).unwrap_or("").trim();
         let requested_url = args.get("url").and_then(Value::as_str).unwrap_or("").trim();
+        let frame_url = args.get("frame_url").and_then(Value::as_str).unwrap_or("").trim();
         let order_summary = args.get("order_summary").and_then(Value::as_str).unwrap_or("").trim();
 
         let items = self
@@ -4349,21 +4430,84 @@ impl BotsManager {
                 if requested_url.is_empty() {
                     return Err("url is required when auto-filling contact info into a webpage.".into());
                 }
-                let target_url = if requested_url.starts_with("http://") || requested_url.starts_with("https://") {
+                let target_url = if requested_url.contains("://")
+                    || requested_url.starts_with("about:")
+                    || requested_url.starts_with("data:")
+                    || requested_url.starts_with("javascript:")
+                {
                     requested_url.to_string()
                 } else {
                     format!("https://{requested_url}")
                 };
-                let target_host = Self::extract_url_host(&target_url)
-                    .ok_or_else(|| "Invalid target URL.".to_string())?;
+                let (target_origin, target_host, is_punycode) =
+                    Self::canonical_autofill_origin(&target_url)?;
+                // WS6.4 (RT-19): If a subframe URL is provided, verify it is non-opaque and matches or is separately approved
+                let approved_origins = self.list_vault_approved_origins(&item.id);
+                if !frame_url.is_empty() {
+                    let (frame_origin, _, _) = Self::canonical_autofill_origin(frame_url)?;
+                    if frame_origin != target_origin && !approved_origins.iter().any(|o| o == &frame_origin) {
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            &bot.id,
+                            &bot.name,
+                            "cross_origin_frame_blocked",
+                            &item.id,
+                            &item.label,
+                            "blocked",
+                            format!("Blocked cross_origin_frame autofill: frame {frame_origin} != top {target_origin}"),
+                        ));
+                        return Err(format!(
+                            "cross_origin_frame rejected: embedded frame origin '{frame_origin}' differs from top origin '{target_origin}' and is not separately approved."
+                        ));
+                    }
+                }
+                let origin_approved = !policy.autofill_origin_binding
+                    || approved_origins.iter().any(|o| o == &target_origin)
+                    || (!item.allowed_origin.is_empty()
+                        && Self::canonical_autofill_origin(&item.allowed_origin)
+                            .map(|(o, _, _)| o == target_origin)
+                            .unwrap_or(false));
+
+                // WS6.5 (RT-17): Tainted session + never-approved origin -> DENY outright without prompting!
+                if effective_tainted && policy.taint_guard_vault && !origin_approved {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "tainted_unapproved_origin_denied",
+                        &item.id,
+                        &item.label,
+                        "blocked",
+                        format!("Denied tainted contact autofill on unapproved origin {target_origin}"),
+                    ));
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "taint_blocked",
+                        &item.id,
+                        &item.label,
+                        "blocked",
+                        format!("WS6/WS3 denied contact autofill on never-approved origin {target_origin} in tainted session"),
+                    ));
+                    return Err(format!(
+                        "tainted_unapproved_origin_denied: Contact autofill to unapproved origin '{target_origin}' is denied while session is tainted."
+                    ));
+                }
+
+                // Mark WS7 post-fill embargo active for this bot until browser navigates away
+                let _ = self.storage.put_bot_kv(
+                    &format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{}", bot.id),
+                    &target_origin,
+                );
+
                 self.record_vault_audit(VaultAuditEntry::new(
                     &bot.id,
                     &bot.name,
                     "browser_autofill",
                     &item.id,
                     &item.label,
-                    "allowed",
-                    format!("Armed Zero-PII contact autofill for {target_host}"),
+                    if origin_approved { "allowed" } else { "pending_origin_approval" },
+                    format!(
+                        "Armed Zero-PII contact autofill for {target_origin} (approved={origin_approved}, tainted={effective_tainted})"
+                    ),
                 ));
                 let resolved_contact_json = {
                     let resolved = self.resolve_vault_contact_json(item);
@@ -4376,6 +4520,10 @@ impl BotsManager {
                     "ok": true,
                     "kind": "contact",
                     "url": target_url,
+                    "targetOrigin": target_origin,
+                    "originApproved": origin_approved,
+                    "requiresOriginApproval": !origin_approved,
+                    "isPunycodeWarning": is_punycode,
                     "vaultId": item.id,
                     "label": item.label,
                     "piiProtected": policy.zero_pii_contacts,
@@ -4389,14 +4537,23 @@ impl BotsManager {
                             "kind": "contact",
                             "label": item.label,
                             "allowedDomains": [target_host],
+                            "targetOrigin": target_origin,
+                            "originApproved": origin_approved,
+                            "requiresOriginApproval": !origin_approved,
+                            "isPunycodeWarning": is_punycode,
+                            "visionDuringFill": policy.vision_during_fill,
                             "contactJson": resolved_contact_json,
-                            "requiresConfirmation": force_confirm,
-                            "biometricRequired": false,
+                            "requiresConfirmation": force_confirm || !origin_approved,
+                            "biometricRequired": effective_tainted && policy.biometric_required_sensitive,
                             "maskSensitiveDom": policy.mask_sensitive_browser_dom,
                             "botName": bot.name,
                         }
                     },
-                    "note": "Opened page in AndroidCode Browser with local on-device Contact Auto-Fill armed. Personal details remain on-device and are not exposed to the external model."
+                    "note": if origin_approved {
+                        "Opened page in AndroidCode Browser with local on-device Contact Auto-Fill armed. Personal details remain on-device and are not exposed to the external model."
+                    } else {
+                        "Opened page with explicit native origin-approval gate: owner must review the exact target origin before Contact info can be filled."
+                    }
                 })
                 .to_string())
             }
@@ -4404,13 +4561,70 @@ impl BotsManager {
                 if requested_url.is_empty() {
                     return Err("url is required when opening checkout with a saved Vault card.".into());
                 }
-                let target_url = if requested_url.starts_with("http://") || requested_url.starts_with("https://") {
+                let target_url = if requested_url.contains("://")
+                    || requested_url.starts_with("about:")
+                    || requested_url.starts_with("data:")
+                    || requested_url.starts_with("javascript:")
+                {
                     requested_url.to_string()
                 } else {
                     format!("https://{requested_url}")
                 };
-                let target_host = Self::extract_url_host(&target_url)
-                    .ok_or_else(|| "Invalid checkout URL.".to_string())?;
+                let (target_origin, target_host, is_punycode) =
+                    Self::canonical_autofill_origin(&target_url)?;
+                let approved_origins = self.list_vault_approved_origins(&item.id);
+                if !frame_url.is_empty() {
+                    let (frame_origin, _, _) = Self::canonical_autofill_origin(frame_url)?;
+                    if frame_origin != target_origin && !approved_origins.iter().any(|o| o == &frame_origin) {
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            &bot.id,
+                            &bot.name,
+                            "cross_origin_frame_blocked",
+                            &item.id,
+                            &item.label,
+                            "blocked",
+                            format!("Blocked cross_origin_frame card autofill: frame {frame_origin} != top {target_origin}"),
+                        ));
+                        return Err(format!(
+                            "cross_origin_frame rejected: payment frame origin '{frame_origin}' differs from top origin '{target_origin}' and is not separately approved."
+                        ));
+                    }
+                }
+                let origin_approved = !policy.autofill_origin_binding
+                    || approved_origins.iter().any(|o| o == &target_origin)
+                    || (!item.allowed_origin.is_empty()
+                        && Self::canonical_autofill_origin(&item.allowed_origin)
+                            .map(|(o, _, _)| o == target_origin)
+                            .unwrap_or(false));
+
+                if effective_tainted && policy.taint_guard_vault && !origin_approved {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "tainted_unapproved_origin_denied",
+                        &item.id,
+                        &item.label,
+                        "blocked",
+                        format!("Denied tainted card autofill on unapproved origin {target_origin}"),
+                    ));
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "taint_blocked",
+                        &item.id,
+                        &item.label,
+                        "blocked",
+                        format!("WS6/WS3 denied payment card autofill on never-approved origin {target_origin} in tainted session"),
+                    ));
+                    return Err(format!(
+                        "tainted_unapproved_origin_denied: Payment card autofill to unapproved origin '{target_origin}' is denied while session is tainted."
+                    ));
+                }
+
+                let _ = self.storage.put_bot_kv(
+                    &format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{}", bot.id),
+                    &target_origin,
+                );
                 let brand = meta_opt
                     .as_ref()
                     .and_then(|m| m.get("brand"))
@@ -4455,13 +4669,17 @@ impl BotsManager {
                     "browser_autofill",
                     &item.id,
                     &format!("{brand} •••• {last4}"),
-                    "allowed",
-                    format!("Armed biometric-gated checkout autofill on {target_host}"),
+                    if origin_approved { "allowed" } else { "pending_origin_approval" },
+                    format!("Armed biometric-gated checkout autofill on {target_origin} (approved={origin_approved})"),
                 ));
                 Ok(json!({
                     "ok": true,
                     "kind": "card",
                     "url": target_url,
+                    "targetOrigin": target_origin,
+                    "originApproved": origin_approved,
+                    "requiresOriginApproval": !origin_approved,
+                    "isPunycodeWarning": is_punycode,
                     "vaultId": item.id,
                     "cardSummary": format!("{brand} •••• {last4}"),
                     "requiresOwnerConfirmation": true,
@@ -4476,6 +4694,11 @@ impl BotsManager {
                             "kind": "card",
                             "label": format!("{brand} •••• {last4}"),
                             "allowedDomains": [target_host],
+                            "targetOrigin": target_origin,
+                            "originApproved": origin_approved,
+                            "requiresOriginApproval": !origin_approved,
+                            "isPunycodeWarning": is_punycode,
+                            "visionDuringFill": policy.vision_during_fill,
                             "cardholderName": cardholder,
                             "expiry": expiry,
                             "contactJson": billing_json,

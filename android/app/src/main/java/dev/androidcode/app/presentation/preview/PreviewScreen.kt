@@ -1148,7 +1148,19 @@ fun PreviewScreen(
                             vaultStatusIsError = true
                             return@VaultAutofillBanner
                         }
-                        val liveHost = extractBrowserHost(wv.url ?: activeTab.url)
+                        val liveUrl = wv.url ?: activeTab.url
+                        val liveLow = liveUrl.trim().lowercase()
+                        if (liveLow.isBlank() ||
+                            liveLow.startsWith("about:") ||
+                            liveLow.startsWith("data:") ||
+                            liveLow.startsWith("javascript:") ||
+                            liveLow.startsWith("blob:")
+                        ) {
+                            vaultStatusMessage = "Blocked: opaque_origin ($liveUrl) cannot receive Vault autofill."
+                            vaultStatusIsError = true
+                            return@VaultAutofillBanner
+                        }
+                        val liveHost = extractBrowserHost(liveUrl)
                         if (pendingVault.allowedDomains.isNotEmpty() &&
                             !vaultHostMatchesAllowed(liveHost, pendingVault.allowedDomains)
                         ) {
@@ -1163,13 +1175,19 @@ fun PreviewScreen(
                                 vaultStatusIsError = true
                             } else {
                                 wv.evaluateJavascript(script) { rawResult ->
-                                    val count = rawResult?.trim()?.trim('"')?.toIntOrNull() ?: 0
-                                    if (count > 0) {
+                                    val unquoted = rawResult?.trim()?.trim('"')?.replace("\\\"", "\"") ?: ""
+                                    val parsedObj = runCatching { org.json.JSONObject(unquoted) }.getOrNull()
+                                    val errCode = parsedObj?.optString("error", "").orEmpty()
+                                    val count = parsedObj?.optInt("filled", 0) ?: unquoted.toIntOrNull() ?: 0
+                                    if (errCode.isNotBlank()) {
+                                        vaultStatusMessage = "Blocked ($errCode): refused unsafe frame or opaque origin."
+                                        vaultStatusIsError = true
+                                    } else if (count > 0) {
                                         val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
-                                        vaultStatusMessage = "Filled $count field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
+                                        vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
                                         vaultStatusIsError = false
                                     } else {
-                                        vaultStatusMessage = "Could not find matching form fields yet. Tap the sign-in/checkout form and retry."
+                                        vaultStatusMessage = "Could not find matching visible form fields yet. Tap the sign-in/checkout form and retry."
                                         vaultStatusIsError = true
                                     }
                                 }
@@ -1979,17 +1997,54 @@ private fun buildMediatedVaultAutofillJs(
     }
 
     val serialized = payloadObj.toString()
-    // Build React/Vue/DOM-compatible autofill script that dispatches native value setter + input/change events.
+    // WS6 (RT-18 / RT-19): Build React/Vue/DOM-compatible autofill script with strict
+    // opaque-origin guard, cross-origin frame guard, and full bounding-rect/computed-style visibility filter.
     return """
         (function() {
           try {
+            var proto = (window.location && window.location.protocol) || '';
+            var curOrigin = (window.location && window.location.origin) || '';
+            if (!curOrigin || curOrigin === 'null' || proto === 'about:' || proto === 'data:' || proto === 'javascript:' || proto === 'blob:' || (window.frameElement && window.frameElement.hasAttribute && window.frameElement.hasAttribute('srcdoc'))) {
+              return JSON.stringify({ filled: 0, error: 'opaque_origin' });
+            }
+            if (window !== window.top) {
+              try {
+                if (window.top.location.origin !== curOrigin) {
+                  return JSON.stringify({ filled: 0, error: 'cross_origin_frame' });
+                }
+              } catch (frameSecErr) {
+                return JSON.stringify({ filled: 0, error: 'cross_origin_frame' });
+              }
+            }
             var data = $serialized;
             var filled = 0;
             var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+            var isElementTrulyVisible = function(el) {
+              if (!el || el.disabled || el.readOnly) return false;
+              var t = (el.type || 'text').toLowerCase();
+              if (t === 'hidden') return false;
+              var node = el;
+              while (node && node.nodeType === 1) {
+                if (node.hasAttribute && (node.hasAttribute('hidden') || node.getAttribute('aria-hidden') === 'true')) return false;
+                var st = window.getComputedStyle(node);
+                if (!st) return false;
+                if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') return false;
+                if (parseFloat(st.opacity) <= 0.05) return false;
+                if (st.overflow === 'hidden') {
+                  var nr = node.getBoundingClientRect();
+                  if (nr.width <= 2 || nr.height <= 2) return false;
+                }
+                node = node.parentElement;
+              }
+              var rect = el.getBoundingClientRect();
+              if (!rect || rect.width < 8 || rect.height < 8) return false;
+              var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+              var vh = window.innerHeight || document.documentElement.clientHeight || 1024;
+              if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return false;
+              return true;
+            };
             var setNative = function(el, val) {
-              if (!el || !val || el.disabled || el.readOnly) return false;
-              var style = window.getComputedStyle(el);
-              if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+              if (!isElementTrulyVisible(el) || !val) return false;
               el.setAttribute('data-ac-vault-filled', '1');
               el.focus();
               if (setter && setter.set) { setter.set.call(el, val); } else { el.value = val; }
@@ -2006,6 +2061,7 @@ private fun buildMediatedVaultAutofillJs(
                 if (el.dataset && el.dataset.__acVaultFilled === '1') continue;
                 var t = (el.type || 'text').toLowerCase();
                 if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'checkbox' || t === 'radio' || t === 'file') continue;
+                if (!isElementTrulyVisible(el)) continue;
                 var sig = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.autocomplete || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
                 if (pred(el, t, sig)) {
                   if (!el.dataset) el.dataset = {};
@@ -2063,9 +2119,9 @@ private fun buildMediatedVaultAutofillJs(
                 if (nm) setNative(nm, data.cardholderName);
               }
             }
-            return String(filled);
+            return JSON.stringify({ filled: filled, origin: curOrigin });
           } catch (e) {
-            return '0';
+            return JSON.stringify({ filled: 0, error: String(e) });
           }
         })();
     """.trimIndent()
@@ -2096,9 +2152,10 @@ private fun VaultAutofillBanner(
         "contact" -> Icons.Rounded.Person
         else -> Icons.Rounded.Key
     }
-    val ctaLabel = when (vault.kind) {
-        "card" -> "Approve & Fill"
-        "contact" -> "Fill Address"
+    val ctaLabel = when {
+        vault.requiresOriginApproval -> "Approve Origin & Fill"
+        vault.kind == "card" -> "Approve & Fill"
+        vault.kind == "contact" -> "Fill Address"
         else -> "Fill Login"
     }
 
@@ -2151,15 +2208,19 @@ private fun VaultAutofillBanner(
                         )
                     }
                 }
+                val displayOrigin = vault.targetOrigin.ifBlank { currentHost }
+                val punyNotice = if (vault.isPunycodeWarning) " [IDN/Punycode!] " else ""
                 val subtitle = when {
                     !domainVerified -> "Domain mismatch ($currentHost) — auto-fill locked"
+                    vault.requiresOriginApproval ->
+                        "Unapproved origin: $punyNotice$displayOrigin · Verify before filling"
                     vault.kind == "login" && vault.username.isNotBlank() ->
-                        "${vault.username} · Encrypted in Keystore"
+                        "${vault.username} · $displayOrigin · Keystore"
                     vault.kind == "card" && vault.orderSummary.isNotBlank() ->
-                        vault.orderSummary
+                        "${vault.orderSummary} · $displayOrigin"
                     vault.kind == "card" ->
-                        "Owner approval required · Never shown to Bot"
-                    else -> "AndroidCode Vault · Direct page fill"
+                        "Owner biometric required · $displayOrigin"
+                    else -> "Origin verified: $displayOrigin · Direct page fill"
                 }
                 Text(
                     text = subtitle,
