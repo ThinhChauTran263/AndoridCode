@@ -13,6 +13,7 @@ ac-agent = { path = "../ac-agent" }
 ac-backend = { path = "../ac-backend" }
 ac-mcp = { path = "../ac-mcp" }
 ac-ported-economizer = { path = "../ac-ported-economizer" }
+ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 ac-protocol = { path = "../ac-protocol" }
 ac-providers = { path = "../ac-providers" }

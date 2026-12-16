@@ -132,6 +132,7 @@ data class AdeUiState(
     val previewConsoleEntries: List<PreviewConsoleEntry> = emptyList(),
     val pendingScreenshotRequestId: String? = null,
     val pendingScreenshotMaxWidth: Int = 720,
+    val pendingVaultAutofill: VaultBrowserAutofillState? = null,
 
     // Packs, Skills, MCP, Memory
     val runtimePacks: List<RuntimePackItem> = emptyList(),
@@ -229,3 +230,21 @@ sealed interface AdeEffect {
     data class CopyText(val text: String) : AdeEffect
     data class ApplyLanguage(val languageTag: String) : AdeEffect
 }
+
+data class VaultBrowserAutofillState(
+    val vaultId: String = "",
+    val keystoreRef: String = "",
+    val kind: String = "login",
+    val label: String = "",
+    val allowedDomains: List<String> = emptyList(),
+    val username: String = "",
+    val cardholderName: String = "",
+    val expiry: String = "",
+    val contactJson: String = "",
+    val orderSummary: String = "",
+    val requiresConfirmation: Boolean = false,
+    val biometricRequired: Boolean = false,
+    val maskSensitiveDom: Boolean = true,
+    val botName: String = "",
+    val nonce: Int = 0,
+)

@@ -22,9 +22,19 @@
 //! - [`memory_decay`]: episodic decay scoring & fade line, incarnation-verified pinned memory selection across compaction, and `persistent|incognito|temporary` privacy matrix (`2,379/2,379` + `873` held-out)
 //! - [`adaptive_concurrency`]: AIMD parallel subagent concurrency policy & smooth weighted round-robin lane scheduler (`432/432` + `546` held-out; direct `taskq/lanes` gate `377/377` + `306` held-out)
 
+//! ### Wave C Bots Ecosystem Modules (`rust-anything gate` PASS: `1,873/1,873` recorded + `1,228/1,228` held-out)
+//! - [`bot_avatar`]: UTF-16 DiceBear PRNG seeder (`crew_avatar_seed.py`) + 13 expressive mascot shapes × 12 colors
+//! - [`bot_soul`]: Bot display-name validation, stable `bot_key` derivation, 4,000-char Soul/Rules/Briefing layers & prompt composition
+//! - [`bot_proactive`]: Bot pause/skip (`PAUSED_SKIP`), DND timed/manual suppression, active hours, goal check-in undo, HEARTBEAT.md parser & backoff, worker concurrency cap, memory send action id, fail-closed sanitized Bot Template Blueprint export, and deterministic Memory Graph clustering
+
 #![forbid(unsafe_code)]
 
 pub mod adaptive_concurrency;
+pub mod bot_avatar;
+pub mod bot_extensions;
+pub mod bot_proactive;
+pub mod bot_soul;
+pub mod bot_surpass;
 pub mod change_cards;
 pub mod command_table;
 pub mod crew_pause;

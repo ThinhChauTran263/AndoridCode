@@ -3,6 +3,7 @@ import {
   FileDiffIcon,
   FolderOpenIcon,
   GlobeIcon,
+  Layers,
   LogInIcon,
   LogOutIcon,
   MessageCirclePlus,
@@ -17,7 +18,6 @@ import {
   SquareTerminalIcon,
   SunIcon,
   UsersIcon,
-  WandSparkles,
 } from "lucide-react";
 import type { QuickPickCommandIcon } from "@/quickpick/quickPickCommands.js";
 
@@ -37,7 +37,7 @@ export const QUICK_PICK_ICON_BY_KIND = {
   settings: SettingsIcon,
   sidebarClose: PanelLeftClose,
   sidebarOpen: PanelLeftOpen,
-  skills: WandSparkles,
+  skills: Layers,
   themeDark: MoonIcon,
   themeLight: SunIcon,
   terminal: SquareTerminalIcon,

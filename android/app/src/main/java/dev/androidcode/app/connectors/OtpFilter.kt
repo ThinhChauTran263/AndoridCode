@@ -1,9 +1,12 @@
 package dev.androidcode.app.connectors
 
+import dev.androidcode.app.domain.security.SecretMasker
+
 /**
  * Pure Kotlin (100% JVM-testable) hard security filters:
  * 1. Blocks OTP / SmartOTP / 2FA verification codes from EVER reaching the AI agent.
  * 2. Hard-blocks Accessibility UI inspection/automation on banking, wallet, and password manager apps.
+ * 3. Strips password fields, OTP text, and raw secrets from semantic UI snapshots even on non-denied apps.
  */
 object OtpFilter {
     private val OTP_KEYWORDS = listOf(
@@ -106,5 +109,25 @@ object OtpFilter {
         if (HARD_DENY_PACKAGES.contains(pkg)) return true
         val lower = pkg.lowercase()
         return SENSITIVE_PACKAGE_TOKENS.any { lower.contains(it) }
+    }
+
+    /**
+     * Sanitizes a single UI accessibility node before exposing it in `android.ui.snapshot` /
+     * Point & Chat. Returns `null` when the node MUST be dropped completely (password fields or
+     * nodes containing OTP / 2FA / SmartOTP verification codes on ANY app such as Chrome, SMS,
+     * Gmail, or Zalo). Otherwise masks inline API keys/secrets via [SecretMasker.mask].
+     */
+    fun sanitizeUiNodeText(
+        isPassword: Boolean,
+        text: String?,
+        contentDesc: String?,
+    ): Pair<String, String>? {
+        if (isPassword) return null
+        val rawText = text?.trim().orEmpty()
+        val rawDesc = contentDesc?.trim().orEmpty()
+        if (containsOtpOrSecurityCode(rawText, rawDesc)) return null
+        val safeText = if (rawText.isEmpty()) "" else SecretMasker.mask(rawText).take(120)
+        val safeDesc = if (rawDesc.isEmpty()) "" else SecretMasker.mask(rawDesc).take(120)
+        return safeText to safeDesc
     }
 }

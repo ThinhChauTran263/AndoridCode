@@ -18576,6 +18576,718 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let res = self.connectors.test_connector(cid).await?;
                 Ok(RpcValue::from_json(res))
             }
+            "bots.list" => {
+                let res = self.bots.list_bots().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.get" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.get_bot_detail(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.create" => {
+                let res = self.bots.create_bot(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.update" => {
+                let res = self.bots.update_bot(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.rename" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let name = arg_str(&param, &["name", "newName"]).unwrap_or("");
+                let res = self.bots.rename_bot(bid, name).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateSoul" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let soul = param.get("soulMarkdown").and_then(Value::as_str).unwrap_or("");
+                let voice = param
+                    .get("useSoulReplyStyle")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self.bots.update_soul(bid, soul, voice).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.setPaused" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let paused = param.get("paused").and_then(Value::as_bool).unwrap_or(false);
+                let res = self.bots.set_paused(bid, paused).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.bulkSetPaused" => {
+                let ids: Vec<String> = param
+                    .get("botIds")
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+                    .unwrap_or_default();
+                let paused = param.get("paused").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.bulk_set_paused(ids, paused).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.delete" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.delete_bot(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendMessage" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let text = arg_str(&param, &["text", "content", "message"]).unwrap_or("");
+                let res = self.bots.send_message(bid, text).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.searchMessages" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let q = arg_str(&param, &["query", "q"]).unwrap_or("");
+                let res = self.bots.search_messages(bid, q).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveMemory" => {
+                let res = self.bots.save_memory(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.togglePinMemory" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let mid = arg_str(&param, &["memoryId", "id"]).unwrap_or("");
+                let pinned = param.get("pinned").and_then(Value::as_bool).unwrap_or(false);
+                let res = self.bots.toggle_pin_memory(bid, mid, pinned).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteMemory" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let mid = arg_str(&param, &["memoryId", "id"]).unwrap_or("");
+                let res = self.bots.delete_memory(bid, mid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendMemories" => {
+                let res = self.bots.send_memories(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.undoSendMemories" => {
+                let job_id = arg_str(&param, &["sendJobId", "jobId"]).unwrap_or("");
+                let res = self.bots.undo_send_memories(job_id).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertGoal" => {
+                let res = self.bots.upsert_goal(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteGoal" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let gid = arg_str(&param, &["goalId", "id"]).unwrap_or("");
+                let res = self.bots.delete_goal(bid, gid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.undoDeleteGoal" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.undo_delete_goal(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateProactive" => {
+                let res = self.bots.update_proactive(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertSchedule" => {
+                let res = self.bots.upsert_schedule(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleSchedule" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let sid = arg_str(&param, &["scheduleId", "id"]).unwrap_or("");
+                let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.toggle_schedule(bid, sid, enabled).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteSchedule" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let sid = arg_str(&param, &["scheduleId", "id"]).unwrap_or("");
+                let res = self.bots.delete_schedule(bid, sid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.runScheduleNow" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let sid = arg_str(&param, &["scheduleId", "id"]).unwrap_or("");
+                let res = self.bots.run_schedule_now(bid, sid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getDnd" => Ok(RpcValue::from_json(
+                self.bots.set_dnd(&serde_json::json!({})).unwrap_or_else(|_| serde_json::json!({})),
+            )),
+            "bots.setDnd" => {
+                let res = self.bots.set_dnd(&param)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.refreshLibrary" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.refresh_library(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveLibraryItem" => {
+                let res = self.bots.save_library_item(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteLibraryItem" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let iid = arg_str(&param, &["itemId", "id"]).unwrap_or("");
+                let res = self.bots.delete_library_item(bid, iid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.exportTemplate" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.export_template(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.importTemplate" => {
+                let res = self.bots.import_template(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.marketplaceList" => {
+                let refresh = param
+                    .get("forceRefresh")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self.bots.list_marketplace(refresh).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.marketplaceInstall" => {
+                let pid = arg_str(&param, &["pluginId", "id"]).unwrap_or("");
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.install_marketplace_plugin(pid, bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.marketplaceUninstall" => {
+                let pid = arg_str(&param, &["pluginId", "id"]).unwrap_or("");
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.uninstall_marketplace_plugin(pid, bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            // ── Wave C-2: Complete 13 KiroCrew 0.16.0 Bots Extensions ──
+            "bots.createChangeCard" => {
+                let res = self.bots.create_change_card(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.applyChangeCard" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let cid = arg_str(&param, &["cardId", "id"]).unwrap_or("");
+                let res = self.bots.apply_change_card(bid, cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.dismissChangeCard" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let cid = arg_str(&param, &["cardId", "id"]).unwrap_or("");
+                let res = self.bots.dismiss_change_card(bid, cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.undoChangeCard" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let cid = arg_str(&param, &["cardId", "id"]).unwrap_or("");
+                let res = self.bots.undo_change_card(bid, cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateStarters" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let starters: Vec<String> = param
+                    .get("starters")
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect())
+                    .unwrap_or_default();
+                let res = self.bots.update_starters(bid, &starters).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.suggestGoals" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.suggest_goals(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateAvatar" => {
+                let res = self.bots.update_avatar(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleStar" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let starred = param.get("starred").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.toggle_star(bid, starred).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listTeams" => {
+                let res = self.bots.list_teams().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertTeam" => {
+                let res = self.bots.upsert_team(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteTeam" => {
+                let tid = arg_str(&param, &["teamId", "id"]).unwrap_or("");
+                let res = self.bots.delete_team(tid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateBriefing" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let md = arg_str(&param, &["markdown", "briefingMarkdown"]).unwrap_or("");
+                let res = self.bots.update_briefing(bid, md).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveDashboard" => {
+                let res = self.bots.save_dashboard(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.refreshDashboard" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.refresh_dashboard(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveDashboardToLibrary" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.save_dashboard_to_library(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.spawnWorkerSession" => {
+                let res = self.bots.spawn_worker_session(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.freshStart" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.fresh_start(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.markRead" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.mark_read(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.markUnread" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.mark_unread(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertHook" => {
+                let res = self.bots.upsert_hook(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteHook" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let hid = arg_str(&param, &["hookId", "id"]).unwrap_or("");
+                let res = self.bots.delete_hook(bid, hid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertLinkedChannel" => {
+                let res = self.bots.upsert_linked_channel(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteLinkedChannel" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let cid = arg_str(&param, &["channelId", "id"]).unwrap_or("");
+                let res = self.bots.delete_linked_channel(bid, cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.ingestChannelMessage" => {
+                let res = self.bots.ingest_channel_message(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.exportCrewmateZip" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.export_crewmate_zip(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.importCrewmateZip" => {
+                let res = self.bots.import_crewmate_zip(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.exportMemoryBackup" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.export_memory_backup(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.importMemoryBackup" => {
+                let res = self.bots.import_memory_backup(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.runMemoryDream" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.run_memory_dream(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.applyDreamProposal" => {
+                let res = self.bots.apply_dream_proposal(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.configureWebhook" => {
+                let res = self.bots.configure_webhook(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.testWakeNow" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self
+                    .bots
+                    .handle_http_wake(bid, None, &param, true)
+                    .await
+                    .map_err(|(_, msg)| RpcError::internal(msg))?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getUsageWindow" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let win = arg_str(&param, &["window"]).unwrap_or("7d");
+                let res = self.bots.get_usage_window(bid, win).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listAllSchedules" => {
+                let res = self.bots.list_all_schedules().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.searchMemories" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let q = arg_str(&param, &["query"]).unwrap_or("");
+                let mode = arg_str(&param, &["mode"]).unwrap_or("meaning");
+                let res = self.bots.search_memories(bid, q, mode).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.batchMemoryAction" => {
+                let res = self.bots.batch_memory_action(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateHeldLimits" => {
+                let res = self.bots.update_held_limits(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.resolveHeldOffer" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let oid = arg_str(&param, &["offerId", "id"]).unwrap_or("");
+                let approve = param.get("approve").and_then(Value::as_bool).unwrap_or(false);
+                let res = self.bots.resolve_held_offer(bid, oid, approve).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateAutonudge" => {
+                let res = self.bots.update_autonudge(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.checkAutonudge" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let force = param.get("force").and_then(Value::as_bool).unwrap_or(false);
+                let res = self.bots.check_autonudge_for_bot(bid, force).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleCronLessonPin" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let lid = arg_str(&param, &["lessonId", "id"]).unwrap_or("");
+                let pinned = param.get("pinned").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.toggle_cron_lesson_pin(bid, lid, pinned).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteCronLesson" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let lid = arg_str(&param, &["lessonId", "id"]).unwrap_or("");
+                let res = self.bots.delete_cron_lesson(bid, lid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.auditMemories" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.audit_memories(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.repairMemories" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.repair_memories(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            // Wave C-3: Surpass Grok Bot & OpenAI Dots Extensions
+            "bots.listSharedMemories" => {
+                let res = self.bots.list_shared_memories().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveSharedMemory" => {
+                let res = self.bots.save_shared_memory(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteSharedMemory" => {
+                let id = arg_str(&param, &["id", "memoryId"]).unwrap_or("");
+                let res = self.bots.delete_shared_memory(id).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateMemory" => {
+                let res = self.bots.update_bot_memory(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.importExternalMemory" => {
+                let res = self.bots.import_external_memory(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getPersonalization" => {
+                let res = self.bots.get_bot_personalization()?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.setTimezone" => {
+                let tz = arg_str(&param, &["timezone", "tz"]).unwrap_or("auto");
+                let res = self.bots.set_user_timezone(tz)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.submitMessageFeedback" => {
+                let res = self.bots.submit_message_feedback(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.setPrimaryBot" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.set_primary_bot(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateSurpassSettings" => {
+                let res = self.bots.update_surpass_settings(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.cancelActiveRun" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.cancel_active_run(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendMessageRich" => {
+                let res = self.bots.send_message_rich(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getLiveStatus" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.get_live_status(bid);
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.readWorkspaceFile" => {
+                let res = self.bots.read_workspace_file(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveWorkspaceFile" => {
+                let res = self.bots.save_workspace_file(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleMessageReaction" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let mid = arg_str(&param, &["messageId", "id"]).unwrap_or("");
+                let emoji = arg_str(&param, &["emoji"]).unwrap_or("❤️");
+                let res = self.bots.toggle_message_reaction(bid, mid, emoji).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.reactToMessage" => {
+                let res = self.bots.react_to_message(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.addBotReaction" => {
+                let res = self.bots.add_bot_reaction(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleLibraryPin" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let iid = arg_str(&param, &["itemId", "id"]).unwrap_or("");
+                let pinned = param.get("pinned").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.toggle_library_pin(bid, iid, pinned).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.toggleLibraryStar" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let ref_key = arg_str(&param, &["refKey", "key", "id"]).unwrap_or("");
+                let starred = param.get("starred").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.toggle_library_star(bid, ref_key, starred).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.setBotNotifications" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.set_bot_notifications(bid, enabled).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.createTemplateDraft" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.create_template_draft(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.publishTemplate" => {
+                let tid = arg_str(&param, &["templateId", "id"]).unwrap_or("");
+                let published = param.get("published").and_then(Value::as_bool).unwrap_or(true);
+                let res = self.bots.publish_shared_template(tid, published).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteSharedTemplate" => {
+                let tid = arg_str(&param, &["templateId", "id"]).unwrap_or("");
+                let res = self.bots.delete_shared_template(tid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendPeerMessage" => {
+                let res = self.bots.send_peer_message_rpc(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listPeerMessages" => {
+                let bid = arg_str(&param, &["botId", "id"]).unwrap_or("");
+                let res = self.bots.list_peer_messages(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.createGroupChat" => {
+                let res = self.bots.create_group_chat(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listGroupChats" => {
+                let res = self.bots.list_group_chats().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getGroupChat" => {
+                let gid = arg_str(&param, &["groupId", "id"]).unwrap_or("");
+                let res = self.bots.get_group_chat(gid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendGroupMessage" => {
+                let res = self.bots.send_group_message(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.reactGroupMessage" => {
+                let res = self.bots.react_group_message(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteGroupChat" => {
+                let gid = arg_str(&param, &["groupId", "id"]).unwrap_or("");
+                let res = self.bots.delete_group_chat(gid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listCustomRules" => {
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.list_custom_rules(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.upsertCustomRule" => {
+                let res = self.bots.upsert_custom_rule(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteCustomRule" => {
+                let id = arg_str(&param, &["ruleId", "id"]).unwrap_or("");
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.delete_custom_rule(id, bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.updateOutboundDraft" => {
+                let res = self.bots.update_outbound_draft(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendOutboundDraft" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let did = arg_str(&param, &["draftId", "id"]).unwrap_or("");
+                let res = self.bots.send_outbound_draft(bid, did).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.discardOutboundDraft" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let did = arg_str(&param, &["draftId", "id"]).unwrap_or("");
+                let res = self.bots.discard_outbound_draft(bid, did).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.sendAllOutboundDrafts" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let res = self.bots.send_all_outbound_drafts(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listVaultItems" => {
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.list_vault_items(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveVaultItem" => {
+                let res = self.bots.save_vault_item(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteVaultItem" => {
+                let id = arg_str(&param, &["itemId", "id"]).unwrap_or("");
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.delete_vault_item(id, bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getVaultSecurityPolicy" => {
+                let policy = self.bots.get_vault_security_policy();
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "policy": policy })))
+            }
+            "bots.setVaultSecurityPolicy" => {
+                let res = self.bots.set_vault_security_policy(&param)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listVaultAuditLogs" => {
+                let limit = param.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize;
+                let res = self.bots.list_vault_audit_logs(limit)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.clearVaultAuditLogs" => {
+                let res = self.bots.clear_vault_audit_logs()?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.recordVaultClientAudit" => {
+                let res = self.bots.record_vault_client_audit(&param)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.addPageComment" => {
+                let res = self.bots.add_page_comment(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deletePageComment" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let cid = arg_str(&param, &["commentId", "id"]).unwrap_or("");
+                let res = self.bots.delete_page_comment(bid, cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.applyPageComments" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let res = self.bots.apply_page_comments(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.triggerPageAction" => {
+                let res = self.bots.trigger_page_action(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listSkills" => {
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.list_skills(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveSkill" => {
+                let res = self.bots.save_skill(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.deleteSkill" => {
+                let id = arg_str(&param, &["skillId", "id"]).unwrap_or("");
+                let bid = arg_str(&param, &["botId"]);
+                let res = self.bots.delete_skill(id, bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.saveTaughtSkill" => {
+                let res = self.bots.save_taught_skill(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.teachRecordControl" => {
+                let action = arg_str(&param, &["action"]).unwrap_or("stop");
+                let res = self.bots.teach_record_control(action).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.captureScreenContext" => {
+                let res = self.bots.capture_screen_context().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listAvailableModels" => {
+                let res = self.bots.list_available_models().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.getRoutineSuggestions" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let res = self.bots.get_routine_suggestions(bid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.listTeamWizardPacks" => {
+                let res = self.bots.list_team_wizard_packs().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.launchTeamWizardPack" => {
+                let pid = arg_str(&param, &["packId", "id"]).unwrap_or("");
+                let res = self.bots.launch_team_wizard_pack(pid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.globalSearch" => {
+                let q = arg_str(&param, &["query"]).unwrap_or("");
+                let res = self.bots.global_search(q).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.exportAuditLog" => {
+                let res = self.bots.export_audit_log(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
             _ => Err(RpcError::method_not_found(method)),
         }
     }
@@ -18749,6 +19461,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
     async fn handle_oauth_callback(&self, query: &str) -> ac_zcode_bridge::OAuthCallbackOutcome {
         self.connectors.handle_oauth_callback(query).await
+    }
+
+    async fn handle_bot_webhook(
+        &self,
+        bot_id: &str,
+        bearer_token: Option<&str>,
+        body: &Value,
+    ) -> Result<Value, (u16, String)> {
+        self.bots
+            .handle_http_wake(bot_id, bearer_token, body, false)
+            .await
     }
 }
 

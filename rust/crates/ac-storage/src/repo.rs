@@ -435,7 +435,7 @@ impl Storage {
         })
     }
 
-    fn lock(&self) -> StorageResult<std::sync::MutexGuard<'_, Connection>> {
+    pub(crate) fn lock(&self) -> StorageResult<std::sync::MutexGuard<'_, Connection>> {
         self.conn.lock().map_err(|_| StorageError::LockPoisoned)
     }
 

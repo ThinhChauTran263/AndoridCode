@@ -62,18 +62,24 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -127,8 +133,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.androidcode.app.R
 import dev.androidcode.app.designsystem.AdeTheme
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
+import androidx.compose.runtime.rememberCoroutineScope
+import dev.androidcode.app.core.KeystoreSecretStore
+import dev.androidcode.app.core.VaultBiometricGate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
+import dev.androidcode.app.presentation.VaultBrowserAutofillState
 import dev.androidcode.app.presentation.web.WebViewCrashLoopGuard
 import dev.androidcode.app.presentation.web.installWebViewRenderProcessWatchdog
 import dev.androidcode.app.presentation.web.safeDestroyWebView
@@ -147,6 +159,19 @@ private const val INJECT_CLEAN_TAP_HIGHLIGHT_JS =
         "s.textContent='*,*::before,*::after{-webkit-tap-highlight-color:transparent!important;tap-highlight-color:transparent!important;}';" +
         "(document.head||document.documentElement).appendChild(s);" +
         "}catch(e){}})();"
+
+private const val INJECT_SENSITIVE_SCREENSHOT_MASK_JS =
+    "(function(){try{" +
+        "var id='__ac_vault_privacy_veil';" +
+        "if(!document.getElementById(id)){" +
+        "var s=document.createElement('style');s.id=id;" +
+        "s.textContent='input[type=\"password\"],input[data-ac-vault-filled=\"1\"],textarea[data-ac-vault-filled=\"1\"],input[autocomplete*=\"cc-\" i],input[autocomplete*=\"password\" i],input[autocomplete=\"one-time-code\" i],input[name*=\"pass\" i],input[name*=\"pwd\" i],input[name*=\"card\" i],input[name*=\"cvv\" i],input[name*=\"cvc\" i],input[name*=\"secret\" i],input[name*=\"token\" i],input[name*=\"otp\" i],input[id*=\"card\" i],input[id*=\"cvv\" i],input[id*=\"pass\" i]{filter:blur(14px)!important;color:transparent!important;text-shadow:none!important;-webkit-text-security:disc!important;background-color:#111827!important;}';" +
+        "(document.head||document.documentElement).appendChild(s);" +
+        "}" +
+        "}catch(e){}})();"
+
+private const val REMOVE_SENSITIVE_SCREENSHOT_MASK_JS =
+    "(function(){try{var s=document.getElementById('__ac_vault_privacy_veil');if(s&&s.parentNode){s.parentNode.removeChild(s);}}catch(e){}})();"
 
 /**
  * Monochrome obsidian/light palette aligned 1:1 with `TerminalScreen` and AndroidCode's ZCode Web UI.
@@ -297,12 +322,14 @@ fun PreviewScreen(
     onSendErrorToAgent: (PreviewConsoleEntry) -> Unit,
     onScreenshotCaptured: (requestId: String, jpegBytes: ByteArray, width: Int, height: Int, errorMessage: String) -> Unit,
     onAttachVisionScreenshot: (ByteArray) -> Unit = {},
+    onClearVaultAutofill: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
     val isDark = AdeTheme.colors.isDark
     val palette = if (isDark) DarkPreviewPalette else LightPreviewPalette
     val defaultBrowserTitle = stringResource(R.string.browser_title)
@@ -330,6 +357,9 @@ fun PreviewScreen(
     var webViewGeneration by remember { mutableIntStateOf(0) }
     val crashLoopGuard = remember { WebViewCrashLoopGuard() }
     var lastHandledOpenNonce by remember { mutableIntStateOf(-1) }
+    val secretStore = remember(context) { KeystoreSecretStore(context.applicationContext) }
+    var vaultStatusMessage by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf<String?>(null) }
+    var vaultStatusIsError by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf(false) }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -475,6 +505,11 @@ fun PreviewScreen(
             return@LaunchedEffect
         }
         val maxW = state.pendingScreenshotMaxWidth.coerceAtLeast(240)
+        val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
+        if (maskSensitive) {
+            runCatching { wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+            delay(56)
+        }
         runCatching {
             val scale = minOf(1f, maxW.toFloat() / wv.width.toFloat())
             val outW = (wv.width * scale).toInt().coerceAtLeast(1)
@@ -489,6 +524,9 @@ fun PreviewScreen(
             onScreenshotCaptured(reqId, baos.toByteArray(), outW, outH, "")
         }.onFailure { err ->
             onScreenshotCaptured(reqId, ByteArray(0), 0, 0, err.message ?: "Screenshot capture failed")
+        }
+        if (maskSensitive) {
+            runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
         }
     }
 
@@ -821,14 +859,25 @@ fun PreviewScreen(
                 size = 32.dp,
                 iconSize = 17.dp,
                 onClick = {
-                    val shot = captureCurrentPreviewJpeg(720)
-                    if (shot != null && shot.first.isNotEmpty()) {
-                        onAttachVisionScreenshot(shot.first)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.preview_vision_attached),
-                            Toast.LENGTH_SHORT,
-                        ).show()
+                    val wv = webViewRef
+                    val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
+                    coroutineScope.launch {
+                        if (maskSensitive && wv != null) {
+                            runCatching { wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+                            delay(56)
+                        }
+                        val shot = captureCurrentPreviewJpeg(720)
+                        if (maskSensitive && wv != null) {
+                            runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
+                        }
+                        if (shot != null && shot.first.isNotEmpty()) {
+                            onAttachVisionScreenshot(shot.first)
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.preview_vision_attached),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                 },
             )
@@ -1072,6 +1121,91 @@ fun PreviewScreen(
             }
         }
 
+        // Mediated Hardware-Encrypted Vault Auto-Fill Bar (raw secrets decrypted ONLY in native memory)
+        val pendingVault = state.pendingVaultAutofill
+        AnimatedVisibility(
+            visible = pendingVault != null,
+            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+        ) {
+            if (pendingVault != null) {
+                val activeUrlForVault = webViewRef?.url?.takeIf { it.isNotBlank() } ?: activeTab.url
+                val currentHost = extractBrowserHost(activeUrlForVault)
+                val domainVerified = pendingVault.allowedDomains.isEmpty() ||
+                    vaultHostMatchesAllowed(currentHost, pendingVault.allowedDomains)
+                VaultAutofillBanner(
+                    vault = pendingVault,
+                    isDark = isDark,
+                    palette = palette,
+                    currentHost = currentHost,
+                    domainVerified = domainVerified,
+                    statusMessage = vaultStatusMessage,
+                    statusIsError = vaultStatusIsError,
+                    onFillClick = {
+                        val wv = webViewRef
+                        if (wv == null) {
+                            vaultStatusMessage = "Wait for the page to load before filling."
+                            vaultStatusIsError = true
+                            return@VaultAutofillBanner
+                        }
+                        val liveHost = extractBrowserHost(wv.url ?: activeTab.url)
+                        if (pendingVault.allowedDomains.isNotEmpty() &&
+                            !vaultHostMatchesAllowed(liveHost, pendingVault.allowedDomains)
+                        ) {
+                            vaultStatusMessage = "Blocked: current domain ($liveHost) does not match this Vault entry."
+                            vaultStatusIsError = true
+                            return@VaultAutofillBanner
+                        }
+                        val executeFill: (String?) -> Unit = { authNote ->
+                            val script = buildMediatedVaultAutofillJs(pendingVault, secretStore)
+                            if (script == null) {
+                                vaultStatusMessage = "Could not decrypt Vault entry from Android Keystore. Re-save it in Settings → Vault."
+                                vaultStatusIsError = true
+                            } else {
+                                wv.evaluateJavascript(script) { rawResult ->
+                                    val count = rawResult?.trim()?.trim('"')?.toIntOrNull() ?: 0
+                                    if (count > 0) {
+                                        val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
+                                        vaultStatusMessage = "Filled $count field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
+                                        vaultStatusIsError = false
+                                    } else {
+                                        vaultStatusMessage = "Could not find matching form fields yet. Tap the sign-in/checkout form and retry."
+                                        vaultStatusIsError = true
+                                    }
+                                }
+                            }
+                        }
+
+                        if (pendingVault.biometricRequired || pendingVault.kind == "card") {
+                            VaultBiometricGate.authenticate(
+                                context = context,
+                                title = "Verify to fill ${pendingVault.label}",
+                                subtitle = "Zero-Trust Vault decrypts locally only after owner verification",
+                                onAuthenticated = { method, deviceSecure ->
+                                    val note = if (deviceSecure) "verified via $method" else "verified"
+                                    executeFill(note)
+                                },
+                                onDenied = { reason ->
+                                    vaultStatusMessage = "Verification cancelled: $reason"
+                                    vaultStatusIsError = true
+                                },
+                            )
+                        } else {
+                            executeFill(null)
+                        }
+                    },
+                    onDoneReturn = {
+                        runCatching { CookieManager.getInstance().flush() }
+                        onClearVaultAutofill()
+                        onBack?.invoke()
+                    },
+                    onDismiss = {
+                        onClearVaultAutofill()
+                    },
+                )
+            }
+        }
+
         // Main Browser Viewport (Empty Start State matching Desktop Ảnh 1 OR live WebView)
         Box(
             modifier = Modifier
@@ -1123,6 +1257,12 @@ fun PreviewScreen(
                                     if (isDesktopInitial) {
                                         userAgentString = DESKTOP_CHROME_USER_AGENT
                                     }
+                                }
+                                // Persist signed-in cookies (Facebook, Google, shops, etc.) across Bot tasks
+                                runCatching {
+                                    val cm = CookieManager.getInstance()
+                                    cm.setAcceptCookie(true)
+                                    cm.setAcceptThirdPartyCookies(this, true)
                                 }
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -1232,6 +1372,7 @@ fun PreviewScreen(
                                         val isErrorPage = finishedUrl.startsWith("chrome-error://")
                                         if (!isErrorPage) {
                                             view?.evaluateJavascript(INJECT_CLEAN_TAP_HIGHLIGHT_JS, null)
+                                            runCatching { CookieManager.getInstance().flush() }
                                         }
                                         updateTab(tabIdForWebView) {
                                             it.copy(
@@ -1735,5 +1876,363 @@ private fun PreviewCompactChip(
             maxLines = 1,
             softWrap = false,
         )
+    }
+}
+
+private fun extractBrowserHost(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    return runCatching {
+        Uri.parse(trimmed).host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+    }.getOrDefault("")
+}
+
+private fun registrableDomainForHost(host: String): String {
+    val parts = host.split('.').filter { it.isNotEmpty() }
+    if (parts.size <= 2) return parts.joinToString(".")
+    val last2 = "${parts[parts.size - 2]}.${parts[parts.size - 1]}"
+    val multiPartTlds = setOf(
+        "co.uk", "org.uk", "ac.uk", "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn",
+        "com.au", "net.au", "co.jp", "ne.jp", "or.jp", "co.kr", "com.sg", "com.br",
+        "com.mx", "com.tw", "com.hk", "co.in", "co.nz",
+    )
+    return if (last2 in multiPartTlds && parts.size >= 3) {
+        "${parts[parts.size - 3]}.$last2"
+    } else {
+        last2
+    }
+}
+
+private fun vaultHostMatchesAllowed(currentHost: String, allowedDomains: List<String>): Boolean {
+    if (currentHost.isBlank()) return false
+    if (currentHost == "127.0.0.1" || currentHost == "localhost") {
+        // Allow localhost only if explicitly listed in allowedDomains
+        return allowedDomains.any { d ->
+            val clean = d.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
+            clean == "localhost" || clean == "127.0.0.1"
+        }
+    }
+    val curReg = registrableDomainForHost(currentHost)
+    return allowedDomains.any { raw ->
+        val clean = raw.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
+        if (clean.isEmpty()) return@any false
+        currentHost == clean || (curReg.isNotEmpty() && curReg == registrableDomainForHost(clean))
+    }
+}
+
+private fun buildMediatedVaultAutofillJs(
+    vault: VaultBrowserAutofillState,
+    secretStore: KeystoreSecretStore,
+): String? {
+    val payloadObj = org.json.JSONObject()
+    payloadObj.put("kind", vault.kind)
+
+    when (vault.kind) {
+        "login" -> {
+            payloadObj.put("username", vault.username)
+            if (vault.keystoreRef.isNotBlank()) {
+                var ok = false
+                secretStore.withDecryptedSecretBytes(vault.keystoreRef) { bytes ->
+                    payloadObj.put("password", String(bytes, Charsets.UTF_8))
+                    ok = true
+                    0
+                }
+                if (!ok && vault.username.isBlank()) return null
+            }
+        }
+        "contact" -> {
+            val contactObj = runCatching { org.json.JSONObject(vault.contactJson) }.getOrElse { org.json.JSONObject() }
+            payloadObj.put("contact", contactObj)
+        }
+        "card" -> {
+            payloadObj.put("cardholderName", vault.cardholderName)
+            payloadObj.put("expiry", vault.expiry)
+            if (vault.contactJson.isNotBlank()) {
+                runCatching { payloadObj.put("contact", org.json.JSONObject(vault.contactJson)) }
+            }
+            if (vault.keystoreRef.isBlank()) return null
+            var ok = false
+            secretStore.withDecryptedSecretBytes(vault.keystoreRef) { bytes ->
+                val raw = String(bytes, Charsets.UTF_8)
+                val cardJson = runCatching { org.json.JSONObject(raw) }.getOrNull()
+                if (cardJson != null) {
+                    payloadObj.put("cardNumber", cardJson.optString("number", ""))
+                    payloadObj.put("cvv", cardJson.optString("cvv", cardJson.optString("securityCode", "")))
+                    if (vault.expiry.isBlank()) {
+                        payloadObj.put("expiry", cardJson.optString("expiry", ""))
+                    }
+                    if (vault.cardholderName.isBlank()) {
+                        payloadObj.put("cardholderName", cardJson.optString("cardholderName", ""))
+                    }
+                } else {
+                    payloadObj.put("cardNumber", raw)
+                }
+                ok = true
+                0
+            }
+            if (!ok) return null
+        }
+        else -> return null
+    }
+
+    val serialized = payloadObj.toString()
+    // Build React/Vue/DOM-compatible autofill script that dispatches native value setter + input/change events.
+    return """
+        (function() {
+          try {
+            var data = $serialized;
+            var filled = 0;
+            var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+            var setNative = function(el, val) {
+              if (!el || !val || el.disabled || el.readOnly) return false;
+              var style = window.getComputedStyle(el);
+              if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+              el.setAttribute('data-ac-vault-filled', '1');
+              el.focus();
+              if (setter && setter.set) { setter.set.call(el, val); } else { el.value = val; }
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+              el.dispatchEvent(new Event('blur', { bubbles: true }));
+              filled++;
+              return true;
+            };
+            var allInputs = Array.prototype.slice.call(document.querySelectorAll('input, textarea'));
+            var findMatch = function(pred) {
+              for (var i = 0; i < allInputs.length; i++) {
+                var el = allInputs[i];
+                if (el.dataset && el.dataset.__acVaultFilled === '1') continue;
+                var t = (el.type || 'text').toLowerCase();
+                if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'checkbox' || t === 'radio' || t === 'file') continue;
+                var sig = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.autocomplete || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+                if (pred(el, t, sig)) {
+                  if (!el.dataset) el.dataset = {};
+                  el.dataset.__acVaultFilled = '1';
+                  return el;
+                }
+              }
+              return null;
+            };
+            if (data.kind === 'login') {
+              if (data.username) {
+                var u = findMatch(function(el, t, s) {
+                  return t === 'email' || s.indexOf('email') >= 0 || s.indexOf('user') >= 0 || s.indexOf('login') >= 0 || s.indexOf('phone') >= 0 || s.indexOf('identifier') >= 0 || s.indexOf('account') >= 0;
+                }) || findMatch(function(el, t) { return t === 'text' || t === 'tel'; });
+                if (u) setNative(u, data.username);
+              }
+              if (data.password) {
+                var p = findMatch(function(el, t, s) {
+                  return t === 'password' || s.indexOf('pass') >= 0 || s.indexOf('pwd') >= 0;
+                });
+                if (p) setNative(p, data.password);
+              }
+            } else if (data.kind === 'contact' && data.contact) {
+              var c = data.contact;
+              var pairs = [
+                [c.fullName, function(el, t, s) { return s.indexOf('name') >= 0 && s.indexOf('user') < 0 && s.indexOf('card') < 0; }],
+                [(c.emails && c.emails[0]) || c.email, function(el, t, s) { return t === 'email' || s.indexOf('email') >= 0; }],
+                [(c.phones && c.phones[0]) || c.phone, function(el, t, s) { return t === 'tel' || s.indexOf('phone') >= 0 || s.indexOf('mobile') >= 0; }],
+                [c.address, function(el, t, s) { return s.indexOf('address') >= 0 || s.indexOf('street') >= 0 || s.indexOf('addr') >= 0; }],
+                [c.city, function(el, t, s) { return s.indexOf('city') >= 0 || s.indexOf('town') >= 0; }],
+                [c.state, function(el, t, s) { return s.indexOf('state') >= 0 || s.indexOf('province') >= 0 || s.indexOf('region') >= 0; }],
+                [c.postalCode, function(el, t, s) { return s.indexOf('zip') >= 0 || s.indexOf('postal') >= 0 || s.indexOf('postcode') >= 0; }]
+              ];
+              for (var k = 0; k < pairs.length; k++) {
+                if (pairs[k][0]) {
+                  var m = findMatch(pairs[k][1]);
+                  if (m) setNative(m, pairs[k][0]);
+                }
+              }
+            } else if (data.kind === 'card') {
+              if (data.cardNumber) {
+                var cn = findMatch(function(el, t, s) { return s.indexOf('card') >= 0 && (s.indexOf('num') >= 0 || s.indexOf('cc-number') >= 0) || s.indexOf('cc-number') >= 0 || s.indexOf('pan') >= 0; });
+                if (cn) setNative(cn, data.cardNumber);
+              }
+              if (data.expiry) {
+                var ex = findMatch(function(el, t, s) { return s.indexOf('exp') >= 0 || s.indexOf('mm') >= 0; });
+                if (ex) setNative(ex, data.expiry);
+              }
+              if (data.cvv) {
+                var cv = findMatch(function(el, t, s) { return s.indexOf('cvc') >= 0 || s.indexOf('cvv') >= 0 || s.indexOf('csc') >= 0 || s.indexOf('security') >= 0; });
+                if (cv) setNative(cv, data.cvv);
+              }
+              if (data.cardholderName) {
+                var nm = findMatch(function(el, t, s) { return s.indexOf('name') >= 0; });
+                if (nm) setNative(nm, data.cardholderName);
+              }
+            }
+            return String(filled);
+          } catch (e) {
+            return '0';
+          }
+        })();
+    """.trimIndent()
+}
+
+@Composable
+private fun VaultAutofillBanner(
+    vault: VaultBrowserAutofillState,
+    isDark: Boolean,
+    palette: PreviewPalette,
+    currentHost: String,
+    domainVerified: Boolean,
+    statusMessage: String?,
+    statusIsError: Boolean,
+    onFillClick: () -> Unit,
+    onDoneReturn: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val bannerBg = if (isDark) Color(0xFF151C2C) else Color(0xFFEFF6FF)
+    val bannerBorder = if (domainVerified) {
+        if (isDark) Color(0xFF1D4ED8) else Color(0xFFBFDBFE)
+    } else {
+        palette.danger
+    }
+    val actionBlue = Color(0xFF2563EB)
+    val icon = when (vault.kind) {
+        "card" -> Icons.Rounded.CreditCard
+        "contact" -> Icons.Rounded.Person
+        else -> Icons.Rounded.Key
+    }
+    val ctaLabel = when (vault.kind) {
+        "card" -> "Approve & Fill"
+        "contact" -> "Fill Address"
+        else -> "Fill Login"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(bannerBg)
+            .border(1.dp, bannerBorder)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (domainVerified) actionBlue.copy(alpha = 0.14f) else palette.dangerBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (domainVerified) actionBlue else palette.danger,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = vault.label,
+                        color = palette.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (domainVerified) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = "Domain verified",
+                            tint = Color(0xFF16A34A),
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+                val subtitle = when {
+                    !domainVerified -> "Domain mismatch ($currentHost) — auto-fill locked"
+                    vault.kind == "login" && vault.username.isNotBlank() ->
+                        "${vault.username} · Encrypted in Keystore"
+                    vault.kind == "card" && vault.orderSummary.isNotBlank() ->
+                        vault.orderSummary
+                    vault.kind == "card" ->
+                        "Owner approval required · Never shown to Bot"
+                    else -> "AndroidCode Vault · Direct page fill"
+                }
+                Text(
+                    text = subtitle,
+                    color = if (domainVerified) palette.textSecondary else palette.danger,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (domainVerified) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(actionBlue)
+                        .clickable(role = Role.Button, onClick = onFillClick)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = ctaLabel,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.surface)
+                    .border(1.dp, palette.border, RoundedCornerShape(999.dp))
+                    .clickable(role = Role.Button, onClick = onDoneReturn)
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = "Done",
+                    color = palette.textPrimary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss Vault bar",
+                    tint = palette.textMuted,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        if (!statusMessage.isNullOrBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    imageVector = if (statusIsError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = if (statusIsError) palette.danger else Color(0xFF16A34A),
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = statusMessage,
+                    color = if (statusIsError) palette.danger else palette.textSecondary,
+                    fontSize = 11.5.sp,
+                    maxLines = 2,
+                )
+            }
+        }
     }
 }

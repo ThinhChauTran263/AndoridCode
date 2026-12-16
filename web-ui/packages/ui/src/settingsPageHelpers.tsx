@@ -43,6 +43,13 @@ import { toast } from "@/components/ui/toast.js";
 import { SettingsGroupCard, SettingsRow } from "@/settings/SettingsPageParts.js";
 import { DataBaseDirControl } from "@/settings/DataBaseDirControl.js";
 import { FloatingPopupSettingsRows } from "@/settings/FloatingPopupSettingsControl.js";
+import { BotMascotAvatar } from "@/bots/BotMascotAvatar.js";
+import { MASCOT_SHAPE_LABELS } from "@/bots/botsRpc.js";
+import {
+  CODE_AGENT_BOT_ID,
+  openCodeAgentMascotCustomizer,
+  useCodeAgentMascot,
+} from "@/v4/codeAgentMascotStore.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
@@ -709,6 +716,7 @@ export function GeneralSectionContent({
             />
           }
         />
+        <CodeAgentMascotSettingsRow />
         <FloatingPopupSettingsRows />
         {isDesktop ? (
           <SettingsRow
@@ -1136,5 +1144,45 @@ export function AgentBehaviorSectionContent({
         />
       </SettingsGroupCard>
     </div>
+  );
+}
+
+function CodeAgentMascotSettingsRow() {
+  const mascot = useCodeAgentMascot();
+  return (
+    <SettingsRow
+      searchId="settings.codeAgentMascot"
+      label="Code Agent Mascot"
+      description={`Customize your living Code Mode Bot (${MASCOT_SHAPE_LABELS[mascot.shape] ?? mascot.shape} · 27 shapes, 12 themes & 53 live expressions).`}
+      control={
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={openCodeAgentMascotCustomizer}
+            aria-label="Preview Code Agent Mascot"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border/75 bg-card shadow-2xs transition-transform active:scale-90"
+          >
+            <BotMascotAvatar
+              botId={CODE_AGENT_BOT_ID}
+              shape={mascot.shape}
+              color={mascot.color}
+              imageUrl={mascot.imageUrl}
+              size={28}
+              mood="idle"
+              seed={CODE_AGENT_BOT_ID}
+            />
+          </button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="settings-code-mascot-customize"
+            onClick={openCodeAgentMascotCustomizer}
+          >
+            Customize
+          </Button>
+        </div>
+      }
+    />
   );
 }

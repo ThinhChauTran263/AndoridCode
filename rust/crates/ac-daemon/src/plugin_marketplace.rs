@@ -585,25 +585,52 @@ impl PluginMarketplaceStore {
         let canonical_id = format!("{canonical_name}@{target_marketplace}");
         let dest_dir = self.installed_plugin_dir(target_marketplace, &canonical_name);
 
-        // Resolve downloadable zip archive URL + optional sha256.
-        if let Some((zip_url, expected_sha256)) = resolve_plugin_zip_download(&raw_entry, target_marketplace, &self.load_known_marketplaces()) {
+        // Resolve downloadable zip archive URLs + optional sha256 + optional subpath filter.
+        if let Some(archive_src) = resolve_plugin_zip_download(
+            &raw_entry,
+            target_marketplace,
+            &self.load_known_marketplaces(),
+        ) {
             let client = Self::http_client()?;
-            let resp = client
-                .get(&zip_url)
-                .send()
-                .await
-                .map_err(|e| format!("download {zip_url}: {e}"))?;
-            if !resp.status().is_success() {
-                return Err(format!("download {zip_url} returned HTTP {}", resp.status()));
+            let mut last_err = String::new();
+            let mut downloaded: Option<Vec<u8>> = None;
+            for zip_url in &archive_src.urls {
+                match client.get(zip_url).send().await {
+                    Ok(resp) if resp.status().is_success() => match resp.bytes().await {
+                        Ok(bytes) => {
+                            if bytes.len() > MAX_ZIP_ARCHIVE_BYTES {
+                                last_err = "plugin archive exceeds 48 MB safety limit".to_string();
+                                continue;
+                            }
+                            if bytes.len() < 4 || bytes[0] != 0x50 || bytes[1] != 0x4b {
+                                last_err = format!(
+                                    "download {zip_url} did not return a ZIP archive"
+                                );
+                                continue;
+                            }
+                            downloaded = Some(bytes.to_vec());
+                            break;
+                        }
+                        Err(e) => last_err = format!("read archive bytes from {zip_url}: {e}"),
+                    },
+                    Ok(resp) => {
+                        last_err = format!("download {zip_url} returned HTTP {}", resp.status());
+                    }
+                    Err(e) => last_err = format!("download {zip_url}: {e}"),
+                }
             }
-            let bytes = resp
-                .bytes()
-                .await
-                .map_err(|e| format!("read archive bytes: {e}"))?;
-            if bytes.len() > MAX_ZIP_ARCHIVE_BYTES {
-                return Err("plugin archive exceeds 48 MB safety limit".to_string());
-            }
-            if let Some(expected) = expected_sha256.as_deref().filter(|s| !s.is_empty()) {
+            let bytes = downloaded.ok_or_else(|| {
+                if last_err.is_empty() {
+                    format!("failed to download plugin archive for '{canonical_name}'")
+                } else {
+                    last_err
+                }
+            })?;
+            if let Some(expected) = archive_src
+                .expected_sha256
+                .as_deref()
+                .filter(|s| !s.is_empty())
+            {
                 let mut hasher = Sha256::new();
                 hasher.update(&bytes);
                 let actual = hex::encode(hasher.finalize());
@@ -617,7 +644,12 @@ impl PluginMarketplaceStore {
                 let _ = std::fs::remove_dir_all(&dest_dir);
             }
             std::fs::create_dir_all(&dest_dir).map_err(|e| format!("create install dir: {e}"))?;
-            extract_zip_safe(&bytes, &dest_dir)?;
+            extract_zip_safe_filtered(
+                &bytes,
+                &dest_dir,
+                archive_src.strip_single_root,
+                archive_src.subpath.as_deref(),
+            )?;
         } else {
             // Metadata-only / virtual entry: create directory and persist manifest snapshot.
             std::fs::create_dir_all(&dest_dir).map_err(|e| format!("create install dir: {e}"))?;
@@ -1736,41 +1768,130 @@ fn sanitize_id(raw: &str) -> String {
     }
 }
 
+struct PluginArchiveSource {
+    urls: Vec<String>,
+    expected_sha256: Option<String>,
+    subpath: Option<String>,
+    strip_single_root: bool,
+}
+
+fn normalize_archive_subpath(raw: &str) -> Option<String> {
+    let cleaned = raw
+        .trim()
+        .replace('\\', "/")
+        .trim_start_matches("./")
+        .trim_matches('/')
+        .to_string();
+    if cleaned.is_empty() || cleaned == "." {
+        None
+    } else {
+        Some(cleaned)
+    }
+}
+
+fn build_github_codeload_urls(
+    owner_repo: &str,
+    sha: Option<&str>,
+    git_ref: Option<&str>,
+) -> Vec<String> {
+    let mut urls = Vec::new();
+    let repo = owner_repo.trim().trim_matches('/').trim_end_matches(".git");
+    if let Some(s) = sha.map(str::trim).filter(|s| !s.is_empty()) {
+        urls.push(format!("https://codeload.github.com/{repo}/zip/{s}"));
+    }
+    if let Some(r) = git_ref.map(str::trim).filter(|r| !r.is_empty()) {
+        let head_url = format!("https://codeload.github.com/{repo}/zip/refs/heads/{r}");
+        let tag_url = format!("https://codeload.github.com/{repo}/zip/refs/tags/{r}");
+        // Try tags first if ref looks like a semver tag (e.g. v1.5.5), else heads first.
+        if r.starts_with('v') && r.chars().nth(1).is_some_and(|c| c.is_ascii_digit()) {
+            urls.push(tag_url);
+            urls.push(head_url);
+        } else {
+            urls.push(head_url);
+            urls.push(tag_url);
+        }
+    }
+    for branch in ["main", "master"] {
+        let u = format!("https://codeload.github.com/{repo}/zip/refs/heads/{branch}");
+        if !urls.contains(&u) {
+            urls.push(u);
+        }
+    }
+    urls
+}
+
 fn resolve_plugin_zip_download(
     raw_entry: &Value,
     marketplace_id: &str,
     known: &[KnownMarketplaceEntry],
-) -> Option<(String, Option<String>)> {
+) -> Option<PluginArchiveSource> {
     if let Some(source) = raw_entry.get("source").and_then(Value::as_object) {
+        let subpath = source
+            .get("path")
+            .and_then(Value::as_str)
+            .and_then(normalize_archive_subpath);
+        let git_ref = source.get("ref").and_then(Value::as_str);
+        let git_sha = source.get("sha").and_then(Value::as_str);
+
         if let Some(url) = source.get("url").and_then(Value::as_str) {
-            let sha = source
+            // Official Claude Code / community plugin manifests commonly point `source.url`
+            // to a GitHub git repo (`https://github.com/owner/repo.git` or `git-subdir`).
+            // Convert those to GitHub codeload ZIP archives instead of downloading HTML!
+            if let Some(gh_repo) = extract_github_owner_repo(url) {
+                return Some(PluginArchiveSource {
+                    urls: build_github_codeload_urls(&gh_repo, git_sha, git_ref),
+                    expected_sha256: None,
+                    subpath,
+                    strip_single_root: true,
+                });
+            }
+            let sha256 = source
                 .get("sha256")
                 .and_then(Value::as_str)
                 .map(ToString::to_string);
-            return Some((url.to_string(), sha));
+            return Some(PluginArchiveSource {
+                urls: vec![url.to_string()],
+                expected_sha256: sha256,
+                subpath,
+                strip_single_root: false,
+            });
         }
         if let Some(repo) = source.get("repo").and_then(Value::as_str) {
-            let branch = source.get("ref").and_then(Value::as_str).unwrap_or("main");
-            return Some((
-                format!("https://codeload.github.com/{repo}/zip/refs/heads/{branch}"),
-                None,
-            ));
+            return Some(PluginArchiveSource {
+                urls: build_github_codeload_urls(repo, git_sha, git_ref),
+                expected_sha256: None,
+                subpath,
+                strip_single_root: true,
+            });
         }
     }
+
+    // String relative subpath (e.g. `"source": "./plugins/agent-sdk-dev"`) inside the marketplace repo
+    let relative_subpath = raw_entry
+        .get("source")
+        .and_then(Value::as_str)
+        .and_then(|s| {
+            if s.starts_with("http://") || s.starts_with("https://") {
+                None
+            } else {
+                normalize_archive_subpath(s)
+            }
+        });
+
     if let Some(mk) = known.iter().find(|m| m.id == marketplace_id) {
-        if let Some(repo) = extract_github_owner_repo(&mk.source_spec)
-            .or_else(|| {
-                if !mk.source_spec.starts_with("http") && mk.source_spec.contains('/') {
-                    Some(mk.source_spec.trim_matches('/').to_string())
-                } else {
-                    None
-                }
-            })
-        {
-            return Some((
-                format!("https://codeload.github.com/{repo}/zip/refs/heads/main"),
-                None,
-            ));
+        if let Some(repo) = extract_github_owner_repo(&mk.source_spec).or_else(|| {
+            if !mk.source_spec.starts_with("http") && mk.source_spec.contains('/') {
+                Some(mk.source_spec.trim_matches('/').to_string())
+            } else {
+                None
+            }
+        }) {
+            return Some(PluginArchiveSource {
+                urls: build_github_codeload_urls(&repo, None, None),
+                expected_sha256: None,
+                subpath: relative_subpath,
+                strip_single_root: true,
+            });
         }
     }
     None
@@ -1779,9 +1900,19 @@ fn resolve_plugin_zip_download(
 /// Pure-Rust `#![forbid(unsafe_code)]` ZIP extractor supporting stored (0) and deflate (8) entries
 /// using the Central Directory, with strict zip-slip containment and decompression caps.
 pub fn extract_zip_safe(archive: &[u8], dest_dir: &Path) -> Result<usize, String> {
+    extract_zip_safe_filtered(archive, dest_dir, false, None)
+}
+
+pub fn extract_zip_safe_filtered(
+    archive: &[u8],
+    dest_dir: &Path,
+    strip_single_root: bool,
+    subpath_filter: Option<&str>,
+) -> Result<usize, String> {
     const EOCD_SIG: [u8; 4] = [0x50, 0x4b, 0x05, 0x06];
     const CD_SIG: [u8; 4] = [0x50, 0x4b, 0x01, 0x02];
     const LFH_SIG: [u8; 4] = [0x50, 0x4b, 0x03, 0x04];
+    const MAX_CD_SCAN_ENTRIES: usize = 60_000;
 
     if archive.len() < 22 {
         return Err("archive too small to be a valid ZIP".to_string());
@@ -1798,10 +1929,11 @@ pub fn extract_zip_safe(archive: &[u8], dest_dir: &Path) -> Result<usize, String
     if cd_offset.saturating_add(cd_size) > archive.len() {
         return Err("ZIP central directory out of bounds".to_string());
     }
-    if entry_count > MAX_EXTRACTED_FILES {
-        return Err("ZIP exceeds max file count".to_string());
+    if entry_count > MAX_CD_SCAN_ENTRIES {
+        return Err("ZIP exceeds max central directory scan limit".to_string());
     }
 
+    let normalized_subpath = subpath_filter.and_then(normalize_archive_subpath);
     let mut cursor = cd_offset;
     let mut extracted_files = 0usize;
     let mut total_bytes = 0usize;
@@ -1832,11 +1964,36 @@ pub fn extract_zip_safe(archive: &[u8], dest_dir: &Path) -> Result<usize, String
         if safe_rel.as_os_str().is_empty() {
             continue;
         }
-        let target_path = dest_dir.join(&safe_rel);
+        // Optionally strip GitHub codeload's `<repo>-<sha>/` root folder
+        let after_root: PathBuf = if strip_single_root {
+            let mut comps = safe_rel.components();
+            comps.next();
+            comps.collect()
+        } else {
+            safe_rel
+        };
+        if after_root.as_os_str().is_empty() {
+            continue;
+        }
+        // Optionally filter down to a specific plugin subdirectory inside a monorepo archive
+        let final_rel: PathBuf = if let Some(ref sub) = normalized_subpath {
+            let sub_path = Path::new(sub);
+            match after_root.strip_prefix(sub_path) {
+                Ok(stripped) if !stripped.as_os_str().is_empty() => stripped.to_path_buf(),
+                _ => continue,
+            }
+        } else {
+            after_root
+        };
+
+        let target_path = dest_dir.join(&final_rel);
         if entry_name.ends_with('/') {
             std::fs::create_dir_all(&target_path)
                 .map_err(|e| format!("create zip directory: {e}"))?;
             continue;
+        }
+        if extracted_files >= MAX_EXTRACTED_FILES {
+            return Err("ZIP exceeds max file count".to_string());
         }
 
         if local_offset + 30 > archive.len() || archive[local_offset..local_offset + 4] != LFH_SIG {

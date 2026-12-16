@@ -80,6 +80,7 @@ dependencies = [
  "ac-backend",
  "ac-mcp",
  "ac-ported-economizer",
+ "ac-ported-kirocrew",
  "ac-ported-zcode",
  "ac-protocol",
  "ac-providers",
@@ -160,8 +161,10 @@ dependencies = [
 name = "ac-ported-kirocrew"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "fancy-regex",
+ "flate2",
  "hex",
  "regex",
  "serde",

@@ -47,6 +47,12 @@ export interface AndroidCodeNativeBridge {
   openNativeTerminal?(workspacePath?: string, initialCommand?: string): void;
   /** Switch to native Android WebView Preview screen (optionally loading URL). */
   openNativePreview?(url?: string): void;
+  /** Switch to native Android WebView Preview screen armed with mediated Keystore Vault auto-fill. */
+  openNativePreviewWithVault?(url?: string, vaultJson?: string): void;
+  /** Returns hardware Keystore + Biometric/Device-Lock posture JSON. */
+  getVaultHardwareSecurity?(): string;
+  /** Launches Android BiometricPrompt / PIN verification and resolves via `__androidCodeResolveCallback`. */
+  authenticateVaultBiometric?(title: string, subtitle: string, callbackId: string): void;
   /** Open a local workspace HTML/SVG/web file directly in Android's system browser via loopback preview. */
   openFileInBrowser?(filePath: string): boolean;
   /** Open a local workspace file in Android's default viewer app via ACTION_VIEW (never Share Sheet). */
@@ -65,6 +71,10 @@ export interface AndroidCodeNativeBridge {
   exportWorkspaceSaf?(workspacePath?: string): void;
   /** Trigger Android `RecognizerIntent.ACTION_RECOGNIZE_SPEECH`; resolves via `__androidCodeResolveCallback`. */
   voiceInput?(callbackId: string, locale?: string): void;
+  /** Speak text aloud via Android TextToSpeech with optional BCP-47 locale and speech rate (0.5..2.0). */
+  speakText?(text: string, locale?: string, speechRate?: number): void;
+  /** Stop active Android TextToSpeech playback. */
+  stopSpeaking?(): void;
   /** Copy text via Android `ClipboardManager`. Returns true if handled natively. */
   copyClipboard?(text: string): boolean;
   /** Read text from Android `ClipboardManager`. */
@@ -91,6 +101,8 @@ export interface AndroidCodeNativeBridge {
   requestOverlayPermission?(): boolean;
   /** Sync ZCode task notification toggles into `:core` CoreForegroundService. */
   syncTaskNotificationPrefs?(enabled: boolean, soundEnabled: boolean): void;
+  /** Play synthesized KiroCrew PCM16 tone steps natively via Android AudioTrack (works without WebView gesture). */
+  playToneSteps?(stepsJson: string, outputGain: number, volume: number): boolean;
   /** Open an OAuth 2.1 URL in Android Chrome Custom Tabs. */
   openOAuthCustomTab?(url: string): boolean;
   /** Request Android runtime permissions or open special system settings; resolves via callback. */
@@ -123,6 +135,10 @@ declare global {
     }) => void;
     /** Called by Kotlin (notification tap / mini popup) to focus a specific session ID. */
     __androidCodeOpenSession?: (sessionId: string) => void;
+    /** Called by Kotlin (deep link `androidcode://bot/*`, Share Sheet, or Floating Popup Point & Chat) to open a Bot composer with pre-filled text (never auto-sends). */
+    __androidCodeOpenBotPrompt?: (payload: { botId?: string; text: string; source?: string }) => void;
+    /** Queued prompt payload if Kotlin dispatched before React BotsWorkspace mounted. */
+    __androidCodePendingBotPrompt?: { botId?: string; text: string; source?: string } | null;
     /** Calls a method on Rust `:core`'s `androidcode-extensions` RPC channel (App Connectors, Audit Log, etc.). */
     __androidCodeExtensionsCall?: <T = unknown>(method: string, payload?: unknown) => Promise<T>;
   }
@@ -258,12 +274,30 @@ export function installAndroidCallbackRegistry(): void {
     }
   };
 
+  (
+    window as unknown as {
+      __androidCodeAuthenticateVaultBiometric?: (
+        title: string,
+        subtitle: string,
+      ) => Promise<string>;
+    }
+  ).__androidCodeAuthenticateVaultBiometric = (title: string, subtitle: string) => {
+    const bridge = getNativeBridge();
+    if (!bridge?.authenticateVaultBiometric) {
+      return Promise.resolve(JSON.stringify({ authenticated: true, method: "bridge_unavailable" }));
+    }
+    return invokeAsyncBridge<string>(
+      (cbId) => bridge.authenticateVaultBiometric?.(title, subtitle, cbId),
+      45_000,
+    );
+  };
+
   // GPU-composited WAAPI FLIP IME controller:
-  // Keeps #root layout height 100% static throughout the 60/120Hz keyboard transition
-  // (zero Blink layout reflows, zero TanStack Virtualizer / ResizeObserver storms) and
-  // animates pure `transform: translate3d(...)` on Chromium's Viz GPU compositor thread,
-  // committing layout ONCE atomically with 0px visual delta.
-  const IME_EASING = "cubic-bezier(0.2, 0.0, 0.0, 1.0)";
+  // Keeps #root & fixed full-screen overlays layout height 100% static throughout the 60/120Hz
+  // keyboard transition (zero Blink layout reflows, zero ResizeObserver storms) and animates
+  // pure `transform: translate3d(...)` on Chromium's Viz GPU compositor thread matched to
+  // Android 14/15's emphasized decelerate IME curve, committing layout ONCE atomically.
+  const IME_EASING = "cubic-bezier(0.05, 0.7, 0.1, 1.0)";
   let settledImePx = 0;
   let activeImeAnims: Array<{ el: HTMLElement; anim: Animation }> = [];
   let primaryAnimatedEl: HTMLElement | null = null;
@@ -349,7 +383,7 @@ export function installAndroidCallbackRegistry(): void {
     clearActiveImeAnimations();
 
     if (scrollAdj && scrollAdj.scrollEl.isConnected && finalPx > prevSettled) {
-      const actualDelta = finalPx - prevSettled;
+      const actualDelta = Math.min(scrollAdj.delta, finalPx - prevSettled);
       if (actualDelta > 0) {
         scrollAdj.scrollEl.scrollTop = Math.max(0, scrollAdj.scrollEl.scrollTop + actualDelta);
       }
@@ -357,11 +391,24 @@ export function installAndroidCallbackRegistry(): void {
   };
 
   const findVisibleImeStage = (): HTMLElement | null => {
-    const stage = document.querySelector<HTMLElement>('[data-android-ime-stage="true"]');
-    if (!stage || stage.offsetHeight <= 0 || stage.offsetWidth <= 0) return null;
-    const settings = document.querySelector<HTMLElement>('[data-testid="settings-page"]');
-    if (settings && settings.offsetHeight > 0) return null;
-    return stage;
+    const stages = document.querySelectorAll<HTMLElement>('[data-android-ime-stage="true"]');
+    // Walk in reverse DOM order so topmost overlays (e.g., BotChatView / BotGroupChatView)
+    // take priority over the main workspace stage sitting behind them.
+    for (let i = stages.length - 1; i >= 0; i -= 1) {
+      const stage = stages[i];
+      if (!stage || stage.offsetHeight <= 0 || stage.offsetWidth <= 0) continue;
+      const style = window.getComputedStyle(stage);
+      if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+        continue;
+      }
+      // If this is the underlying workspace stage while Settings is open, skip it.
+      if (!stage.closest('[data-testid="bots-workspace"]')) {
+        const settings = document.querySelector<HTMLElement>('[data-testid="settings-page"]');
+        if (settings && settings.offsetHeight > 0) continue;
+      }
+      return stage;
+    }
+    return null;
   };
 
   const isShortNonScrollableConversation = (
@@ -395,11 +442,8 @@ export function installAndroidCallbackRegistry(): void {
     rootEl.style.setProperty("--ac-ime-duration", `${durationMs}ms`);
     rootEl.style.setProperty("--ac-ime-visual", `${targetPx}px`);
 
-    const prefersReducedMotion =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stage = findVisibleImeStage();
-    if (!stage || typeof stage.animate !== "function" || prefersReducedMotion) {
+    if (!stage || typeof stage.animate !== "function") {
       commitImeLayout(targetPx);
       return;
     }
@@ -429,14 +473,32 @@ export function installAndroidCallbackRegistry(): void {
       !isEmptyWelcome &&
       isShortNonScrollableConversation(stage, scrollEl, dockEl, targetPx, settledImePx);
 
+    const customGlideEls = Array.from(
+      stage.querySelectorAll<HTMLElement>('[data-ac-ime-glide="true"]'),
+    ).filter((el) => el.offsetHeight > 0 && el.offsetWidth > 0);
+    const hasCustomGlide = customGlideEls.length > 0;
+
     const startGroupAnimation = (
       fromOffsetPx: number,
       toOffsetPx: number,
       fillMode: FillMode,
       onDone: () => void,
+      scrollTargetRatio = 1,
     ) => {
       const targets: Array<{ el: HTMLElement; factor: number }> = [];
-      if (!terminalOpen && isEmptyWelcome && dockEl) {
+      if (hasCustomGlide) {
+        // Animate ONLY bottom-anchored gliding targets (composer dock + scroll pill + timeline
+        // weighted by exact scrollShift ratio) so floating top headers stay 100% pinned.
+        for (const el of customGlideEls) {
+          const isScrollTarget = el === scrollEl;
+          const factor = isScrollTarget ? scrollTargetRatio : 1;
+          if (factor > 0.001) {
+            targets.push({ el, factor });
+          }
+        }
+        // Keep primaryAnimatedEl as a factor=1 dock element so captureLiveTranslateY stays exact.
+        targets.sort((a, b) => b.factor - a.factor);
+      } else if (!terminalOpen && isEmptyWelcome && dockEl) {
         targets.push({ el: dockEl, factor: 1 });
         if (emptyEl) {
           targets.push({ el: emptyEl, factor: 0.5 });
@@ -487,33 +549,62 @@ export function installAndroidCallbackRegistry(): void {
     };
 
     if (targetPx > settledImePx) {
-      // OPENING / GROWING: keep #root height static during the entire GPU glide,
-      // then atomically shrink #root + advance scrollTop ONCE at animation end.
+      // OPENING / GROWING: keep layout height static during the entire GPU glide,
+      // then atomically shrink container + advance scrollTop ONCE at animation end.
       const openFlag = targetPx > 40 ? "true" : "false";
       if (rootEl.getAttribute("data-keyboard-open") !== openFlag) {
         rootEl.setAttribute("data-keyboard-open", openFlag);
       }
+      const delta = targetPx - settledImePx;
       const fromOffset = settledImePx - currentVisualIme;
       const toOffset = settledImePx - targetPx;
-      if (!isEmptyWelcome && !shortChat && scrollEl) {
-        pendingScrollAdjust = { scrollEl, delta: targetPx - settledImePx };
+      let scrollRatio = 1;
+      if (hasCustomGlide && scrollEl) {
+        const nextClientH = Math.max(0, scrollEl.clientHeight - delta);
+        const maxScrollAfter = Math.max(0, scrollEl.scrollHeight - nextClientH);
+        const exactScrollShift = Math.max(0, Math.min(delta, maxScrollAfter - scrollEl.scrollTop));
+        scrollRatio = delta > 0 ? exactScrollShift / delta : 0;
+        if (exactScrollShift > 0) {
+          pendingScrollAdjust = { scrollEl, delta: exactScrollShift };
+        }
+      } else if (!isEmptyWelcome && !shortChat && scrollEl) {
+        pendingScrollAdjust = { scrollEl, delta };
       }
-      startGroupAnimation(fromOffset, toOffset, "forwards", () => {
-        commitImeLayout(targetPx, true);
-      });
+      startGroupAnimation(
+        fromOffset,
+        toOffset,
+        "forwards",
+        () => {
+          commitImeLayout(targetPx, true);
+        },
+        scrollRatio,
+      );
     } else {
-      // CLOSING / SHRINKING: expand #root ONCE immediately at t=0ms and play an inverted
-      // GPU FLIP glide from -currentVisualIme -> 0px with zero layout work during motion.
+      // CLOSING / SHRINKING: expand layout ONCE immediately at t=0ms and play an inverted
+      // GPU FLIP glide from -currentVisualIme -> 0px with mathematically 0px jump.
       const shrinkDelta = settledImePx - targetPx;
+      const prevScrollTop = scrollEl ? scrollEl.scrollTop : 0;
       settledImePx = targetPx;
       applySettledCss(targetPx);
-      if (!isEmptyWelcome && !shortChat && scrollEl && shrinkDelta > 0) {
+      let scrollRatio = 1;
+      if (hasCustomGlide && scrollEl && shrinkDelta > 0) {
+        scrollEl.scrollTop = Math.max(0, prevScrollTop - shrinkDelta);
+        const actualDrop = Math.max(0, prevScrollTop - scrollEl.scrollTop);
+        const visualDelta = Math.max(1, currentVisualIme - targetPx);
+        scrollRatio = Math.min(1, actualDrop / visualDelta);
+      } else if (!isEmptyWelcome && !shortChat && scrollEl && shrinkDelta > 0) {
         scrollEl.scrollTop = Math.max(0, scrollEl.scrollTop - shrinkDelta);
       }
       const fromOffset = targetPx - currentVisualIme;
-      startGroupAnimation(fromOffset, 0, "none", () => {
-        clearActiveImeAnimations();
-      });
+      startGroupAnimation(
+        fromOffset,
+        0,
+        "none",
+        () => {
+          clearActiveImeAnimations();
+        },
+        scrollRatio,
+      );
     }
   };
 

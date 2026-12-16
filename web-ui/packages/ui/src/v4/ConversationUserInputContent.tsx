@@ -5,11 +5,11 @@ import {
   Bot,
   Cable,
   GoalIcon,
+  Layers,
   MessagesSquare,
   MousePointerClick,
   ScrollText,
   SquareSlash,
-  WandSparkles,
 } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { FileDisplayInline } from "@/lib/fileDisplay.js";
@@ -115,7 +115,7 @@ function V4UserInputMention({
   if (part.type === "skill") {
     return (
       <span className={mentionClassName("skills")}>
-        <WandSparkles aria-hidden="true" className="size-4 shrink-0" />
+        <Layers aria-hidden="true" className="size-4 shrink-0" />
         {formatSkillMentionDisplayLabel(part.label)}
       </span>
     );

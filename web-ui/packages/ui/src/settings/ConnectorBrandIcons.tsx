@@ -19,10 +19,10 @@ import deviceIcon from "../assets/brand-icons/device.svg";
 import discordIcon from "../assets/brand-icons/discord.svg";
 import docusignIcon from "../assets/brand-icons/docusign.svg";
 import dropboxIcon from "../assets/brand-icons/dropbox.svg";
-import exaIcon from "../assets/brand-icons/exa.svg";
+import exaIcon from "../assets/plugin-icons/exa.png";
 import facebookIcon from "../assets/brand-icons/facebook.svg";
 import figmaIcon from "../assets/brand-icons/figma.svg";
-import firecrawlIcon from "../assets/brand-icons/firecrawl.svg";
+import firecrawlIcon from "../assets/plugin-icons/firecrawl.png";
 import ganalyticsIcon from "../assets/brand-icons/ganalytics.svg";
 import gcalendarIcon from "../assets/brand-icons/gcalendar.svg";
 import gdocsIcon from "../assets/brand-icons/gdocs.svg";
@@ -66,7 +66,7 @@ import slackIcon from "../assets/brand-icons/slack.svg";
 import spotifyIcon from "../assets/brand-icons/spotify.svg";
 import stripeIcon from "../assets/brand-icons/stripe.svg";
 import supabaseIcon from "../assets/brand-icons/supabase.svg";
-import tavilyIcon from "../assets/brand-icons/tavily.svg";
+import tavilyIcon from "../assets/plugin-icons/tavily.png";
 import teamsIcon from "../assets/brand-icons/teams.svg";
 import telegramIcon from "../assets/brand-icons/telegram.svg";
 import todoistIcon from "../assets/brand-icons/todoist.svg";
@@ -349,7 +349,7 @@ const TILE_STYLES: Record<string, TileStyle> = {
   cloudflare: WHITE_TILE,
   netlify: WHITE_TILE,
   huggingface: WHITE_TILE,
-  firecrawl: WHITE_TILE,
+  firecrawl: FULL_BLEED_TILE,
   posthog: WHITE_TILE,
   hubspot: WHITE_TILE,
   paypal: WHITE_TILE,
@@ -408,14 +408,8 @@ const TILE_STYLES: Record<string, TileStyle> = {
     bg: "rgba(56, 189, 248, 0.16)",
     ring: "ring-1 ring-inset ring-sky-400/25",
   },
-  exa: {
-    bg: "rgba(59, 130, 246, 0.16)",
-    ring: "ring-1 ring-inset ring-blue-400/25",
-  },
-  tavily: {
-    bg: "rgba(56, 189, 248, 0.16)",
-    ring: "ring-1 ring-inset ring-sky-400/25",
-  },
+  exa: FULL_BLEED_TILE,
+  tavily: FULL_BLEED_TILE,
   mcp: {
     bg: "rgba(148, 163, 184, 0.14)",
     ring: "ring-1 ring-inset ring-white/12",
@@ -541,6 +535,110 @@ function DarkTileBrandGlyph({
         </svg>
       );
   }
+}
+
+export function hasConnectorBrandIcon(iconKey: string): boolean {
+  return (
+    DARK_TILE_GLYPHS.has(iconKey) ||
+    Object.prototype.hasOwnProperty.call(ICON_URLS, iconKey)
+  );
+}
+
+const BRAND_HINT_ALIASES: Array<[RegExp, string]> = [
+  [/gdrive|google[._ -]?drive|\bdrive\b/, "gdrive"],
+  [/gmail|google[._ -]?mail|email_send|send_mail/, "gmail"],
+  [/gcalendar|google[._ -]?calendar|\bcalendar\b/, "gcalendar"],
+  [/gdocs|google[._ -]?docs/, "gdocs"],
+  [/gsheets|google[._ -]?sheets|spreadsheet/, "gsheets"],
+  [/gslides|google[._ -]?slides/, "gslides"],
+  [/gmaps|google[._ -]?maps/, "gmaps"],
+  [/notion/, "notion"],
+  [/slack/, "slack"],
+  [/linear/, "linear"],
+  [/github/, "github"],
+  [/figma/, "figma"],
+  [/discord/, "discord"],
+  [/telegram/, "telegram"],
+  [/whatsapp/, "whatsapp"],
+  [/outlook/, "outlook"],
+  [/onedrive/, "onedrive"],
+  [/teams/, "teams"],
+  [/asana/, "asana"],
+  [/atlassian|jira|confluence/, "atlassian"],
+  [/airtable/, "airtable"],
+  [/hubspot/, "hubspot"],
+  [/stripe/, "stripe"],
+  [/vercel/, "vercel"],
+  [/supabase/, "supabase"],
+  [/youtube/, "youtube"],
+  [/\bx\b|twitter|tweet/, "x"],
+  [/spotify/, "spotify"],
+  [/zapier/, "zapier"],
+  [/cloudflare/, "cloudflare"],
+  [/sentry/, "sentry"],
+];
+
+/**
+ * Resolves any connectorId, toolName, or app keyword (e.g. "google.drive", "slack.post_message",
+ * "notion", "gmail") into an official bundled ConnectorBrandIcons key when available.
+ */
+export function resolveConnectorBrandKey(hint?: string | null): string | null {
+  if (!hint) return null;
+  const raw = hint.trim().toLowerCase();
+  if (!raw) return null;
+  if (hasConnectorBrandIcon(raw)) return raw;
+  const leaf = raw.split(/[.:/]/).pop() ?? raw;
+  if (hasConnectorBrandIcon(leaf)) return leaf;
+  for (const [pattern, key] of BRAND_HINT_ALIASES) {
+    if (pattern.test(raw) && hasConnectorBrandIcon(key)) {
+      return key;
+    }
+  }
+  return null;
+}
+
+/**
+ * Bare 14–18px official app brand glyph (NO bulky square tile frame) for inline chat tool-step
+ * traces, inline app reference pills (`[Drive Travel policy]`), and output destination pills
+ * (`[Notion Filed in Fuel costs]`, `[Slack Posted to #ops-daily]`).
+ */
+export function ConnectorBrandGlyph({
+  iconKey,
+  size = 16,
+  className = "",
+}: {
+  iconKey: string;
+  size?: number;
+  className?: string;
+}) {
+  const key = resolveConnectorBrandKey(iconKey) ?? iconKey;
+  if (DARK_TILE_GLYPHS.has(key)) {
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center justify-center rounded-[4px] bg-[#161822] text-white ${className}`}
+        style={{ width: size, height: size, padding: Math.max(2, Math.round(size * 0.14)) }}
+      >
+        <DarkTileBrandGlyph
+          iconKey={key as DarkTileGlyphKey}
+          className="size-full"
+        />
+      </span>
+    );
+  }
+  const src = ICON_URLS[key];
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      width={size}
+      height={size}
+      style={{ width: size, height: size }}
+      className={`inline-block shrink-0 object-contain select-none ${className}`}
+    />
+  );
 }
 
 export function ConnectorBrandIcon({

@@ -1,40 +1,46 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import {
-  BASE_EXPRESSION,
-  faceState,
-  startFaceMotion,
-} from "@/components/workflow-timeline/workflow-face-motion.js";
-export { faceState } from "@/components/workflow-timeline/workflow-face-motion.js";
 import { cn } from "@/components/lib/utils.js";
+import { faceState } from "@/components/workflow-timeline/workflow-face-motion.js";
 import type { StepRunStatus } from "@/components/workflow-graph/types.js";
+import { BotMascotAvatar, type MascotMood } from "@/bots/BotMascotAvatar.js";
+import type { MascotShape } from "@/bots/botsRpc.js";
+
+export { faceState } from "@/components/workflow-timeline/workflow-face-motion.js";
 
 /**
- * 瓦片脸：应用图标的圆角方块去掉 Z、
- * 加上两只眼。子代理的头像就是它——药丸、名册格、侧栏折叠头像串共用这一张脸。
- *
- * 身份是机身色：九个固定 HEX 颜色按 `avatarIndex` 取，第十个起循环；没有编号退回名字散列。
- * 状态定义基础表情，独立随机动作仅更新 SVG 属性。
+ * Unified AndroidCode Agent Avatar (replaces legacy ZCode rounded-square tile face).
+ * Uses the exact same living Bot-Bieu-cam mascot engine across Code subagents,
+ * status pills, side-pane tabs, workflow runs, and Bots mode.
  */
 export const FACE_COLORS = [
-  "#54B9A6",
-  "#F19D38",
-  "#6464EF",
-  "#885CF5",
-  "#3C82F6",
-  "#ED712E",
-  "#EB4699",
-  "#5BC67A",
-  "#EA4045",
+  "#7C3AED",
+  "#2563EB",
+  "#0EA5E9",
+  "#10B981",
+  "#F59E0B",
+  "#EC4899",
+  "#F97316",
+  "#14B8A6",
+  "#EF4444",
 ] as const;
 
-/** 名字散列选色（31 进制取模 360 后映射到九色板）；只在没有 `avatarIndex` 时兜底。 */
+const AGENT_SHAPES: readonly MascotShape[] = [
+  "circle",
+  "squircle",
+  "clover",
+  "cloud",
+  "hexagon",
+  "four_star",
+  "droplet",
+  "crystal",
+  "flower",
+] as const;
+
 export function avatarColor(name: string): string {
   let hash = 0;
   for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 360;
   return FACE_COLORS[hash % FACE_COLORS.length]!;
 }
 
-/** 代理的颜色：编号优先（九色环循环），缺席时退回名字散列。药丸悬停描边与脸共用它。 */
 export function agentColor(avatarIndex: number | undefined, name: string): string {
   if (avatarIndex === undefined) return avatarColor(name);
   return FACE_COLORS[
@@ -42,56 +48,64 @@ export function agentColor(avatarIndex: number | undefined, name: string): strin
   ]!;
 }
 
-const EXPRESSIONS = ["pill", "happy", "sleepy", "focused", "sad", "confused"] as const;
+function agentShape(avatarIndex: number | undefined, name: string): MascotShape {
+  if (avatarIndex !== undefined) {
+    return AGENT_SHAPES[
+      ((avatarIndex % AGENT_SHAPES.length) + AGENT_SHAPES.length) % AGENT_SHAPES.length
+    ]!;
+  }
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 997;
+  return AGENT_SHAPES[hash % AGENT_SHAPES.length]!;
+}
 
-// 直接在 20 格内绘制参考眼型；共享左右起点，换脸时保持底部和视线位置。
-function Eyes() {
-  return (
-    <g className="wf-face-eyes">
-      <g className="wf-face-bounce">
-        <g className="wf-face-lids">
-          <g data-eye-expression="dots" fill="var(--wf-face-eye)">
-            {[5, 10, 15].map((cx) => (
-              <circle key={cx} cx={cx} cy={10} r={1.5} />
-            ))}
-          </g>
-          {EXPRESSIONS.map((expression) => (
-            <g key={expression} data-eye-expression={expression} fill="var(--wf-face-eye)">
-              {[7, 13].map((x, i) => {
-                if (expression === "pill" || expression === "confused") {
-                  const short = expression === "confused" && i === 1;
-                  return (
-                    <rect key={x} x={x} y={short ? 8 : 6} width={4} height={short ? 4 : 6} rx={2} />
-                  );
-                }
-                const paths = {
-                  happy: "M0 11 V8 A2 2 0 0 1 4 8 V11 Z",
-                  sleepy:
-                    i === 0 ? "M0 8 L4 7 V9 A2 2 0 0 1 0 9 Z" : "M0 7 L4 8 V9 A2 2 0 0 1 0 9 Z",
-                  focused:
-                    i === 0 ? "M0 6 L4 8 V10 A2 2 0 0 1 0 10 Z" : "M0 8 L4 6 V10 A2 2 0 0 1 0 10 Z",
-                  sad:
-                    i === 0 ? "M0 8 L4 6 V10 A2 2 0 0 1 0 10 Z" : "M0 6 L4 8 V10 A2 2 0 0 1 0 10 Z",
-                };
-                return <path key={x} transform={`translate(${x} 0)`} d={paths[expression]} />;
-              })}
-            </g>
-          ))}
-        </g>
-        {/* 闭眼单独画横胶囊，避免纵向缩放把端部圆角压成细线。 */}
-        <g className="wf-face-closed" fill="var(--wf-face-eye)">
-          {[7, 13].map((x) => (
-            <rect key={x} x={x} y={8} width={4} height={2} rx={1} />
-          ))}
-        </g>
-      </g>
-    </g>
-  );
+function resolveCanvasColor(raw: string | undefined, fallback: string): string {
+  if (!raw || !raw.trim()) return fallback;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("#") || trimmed.startsWith("rgb") || trimmed.startsWith("hsl")) {
+    return trimmed;
+  }
+  if (trimmed.startsWith("var(") && typeof window !== "undefined") {
+    const varName = trimmed.slice(4, -1).split(",")[0]?.trim();
+    if (varName) {
+      const computed = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+      if (computed) return computed;
+    }
+  }
+  return "#64748B";
+}
+
+function inferPixelSize(className?: string): number {
+  if (!className) return 20;
+  if (/\bsize-9\b|\bw-9\b/.test(className)) return 36;
+  if (/\bsize-8\b|\bw-8\b/.test(className)) return 32;
+  if (/\bsize-7\b|\bw-7\b/.test(className)) return 28;
+  if (/\bsize-6\b|\bw-6\b/.test(className)) return 24;
+  if (/\bsize-5\b|\bw-5\b/.test(className)) return 22;
+  if (/\bsize-3\.5\b|\bw-3\.5\b/.test(className)) return 16;
+  if (/\bsize-4\b|\bw-4\b/.test(className)) return 18;
+  return 20;
+}
+
+function mapFaceStateToBotMood(
+  state: ReturnType<typeof faceState>,
+  result: AgentResult | undefined,
+  motionPaused: boolean,
+): MascotMood {
+  if (result === "completed") return "happy";
+  if (result === "failed") return "failed";
+  if (result === "stopped") return "sleeping";
+  if (motionPaused) return "still";
+  if (state === "scanning") return "working";
+  if (state === "waiting") return "waiting";
+  if (state === "sad") return "failed";
+  if (state === "content") return "happy";
+  return "idle";
 }
 
 export type AgentResult = "completed" | "stopped" | "failed";
 
-/** 面板和胶囊共用同一坐标，避免两套徽标出现位置、底色和尺寸差异。 */
+/** Kept SVG-compatible so ConversationStatusPanel SVG badge overlays remain exact. */
 export function AgentResultBadge({ result }: { result: AgentResult }) {
   const fill =
     result === "completed"
@@ -110,7 +124,6 @@ export function AgentResultBadge({ result }: { result: AgentResult }) {
       data-agent-result-badge={result}
       data-subagent-completion-badge={result === "completed" ? "" : undefined}
     >
-      {/* 次要前景 token 含透明度；先垫背景，避免灰底透出头像颜色。 */}
       <circle cx={3} cy={17} r={5.5} fill="var(--color-background)" />
       <circle
         cx={3}
@@ -164,59 +177,59 @@ export function WorkflowAgentFace({
   color?: string;
   outlineColor?: string;
 }) {
-  const ref = useRef<SVGSVGElement>(null);
   const badgeResult = result ?? (showCompletionMark ? "completed" : undefined);
   const state = idle ? "idle" : faceState(status);
-  useEffect(() => {
-    const face = ref.current;
-    if (!face) return;
-    if (!badgeResult && !motionPaused) return startFaceMotion(face, state);
-    // 旧动画 cleanup 会写回旧表情；静止态必须在清理后恢复当前结果，避免结束后仍显示运行/等待脸。
-    face.dataset.expression = BASE_EXPRESSION[state];
-    face.dataset.motion = "idle";
-    face.style.removeProperty("--wf-face-x");
-    face.style.removeProperty("--wf-face-y");
-  }, [state, badgeResult, motionPaused]);
-  const style = { "--wf-face-body": color ?? agentColor(avatarIndex, name) } as CSSProperties;
+  const resolvedColor = resolveCanvasColor(color, agentColor(avatarIndex, name));
+  const shape = agentShape(avatarIndex, name || "agent");
+  const pixelSize = inferPixelSize(className);
+  const mood = mapFaceStateToBotMood(state, badgeResult, motionPaused);
+
   return (
-    <svg
-      aria-hidden
-      className={cn("wf-face overflow-visible", className)}
+    <span
+      aria-hidden="true"
       data-face-state={state}
-      data-expression={BASE_EXPRESSION[state]}
-      data-motion="idle"
-      data-subagent-avatar
-      ref={ref}
-      style={style}
-      viewBox="0 0 20 20"
+      data-subagent-avatar=""
+      data-androidcode-bot-avatar="true"
+      className={cn("relative inline-flex shrink-0 items-center justify-center overflow-visible", className)}
+      style={
+        outlineColor
+          ? {
+              borderRadius: "9999px",
+              boxShadow: `0 0 0 1.5px ${outlineColor}`,
+            }
+          : undefined
+      }
     >
-      {/* CSS ring 的圆角与 SVG 本体不同；描边复用本体路径，先画线再填充以保留 1px 外沿。 */}
-      <rect
-        className="wf-face-body"
-        fill="var(--wf-face-body)"
-        height={20}
-        rx={7}
-        width={20}
-        stroke={outlineColor}
-        strokeWidth={outlineColor ? 2 : undefined}
-        paintOrder="stroke fill"
-        vectorEffect="non-scaling-stroke"
+      <BotMascotAvatar
+        shape={shape}
+        color={resolvedColor}
+        size={pixelSize}
+        mood={mood}
+        preferThinkingMorph={state === "scanning"}
+        seed={name || `subagent-${avatarIndex ?? 0}`}
       />
-      <Eyes />
-      {badgeResult ? <AgentResultBadge result={badgeResult} /> : null}
-    </svg>
+      {badgeResult ? (
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className="pointer-events-none absolute inset-0 size-full overflow-visible"
+        >
+          <AgentResultBadge result={badgeResult} />
+        </svg>
+      ) : null}
+    </span>
   );
 }
 
-/** 集合入口不代表单个代理，使用同款静态中性头像。 */
 export function SubagentCollectionIcon({ className }: { className?: string }) {
   return (
     <WorkflowAgentFace
-      avatarIndex={undefined}
-      name=""
+      avatarIndex={0}
+      name="subagent-collection"
       status={undefined}
       idle
-      color="var(--color-foreground-subtle)"
+      motionPaused
+      color="#7C3AED"
       className={className}
     />
   );

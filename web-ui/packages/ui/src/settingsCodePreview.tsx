@@ -1,16 +1,10 @@
 import type { Theme } from "@/useTheme.js";
 import { useState } from "react";
+import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { resolveTheme } from "@/useTheme.js";
 import { Card, CardContent } from "@/components/ui/card.js";
 import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select.js";
 import {
   getThemeOptionLabel,
   SettingsRow,
@@ -20,7 +14,6 @@ import {
 import { getCodePreviewTheme } from "@/lib/codePreviewPreferences.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { CodePreviewSettings } from "@/store/index.js";
-import { THEME_MODES } from "@/settings/settingsPageConfig.js";
 import { MAX_UI_FONT_SIZE_PX, MIN_UI_FONT_SIZE_PX } from "@/lib/uiFontSize.js";
 
 function FontSizeInput({
@@ -117,36 +110,120 @@ export function AppearanceSectionContent({
         </div>
         <Card className="overflow-hidden rounded-2xl border border-border/80 bg-card py-0 shadow-none">
           <CardContent className="space-y-0 px-0">
-            <SettingsRow
-              searchId="settings.themeMode"
-              controlLayout="wide"
-              label={intl.formatMessage({ id: "settings.themeMode" })}
-              description={intl.formatMessage({
-                id: "settings.themeModeDescription",
-              })}
-              control={
-                <Select value={theme} onValueChange={(value) => setTheme(value as Theme)}>
-                  <SelectTrigger
-                    size="lg"
-                    className="w-full min-w-0 justify-between rounded-xl sm:w-[260px]"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {THEME_MODES.map(({ mode, icon: Icon }) => (
-                      <SelectItem key={mode} value={mode}>
-                        <div className="flex items-center gap-2">
-                          <Icon className="size-4" />
-                          {intl.formatMessage({
-                            id: `settings.themeMode.${mode}`,
-                          })}
+            <div
+              data-settings-search-id="settings.themeMode"
+              className="border-b border-border/70 px-4 py-4 space-y-3"
+            >
+              <div>
+                <div className="text-ui-base font-medium text-foreground">
+                  {intl.formatMessage({ id: "settings.themeMode" })}
+                </div>
+                <p className="mt-0.5 text-pretty text-ui-sm leading-5 text-foreground-subtle">
+                  {intl.formatMessage({
+                    id: "settings.themeModeDescription",
+                  })}
+                </p>
+              </div>
+              <div
+                className="grid grid-cols-3 gap-2.5"
+                role="radiogroup"
+                aria-label={intl.formatMessage({ id: "settings.themeMode" })}
+              >
+                {(
+                  [
+                    {
+                      mode: "zai-light" as Theme,
+                      key: "light",
+                      label: "Light",
+                      Icon: Sun,
+                      preview: (
+                        <div className="relative h-14 w-full overflow-hidden rounded-lg border border-black/10 bg-[#F8F8F8] p-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-full bg-[#8B5CF6]" />
+                            <span className="h-1.5 w-10 rounded-full bg-black/75" />
+                          </div>
+                          <div className="mt-2 space-y-1.5 rounded-md bg-white p-1.5 shadow-2xs ring-1 ring-black/6">
+                            <div className="h-1.5 w-12 rounded-full bg-black/20" />
+                            <div className="h-1.5 w-8 rounded-full bg-black/10" />
+                          </div>
                         </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              }
-            />
+                      ),
+                    },
+                    {
+                      mode: "zai-dark" as Theme,
+                      key: "dark",
+                      label: "Dark",
+                      Icon: Moon,
+                      preview: (
+                        <div className="relative h-14 w-full overflow-hidden rounded-lg border border-white/12 bg-[#141416] p-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className="size-2.5 rounded-full bg-[#8B5CF6]" />
+                            <span className="h-1.5 w-10 rounded-full bg-white/80" />
+                          </div>
+                          <div className="mt-2 space-y-1.5 rounded-md bg-[#1F1F23] p-1.5 ring-1 ring-white/8">
+                            <div className="h-1.5 w-12 rounded-full bg-white/25" />
+                            <div className="h-1.5 w-8 rounded-full bg-white/12" />
+                          </div>
+                        </div>
+                      ),
+                    },
+                    {
+                      mode: "system" as Theme,
+                      key: "system",
+                      label: "System",
+                      Icon: Monitor,
+                      preview: (
+                        <div className="relative grid h-14 w-full grid-cols-2 overflow-hidden rounded-lg border border-border">
+                          <div className="bg-[#F8F8F8] p-1.5">
+                            <div className="size-2 rounded-full bg-[#8B5CF6]" />
+                            <div className="mt-2 h-1.5 w-6 rounded-full bg-black/25" />
+                            <div className="mt-1 h-1.5 w-4 rounded-full bg-black/12" />
+                          </div>
+                          <div className="bg-[#141416] p-1.5">
+                            <div className="size-2 rounded-full bg-[#8B5CF6]" />
+                            <div className="mt-2 h-1.5 w-6 rounded-full bg-white/30" />
+                            <div className="mt-1 h-1.5 w-4 rounded-full bg-white/15" />
+                          </div>
+                        </div>
+                      ),
+                    },
+                  ] as const
+                ).map(({ mode, key, label, Icon, preview }) => {
+                  const selected =
+                    theme === mode ||
+                    (mode === "zai-light" && theme === "light") ||
+                    (mode === "zai-dark" && theme === "dark");
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      data-testid={`settings-theme-card-${key}`}
+                      onClick={() => setTheme(mode)}
+                      className={`group flex flex-col items-start rounded-xl border p-2 text-left transition-all ${
+                        selected
+                          ? "border-foreground bg-surface ring-1 ring-foreground/20"
+                          : "border-border/80 bg-background/60 hover:border-border-hover"
+                      }`}
+                    >
+                      {preview}
+                      <div className="mt-2 flex w-full items-center justify-between gap-1 px-0.5">
+                        <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <Icon className="size-3.5 text-foreground-subtle" />
+                          {label}
+                        </span>
+                        {selected ? (
+                          <span className="flex size-4 items-center justify-center rounded-full bg-foreground text-background">
+                            <Check className="size-2.5" strokeWidth={3} />
+                          </span>
+                        ) : null}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <SettingsRow
               searchId="settings.uiFontSize"
               label={intl.formatMessage({ id: "settings.uiFontSize" })}

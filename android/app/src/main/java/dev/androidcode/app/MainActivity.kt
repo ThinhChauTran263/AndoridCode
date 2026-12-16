@@ -10,14 +10,18 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.Log
 import android.view.KeyEvent
 import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
@@ -50,6 +54,7 @@ import dev.androidcode.app.core.AutomationWorkScheduler
 import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.core.CoreProcessManager
 import dev.androidcode.app.core.KeystoreSecretStore
+import dev.androidcode.app.core.VaultBiometricGate
 import dev.androidcode.app.overlay.FloatingPopupService
 import dev.androidcode.app.data.ipc.CoreGatewayImpl
 import dev.androidcode.app.data.preferences.AppPreferences
@@ -65,6 +70,7 @@ import dev.androidcode.app.presentation.web.AndroidCodeBridgeHost
 import dev.androidcode.app.presentation.web.AndroidCodeBridgeSecurity
 import dev.androidcode.app.presentation.web.AndroidCodeJsBridge
 import dev.androidcode.app.presentation.web.AndroidTtsController
+import dev.androidcode.app.presentation.web.NativeToneSynthesizer
 import dev.androidcode.app.presentation.web.NativeWebOverlay
 import dev.androidcode.app.presentation.web.WebViewCallbackDispatcher
 import dev.androidcode.app.presentation.web.ZCodeWebShellContract
@@ -98,7 +104,19 @@ class MainActivity : AppCompatActivity() {
     private var pendingJsVoiceCallbackId: String? = null
     private var pendingVoiceAfterPermission: Pair<String?, String?>? = null
     private var pendingWebAudioPermissionCallback: ((Boolean) -> Unit)? = null
+    private data class SavedStreamAudio(
+        val stream: Int,
+        val prevVolume: Int,
+        val usedAdjustMute: Boolean,
+    )
     private var activeSpeechRecognizer: SpeechRecognizer? = null
+    private val speechBeepLock = Any()
+    private val speechBeepSavedStreams = mutableListOf<SavedStreamAudio>()
+    private val speechBeepHandler = Handler(Looper.getMainLooper())
+    private var speechBeepRestoreRunnable: Runnable? = null
+    private var speechStartElapsedMs: Long = 0L
+    @Volatile
+    private var speechCancelInProgress: Boolean = false
     private var pendingWebFileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingExportWorkspaceDir: File? = null
     private data class PendingFileManagerLink(
@@ -397,7 +415,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveSpeechLocale(requestedLocale: String?): String {
-        val langTag = requestedLocale?.takeIf { it.isNotBlank() } ?: adeViewModel.uiState.value.languageTag
+        val cleaned = requestedLocale?.trim().orEmpty()
+        if (cleaned.equals("auto", ignoreCase = true)) {
+            return java.util.Locale.getDefault().toLanguageTag().ifBlank { "en-US" }
+        }
+        val langTag = cleaned.takeIf { it.isNotBlank() } ?: adeViewModel.uiState.value.languageTag
         return when {
             langTag.contains('-') -> langTag
             langTag.startsWith("vi", ignoreCase = true) -> "vi-VN"
@@ -420,11 +442,113 @@ class MainActivity : AppCompatActivity() {
         }.getOrDefault(false)
     }
 
-    private fun destroyActiveSpeechRecognizer() {
-        val existing = activeSpeechRecognizer ?: return
+    private fun scheduleSpeechBeepRestore(delayMs: Long) {
+        synchronized(speechBeepLock) {
+            speechBeepRestoreRunnable?.let { speechBeepHandler.removeCallbacks(it) }
+            if (speechBeepSavedStreams.isEmpty()) {
+                speechBeepRestoreRunnable = null
+                return
+            }
+            val clamped = delayMs.coerceIn(80L, 2600L)
+            val restore = Runnable { restoreAndroidSpeechBeep() }
+            speechBeepRestoreRunnable = restore
+            speechBeepHandler.postDelayed(restore, clamped)
+        }
+    }
+
+    private fun muteAndroidSpeechBeepTemporarily(durationMs: Long = 1800L) {
+        val am = runCatching { getSystemService(Context.AUDIO_SERVICE) as? AudioManager }.getOrNull() ?: return
+        synchronized(speechBeepLock) {
+            speechBeepRestoreRunnable?.let { speechBeepHandler.removeCallbacks(it) }
+            speechBeepRestoreRunnable = null
+
+            if (speechBeepSavedStreams.isEmpty()) {
+                val candidateStreams = ArrayList<Int>(5).apply {
+                    add(AudioManager.STREAM_MUSIC)
+                    add(AudioManager.STREAM_SYSTEM)
+                    add(AudioManager.STREAM_NOTIFICATION)
+                    add(AudioManager.STREAM_RING)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        add(AudioManager.STREAM_ACCESSIBILITY)
+                    }
+                }
+                for (stream in candidateStreams) {
+                    runCatching {
+                        val alreadyMuted = am.isStreamMute(stream)
+                        val prevVol = am.getStreamVolume(stream)
+                        if (!alreadyMuted && prevVol > 0) {
+                            var mutedViaAdjust = false
+                            runCatching {
+                                am.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+                                mutedViaAdjust = am.isStreamMute(stream)
+                            }
+                            if (!mutedViaAdjust) {
+                                runCatching { am.setStreamVolume(stream, 0, 0) }
+                            }
+                            speechBeepSavedStreams.add(
+                                SavedStreamAudio(
+                                    stream = stream,
+                                    prevVolume = prevVol,
+                                    usedAdjustMute = mutedViaAdjust,
+                                ),
+                            )
+                        }
+                    }
+                }
+                if (speechBeepSavedStreams.isNotEmpty()) {
+                    Log.i(
+                        "SpeechBeepMute",
+                        "Silenced ${speechBeepSavedStreams.size} streams for ${durationMs.coerceIn(150L, 2600L)}ms",
+                    )
+                }
+            }
+
+            if (speechBeepSavedStreams.isNotEmpty()) {
+                val restore = Runnable { restoreAndroidSpeechBeep() }
+                speechBeepRestoreRunnable = restore
+                speechBeepHandler.postDelayed(restore, durationMs.coerceIn(150L, 2600L))
+            }
+        }
+    }
+
+    private fun restoreAndroidSpeechBeep() {
+        val am = runCatching { getSystemService(Context.AUDIO_SERVICE) as? AudioManager }.getOrNull()
+        val streams: List<SavedStreamAudio>
+        synchronized(speechBeepLock) {
+            speechBeepRestoreRunnable?.let { speechBeepHandler.removeCallbacks(it) }
+            speechBeepRestoreRunnable = null
+            if (speechBeepSavedStreams.isEmpty()) return
+            streams = speechBeepSavedStreams.toList()
+            speechBeepSavedStreams.clear()
+        }
+        if (am != null) {
+            for (saved in streams) {
+                runCatching {
+                    if (saved.usedAdjustMute) {
+                        am.adjustStreamVolume(saved.stream, AudioManager.ADJUST_UNMUTE, 0)
+                    }
+                    if (am.getStreamVolume(saved.stream) == 0 && saved.prevVolume > 0) {
+                        am.setStreamVolume(saved.stream, saved.prevVolume, 0)
+                    }
+                }
+            }
+            Log.i("SpeechBeepMute", "Restored ${streams.size} audio streams")
+        }
+    }
+
+    private fun destroyActiveSpeechRecognizer(muteCloseMs: Long = 450L) {
+        speechCancelInProgress = true
+        val existing = activeSpeechRecognizer
         activeSpeechRecognizer = null
-        runCatching { existing.cancel() }
-        runCatching { existing.destroy() }
+        if (existing != null) {
+            if (muteCloseMs > 0L) {
+                muteAndroidSpeechBeepTemporarily(muteCloseMs)
+            }
+            runCatching { existing.cancel() }
+            runCatching { existing.destroy() }
+        } else if (muteCloseMs <= 0L) {
+            restoreAndroidSpeechBeep()
+        }
     }
 
     private fun deliverVoiceTranscript(callbackId: String?, spoken: String) {
@@ -527,19 +651,48 @@ class MainActivity : AppCompatActivity() {
 
         activeSpeechRecognizer = recognizer
         pendingJsVoiceCallbackId = callbackId
+        speechCancelInProgress = false
+        speechStartElapsedMs = android.os.SystemClock.uptimeMillis()
         var latestPartial = ""
         var finished = false
+        var lastRmsSentMs = 0L
 
         recognizer.setRecognitionListener(
             object : RecognitionListener {
-                override fun onReadyForSpeech(params: Bundle?) = Unit
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onReadyForSpeech(params: Bundle?) {
+                    if (finished || speechCancelInProgress) return
+                    // Keep streams muted ~420ms past onReadyForSpeech so Google's mic-open ding
+                    // finishes playing completely into muted streams before audio restores.
+                    scheduleSpeechBeepRestore(420L)
+                }
+                override fun onBeginningOfSpeech() {
+                    if (finished || speechCancelInProgress) return
+                    val elapsed = android.os.SystemClock.uptimeMillis() - speechStartElapsedMs
+                    val remaining = (460L - elapsed).coerceAtLeast(140L)
+                    scheduleSpeechBeepRestore(remaining)
+                }
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (finished || speechCancelInProgress) return
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (now - lastRmsSentMs >= 45L) {
+                        lastRmsSentMs = now
+                        val linear = ((rmsdB + 2f) / 10.5f).coerceIn(0f, 1f)
+                        val norm = Math.pow(linear.toDouble(), 0.78).toFloat().coerceIn(0f, 1f)
+                        webCallbackDispatcher.dispatchVoiceLevel(norm)
+                    }
+                }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() = Unit
+                override fun onEndOfSpeech() {
+                    webCallbackDispatcher.dispatchVoiceLevel(0f)
+                    if (!finished && !speechCancelInProgress) {
+                        // Swallow Android's default mic-close ding when speech ends
+                        muteAndroidSpeechBeepTemporarily(450L)
+                    }
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
 
                 override fun onPartialResults(partialResults: Bundle?) {
+                    if (finished || speechCancelInProgress) return
                     val partial = partialResults
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
@@ -547,15 +700,16 @@ class MainActivity : AppCompatActivity() {
                         .orEmpty()
                     if (partial.isNotEmpty()) {
                         latestPartial = partial
+                        webCallbackDispatcher.dispatchVoicePartial(partial)
                     }
                 }
 
                 override fun onResults(results: Bundle?) {
-                    if (finished) return
+                    if (finished || speechCancelInProgress) return
                     finished = true
                     val cb = pendingJsVoiceCallbackId
                     pendingJsVoiceCallbackId = null
-                    destroyActiveSpeechRecognizer()
+                    destroyActiveSpeechRecognizer(muteCloseMs = 360L)
                     val spoken = results
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
@@ -574,11 +728,11 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 override fun onError(error: Int) {
-                    if (finished) return
+                    if (finished || speechCancelInProgress) return
                     finished = true
                     val cb = pendingJsVoiceCallbackId
                     pendingJsVoiceCallbackId = null
-                    destroyActiveSpeechRecognizer()
+                    destroyActiveSpeechRecognizer(muteCloseMs = 360L)
 
                     if (latestPartial.isNotEmpty() &&
                         (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
@@ -587,28 +741,15 @@ class MainActivity : AppCompatActivity() {
                         return
                     }
 
-                    val shouldFallbackToActivity = canUseActivityFallback && when (error) {
-                        SpeechRecognizer.ERROR_CLIENT,
-                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
-                        SpeechRecognizer.ERROR_SERVER,
-                        SpeechRecognizer.ERROR_NETWORK,
-                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-                        SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
-                        SpeechRecognizer.ERROR_CANNOT_CHECK_SUPPORT,
-                        -> true
-                        else -> false
-                    }
-                    if (shouldFallbackToActivity) {
-                        launchRecognizerIntentActivity(callbackId = cb, intent = intent)
-                        return
-                    }
-
+                    // Never auto-launch external Google RecognizerIntent dialog here, because its
+                    // system activity plays an unmutable default mic-open ding on Android.
                     val errorCode = when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> VOICE_ERR_PERMISSION_DENIED
                         SpeechRecognizer.ERROR_AUDIO -> VOICE_ERR_NO_DEVICE
                         SpeechRecognizer.ERROR_NO_MATCH,
                         SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+                        SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+                        SpeechRecognizer.ERROR_CLIENT,
                         -> VOICE_ERR_NO_SPEECH
                         else -> VOICE_ERR_STT_UNAVAILABLE
                     }
@@ -622,21 +763,21 @@ class MainActivity : AppCompatActivity() {
             },
         )
 
+        // Mute for up to 1800ms before startListening so async Binder IPC startup to Google
+        // SpeechService never fires its mic-open ding after an early unmute.
+        muteAndroidSpeechBeepTemporarily(1800L)
         runCatching {
             recognizer.startListening(intent)
         }.onFailure {
+            restoreAndroidSpeechBeep()
             finished = true
             pendingJsVoiceCallbackId = null
-            destroyActiveSpeechRecognizer()
-            if (canUseActivityFallback) {
-                launchRecognizerIntentActivity(callbackId = callbackId, intent = intent)
-            } else {
-                deliverVoiceError(
-                    callbackId = callbackId,
-                    errorCode = VOICE_ERR_STT_UNAVAILABLE,
-                    userMessage = getString(R.string.voice_input_unavailable),
-                )
-            }
+            destroyActiveSpeechRecognizer(muteCloseMs = 0L)
+            deliverVoiceError(
+                callbackId = callbackId,
+                errorCode = VOICE_ERR_STT_UNAVAILABLE,
+                userMessage = getString(R.string.voice_input_unavailable),
+            )
         }
     }
 
@@ -1051,8 +1192,15 @@ class MainActivity : AppCompatActivity() {
                 if (trimmed.isEmpty() || trimmed.equals("about:blank", ignoreCase = true)) {
                     adeViewModel.openBlankBrowserTab()
                 } else {
+                    adeViewModel.clearPendingVaultAutofill()
                     adeViewModel.updatePreviewUrl(trimmed)
                 }
+                activeWebOverlay = NativeWebOverlay.PREVIEW
+            }
+
+            override fun onOpenNativePreviewWithVault(url: String?, vaultJson: String?) {
+                val trimmed = url?.trim().orEmpty()
+                adeViewModel.openPreviewWithVaultAutofill(trimmed, vaultJson)
                 activeWebOverlay = NativeWebOverlay.PREVIEW
             }
 
@@ -1101,13 +1249,50 @@ class MainActivity : AppCompatActivity() {
                 launchVoiceInput(callbackId = callbackId, requestedLocale = locale)
             }
 
+            override fun onStopVoiceInput() {
+                val cb = pendingJsVoiceCallbackId
+                pendingJsVoiceCallbackId = null
+                destroyActiveSpeechRecognizer()
+                webCallbackDispatcher.dispatchVoiceLevel(0f)
+                if (cb != null) {
+                    deliverVoiceError(cb, VOICE_ERR_CANCELLED, null)
+                }
+            }
+
             override fun onSpeakText(text: String, locale: String?) {
-                ttsController.speak(text, locale)
+                restoreAndroidSpeechBeep()
+                ttsController.speak(text, locale, 1.0f)
+            }
+
+            override fun onSpeakText(text: String, locale: String?, speechRate: Float) {
+                restoreAndroidSpeechBeep()
+                ttsController.speak(text, locale, speechRate)
+            }
+
+            override fun onSpeakTextWithOptions(
+                text: String,
+                locale: String?,
+                speechRate: Float,
+                pitch: Float,
+                voiceHint: String?,
+                utteranceId: String?,
+            ) {
+                restoreAndroidSpeechBeep()
+                ttsController.speak(
+                    text = text,
+                    localeTag = locale,
+                    speechRate = speechRate,
+                    pitch = pitch,
+                    voiceHint = voiceHint,
+                    utteranceId = utteranceId,
+                )
             }
 
             override fun onStopSpeaking() {
                 ttsController.stop()
             }
+
+            override fun onGetTtsVoicesJson(): String = ttsController.listVoicesJson()
 
             override fun onCopyClipboard(text: String): Boolean {
                 return runCatching {
@@ -1269,8 +1454,69 @@ class MainActivity : AppCompatActivity() {
                     true
                 }.getOrDefault(false)
             }
+
+            override fun onGetVaultHardwareSecurityJson(): String =
+                VaultBiometricGate.inspectStatusJson(this@MainActivity)
+
+            override fun onAuthenticateVaultBiometric(
+                title: String,
+                subtitle: String,
+                callbackId: String,
+            ) {
+                VaultBiometricGate.authenticate(
+                    context = this@MainActivity,
+                    title = title,
+                    subtitle = subtitle,
+                    onAuthenticated = { method, deviceSecure ->
+                        val payload = org.json.JSONObject()
+                            .put("authenticated", true)
+                            .put("method", method)
+                            .put("deviceSecure", deviceSecure)
+                            .toString()
+                        webCallbackDispatcher.resolveCallback(callbackId, value = payload, error = null)
+                    },
+                    onDenied = { reason ->
+                        val payload = org.json.JSONObject()
+                            .put("authenticated", false)
+                            .put("reason", reason)
+                            .toString()
+                        webCallbackDispatcher.resolveCallback(callbackId, value = payload, error = null)
+                    },
+                )
+            }
         }
         return AndroidCodeJsBridge(host)
+    }
+
+    private fun enableAdaptiveHighRefreshRate() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val currentMode = activeDisplay.mode
+            val sameResolutionModes = activeDisplay.supportedModes.filter { mode ->
+                mode.physicalWidth == currentMode.physicalWidth &&
+                    mode.physicalHeight == currentMode.physicalHeight
+            }
+            val bestMode = (if (sameResolutionModes.isNotEmpty()) sameResolutionModes else activeDisplay.supportedModes.toList())
+                .maxByOrNull { it.refreshRate }
+                ?: return
+            val lp = window.attributes
+            if (lp.preferredDisplayModeId != bestMode.modeId || lp.preferredRefreshRate != bestMode.refreshRate) {
+                lp.preferredDisplayModeId = bestMode.modeId
+                lp.preferredRefreshRate = bestMode.refreshRate
+                window.attributes = lp
+                Log.i(
+                    "MainActivity",
+                    "Adaptive high refresh rate enabled: ${bestMode.refreshRate}Hz (modeId=${bestMode.modeId}, ${bestMode.physicalWidth}x${bestMode.physicalHeight})",
+                )
+            }
+        }.onFailure { err ->
+            Log.w("MainActivity", "Unable to set adaptive high refresh rate: ${err.message}")
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1279,12 +1525,16 @@ class MainActivity : AppCompatActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        enableAdaptiveHighRefreshRate()
 
         preferences = AppPreferences(applicationContext)
         safTransfer = SafProjectTransfer(applicationContext)
         safAutoSync = SafWorkspaceAutoSync(safTransfer).also { it.refreshWatchers() }
         secretStore = KeystoreSecretStore(applicationContext)
-        ttsController = AndroidTtsController(applicationContext)
+        ttsController = AndroidTtsController(applicationContext) { event, utteranceId ->
+            webCallbackDispatcher.dispatchTtsEvent(event, utteranceId)
+        }
+        NativeToneSynthesizer.onBeforePlayTone = { restoreAndroidSpeechBeep() }
         jsBridge = buildJsBridge()
         if (preferences.isAutomationsEnabled()) {
             AutomationWorkScheduler.schedulePeriodicTick(
@@ -1432,6 +1682,7 @@ class MainActivity : AppCompatActivity() {
             webCallbackDispatcher.dispatchWindowEvent("androidcode:oauth-completed")
             webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
         }
+        handleIncomingBotIntent(intent)
         val sid = intent.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
         if (!sid.isNullOrBlank()) {
             webCallbackDispatcher.openSession(sid)
@@ -1445,6 +1696,7 @@ class MainActivity : AppCompatActivity() {
             webCallbackDispatcher.dispatchWindowEvent("androidcode:floating-config-changed")
             webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
         }
+        handleIncomingBotIntent(intent)
         val deepSessionId = intent?.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
         if (!deepSessionId.isNullOrBlank()) {
             intent?.removeExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
@@ -1456,7 +1708,59 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * Handles incoming `androidcode://bot/<action>` deep links and Android Share Sheet (`ACTION_SEND`)
+     * payloads by opening BotsWorkspace and pre-filling the target Bot's composer (never auto-sends).
+     */
+    private fun handleIncomingBotIntent(incoming: Intent?) {
+        val target = incoming ?: return
+        if (target.getBooleanExtra(EXTRA_BOT_INTENT_CONSUMED, false)) return
+
+        val uri = target.data
+        if (uri != null && uri.scheme == "androidcode" && uri.host == "bot") {
+            target.putExtra(EXTRA_BOT_INTENT_CONSUMED, true)
+            val botId = uri.getQueryParameter("id")?.trim()
+                ?: uri.pathSegments?.firstOrNull()?.takeIf { it != "open" && it != "prompt" }
+            val promptText = uri.getQueryParameter("text")?.trim().orEmpty()
+            if (promptText.isNotEmpty()) {
+                webCallbackDispatcher.openBotPrompt(botId, promptText.take(1000), source = "deep_link")
+            } else {
+                webCallbackDispatcher.dispatchWindowEvent("androidcode:open-bots")
+            }
+            return
+        }
+
+        if (target.action == Intent.ACTION_SEND) {
+            target.putExtra(EXTRA_BOT_INTENT_CONSUMED, true)
+            val sharedText = target.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            val sharedSubject = target.getStringExtra(Intent.EXTRA_SUBJECT)?.trim().orEmpty()
+            val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                target.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                target.getParcelableExtra(Intent.EXTRA_STREAM) as? Uri
+            }
+            val prompt = buildString {
+                if (sharedSubject.isNotEmpty()) {
+                    append(sharedSubject).append("\n")
+                }
+                if (sharedText.isNotEmpty()) {
+                    append(sharedText)
+                } else if (streamUri != null) {
+                    val name = queryDocumentDisplayName(streamUri) ?: "shared-image"
+                    append("Đã chia sẻ tệp/ảnh từ Android ($name). Hãy hỗ trợ phân tích giúp tôi.")
+                }
+            }.trim().take(1000)
+            if (prompt.isNotEmpty()) {
+                webCallbackDispatcher.openBotPrompt(null, prompt, source = "share_sheet")
+            } else {
+                webCallbackDispatcher.dispatchWindowEvent("androidcode:open-bots")
+            }
+        }
+    }
+
     override fun onPause() {
+        restoreAndroidSpeechBeep()
         if (::safAutoSync.isInitialized) {
             safAutoSync.syncAllLinkedAsync()
         }
@@ -1487,7 +1791,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        destroyActiveSpeechRecognizer()
+        NativeToneSynthesizer.onBeforePlayTone = null
+        destroyActiveSpeechRecognizer(muteCloseMs = 0L)
+        restoreAndroidSpeechBeep()
         pendingJsVoiceCallbackId?.let { stale ->
             webCallbackDispatcher.resolveCallback(stale, value = null, error = null)
         }
@@ -1512,5 +1818,7 @@ class MainActivity : AppCompatActivity() {
         const val VOICE_ERR_PERMISSION_DENIED = "permission_denied"
         const val VOICE_ERR_NO_DEVICE = "no_device"
         const val VOICE_ERR_NO_SPEECH = "no_speech"
+        const val VOICE_ERR_CANCELLED = "cancelled"
+        const val EXTRA_BOT_INTENT_CONSUMED = "androidcode_bot_intent_consumed"
     }
 }

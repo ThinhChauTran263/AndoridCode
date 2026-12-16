@@ -1,6 +1,11 @@
 //! AndroidCode core daemon library shared between Android `libandroidcode.so` (`ac-android-jni`)
 //! and desktop/host binary `androidcode-cored`.
 
+pub mod bot_file_reader;
+pub mod bots_manager;
+pub mod bots_manager_ext;
+pub mod bots_manager_surpass;
+pub mod bots_marketplace;
 pub mod connectors_manager;
 pub mod handlers;
 pub mod notifications;
@@ -8,6 +13,7 @@ pub mod plugin_marketplace;
 pub mod resource_guard;
 pub mod security;
 pub mod server;
+pub mod vault_security;
 pub mod zcode_bridge_adapter;
 
 use std::collections::HashMap;
@@ -33,6 +39,7 @@ use chrono::Utc;
 use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
 
+pub use bots_manager::BotsManager;
 pub use connectors_manager::ConnectorsManager;
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
 pub use resource_guard::{
@@ -67,6 +74,7 @@ pub struct CoreDaemon {
     pub zcode_state: Arc<ZCodeBridgeState>,
     pub notification_hub: Arc<NotificationHub>,
     pub connectors: Arc<ConnectorsManager>,
+    pub bots: Arc<BotsManager>,
 }
 
 impl CoreDaemon {
@@ -121,6 +129,16 @@ impl CoreDaemon {
             secrets.clone(),
             Arc::clone(&mcp_manager),
         ));
+        let bots = Arc::new(
+            BotsManager::new(
+                storage.clone(),
+                secrets.clone(),
+                router.clone(),
+                Arc::clone(&connectors),
+                Arc::clone(&notification_hub),
+            )
+            .with_data_dir(paths.files_dir.clone()),
+        );
         let resource_guard = ResourceGuard::new(Arc::clone(&backend));
         let approval_broker = ApprovalBroker::default();
 
@@ -161,6 +179,7 @@ impl CoreDaemon {
             zcode_state,
             notification_hub,
             connectors,
+            bots,
         }))
     }
 
@@ -179,6 +198,18 @@ impl CoreDaemon {
         self.ensure_notification_listener();
         self.sync_persisted_mcp_servers(None).await;
         self.connectors.sync_connected_mcp_connectors().await;
+        // Start lightweight 60-second proactive Bot Heartbeat & Schedule tick
+        {
+            let bots_bg = Arc::clone(&self.bots);
+            tokio::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+                interval.tick().await; // skip immediate tick at boot
+                loop {
+                    interval.tick().await;
+                    bots_bg.tick_proactive_scheduler().await;
+                }
+            });
+        }
         let daemon: Arc<Self> = Arc::clone(self);
         let handle = ZCodeBridgeServer::start_with_config(daemon, config).await?;
         self.connectors.set_bridge_port(handle.port);

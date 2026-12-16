@@ -5,6 +5,8 @@
     <string name="notification_listener_label">AndroidCode Notification &amp; Media Bridge</string>
     <string name="accessibility_service_label">AndroidCode UI Automation (Sideload)</string>
     <string name="accessibility_service_desc">Allows AndroidCode Agent to inspect and interact with approved apps. Banking, wallet, and password manager apps are strictly blocked.</string>
+    <string name="qs_tile_bots_label">AndroidCode Bots</string>
+    <string name="floating_popup_point_and_chat">Point &amp; Chat (capture foreground screen)</string>
     <string name="notification_channel_core_name">Workspace Core Runtime</string>
     <string name="notification_channel_core_desc">Keeps background coding agents, terminal sessions, and local dev servers alive.</string>
     <string name="notification_core_title">AndroidCode Core Active</string>

@@ -380,6 +380,9 @@ async fn handle_connection(
         if head.starts_with(b"GET /oauth/callback") {
             return handle_oauth_callback_http(stream, router).await;
         }
+        if head.starts_with(b"POST /api/bots/") {
+            return handle_bot_webhook_http(stream, router).await;
+        }
     }
 
     let expected = Arc::clone(&expected_token);
@@ -674,6 +677,111 @@ async fn handle_oauth_callback_http(
         "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{}",
         html.len(),
         html
+    );
+    let _ = stream.write_all(response.as_bytes()).await;
+    let _ = stream.shutdown().await;
+    Ok(())
+}
+
+/// Handle loopback HTTP Bot Wake webhook: `POST /api/bots/<bot_id>/wake`.
+async fn handle_bot_webhook_http(
+    mut stream: TcpStream,
+    router: ChannelRouter,
+) -> anyhow::Result<()> {
+    const MAX_WEBHOOK_BODY_BYTES: usize = 64 * 1024;
+    let mut raw = Vec::with_capacity(2048);
+    let mut chunk = [0u8; 1024];
+    let header_end = loop {
+        let n = tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.read(&mut chunk))
+            .await
+            .context("timed out reading webhook headers")??;
+        if n == 0 {
+            return Ok(());
+        }
+        raw.extend_from_slice(&chunk[..n]);
+        if let Some(pos) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+            break pos;
+        }
+        if raw.len() >= MAX_HTTP_HEADER_BYTES {
+            write_http_error(&mut stream, 413, "Payload Too Large", "Header too large").await?;
+            return Ok(());
+        }
+    };
+
+    let header_text = String::from_utf8_lossy(&raw[..header_end]).into_owned();
+    let request_line = header_text.lines().next().unwrap_or_default();
+    let target = request_line.split_whitespace().nth(1).unwrap_or_default();
+    let path_only = target.split('?').next().unwrap_or_default();
+    let Some(rest) = path_only.strip_prefix("/api/bots/") else {
+        write_http_error(&mut stream, 404, "Not Found", "Not Found").await?;
+        return Ok(());
+    };
+    let Some(bot_id) = rest.strip_suffix("/wake").filter(|s| !s.is_empty() && !s.contains('/')) else {
+        write_http_error(&mut stream, 404, "Not Found", "Expected /api/bots/<bot_id>/wake").await?;
+        return Ok(());
+    };
+
+    let mut content_length: usize = 0;
+    let mut bearer_token: Option<String> = None;
+    for line in header_text.lines().skip(1) {
+        if let Some((k, v)) = line.split_once(':') {
+            let key = k.trim().to_ascii_lowercase();
+            let val = v.trim();
+            if key == "content-length" {
+                content_length = val.parse::<usize>().unwrap_or(0).min(MAX_WEBHOOK_BODY_BYTES);
+            } else if key == "authorization" {
+                if let Some(tok) = val.strip_prefix("Bearer ").or_else(|| val.strip_prefix("bearer ")) {
+                    bearer_token = Some(tok.trim().to_string());
+                }
+            } else if key == "x-bot-wake-token" && bearer_token.is_none() {
+                bearer_token = Some(val.to_string());
+            }
+        }
+    }
+
+    let body_start = header_end + 4;
+    let mut body = raw[body_start..].to_vec();
+    while body.len() < content_length {
+        let n = tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.read(&mut chunk))
+            .await
+            .context("timed out reading webhook body")??;
+        if n == 0 {
+            break;
+        }
+        body.extend_from_slice(&chunk[..n]);
+        if body.len() > MAX_WEBHOOK_BODY_BYTES {
+            break;
+        }
+    }
+    body.truncate(content_length);
+
+    let body_json: serde_json::Value = if body.is_empty() {
+        serde_json::json!({})
+    } else {
+        serde_json::from_slice(&body).unwrap_or_else(|_| serde_json::json!({}))
+    };
+
+    let (status_code, status_text, payload_str) = match router
+        .backend()
+        .handle_bot_webhook(bot_id, bearer_token.as_deref(), &body_json)
+        .await
+    {
+        Ok(val) => (200u16, "OK", val.to_string()),
+        Err((code, msg)) => {
+            let label = match code {
+                401 => "Unauthorized",
+                403 => "Forbidden",
+                404 => "Not Found",
+                _ => "Internal Server Error",
+            };
+            (code, label, serde_json::json!({ "ok": false, "error": msg }).to_string())
+        }
+    };
+
+    let response = format!(
+        "HTTP/1.1 {status_code} {status_text}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{}",
+        payload_str.len(),
+        payload_str
     );
     let _ = stream.write_all(response.as_bytes()).await;
     let _ = stream.shutdown().await;

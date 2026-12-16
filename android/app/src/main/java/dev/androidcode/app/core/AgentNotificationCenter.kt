@@ -160,6 +160,9 @@ class AgentNotificationCenter(
         if (!plan.subText.isNullOrBlank()) {
             builder.setSubText(plan.subText)
         }
+        resolveBotNotificationGroup(event.sessionId)?.let { groupKey ->
+            builder.setGroup(groupKey)
+        }
 
         plan.actions.forEachIndexed { idx, spec ->
             val reqCode = (plan.notificationId * 13) + idx + 1
@@ -248,9 +251,24 @@ class AgentNotificationCenter(
         if (!subText.isNullOrBlank()) {
             builder.setSubText(subText)
         }
+        resolveBotNotificationGroup(sessionId)?.let { groupKey ->
+            builder.setGroup(groupKey)
+        }
         runCatching {
             notificationManager?.notify(notifId, builder.build())
         }
+    }
+
+    /**
+     * Groups notifications per Bot when [sessionId] carries a `bot:<key>` prefix
+     * so mobile alerts stack cleanly per Bot instead of mixing with IDE turns.
+     */
+    internal fun resolveBotNotificationGroup(sessionId: String): String? {
+        if (!sessionId.startsWith("bot:", ignoreCase = true)) return null
+        val key = sessionId.substringAfter(':').trim()
+            .replace(Regex("[^A-Za-z0-9_-]"), "_")
+            .take(48)
+        return if (key.isNotEmpty()) "androidcode_bot_$key" else null
     }
 
     /**

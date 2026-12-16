@@ -41,6 +41,15 @@ pub fn build_gemini_payload(req: &ProviderRequest) -> Value {
         for b in &msg.blocks {
             match b {
                 CanonicalContentBlock::Text(t) => parts.push(json!({ "text": t })),
+                CanonicalContentBlock::ImageBase64 {
+                    media_type,
+                    data_b64,
+                } => parts.push(json!({
+                    "inlineData": {
+                        "mimeType": media_type,
+                        "data": data_b64
+                    }
+                })),
                 CanonicalContentBlock::ToolCall { name, arguments, .. } => {
                     let args: Value =
                         serde_json::from_str(arguments).unwrap_or_else(|_| json!({}));

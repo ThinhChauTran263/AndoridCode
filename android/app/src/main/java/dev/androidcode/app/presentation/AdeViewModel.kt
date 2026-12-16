@@ -1731,8 +1731,64 @@ class AdeViewModel(
             it.copy(
                 previewUrl = "",
                 previewOpenNonce = it.previewOpenNonce + 1,
+                pendingVaultAutofill = null,
             )
         }
+    }
+
+    fun openPreviewWithVaultAutofill(rawUrl: String?, vaultJson: String?): Boolean {
+        val candidate = rawUrl?.trim().orEmpty()
+        val normalized = if (candidate.isEmpty()) "" else (normalizeBrowserInput(candidate) ?: return false)
+        val parsedVault = parseVaultAutofillState(vaultJson, nextNonce = _uiState.value.previewOpenNonce + 1)
+        _uiState.update {
+            it.copy(
+                previewUrl = normalized,
+                previewOpenNonce = it.previewOpenNonce + 1,
+                pendingVaultAutofill = parsedVault,
+            )
+        }
+        return true
+    }
+
+    fun clearPendingVaultAutofill() {
+        _uiState.update { it.copy(pendingVaultAutofill = null) }
+    }
+
+    private fun parseVaultAutofillState(vaultJson: String?, nextNonce: Int): VaultBrowserAutofillState? {
+        val raw = vaultJson?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching {
+            val obj = org.json.JSONObject(raw)
+            val domains = mutableListOf<String>()
+            val arr = obj.optJSONArray("allowedDomains")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val d = arr.optString(i, "").trim()
+                    if (d.isNotEmpty()) domains.add(d)
+                }
+            }
+            val singleDomain = obj.optString("allowedDomain", "").trim()
+            if (singleDomain.isNotEmpty() && singleDomain !in domains) {
+                domains.add(singleDomain)
+            }
+            VaultBrowserAutofillState(
+                vaultId = obj.optString("vaultId", "").trim(),
+                keystoreRef = obj.optString("keystoreRef", "").trim(),
+                kind = obj.optString("kind", "login").trim().lowercase(),
+                label = obj.optString("label", "Vault Entry").trim().ifEmpty { "Vault Entry" },
+                allowedDomains = domains,
+                username = obj.optString("username", "").trim(),
+                cardholderName = obj.optString("cardholderName", "").trim(),
+                expiry = obj.optString("expiry", "").trim(),
+                contactJson = obj.optString("contactJson", "").trim(),
+                orderSummary = obj.optString("orderSummary", "").trim(),
+                requiresConfirmation = obj.optBoolean("requiresConfirmation", false),
+                biometricRequired = obj.optBoolean("biometricRequired", false),
+                maskSensitiveDom = obj.optBoolean("maskSensitiveDom", true),
+                botName = obj.optString("botName", "").trim(),
+                nonce = nextNonce,
+            )
+        }.getOrNull()
     }
 
     fun recordPreviewConsoleEvent(level: String, message: String, sourceUrl: String, lineNumber: Int) {

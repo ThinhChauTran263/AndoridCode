@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AndroidCode" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:textSelectHandle">@drawable/empty_text_handle</item>
+        <item name="colorAccent">#F4F4F2</item>
+        <item name="colorControlActivated">#F4F4F2</item>
+    </style>
+</resources>

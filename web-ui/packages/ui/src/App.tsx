@@ -43,6 +43,10 @@ import {
   type StartExtensionDraft,
 } from "@/extension-slots/index.js";
 import { CommandCenterDialog } from "@/command-center/CommandCenterDialog.js";
+import { BotsWorkspace } from "@/bots/BotsWorkspace.js";
+import { BotCompletionBannerHost } from "@/bots/BotCompletionBannerHost.js";
+import { CodeAgentMascotCustomizerHost } from "@/v4/CodeAgentMascotCustomizerModal.js";
+import { ProjectDirectoryProvider } from "@/project-sidebar/index.js";
 import { FeedbackHost } from "@/feedback/FeedbackHost.js";
 import { useFeedbackStore } from "@/feedback/feedbackStore.js";
 import {
@@ -766,13 +770,36 @@ export function App({
     },
     [openSettingsTab],
   );
+  const [botsOpen, setBotsOpen] = useState(false);
+  useEffect(() => {
+    (window as unknown as { __androidCodeBotsOpen?: boolean }).__androidCodeBotsOpen = botsOpen;
+    return () => {
+      (window as unknown as { __androidCodeBotsOpen?: boolean }).__androidCodeBotsOpen = false;
+    };
+  }, [botsOpen]);
   useEffect(() => {
     const onOpenConnectors = () => {
       handleOpenSettingsSection("appConnectors");
     };
+    const onOpenBots = () => {
+      setBotsOpen(true);
+    };
+    const onCloseBots = () => {
+      setBotsOpen(false);
+    };
     window.addEventListener("androidcode:open-connectors", onOpenConnectors);
+    window.addEventListener("androidcode:open-bots", onOpenBots);
+    window.addEventListener("androidcode:close-bots", onCloseBots);
+    const pendingPrompt = (
+      window as unknown as { __androidCodePendingBotPrompt?: { text?: string } | null }
+    ).__androidCodePendingBotPrompt;
+    if (pendingPrompt?.text) {
+      setBotsOpen(true);
+    }
     return () => {
       window.removeEventListener("androidcode:open-connectors", onOpenConnectors);
+      window.removeEventListener("androidcode:open-bots", onOpenBots);
+      window.removeEventListener("androidcode:close-bots", onCloseBots);
     };
   }, [handleOpenSettingsSection]);
   const { reloadSessionPending, handleReloadSession } = useWorkspaceSessionReload({
@@ -1312,6 +1339,7 @@ export function App({
           onOpenLogs={handleOpenExtensionLogs}
           onStartDraft={handleStartExtensionDraft}
         >
+          <ProjectDirectoryProvider isDesktop={isDesktop}>
           <WorkspaceShellLayout
             services={services}
             workspaceReadOnlyReason={workspaceReadOnlyReason}
@@ -1477,6 +1505,10 @@ export function App({
             // taskFindDialogProps 是对象 prop，内联创建会让 shell 在流式刷新中每轮都看到新引用。
             taskFindDialogProps={taskFindDialogProps}
           />
+          <BotsWorkspace open={botsOpen} onClose={() => setBotsOpen(false)} />
+          <BotCompletionBannerHost />
+          <CodeAgentMascotCustomizerHost />
+          </ProjectDirectoryProvider>
         </ExtensionViewsProvider>
       </PluginUiWorkspaceProvider>
     </GitStatusRepositoryContext.Provider>

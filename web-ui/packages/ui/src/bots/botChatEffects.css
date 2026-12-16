@@ -1,0 +1,783 @@
+/*
+ * Complete GrokBot Chat Effects & Motion Suite
+ * Ported verbatim from `AndroidCode-GrokBot-Chat-Hieu-ung.html` (all 14 Effects Gallery animations:
+ * enter, after-collapse, stream word blur reveal, typing dots + calm variant, shimmer 2.2s steps(60),
+ * activity line mark pop + vertical text roll + exit, tool steps spinner->check glyph swap + spring
+ * accordion, subagent task 2.5s flash, reaction spring-pop / bump / exit, thread pane push / pop,
+ * question & approval widget/card enter + press + fade settle, karaoke voice memo transcript,
+ * scroll-to-bottom & New messages pill).
+ */
+
+:root {
+  --bot-ease-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --bot-ease-quart: cubic-bezier(0.23, 1, 0.32, 1);
+  --bot-ease-std: cubic-bezier(0.2, 0, 0, 1);
+  --bot-ease-sharp: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --bot-ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bot-spring-settle: linear(
+    0, 0.01588 2%, 0.05618 4%, 0.11201 6%, 0.1768 8%, 0.2458 10%, 0.31562 12%,
+    0.38392 14%, 0.44914 16%, 0.51029 18%, 0.56683 20%, 0.61852 22%, 0.66534 24%,
+    0.70743 26%, 0.74501 28%, 0.77838 30%, 0.80788 32%, 0.83383 34%, 0.85658 36%,
+    0.87645 38%, 0.89376 40%, 0.92183 44%, 0.94282 48%, 0.95838 52%, 0.96984 56%,
+    0.97823 60%, 0.98435 64%, 0.98878 68%, 0.99198 72%, 0.99594 80%, 0.99829 90%, 1 100%
+  );
+  --bot-spring-pop: linear(
+    0 0%, 0.0334 2.5%, 0.1181 5%, 0.2337 7.5%, 0.3639 10%, 0.4963 12.5%, 0.6218 15%,
+    0.7346 17.5%, 0.8311 20%, 0.9102 22.5%, 0.9718 25%, 1.0172 27.5%, 1.0482 30%,
+    1.0672 32.5%, 1.0764 35%, 1.078 37.5%, 1.0743 40%, 1.0669 42.5%, 1.0575 45%,
+    1.0472 47.5%, 1.0369 50%, 1.0273 52.5%, 1.0188 55%, 1.0116 57.5%, 1.0057 60%,
+    1.0012 62.5%, 0.998 65%, 0.9958 67.5%, 0.9945 70%, 0.994 72.5%, 0.9939 75%,
+    0.9943 77.5%, 0.9949 80%, 0.9957 82.5%, 0.9965 85%, 0.9973 87.5%, 0.998 90%,
+    0.9987 92.5%, 0.9992 95%, 0.9996 97.5%, 1 100%
+  );
+}
+
+/* 1. Silk Shimmer Status Text (verbatim 2.2s steps(60,end) sweep) */
+.bot-shimmer-text,
+.bot-shimmer-subtle {
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 0%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 25%,
+    var(--color-foreground, #141413) 60%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 75%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: bot-shimmer-sweep 2.2s linear infinite;
+}
+
+/* 2. Message Entrances (enter=new & enter=after-collapse + subtle specular bubble finish) */
+.bot-msg-rise {
+  animation: bot-rise12 0.24s var(--bot-ease-quart) backwards;
+}
+
+.bot-msg-after-collapse {
+  animation: bot-after-collapse 0.24s var(--bot-ease-quart) 0.14s backwards;
+  transform-origin: 0 100%;
+}
+
+.bot-bubble-specular {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.16), transparent 60%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 0.5px var(--color-border);
+}
+
+.dark .bot-bubble-specular {
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.04), transparent 60%);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.03),
+    inset 0 0 0 0.5px var(--color-border);
+}
+
+/* 3. Streaming Per-Word Blur Reveal (200ms ease-out, blur 4px -> clear) */
+.bot-word-rv {
+  display: inline;
+  animation: bot-word-reveal 0.2s ease-out both;
+}
+
+/* 4. Typing Dots Pill (standard bouncing 1.4s + calm breathing 2.4s) */
+.bot-typing-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 17px;
+  background-color: var(--color-surface);
+}
+
+.bot-typing-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 9999px;
+  background-color: var(--color-foreground-subtle);
+  will-change: transform, opacity;
+  animation: bot-typing-bounce 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite both;
+}
+
+.bot-typing-dot:nth-child(1) {
+  animation-delay: -0.36s;
+}
+.bot-typing-dot:nth-child(2) {
+  animation-delay: -0.18s;
+}
+.bot-typing-dot:nth-child(3) {
+  animation-delay: 0s;
+}
+
+.bot-typing-pill.calm .bot-typing-dot {
+  animation: bot-typing-calm 2.4s ease-in-out infinite both;
+}
+.bot-typing-pill.calm .bot-typing-dot:nth-child(1) {
+  animation-delay: -0.6s;
+}
+.bot-typing-pill.calm .bot-typing-dot:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.bot-typing-pill.calm .bot-typing-dot:nth-child(3) {
+  animation-delay: 0s;
+}
+
+/* 5. Activity Line (22px avatar overshoot pop, 180ms bubble in, 300ms stacked text roll, 140ms exit) */
+.bot-activity-mark {
+  animation: bot-mark-arrive 0.34s var(--bot-ease-overshoot) backwards;
+}
+
+.bot-activity-bub {
+  animation: bot-bubble-in 0.18s var(--bot-ease-quint) backwards;
+  transform-origin: 0 50%;
+}
+
+.bot-activity-exiting .bot-activity-mark,
+.bot-activity-exiting .bot-activity-bub {
+  animation: bot-bubble-out 0.14s ease-out forwards;
+}
+
+.bot-roll-stack {
+  display: inline-grid;
+  grid-template-areas: "stack";
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.bot-roll-stack > span {
+  grid-area: stack;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bot-activity-roll-in {
+  animation: bot-roll-in 0.3s var(--bot-ease-sharp) both;
+}
+
+.bot-activity-roll-out {
+  animation: bot-roll-out 0.3s var(--bot-ease-sharp) both;
+}
+
+/* 6. Tool Steps Accordion + Spinner -> Check 200ms Layered Glyph Morph */
+.bot-steps-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--bot-spring-settle);
+}
+
+.bot-steps-card[data-open="true"] .bot-steps-body {
+  grid-template-rows: 1fr;
+}
+
+.bot-steps-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.bot-step-row {
+  animation: bot-row-reveal 0.24s var(--bot-ease-quint) backwards;
+}
+
+.bot-glyph {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.bot-glyph > * {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.2s var(--bot-ease-quint),
+    transform 0.2s var(--bot-ease-quint);
+}
+
+.bot-glyph .bot-glyph-spin {
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  border-top-color: var(--color-foreground-subtle);
+  animation: bot-spin 0.7s linear infinite;
+}
+
+.bot-glyph .bot-glyph-ok {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.bot-glyph[data-done="true"] .bot-glyph-spin {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.bot-glyph[data-done="true"] .bot-glyph-ok {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* 7. Widgets, Cards, Buttons & Badges */
+.bot-widget-in {
+  animation: bot-widget-enter 0.32s var(--bot-ease-quint) backwards;
+}
+
+.bot-card-in {
+  animation: bot-card-enter 0.32s var(--bot-ease-quint) backwards;
+}
+
+.bot-submit-in {
+  animation: bot-submit-slide 0.16s var(--bot-ease-quint) backwards;
+}
+
+.bot-badge-fade {
+  animation: bot-fade 0.15s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bot-press {
+  animation: bot-press-anim 0.24s ease-out;
+}
+
+.bot-send-press {
+  animation: bot-press-anim 0.36s ease-out;
+}
+
+/* 8. Reaction Pills (30px elevated pill, 2.8px chrome ring, 500ms spring pop, bump 1.06, 200ms exit) */
+.bot-rx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background-color: var(--color-card);
+  box-shadow:
+    0 0 0 0.5px var(--color-border),
+    0 0 0 2.8px var(--color-background);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-foreground-subtle);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.12s;
+}
+
+.bot-rx-pill:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.bot-rx-pop {
+  animation: bot-chip-pop 0.5s var(--bot-spring-pop) backwards;
+}
+
+.bot-rx-bump {
+  animation: bot-chip-bump 0.24s ease-out;
+}
+
+.bot-rx-exit {
+  animation: bot-chip-exit 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+/* 9. Subagent / Background Task 2.5s Accent Ring Flash */
+.bot-task-flash {
+  animation: bot-flash-accent 2.5s ease-out;
+}
+
+/* 10. Thread Slide-In / Slide-Out Pane (200ms) */
+.bot-thread-in {
+  animation: bot-pane-push 0.2s var(--bot-ease-quint) both;
+}
+
+.bot-thread-out {
+  animation: bot-pane-pop 0.2s var(--bot-ease-quint) forwards;
+}
+
+/* 11. Scroll-to-Bottom & New Messages Pill (150ms) */
+.bot-stb-in {
+  animation: bot-stb-enter 0.15s var(--bot-ease-std) backwards;
+}
+
+.bot-stb-out {
+  animation: bot-stb-exit 0.15s var(--bot-ease-std) forwards;
+  pointer-events: none;
+}
+
+/* 12. Voice Memo Karaoke Transcript Accordion */
+.bot-vm-tr {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s var(--bot-spring-settle);
+}
+
+.bot-vm-card[data-open="true"] .bot-vm-tr {
+  grid-template-rows: 1fr;
+}
+
+.bot-vm-word {
+  color: color-mix(in srgb, currentColor 48%, transparent);
+  transition: color 0.12s ease;
+  cursor: pointer;
+  border-radius: 3px;
+}
+
+.bot-vm-word[data-said="true"] {
+  color: var(--color-foreground);
+}
+
+/* ── Keyframes (exact values from AndroidCode-GrokBot-Chat-Hieu-ung.html) ── */
+
+@keyframes bot-shimmer-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bot-rise12 {
+  0% {
+    transform: translateY(12px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bot-after-collapse {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bot-word-reveal {
+  0% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes bot-widget-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bot-card-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-mark-arrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-bubble-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-bubble-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes bot-roll-in {
+  0% {
+    transform: translateY(calc(100% + 6px));
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes bot-roll-out {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(calc(-100% - 6px));
+  }
+}
+
+@keyframes bot-chip-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-chip-bump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-chip-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes bot-row-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bot-typing-bounce {
+  0%,
+  72%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(0) scale(0.92);
+  }
+  34% {
+    opacity: 1;
+    transform: translateY(-3.5px) scale(1.08);
+  }
+}
+
+@keyframes bot-typing-calm {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes bot-submit-slide {
+  0% {
+    opacity: 0;
+    transform: translateX(6px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes bot-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes bot-press-anim {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bot-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bot-stb-enter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%) translateY(0);
+  }
+}
+
+@keyframes bot-stb-exit {
+  0% {
+    opacity: 1;
+    transform: translate(-50%) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%) translateY(6px);
+  }
+}
+
+@keyframes bot-pane-push {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes bot-pane-pop {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes bot-flash-accent {
+  0% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  8%,
+  40% {
+    background-color: rgba(30, 134, 252, 0.2);
+    box-shadow: 0 0 0 3px rgba(30, 134, 252, 0.22);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@keyframes bot-chevron-breathe-up {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translateY(-2.5px);
+  }
+}
+
+.bot-chevron-breathe-up {
+  animation: bot-chevron-breathe-up 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* ── Dots-Style Agentic Chat Motion Primitives ───────────────────────────── */
+
+/* 15. Soft Luminous Prose Reveal (muted gray -> crisp ink fade-in) */
+@keyframes bot-prose-fade-in {
+  0% {
+    opacity: 0.24;
+    transform: translateY(4px);
+    filter: blur(0.6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.bot-prose-soft-reveal {
+  animation: bot-prose-fade-in 0.62s var(--bot-ease-quint) both;
+}
+
+/* 16. Inline App-Branded Tool Step Stream Row Entrance + Active Shimmer */
+@keyframes bot-trace-step-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bot-trace-row-in {
+  animation: bot-trace-step-enter 0.34s var(--bot-ease-quint) backwards;
+}
+
+.bot-trace-shimmer {
+  color: transparent;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-foreground, #141413) 44%, transparent) 0%,
+    color-mix(in srgb, var(--color-foreground, #141413) 44%, transparent) 30%,
+    color-mix(in srgb, var(--color-foreground, #141413) 96%, transparent) 52%,
+    color-mix(in srgb, var(--color-foreground, #141413) 44%, transparent) 74%,
+    color-mix(in srgb, var(--color-foreground, #141413) 44%, transparent) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: bot-shimmer-sweep 2.4s linear infinite;
+}
+
+/* 17. Pending Approval Card Bottom Progress Hairline & "Your turn" Pulse */
+@keyframes bot-approval-bar-sweep {
+  0% {
+    transform: translateX(-35%) scaleX(0.55);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateX(10%) scaleX(0.82);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translateX(-35%) scaleX(0.55);
+    opacity: 0.6;
+  }
+}
+
+.bot-approval-progress-bar {
+  transform-origin: left center;
+  animation: bot-approval-bar-sweep 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes bot-your-turn-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.bot-your-turn-dot {
+  animation: bot-your-turn-pulse 2s ease-in-out infinite;
+}
+
+/* 18. Header Live Working Dot (gentle halo pulse while agent runs) */
+@keyframes bot-header-dot-halo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-foreground, #141413) 28%, transparent);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-foreground, #141413) 0%, transparent);
+    transform: scale(1.08);
+  }
+}
+
+.bot-header-live-dot {
+  animation: bot-header-dot-halo 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bot-shimmer-text,
+  .bot-shimmer-subtle,
+  .bot-trace-shimmer {
+    animation: none;
+    color: var(--color-foreground-subtle);
+    background-image: none;
+  }
+  /* Only shorten ONE-SHOT entrance animations; NEVER shorten infinite loops (which causes 12Hz strobing!) */
+  .bot-msg-rise,
+  .bot-msg-after-collapse,
+  .bot-prose-soft-reveal,
+  .bot-trace-row-in,
+  .bot-widget-in,
+  .bot-card-in,
+  .bot-rx-pop,
+  .bot-activity-mark,
+  .bot-activity-bub,
+  .bot-activity-roll-in,
+  .bot-activity-roll-out {
+    animation-duration: 0.12s !important;
+    transform: none !important;
+  }
+  /* Keep infinite indicators silky-calm with staggered wave (never strobe-flashing!) */
+  .bot-typing-dot {
+    animation-name: bot-typing-calm !important;
+    animation-duration: 2.2s !important;
+    animation-timing-function: ease-in-out !important;
+    transform: none !important;
+  }
+  .bot-approval-progress-bar,
+  .bot-your-turn-dot,
+  .bot-header-live-dot,
+  .bot-chevron-breathe-up {
+    animation: none !important;
+    transform: none !important;
+  }
+  .bot-word-rv {
+    animation-duration: 0s !important;
+    filter: none !important;
+  }
+}

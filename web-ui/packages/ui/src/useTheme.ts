@@ -88,22 +88,32 @@ function setThemeMetaContent(name: "theme-color" | "color-scheme", content: stri
 
 function syncBrowserThemeSurface(resolved: ResolvedTheme) {
   const root = document.documentElement;
-  if (
-    typeof root.hasAttribute !== "function" ||
-    !root.hasAttribute(BROWSER_THEME_SURFACE_ATTRIBUTE)
-  ) {
-    return;
-  }
+  const hasSurfaceAttr =
+    typeof root.hasAttribute === "function" &&
+    root.hasAttribute(BROWSER_THEME_SURFACE_ATTRIBUTE);
 
-  // Electron 为 vibrancy 保持透明根背景，但普通浏览器需要从文档根和标准 meta
-  // 获得页面主题。只切换 React 的 dark class 会让浏览器工具栏、原生控件和 overscroll 留在旧主题。
-  root.setAttribute(BROWSER_THEME_SURFACE_ATTRIBUTE, resolved);
+  if (hasSurfaceAttr) {
+    root.setAttribute(BROWSER_THEME_SURFACE_ATTRIBUTE, resolved);
+  }
   root.style.colorScheme = resolved;
   setThemeMetaContent("color-scheme", resolved);
 
-  const background = getComputedStyle(root).getPropertyValue("--color-background").trim();
-  if (background) {
-    setThemeMetaContent("theme-color", background);
+  const background =
+    getComputedStyle(root).getPropertyValue("--color-background").trim() ||
+    (resolved === "dark" ? "#161616" : "#f8f8f8");
+  setThemeMetaContent("theme-color", background);
+}
+
+function syncAndroidNativeTheme(theme: Theme, resolved: ResolvedTheme) {
+  try {
+    const bridge = (
+      window as unknown as { AndroidCodeBridge?: { setTheme?: (mode: string) => void } }
+    ).AndroidCodeBridge;
+    if (bridge?.setTheme) {
+      bridge.setTheme(theme === "system" ? "system" : resolved);
+    }
+  } catch {
+    // non-fatal when running outside Android WebView
   }
 }
 
@@ -119,6 +129,7 @@ export function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
   document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
   syncBrowserThemeSurface(resolved);
+  syncAndroidNativeTheme(theme, resolved);
 }
 
 function isTheme(value: string | null): value is Theme {

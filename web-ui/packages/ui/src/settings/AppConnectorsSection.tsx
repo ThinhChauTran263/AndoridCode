@@ -576,27 +576,37 @@ export function AppConnectorsSection() {
   const handleAddCustomMcp = async () => {
     if (!customName.trim() || !customUrl.trim()) return;
     try {
-      const res = await callConnectorsRpc<{ connectorId: string; catalog: CatalogResponse }>(
-        "connectors.addCustomMcp",
-        {
-          name: customName.trim(),
-          endpointUrl: customUrl.trim(),
-          token: customToken.trim() || undefined,
-        },
-      );
+      const res = await callConnectorsRpc<{
+        connectorId: string;
+        connected?: boolean;
+        discoveredTools?: number;
+        catalog: CatalogResponse;
+      }>("connectors.addCustomMcp", {
+        name: customName.trim(),
+        endpointUrl: customUrl.trim(),
+        token: customToken.trim() || undefined,
+      });
       setCatalog(res.catalog);
       setCustomModalOpen(false);
       setCustomName("");
       setCustomUrl("");
       setCustomToken("");
       const created = res.catalog.connectors.find((c) => c.id === res.connectorId);
-      toast.success(
-        isVi
-          ? `Đã thêm ${created?.name ?? res.connectorId}`
-          : `Added ${created?.name ?? res.connectorId}`,
-      );
-      if (created && !created.hasToken) {
-        openDetailModal(created);
+      if (res.connected && (res.discoveredTools ?? 0) > 0) {
+        toast.success(
+          isVi
+            ? `Đã kết nối ${created?.name ?? res.connectorId} (${res.discoveredTools} công cụ)`
+            : `Connected ${created?.name ?? res.connectorId} (${res.discoveredTools} tools discovered)`,
+        );
+      } else {
+        toast.success(
+          isVi
+            ? `Đã thêm ${created?.name ?? res.connectorId}`
+            : `Added ${created?.name ?? res.connectorId}`,
+        );
+        if (created && created.authStatus !== "connected" && !created.hasToken) {
+          openDetailModal(created);
+        }
       }
     } catch (err) {
       toast.error(

@@ -298,6 +298,8 @@ pub fn classify_connector_tool_risk(tool_name: &str) -> ConnectorRisk {
         || lower.contains("maps.")
         || lower.contains("youtube.open")
         || lower.contains("youtube.search")
+        || lower.contains("app.open")
+        || lower.contains("browser.open")
         || lower.contains("clipboard.write")
         || lower.contains("spotify.")
         || lower.contains("play_pause")
@@ -2421,10 +2423,13 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
     if enabled_connectors.contains("android.youtube") {
         out.push(ToolDefinition {
             name: "android.youtube.search".into(),
-            description: "Open the YouTube Android app with a search query.".into(),
+            description: "Open the YouTube Android app and play or search for a video/song query.".into(),
             input_schema: json!({
                 "type": "object",
-                "properties": { "query": { "type": "string" } },
+                "properties": {
+                    "query": { "type": "string" },
+                    "auto_play": { "type": "boolean", "description": "Automatically play the best matching result in YouTube (default true)." }
+                },
                 "required": ["query"]
             }),
             concurrency_safe: false,
@@ -2436,6 +2441,33 @@ pub fn connector_tool_definitions_for_enabled(enabled_connectors: &HashSet<Strin
                 "type": "object",
                 "properties": { "url_or_id": { "type": "string" } },
                 "required": ["url_or_id"]
+            }),
+            concurrency_safe: false,
+        });
+    }
+
+    if enabled_connectors.contains("android.device") || enabled_connectors.contains("android.youtube") {
+        out.push(ToolDefinition {
+            name: "android.app.open".into(),
+            description: "Launch any installed Android app by name or package name (e.g., YouTube, Spotify, TikTok, Maps, Zalo, Settings, Chrome) with optional search query or URL.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": {
+                    "app_name": { "type": "string" },
+                    "package_name": { "type": "string" },
+                    "query": { "type": "string" },
+                    "url": { "type": "string" }
+                }
+            }),
+            concurrency_safe: false,
+        });
+        out.push(ToolDefinition {
+            name: "android.browser.open_external".into(),
+            description: "Open an https:// URL in the phone's external default browser.".into(),
+            input_schema: json!({
+                "type": "object",
+                "properties": { "url": { "type": "string" } },
+                "required": ["url"]
             }),
             concurrency_safe: false,
         });

@@ -32,6 +32,15 @@ import {
 } from "@zcode/shared/test-ids";
 import type { ApiRetryState, ConversationRowTarget } from "@zcode/shared/zcode-protocol-v4";
 import { ChatLoading } from "@/components/ai-elements/chat-loading.js";
+import { BotMascotAvatar, type MascotMood } from "@/bots/BotMascotAvatar.js";
+import {
+  CODE_AGENT_BOT_ID,
+  deriveCodeTurnActivity,
+  openCodeAgentMascotCustomizer,
+  syncCodeAgentEmotion,
+  useCodeAgentMascot,
+  type CodeTurnLiveActivity,
+} from "@/v4/codeAgentMascotStore.js";
 import { ChatApiRetryStatus } from "@/chat-input-toolbar/display.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
@@ -209,10 +218,12 @@ function TurnChatLoadingSlot({
   apiRetry,
   eligible,
   initialElapsedMs,
+  activity,
 }: {
   apiRetry: ApiRetryState | null;
   eligible: boolean;
   initialElapsedMs: number;
+  activity?: CodeTurnLiveActivity;
 }) {
   const { intl, locale } = useZCodeIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
@@ -234,7 +245,14 @@ function TurnChatLoadingSlot({
       ) : (
         // running 是 ChatLoading 的权威事实；额外静默计时会让 projection
         // 更新反复重启可见性，并使 UI 晚于真实状态。
-        <ChatLoading loading data-testid={TID_CHAT_LOADING} initialElapsedMs={initialElapsedMs} />
+        <ChatLoading
+          loading
+          data-testid={TID_CHAT_LOADING}
+          initialElapsedMs={initialElapsedMs}
+          characterMood={activity?.characterMood ?? "working"}
+          morphMood={activity?.morphMood ?? "thinking"}
+          statusLabel={activity?.label}
+        />
       )}
     </div>
   );
@@ -583,6 +601,13 @@ function AssistantHistoryStatus({
           : intl.formatMessage({ id: "chat.history.worked" });
 
   const Status = collapsible ? CollapsibleTrigger : "span";
+  const mascot = useCodeAgentMascot();
+  const historyMood: MascotMood =
+    segment.workStatus?.state === "interrupted"
+      ? "confused"
+      : segment.workStatus?.state === "running"
+        ? "working"
+        : "happy";
 
   return (
     <div
@@ -591,6 +616,24 @@ function AssistantHistoryStatus({
         highspeed ? "border-icon-purple/30 pb-3 pl-1" : "border-[var(--color-border)]/50 pb-2",
       )}
     >
+      <div className="inline-flex min-w-0 max-w-full items-center gap-2">
+        <button
+          type="button"
+          onClick={openCodeAgentMascotCustomizer}
+          aria-label="Customize Code Agent Mascot"
+          title="Tap to customize Code Agent Mascot"
+          data-testid="code-turn-history-mascot"
+          className="inline-flex size-5.5 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
+        >
+          <BotMascotAvatar
+            shape={mascot.shape}
+            color={mascot.color}
+            imageUrl={mascot.imageUrl}
+            size={20}
+            mood={historyMood}
+            seed={`code-history-${segment.key}`}
+          />
+        </button>
       <Status
         data-testid={
           collapsible ? testId(TID_CHAT_ASSISTANT_HISTORY_TRIGGER, segment.key) : undefined
@@ -614,6 +657,7 @@ function AssistantHistoryStatus({
           />
         ) : null}
       </Status>
+      </div>
       {highspeed ? (
         <div className="ml-auto flex shrink-0 items-center gap-2 text-icon-purple">
           {savedDurationLabel ? (
@@ -865,6 +909,32 @@ function ConversationTurnFlow({
     isRunning: unit.isRunning,
     rows: unit.assistantWorkRows,
   });
+  const liveTurnActivity = useMemo(
+    () =>
+      deriveCodeTurnActivity({
+        isRunning: unit.isRunning,
+        rows: unit.assistantWorkRows,
+        blockedByInteraction: context.chatLoadingBlockedByInteraction === true,
+        hasApiRetry: Boolean(apiRetry),
+        turnHeaderState: unit.header?.state,
+      }),
+    [
+      unit.isRunning,
+      unit.assistantWorkRows,
+      context.chatLoadingBlockedByInteraction,
+      apiRetry,
+      unit.header?.state,
+    ],
+  );
+  useEffect(() => {
+    if (!unit.isLastTurn) return;
+    syncCodeAgentEmotion(liveTurnActivity.characterMood, liveTurnActivity.label);
+    if (liveTurnActivity.characterMood === "finished" || liveTurnActivity.characterMood === "failed") {
+      const t = window.setTimeout(() => syncCodeAgentEmotion("idle"), 2600);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [unit.isLastTurn, liveTurnActivity.characterMood, liveTurnActivity.label]);
   const assistantPreviewCards = useAssistantPreviewCardsForAssistantTextRow({
     row: unit.latestAssistantTextRow,
     assistantTextRows: unit.assistantTextRows,
@@ -891,6 +961,7 @@ function ConversationTurnFlow({
           apiRetry={apiRetry}
           eligible={showLoading}
           initialElapsedMs={unit.workStatus?.durationMs ?? 0}
+          activity={liveTurnActivity}
         />
       </div>
     );
@@ -971,6 +1042,7 @@ function ConversationTurnFlow({
         apiRetry={apiRetry}
         eligible={showLoading}
         initialElapsedMs={unit.workStatus?.durationMs ?? 0}
+        activity={liveTurnActivity}
       />
     </div>
   );
@@ -1069,6 +1141,32 @@ function ConversationBackgroundResultWork({
     isRunning: unit.isRunning,
     rows: unit.assistantWorkRows,
   });
+  const liveTurnActivity = useMemo(
+    () =>
+      deriveCodeTurnActivity({
+        isRunning: unit.isRunning,
+        rows: unit.assistantWorkRows,
+        blockedByInteraction: context.chatLoadingBlockedByInteraction === true,
+        hasApiRetry: Boolean(apiRetry),
+        turnHeaderState: unit.header?.state,
+      }),
+    [
+      unit.isRunning,
+      unit.assistantWorkRows,
+      context.chatLoadingBlockedByInteraction,
+      apiRetry,
+      unit.header?.state,
+    ],
+  );
+  useEffect(() => {
+    if (!unit.isLastTurn) return;
+    syncCodeAgentEmotion(liveTurnActivity.characterMood, liveTurnActivity.label);
+    if (liveTurnActivity.characterMood === "finished" || liveTurnActivity.characterMood === "failed") {
+      const t = window.setTimeout(() => syncCodeAgentEmotion("idle"), 2600);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [unit.isLastTurn, liveTurnActivity.characterMood, liveTurnActivity.label]);
   const latestAssistantTextRow = unit.latestAssistantTextRow;
   const assistantPreviewCards = useAssistantPreviewCardsForAssistantTextRow({
     row: latestAssistantTextRow,
@@ -1210,6 +1308,7 @@ function ConversationBackgroundResultWork({
         apiRetry={apiRetry}
         eligible={showLoading}
         initialElapsedMs={unit.workStatus?.durationMs ?? 0}
+        activity={liveTurnActivity}
       />
     </Collapsible>
   );

@@ -1,4 +1,4 @@
-import { ChevronDown, LoaderCircle, Plus, Sparkles } from "lucide-react";
+import { ChevronDown, LoaderCircle, PackagePlus, Plus } from "lucide-react";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -51,7 +51,7 @@ export function PluginAddMenu({
           disabled={creator.busy || !creator.available}
           onSelect={() => void creator.create()}
         >
-          <Sparkles className="size-4" aria-hidden="true" />
+          <PackagePlus className="size-4" aria-hidden="true" />
           {intl.formatMessage({ id: "pluginCreator.create" })}
         </DropdownMenuItem>
         <DropdownMenuItem

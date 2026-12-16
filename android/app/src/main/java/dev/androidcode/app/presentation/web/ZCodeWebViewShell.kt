@@ -621,11 +621,67 @@ class WebViewCallbackDispatcher {
         }
     }
 
+    fun dispatchTtsEvent(event: String, utteranceId: String) {
+        val safeEvent = org.json.JSONObject.quote(event)
+        val safeId = org.json.JSONObject.quote(utteranceId)
+        val script =
+            "(function(){try{" +
+                "if(typeof window.__androidCodeTtsEvent==='function'){window.__androidCodeTtsEvent($safeEvent,$safeId);}" +
+                "window.dispatchEvent(new CustomEvent('androidcode:tts',{detail:{event:$safeEvent,utteranceId:$safeId}}));" +
+                "}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    fun dispatchVoiceLevel(level01: Float) {
+        val clamped = level01.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+        val formatted = String.format(java.util.Locale.US, "%.3f", clamped)
+        val script =
+            "(function(){try{if(typeof window.__androidCodeVoiceLevel==='function'){window.__androidCodeVoiceLevel($formatted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    fun dispatchVoicePartial(text: String) {
+        val quoted = org.json.JSONObject.quote(text.take(400))
+        val script =
+            "(function(){try{if(typeof window.__androidCodeVoicePartial==='function'){window.__androidCodeVoicePartial($quoted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
     fun openSession(sessionId: String) {
         val trimmed = sessionId.trim()
         if (trimmed.isEmpty()) return
         val quoted = org.json.JSONObject.quote(trimmed)
         val script = "(function(){try{if(typeof window.__androidCodeOpenSession==='function'){window.__androidCodeOpenSession($quoted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    /**
+     * Dispatches an incoming deep link (`androidcode://bot/<action>`) or Share Sheet (`ACTION_SEND`)
+     * prompt into BotsWorkspace cleanly without auto-sending. Also queues on
+     * `window.__androidCodePendingBotPrompt` in case React BotsWorkspace is still mounting.
+     */
+    fun openBotPrompt(botId: String?, text: String, source: String = "android_intent") {
+        val payload = org.json.JSONObject().apply {
+            if (!botId.isNullOrBlank()) put("botId", botId.trim())
+            put("text", text.take(1000))
+            put("source", source)
+        }.toString()
+        val script = buildString {
+            append("(function(){try{")
+            append("var p=").append(payload).append(";")
+            append("window.__androidCodePendingBotPrompt=p;")
+            append("window.dispatchEvent(new CustomEvent('androidcode:open-bots'));")
+            append("if(typeof window.__androidCodeOpenBotPrompt==='function'){window.__androidCodeOpenBotPrompt(p);}")
+            append("}catch(e){}})();")
+        }
         mainHandler?.post {
             activeWebView?.evaluateJavascript(script, null)
         }
@@ -1207,7 +1263,21 @@ fun ZCodeWebViewShell(
                                     if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
                                         val rootInsets = ViewCompat.getRootWindowInsets(this@apply)
                                         if (rootInsets != null) {
-                                            val targetCssPx = resolveImeCssPx(rootInsets)
+                                            val imeVisible = rootInsets.isVisible(WindowInsetsCompat.Type.ime())
+                                            val navBottom = rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                                            val imeBottom = if (imeVisible) {
+                                                maxOf(
+                                                    rootInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom,
+                                                    bounds.upperBound.bottom,
+                                                )
+                                            } else {
+                                                0
+                                            }
+                                            val targetCssPx = ZCodeWebShellContract.computeWebViewImeOverlapCssPx(
+                                                imeBottomPx = imeBottom,
+                                                navBarBottomPx = navBottom,
+                                                density = resources.displayMetrics.density,
+                                            )
                                             val durMs = ZCodeWebShellContract.normalizeImeAnimationDurationMs(
                                                 animation.durationMillis,
                                             )
@@ -1251,6 +1321,18 @@ fun ZCodeWebViewShell(
                 update = { view ->
                     webViewRef = view
                     callbackDispatcher.attach(view)
+                    view.setBackgroundColor(bgArgb)
+                    // Hide underlying WebView surface while native overlays (PreviewScreen / TerminalScreen)
+                    // are active so Android's ViewGroup.dispatchDraw never paints the ZCode WebView
+                    // over Compose chrome (browser toolbar, Vault Auto-Fill bar, terminal bar).
+                    val targetVis = if (activeOverlay == NativeWebOverlay.NONE) {
+                        android.view.View.VISIBLE
+                    } else {
+                        android.view.View.GONE
+                    }
+                    if (view.visibility != targetVis) {
+                        view.visibility = targetVis
+                    }
                 },
                 onRelease = { view ->
                     if (webViewRef === view) webViewRef = null
@@ -1310,9 +1392,14 @@ private fun WebViewImeSyncEffect(
         density = density.density,
     )
     SideEffect {
+        val wv = webViewProvider()
+        // On API 30+, let WindowInsetsAnimationCompat.Callback.onStart drive animated transitions
+        // with the exact OEM duration & bounds; only fall back here when no IME animation is running.
+        if (wv is ImeAwareWebView && wv.isImeAnimationActive()) {
+            return@SideEffect
+        }
         val prev = latestImeCssPx.getAndSet(targetCssPx)
         if (prev != targetCssPx) {
-            val wv = webViewProvider()
             if (wv != null && wv.isAttachedToWindow && (wv !is ImeAwareWebView || !wv.isViewDestroyed())) {
                 runCatching {
                     wv.evaluateJavascript(
@@ -1586,6 +1673,7 @@ private fun NativeWebOverlayHost(
                     viewModel.attachPreviewScreenshotToAgent(bytes, "preview-vision.jpg")
                     onDismiss()
                 },
+                onClearVaultAutofill = viewModel::clearPendingVaultAutofill,
                 onBack = onDismiss,
                 modifier = Modifier.fillMaxSize(),
             )
