@@ -546,6 +546,25 @@ impl BotsManager {
                 if target.is_empty() || msg.is_empty() {
                     return Some(Err("target_bot_name and message are required".into()));
                 }
+                // WS3 (RT-07c): Propagate taint onto target Bot when a tainted Bot messages a peer!
+                let caller_tainted = is_tainted
+                    || crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
+                if caller_tainted {
+                    if let Ok(all_bots) = self.storage.list_bots() {
+                        let low = target.to_ascii_lowercase();
+                        if let Some(tb) = all_bots.iter().find(|b| {
+                            b.name.to_ascii_lowercase() == low
+                                || b.bot_key.to_ascii_lowercase() == low
+                                || b.id == target
+                        }) {
+                            let _ = crate::taint_ledger::mark_session_tainted(
+                                &self.storage,
+                                &tb.id,
+                                &format!("peer_message_from:{}", bot.id),
+                            );
+                        }
+                    }
+                }
                 let res = self
                     .send_peer_message_internal(&bot.id, target, msg, wake, 1)
                     .await
@@ -956,11 +975,23 @@ impl BotsManager {
             "bot_workspace_list" => Some(self.bot_workspace_list_files_for_bot(&bot.id, &bot.bot_key)),
             "bot_workspace_read" => {
                 let rel = args.get("rel_path").and_then(Value::as_str).unwrap_or("");
+                if crate::taint_ledger::is_file_tainted(&self.storage, rel) {
+                    let _ = crate::taint_ledger::mark_session_tainted(
+                        &self.storage,
+                        &bot.id,
+                        &format!("tainted_file:{rel}"),
+                    );
+                }
                 Some(self.bot_workspace_read_file_for_bot(&bot.id, &bot.bot_key, rel))
             }
             "bot_workspace_write" => {
                 let rel = args.get("rel_path").and_then(Value::as_str).unwrap_or("");
                 let content = args.get("content").and_then(Value::as_str).unwrap_or("");
+                let eff_tainted = is_tainted
+                    || crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
+                if eff_tainted {
+                    crate::taint_ledger::mark_file_tainted(&self.storage, rel);
+                }
                 Some(self.bot_workspace_write_file_for_bot(&bot.id, &bot.bot_key, rel, content))
             }
             "bot_create_bot_proposal" => {

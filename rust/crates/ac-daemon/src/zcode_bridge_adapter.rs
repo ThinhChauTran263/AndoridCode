@@ -19214,6 +19214,16 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let res = self.bots.record_vault_client_audit(&param)?;
                 Ok(RpcValue::from_json(res))
             }
+            "bots.getSessionTaint" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let st = crate::taint_ledger::load_session_taint(&self.storage, bid);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "taint": st })))
+            }
+            "bots.clearSessionTaint" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let st = crate::taint_ledger::clear_session_taint(&self.storage, bid);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "taint": st })))
+            }
             "bots.addPageComment" => {
                 let res = self.bots.add_page_comment(&param).await?;
                 Ok(RpcValue::from_json(res))

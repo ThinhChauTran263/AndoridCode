@@ -13,6 +13,7 @@ pub mod plugin_marketplace;
 pub mod resource_guard;
 pub mod security;
 pub mod server;
+pub mod taint_ledger;
 pub mod vault_security;
 pub mod zcode_bridge_adapter;
 

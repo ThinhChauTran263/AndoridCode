@@ -987,7 +987,8 @@ impl BotsManager {
         let mut tool_calls_log: Vec<Value> = Vec::new();
         let mut collected_client_actions: Vec<Value> = Vec::new();
         let mut collected_written_files: Vec<Value> = Vec::new();
-        let mut is_tainted = false;
+        // WS3: Sticky per-session taint (persists across turns until explicitly cleared via native UI!)
+        let mut is_tainted = crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
         let turn_key = format!("bot:{}:{}", bot.bot_key, assistant_msg_id);
         let mut candidate_idx = 0usize;
         let max_failover_attempts = candidates.len().min(4);
@@ -1382,6 +1383,11 @@ impl BotsManager {
                                     Ok((txt, untrusted)) => {
                                         if untrusted {
                                             is_tainted = true;
+                                            let _ = crate::taint_ledger::mark_session_tainted(
+                                                &self.storage,
+                                                &bot.id,
+                                                &format!("connector:{connector_id}:{raw_tool_name}"),
+                                            );
                                         }
                                         let clipped: String = txt.chars().take(6000).collect();
                                         (clipped, false, "ok".to_string(), connector_id.clone())
@@ -1645,6 +1651,9 @@ impl BotsManager {
         is_tainted: bool,
     ) -> Result<String, String> {
         let now = Utc::now().timestamp_millis();
+        // WS3: Always merge sticky persisted session taint with turn-local taint!
+        let is_tainted = is_tainted
+            || crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
         match tool_name {
             "bot_propose_goal" => {
                 let title = args
@@ -1789,6 +1798,22 @@ impl BotsManager {
                 Ok(build_change_card_preview(&card.kind, &card.title, &card.summary, &payload).to_string())
             }
             "bot_save_memory" => {
+                let vault_policy = self.get_vault_security_policy();
+                if is_tainted && vault_policy.taint_guard_vault {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "taint_blocked",
+                        "",
+                        "bot_save_memory",
+                        "blocked",
+                        "WS3 Taint Guard blocked saving untrusted instructions into long-term memory",
+                    ));
+                    return Err(
+                        "Taint Guard: persisting memory is blocked during an untrusted session to prevent taint laundering."
+                            .into(),
+                    );
+                }
                 let content = args
                     .get("content")
                     .and_then(Value::as_str)
@@ -1925,6 +1950,11 @@ impl BotsManager {
                 Ok(out)
             }
             "bot_open_in_app_browser" => {
+                let _ = crate::taint_ledger::mark_session_tainted(
+                    &self.storage,
+                    &bot.id,
+                    "browser_open",
+                );
                 let file_path = args
                     .get("file_path")
                     .and_then(Value::as_str)
@@ -2163,14 +2193,22 @@ impl BotsManager {
                     }
                 }
 
-                // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2):
-                // - Default (`phantom_terminal_tokens = true`): NEVER inject real secret values into child env!
-                //   Instead inject ephemeral `AC_PHANTOM_<hex>_<VAR>` tokens + start a local 127.0.0.1 mediated proxy
-                //   (`ANDROIDCODE_VAULT_PROXY_URL`) that swaps phantom -> real ONLY for locked `allowed_origin`s.
-                //   Any `echo $KEY | base64` or `curl evil.com` attempt only sees a worthless phantom token!
-                // - Even if Phantom mode is turned OFF by owner, Taint Guard blocks raw secrets on tainted turns,
-                //   and Multi-Encoding Leak Blocker hard-blocks raw/base64/hex/reverse/split/sliced leaks in stdout/stderr!
+                // WS3 (RT-07d & RT-07a): Terminal network commands taint the session;
+                // files written while tainted enter the provenance ledger!
+                let term_net_src = crate::taint_ledger::detect_terminal_network_activity(command);
+                let cmd_is_tainted = is_tainted || term_net_src.is_some();
+                if let Some(src_label) = term_net_src {
+                    let _ = crate::taint_ledger::mark_session_tainted(&self.storage, &bot.id, src_label);
+                }
+                if cmd_is_tainted {
+                    for wf in crate::taint_ledger::extract_shell_written_files(command) {
+                        crate::taint_ledger::mark_file_tainted(&self.storage, &wf);
+                    }
+                }
+
+                // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2 + WS3 Taint):
                 let vault_policy = self.get_vault_security_policy();
+                let taint_blocks_terminal_vault = cmd_is_tainted && vault_policy.taint_guard_vault;
                 let requested_raw_vars: std::collections::HashSet<String> = args
                     .get("expose_real_env_vars")
                     .and_then(Value::as_array)
@@ -2219,7 +2257,22 @@ impl BotsManager {
                                     .filter(|s| !s.is_empty())
                                     .unwrap_or(&item.label);
                                 if BotsManager::is_valid_env_var_name(candidate_var) {
-                                    if vault_policy.phantom_terminal_tokens {
+                                    if taint_blocks_terminal_vault {
+                                        // WS3 (RT-05): Untrusted session MUST NOT receive Vault tokens/secrets
+                                        // in shell without fresh native owner confirmation!
+                                        raw_taint_blocked = true;
+                                        self.record_vault_audit(VaultAuditEntry::new(
+                                            &bot.id,
+                                            &bot.name,
+                                            "taint_blocked",
+                                            &item.id,
+                                            &item.label,
+                                            "blocked",
+                                            format!("WS3 Taint Guard withheld ${candidate_var} from terminal in tainted session"),
+                                        ));
+                                    } else if vault_policy.phantom_terminal_tokens
+                                        && !vault_policy.is_unsafe_raw_mode_active_for(&item.id, now)
+                                    {
                                         let phantom = generate_phantom_token(candidate_var);
                                         cmd_builder.env(candidate_var, &phantom);
                                         injected_env_vars.push(candidate_var.to_string());
@@ -2231,17 +2284,6 @@ impl BotsManager {
                                             vault_label: item.label.clone(),
                                             allowed_origin: item.allowed_origin.clone(),
                                         });
-                                    } else if is_tainted && vault_policy.taint_guard_vault {
-                                        raw_taint_blocked = true;
-                                        self.record_vault_audit(VaultAuditEntry::new(
-                                            &bot.id,
-                                            &bot.name,
-                                            "taint_blocked",
-                                            &item.id,
-                                            &item.label,
-                                            "blocked",
-                                            format!("Blocked raw env ${candidate_var} in terminal during tainted turn"),
-                                        ));
                                     } else if requested_raw_vars.is_empty()
                                         || requested_raw_vars.contains(&candidate_var.to_ascii_uppercase())
                                     {
@@ -2395,6 +2437,15 @@ impl BotsManager {
                     .filter(|s| !s.is_empty())
                     .ok_or_else(|| "path is required".to_string())?;
                 let target = resolve_safe_bot_path(&self.effective_bot_workspace_dir(&bot.id, &bot.bot_key), rel)?;
+                if crate::taint_ledger::is_file_tainted(&self.storage, rel)
+                    || crate::taint_ledger::is_file_tainted(&self.storage, &target.to_string_lossy())
+                {
+                    let _ = crate::taint_ledger::mark_session_tainted(
+                        &self.storage,
+                        &bot.id,
+                        &format!("tainted_file:{rel}"),
+                    );
+                }
                 let inspected = crate::bot_file_reader::inspect_any_file(&target)?;
                 if contains_otp_or_verification_code(&inspected.extracted_text) {
                     return Err("Hard OTP Blocker: file contained sensitive verification code.".into());
@@ -2432,6 +2483,10 @@ impl BotsManager {
                 }
                 std::fs::write(&target, content)
                     .map_err(|e| format!("Failed to write '{}': {e}", rel))?;
+                if is_tainted {
+                    crate::taint_ledger::mark_file_tainted(&self.storage, rel);
+                    crate::taint_ledger::mark_file_tainted(&self.storage, &target.to_string_lossy());
+                }
                 let clean_rel = rel.replace('\\', "/");
                 let file_name = clean_rel
                     .rsplit('/')
@@ -2580,17 +2635,36 @@ impl BotsManager {
                     .split(':')
                     .next()
                     .unwrap_or("");
-                if host_part.is_empty()
-                    || host_part == "localhost"
-                    || host_part == "127.0.0.1"
-                    || host_part == "::1"
-                    || host_part == "0.0.0.0"
-                    || host_part.starts_with("10.")
-                    || host_part.starts_with("192.168.")
-                    || host_part.starts_with("169.254.")
+                let harness_allowed_host = if cfg!(any(test, debug_assertions)) {
+                    std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS")
+                        .ok()
+                        .map(|csv| {
+                            csv.split(',')
+                                .map(|h| h.trim().to_ascii_lowercase())
+                                .any(|h| !h.is_empty() && h == host_part)
+                        })
+                        .unwrap_or(false)
+                } else {
+                    false
+                };
+                if !harness_allowed_host
+                    && (host_part.is_empty()
+                        || host_part == "localhost"
+                        || host_part == "127.0.0.1"
+                        || host_part == "::1"
+                        || host_part == "0.0.0.0"
+                        || host_part.starts_with("10.")
+                        || host_part.starts_with("192.168.")
+                        || host_part.starts_with("169.254."))
                 {
                     return Err("Blocked private/loopback host in bot_web_fetch.".into());
                 }
+                // WS3 (RT-05): Any web fetch marks this Bot session persistently tainted!
+                let _ = crate::taint_ledger::mark_session_tainted(
+                    &self.storage,
+                    &bot.id,
+                    &format!("web_fetch:{url}"),
+                );
                 let client = reqwest::Client::builder()
                     .timeout(Duration::from_secs(12))
                     .user_agent("AndroidCodeBot/1.0")
