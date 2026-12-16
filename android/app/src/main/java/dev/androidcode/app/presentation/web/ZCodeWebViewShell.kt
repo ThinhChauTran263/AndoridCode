@@ -1054,6 +1054,40 @@ fun ZCodeWebViewShell(
 
                         addJavascriptInterface(jsBridge, ZCodeWebShellContract.JS_BRIDGE_NAME)
 
+                        // WS8.2 (RT-23): Origin-locked WebMessageListener strictly bound to trusted
+                        // offline app assets origin (main frame only; third-party origins rejected).
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                            val allowedOrigin = "https://${ZCodeWebShellContract.APP_ASSETS_DOMAIN}"
+                            runCatching {
+                                WebViewCompat.addWebMessageListener(
+                                    this,
+                                    "AndroidCodeVaultChannel",
+                                    setOf(allowedOrigin),
+                                ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+                                    if (!isMainFrame || sourceOrigin.toString() != allowedOrigin) {
+                                        return@addWebMessageListener
+                                    }
+                                    val payload = runCatching {
+                                        org.json.JSONObject(message.data.orEmpty())
+                                    }.getOrNull() ?: return@addWebMessageListener
+                                    when (payload.optString("type")) {
+                                        "getVaultHardwareSecurity" -> {
+                                            replyProxy.postMessage(jsBridge.getVaultHardwareSecurity())
+                                        }
+                                        "requestVaultPolicyChange" -> {
+                                            val patchJson = payload.optString("patchJson", "{}")
+                                            val title = payload.optString("title", "Confirm Vault Security Change")
+                                            val subtitle = payload.optString("subtitle", "Verify to lower Vault security")
+                                            val cbId = payload.optString("callbackId", "")
+                                            if (cbId.isNotBlank()) {
+                                                jsBridge.requestVaultPolicyChange(patchJson, title, subtitle, cbId)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
                                 val masked = SecretMasker.mask(consoleMessage.message().orEmpty())

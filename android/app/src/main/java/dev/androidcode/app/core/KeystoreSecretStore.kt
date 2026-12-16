@@ -1,9 +1,12 @@
 package dev.androidcode.app.core
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import java.io.File
 import java.security.KeyStore
@@ -11,6 +14,7 @@ import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 /**
@@ -50,18 +54,52 @@ class KeystoreSecretStore(context: Context) {
         }
         if (existing != null) return existing
 
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setRandomizedEncryptionRequired(true)
-            .build()
-        generator.init(spec)
-        return generator.generateKey()
+        fun generateKey(strongBox: Boolean): SecretKey {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            val builder = KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+            if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                builder.setIsStrongBoxBacked(true)
+            }
+            generator.init(builder.build())
+            return generator.generateKey()
+        }
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) generateKey(strongBox = true) else generateKey(strongBox = false)
+        } catch (_: StrongBoxUnavailableException) {
+            generateKey(strongBox = false)
+        } catch (_: Throwable) {
+            generateKey(strongBox = false)
+        }
+    }
+
+    /**
+     * WS8.5 (RT-25): Queries real Android Keystore [KeyInfo.getSecurityLevel] (API 31+) or
+     * `isInsideSecureHardware` (API < 31) so emulators honestly report `Software` instead of
+     * claiming Hardware Keystore backing.
+     */
+    fun inspectKeySecurityLevel(): String {
+        return runCatching {
+            val key = getOrCreateKey(recreateOnInvalid = false)
+            val factory = SecretKeyFactory.getInstance(key.algorithm, ANDROID_KEYSTORE)
+            val info = factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                when (info.securityLevel) {
+                    KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
+                    KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
+                    else -> "Software"
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                if (info.isInsideSecureHardware) "TEE" else "Software"
+            }
+        }.getOrDefault("Software")
     }
 
     private fun initEncryptCipher(): Cipher {

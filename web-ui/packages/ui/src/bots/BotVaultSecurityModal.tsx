@@ -57,6 +57,8 @@ export function countActiveZeroTrustGuards(policy: VaultSecurityPolicy): number 
 interface HardwareSecurityInfo {
   deviceSecure: boolean;
   biometricHardwareReady: boolean;
+  securityLevel?: string;
+  isHardwareBacked?: boolean;
   summary: string;
 }
 
@@ -65,7 +67,9 @@ function readHardwareSecurityInfo(): HardwareSecurityInfo {
     return {
       deviceSecure: false,
       biometricHardwareReady: false,
-      summary: "Hardware Keystore AES-256-GCM active",
+      securityLevel: "Software",
+      isHardwareBacked: false,
+      summary: "Software-backed Keystore (AES-256-GCM)",
     };
   }
   try {
@@ -80,7 +84,9 @@ function readHardwareSecurityInfo(): HardwareSecurityInfo {
       return {
         deviceSecure: Boolean(parsed.deviceSecure),
         biometricHardwareReady: Boolean(parsed.biometricHardwareReady),
-        summary: parsed.summary || "Hardware Keystore AES-256-GCM active",
+        securityLevel: parsed.securityLevel || "Software",
+        isHardwareBacked: Boolean(parsed.isHardwareBacked),
+        summary: parsed.summary || "Software-backed Keystore (AES-256-GCM)",
       };
     }
   } catch {
@@ -89,7 +95,9 @@ function readHardwareSecurityInfo(): HardwareSecurityInfo {
   return {
     deviceSecure: false,
     biometricHardwareReady: false,
-    summary: "Hardware Keystore AES-256-GCM active",
+    securityLevel: "Software",
+    isHardwareBacked: false,
+    summary: "Software-backed Keystore (AES-256-GCM)",
   };
 }
 
@@ -107,7 +115,7 @@ export async function verifyVaultBiometric(
   };
 
   if (typeof win.__androidCodeAuthenticateVaultBiometric !== "function") {
-    return { authenticated: true, method: "bridge_unavailable" };
+    return { authenticated: false, method: "bridge_unavailable", reason: "Native biometric bridge unavailable" };
   }
 
   try {

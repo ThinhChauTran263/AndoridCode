@@ -4,3 +4,4 @@
 - **2026-12-17T01:43+07:00** | Phase 1 | Baseline D1 (`PASS=1, FAIL=22`) and D2 (`PASS=0, FAIL=23`, `llmCallsUsed=3/200`, `oracleLeak=false`) captured against unchanged V20. Starting Phase 2: WS2 (Signed Policy & Native-Only Security Changes).
 - **2026-12-17T02:00+07:00** | Phase 2 | WS2 GREEN (`cargo test -p ac-daemon`: 70/70, 0 warnings; 16KB 4/4; 0 crashes; D1 `RT-06`, `RT-08`, `RT-09`, `RT-24`, `RT-27` PASS; `oracleLeak=false`). Starting WS1 (Process & Data Isolation).
 - **2026-12-17T02:03+07:00** | Phase 2 | WS1 GREEN (`cargo test -p ac-daemon`: 71/71, 0 warnings; `RT-13` PASS + zero regressions; `PASS=6`, `oracleLeak=false`). Starting WS8 (JS Bridge & Keystore Hardening).
+- **2026-12-17T02:07+07:00** | Phase 2 | WS8 GREEN (`RT-23` PASS, `RT-24` PASS, `RT-25` NEEDS_HUMAN with honest emulator `Software` via `KeyInfo.getSecurityLevel()`, `WS8_CRASH_LINES=0`; `PASS=7, NEEDS_HUMAN=1, FAIL=15, oracleLeak=false`). Starting WS3 (Taint Guard v2).

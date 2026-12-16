@@ -384,7 +384,7 @@ interface AndroidCodeBridgeHost {
     fun onRequestAndroidPermissions(permissions: Array<String>, callbackId: String) {}
     fun onOpenSystemSettings(kind: String): Boolean = false
     fun onGetVaultHardwareSecurityJson(): String =
-        "{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"summary\":\"Hardware Keystore active\"}"
+        "{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"securityLevel\":\"Software\",\"isHardwareBacked\":false,\"summary\":\"Software-backed Keystore (AES-256-GCM)\"}"
     fun onAuthenticateVaultBiometric(title: String, subtitle: String, callbackId: String) {}
     fun onRequestVaultPolicyChange(patchJson: String, title: String, subtitle: String, callbackId: String) {}
 }
@@ -1049,7 +1049,7 @@ class AndroidCodeJsBridge(
     @JavascriptInterface
     fun getVaultHardwareSecurity(): String {
         return runCatching { host.onGetVaultHardwareSecurityJson() }
-            .getOrDefault("{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"summary\":\"Hardware Keystore active\"}")
+            .getOrDefault("{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"securityLevel\":\"Software\",\"isHardwareBacked\":false,\"summary\":\"Software-backed Keystore (AES-256-GCM)\"}")
     }
 
     @JavascriptInterface
