@@ -30,5 +30,13 @@
 | U-05 | Subcommand CLI, cách mount/publish port và giấy phép thực tế của `https://github.com/libracoder/kiri` trước khi viết `ContainerRuntime::Kiri` | `P3-01` |
 | U-06 | Tương thích Tailscale SSH với `russh`, và tương thích gói `rolldown`/`@tailwindcss/oxide`/`lightningcss` trên `android-arm64` | `P0-04`/`P2-01` |
 
-## 3. Lỗi có sẵn từ baseline (sẽ điền thêm ở `P0-02`)
-- *(Chưa chạy baseline build/test — điền ở P0-02.)*
+## 3. Lỗi có sẵn từ baseline (`bots` @ `e164df20`, xác nhận ở `P0-02`, KHÔNG sửa lẫn)
+
+| # | Lệnh | Kết quả baseline | Chi tiết lỗi có sẵn | Bằng chứng |
+| --- | --- | --- | --- | --- |
+| B-01 | `scripts/check-invariants.ps1` | exit `1` | `scripts/zcode-parity-audit-report.json:3` chứa chuỗi `RepoPhanTich` (vi phạm Principle IV đã tồn tại sẵn trên `bots`). | `.agent/evidence/P0-02/check-invariants.log` |
+| B-02 | `cargo fmt --all -- --check` | exit `1` | Nhiều file cũ trên `bots` (vd. `ac-agent/src/builtin_plugins.rs`) chưa chạy `rustfmt`. | `.agent/evidence/P0-02/cargo-fmt.log` |
+| B-03 | `cargo clippy --workspace --all-targets -- -D warnings` | exit `101` | 1) `ac-ported-economizer` tests dùng `.expect()` (vi phạm workspace lint `expect_used`). 2) `ac-agent/src/lib.rs` có 3 warning `clippy::type_complexity`. Các crate cốt lõi của lộ trình (`ac-backend`, `ac-tools`, `ac-zcode-bridge`, `ac-pty`) đều **PASS exit 0** với `--lib -- -D warnings`. | `.agent/evidence/P0-02/cargo-clippy.log`, `cargo-clippy-lib.log`, `clippy-*.log` |
+| B-04 | `cargo test --workspace --no-fail-fast` | exit `101` (519 passed, **1 failed**) | Duy nhất `ac-agent/tests/production_features_tests.rs:537` (`mcp_live_discovery_schema_injection_execution_and_health_diagnostics`) fail sẵn trên `bots`. 17/18 crate còn lại pass 100%. | `.agent/evidence/P0-02/cargo-test-all.log` |
+| B-05 | `pnpm --filter @androidcode/android-shell typecheck` | exit `2` | Lỗi TS có sẵn ở các file cũ trong `packages/rpc/src/*.ts` (`verbatimModuleSyntax` / `noUncheckedIndexedAccess`) và `packages/ui/src/*` (`ElectronWebviewTag`, `AppConnectorsSection.tsx`). `pnpm build` (Vite) vẫn **PASS exit 0**. | `.agent/evidence/P0-02/webui-typecheck.log`, `webui-build.log` |
+| B-06 | `pnpm --filter @zcode/session-control test` | exit `1` | Package `@zcode/session-control` chưa có file test nào khớp glob `test/**/*.test.ts`. | `.agent/evidence/P0-02/webui-test.log` |

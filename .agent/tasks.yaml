@@ -19,7 +19,8 @@ tasks:
       - "Lưu log kiểm chứng vào .agent/evidence/P0-01/"
     evidence:
       - ".agent/evidence/P0-01/audit.log"
-    commits: []
+    commits:
+      - "2ce3e2e8"
     flags: []
 
   - id: P0-02
@@ -27,8 +28,8 @@ tasks:
     phase: 0
     depends: []
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Prompt mục 7 (G-FAST, G-FULL)"
       - "Kế hoạch 1.2"
@@ -37,7 +38,17 @@ tasks:
       - "Ghi toàn bộ lệnh thật đã xác minh vào .agent/COMMANDS.md"
       - "Ghi lỗi có sẵn (nếu có) vào .agent/DISCREPANCIES.md không sửa lẫn"
       - "Lưu log baseline vào .agent/evidence/P0-02/"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P0-02/cargo-fmt.log"
+      - ".agent/evidence/P0-02/cargo-clippy-lib.log"
+      - ".agent/evidence/P0-02/cargo-test-all.log"
+      - ".agent/evidence/P0-02/cargo-ndk-jni.log"
+      - ".agent/evidence/P0-02/cargo-ndk-pty.log"
+      - ".agent/evidence/P0-02/verify-16kb.log"
+      - ".agent/evidence/P0-02/webui-install.log"
+      - ".agent/evidence/P0-02/webui-build.log"
+      - ".agent/evidence/P0-02/webui-typecheck.log"
+      - ".agent/evidence/P0-02/gradle-baseline.log"
     commits: []
     flags: []
 

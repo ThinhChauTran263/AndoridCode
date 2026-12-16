@@ -11,3 +11,13 @@
 - Ghi 12 sai lệch thực tế (D-01..D-12) + 6 mục UNVERIFIED (U-01..U-06) vào `.agent/DISCREPANCIES.md`.
 - Điểm quan trọng nhất phát hiện: (1) `router.rs:25` đã có `pub struct BackendStatus` (tránh xung đột tên với enum mới); (2) `ac-tools/src/` có **5** `WalkBuilder::new` (thêm 2 chỗ trong `checkpoint.rs:54` và `repo_map.rs:180`); (3) `ZCodeWebViewShell.kt:407` đã set MIME `.wasm`; (4) `network_security_config.xml` đã cho phép `127.0.0.1` cleartext; (5) `ac-zcode-bridge/src/server.rs` chưa kiểm `Origin` ở WS handshake.
 - Bằng chứng: `.agent/evidence/P0-01/audit.log`.
+
+## 2026-12-17T02:36:00+07:00 — P0-02 DONE
+- Đã chạy và xác minh đầy đủ toàn bộ chuỗi build/test/lint thật trên nhánh `runtime-4-tier`:
+  - `cargo ndk` (arm64-v8a + x86_64, 16KB) `ac-android-jni` + `ac-pty-helper`: PASS (exit 0)
+  - `scripts/verify-16kb.ps1`: PASS 4/4 ELF (exit 0)
+  - `web-ui` `pnpm install --frozen-lockfile` + `pnpm build`: PASS (exit 0)
+  - Gradle `testSideloadDebugUnitTest` + `testPlayDebugUnitTest` + `assembleSideloadDebug` + `assemblePlayDebug`: PASS (exit 0)
+  - `cargo clippy --lib -- -D warnings`: PASS (exit 0) trên `ac-backend`, `ac-tools`, `ac-zcode-bridge`, `ac-pty`.
+- Ghi 6 lỗi có sẵn từ baseline `bots` (B-01..B-06) vào `.agent/DISCREPANCIES.md` mà không sửa lẫn.
+- Cập nhật `.agent/COMMANDS.md` và lưu đầy đủ log tại `.agent/evidence/P0-02/`.
