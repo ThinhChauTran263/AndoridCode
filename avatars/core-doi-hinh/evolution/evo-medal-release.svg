@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey"/>
+  <g id="pattern"/>
+  <g id="number"/>
+  <g id="accessory"/>
+  <g id="detail"/>
+  <g id="evo-medal-release">
+    <g>
+      <path d="M 206.4 171.7 L 187.6 104.4 H 324.4 L 305.6 171.7 Z" fill="#2E9E5B" stroke="#1A1D24" stroke-width="16.5" stroke-linejoin="round"/>
+      <circle cx="256.0" cy="272.0" r="118.0" fill="#D4A73A" stroke="#1A1D24" stroke-width="17.7"/>
+      <circle cx="256.0" cy="272.0" r="92.0" fill="#2E9E5B" stroke="#FFD54A" stroke-width="9.4"/>
+      <g>
+      <path d="M 256 196 L 312 262 H 276 V 336 H 236 V 262 H 200 Z" fill="#FFFFFF" stroke="#1A1D24" stroke-width="7" stroke-linejoin="round"/>
+      <rect x="236" y="346" width="40" height="14" rx="5" fill="#FFD54A" stroke="#1A1D24" stroke-width="4"/>
+    </g>
+      <ellipse cx="223.0" cy="236.6" rx="26.0" ry="15.3" transform="rotate(-28 223.0 236.6)" fill="#FFFFFF" opacity="0.45"/>
+    </g>
+  </g>
+</svg>

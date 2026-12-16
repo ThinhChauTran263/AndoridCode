@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey"/>
+  <g id="pattern"/>
+  <g id="number"/>
+  <g id="accessory"/>
+  <g id="detail"/>
+  <g id="evo-faded">
+    <g>
+      <circle cx="256" cy="256" r="204" fill="#9CA3AF" opacity="0.28"/>
+      <path d="M 118 164 H 394 M 96 248 H 416 M 118 334 H 394" stroke="#E5E7EB" stroke-width="3" stroke-dasharray="16 24" opacity="0.35"/>
+      <g fill="#7D766B" stroke="#524C44" stroke-width="2">
+        <circle cx="160" cy="430" r="8" opacity="0.85"/>
+        <circle cx="182" cy="444" r="5" opacity="0.80"/>
+        <circle cx="336" cy="432" r="8.5" opacity="0.85"/>
+        <circle cx="356" cy="420" r="5" opacity="0.75"/>
+        <circle cx="222" cy="448" r="5" opacity="0.75"/>
+        <circle cx="288" cy="446" r="5.5" opacity="0.78"/>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="l5Aura" cx="50%" cy="50%" r="50%"><stop offset="68%" stop-color="#FFD54A" stop-opacity="0"/><stop offset="92%" stop-color="#FFD54A" stop-opacity="0.34"/><stop offset="100%" stop-color="#FFE082" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g id="base"/>
+  <g id="body"/>
+  <g id="jersey"/>
+  <g id="pattern"/>
+  <g id="number"/>
+  <g id="accessory"/>
+  <g id="detail"/>
+  <g id="evo-l5-huyen-thoai-vang">
+    <g>
+      <circle cx="256" cy="256" r="230" fill="url(#l5Aura)"/>
+      <circle cx="256" cy="256" r="214" fill="none" stroke="#FFD54A" stroke-width="10" opacity="0.95"/>
+      <circle cx="256" cy="256" r="224" fill="none" stroke="#FFF3B0" stroke-width="4" stroke-dasharray="18 12" opacity="0.85"/>
+      <ellipse cx="256" cy="436" rx="126" ry="28" fill="none" stroke="#FFD54A" stroke-width="12" opacity="0.55"/>
+      <ellipse cx="256" cy="436" rx="112" ry="22" fill="none" stroke="#FFF7C2" stroke-width="5" opacity="0.95"/>
+      <polygon points="116.0,116.0 121.8,128.2 134.0,134.0 121.8,139.8 116.0,152.0 110.2,139.8 98.0,134.0 110.2,128.2" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="398.0,116.0 403.1,126.9 414.0,132.0 403.1,137.1 398.0,148.0 392.9,137.1 382.0,132.0 392.9,126.9" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="96.0,252.0 99.8,260.2 108.0,264.0 99.8,267.8 96.0,276.0 92.2,267.8 84.0,264.0 92.2,260.2" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="414.0,234.0 418.5,243.5 428.0,248.0 418.5,252.5 414.0,262.0 409.5,252.5 400.0,248.0 409.5,243.5" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="154.0,77.0 157.5,84.5 165.0,88.0 157.5,91.5 154.0,99.0 150.5,91.5 143.0,88.0 150.5,84.5" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+      <polygon points="358.0,75.0 361.5,82.5 369.0,86.0 361.5,89.5 358.0,97.0 354.5,89.5 347.0,86.0 354.5,82.5" fill="#FFF7C2" stroke="#9E7416" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>
