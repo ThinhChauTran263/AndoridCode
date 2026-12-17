@@ -329,3 +329,6 @@
 
 ### 2026-12-17T20:58:00+07:00 - [G-FULL-FINAL] hoan tat
 - Xanh: workspace test 726/0, ndk 2 ABI + 16KB, web-ui, gradle debug + sideload release, play-compliance, anti-fake, invariants, emulator smoke (0 crash). Do: clippy -D warnings ac-agent (3 type_complexity, B-03). NEEDS_DEVICE: RF8M718CK6F khong ket noi. Evidence: G-FULL-FINAL/REPORT.md.
+
+### 2026-12-17T21:46:24+07:00 - [DOCS] ghi quyet dinh PHAN C (D-031)
+- DROPPED P0-05/P2-08/P3-02; P0-04, P0-08 DONE + EMULATOR_ACCEPTED (evidence C2 da gop ed47d8f1); mo BUG-9 (S3 OPEN) va BUG-10 (S3 ACCEPTED_BASELINE); viet lai HUMAN_REQUEST.md, dau STATE.md, HANDOFF.md. Khong doi ma nguon.

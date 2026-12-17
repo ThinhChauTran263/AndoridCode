@@ -1,9 +1,25 @@
-# HANDOFF — AndroidCode Runtime 4 Tầng (Chuyển giao tại `P2-01` DONE → Tiếp tục từ `P2-02`)
+# HANDOFF - AndroidCode Runtime 4 Tang (cap nhat 2026-12-17T21:46:24+07:00)
 
-> **Ngày lập:** 2026-12-17T11:54:00+07:00
-> **Worktree duy nhất được phép sửa:** `D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier`
-> **Nhánh git:** `runtime-4-tier` (rẽ từ `bots` @ `e164df20`)
-> **TUYỆT ĐỐI KHÔNG sửa** repo gốc `D:\VibeCodeProject\AndroidCode`.
+> **Worktree duy nhat duoc phep sua:** `D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier` (nhanh `runtime-4-tier`; HEAD truoc commit docs nay `2174ae09`).
+> **TUYET DOI KHONG** sua repo goc, ma nguon (rust/, android/, web-ui/) hay nhanh swarm/* tu day. Chi agent tai lieu sua `.agent/*.md` va `.agent/tasks.yaml`.
+
+## 0. HIEN TRANG HIEN TAI (uu tien hon cac muc 1-7 ben duoi, la lich su)
+
+- Quyet dinh: D-031 - DROPPED P0-05, P2-08, P3-02; T2A = GO co dieu kien (EMULATOR_ACCEPTED); P0-04 va P0-08 DONE; bo php-wasm/kiri; baseline clippy+fmt duoc duyet.
+- Task: ACCEPTED_BASELINE 1, DONE 40, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 7. TODO da mo khoa: P2-06, P2-07, P2-10, P3-05, P4-02, P4-04, P4-05.
+- BUG/FIX chua DONE: BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE). BUG-9 CHUA SUA, can con nguoi chap nhan.
+- Con nguoi can lam: xem `.agent/HUMAN_REQUEST.md`.
+- **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
+  - Quan sat luc ghi (git): swarm/p3-05 da gop (f87c5702 + 2174ae09); swarm/ui con 2 commit chua gop (tip 9c68bdc5); swarm/p4-02, swarm/p4-03b, swarm/proot-chain, swarm/p2-10 dang o 833df62d, chua co commit moi. Ten nhanh <-> agent la suy luan, doi chieu lai bang git branch.
+
+**Viec dieu phoi can lam:**
+1. Gop tung nhanh swarm/* vao runtime-4-tier (moi nhanh 1 merge commit); sau moi lan gop chay check-invariants, check-play-compliance, check-anti-fake va test crate lien quan.
+2. Cap nhat tasks.yaml (DONE chi khi co bang chung cua swarm da gop), go co LICENSE_DECISION_PHP / KIRI_UNVERIFIED / NEEDS_HOST / PODMAN_UNVERIFIED khi P3-01, P3-03 xong (D-031).
+3. Chay G-FULL cuoi cung tren runtime-4-tier.
+4. Viet FINAL_REPORT.md (ghi ca rui ro arm64 tren may 16KB that chua thu, EMULATOR_ACCEPTED) va kiem toan muc 8 cua AndroidCode-Prompt-Trien-khai.md.
+5. Go worktree swarm da gop bang git worktree remove (KHONG dung --force).
+
+---
 
 > **CẬP NHẬT TIẾP QUẢN 2026-12-17T12:49+07:00:** đã đóng **FIX-1** (hồi quy rustfmt, `DECISIONS.md` D-006). G-FAST nay BẮT BUỘC chạy `scripts/check-fmt-regressions.ps1`. Chú thích allowlist dùng mã ngắn `ALLOWLIST(runtime-4-tier): (a) P2-03 fs|list|search|git|spawn` / `(b) ckpt blobs|ckpt manifests|ckpt store|spill cache` (giữ cùng dòng, ≤ 100 ký tự). `rustfmt --check` qua stdin luôn exit 0 — phải đếm dòng `Diff in`. Mở **BUG-1 (S2)**. Task kế tiếp: **P2-02**.
 

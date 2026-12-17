@@ -370,7 +370,7 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: HG-1
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs:
       - "Kế hoạch 3.1, 3.2, 4.3.1, Đợt 0"
@@ -385,9 +385,14 @@ tasks:
       - "android/app/src/androidTestSideload/java/dev/androidcode/app/spike/S10ProotPhantomSpikeTest.kt"
       - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-instrument.log"
       - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-logcat.log"
+      - ".agent/evidence/C2/REPORT.md"
+      - ".agent/evidence/C2/FULL-LOGS-SHA256.txt"
+      - "docs/spike/REPORT-dot0.md"
     commits:
       - "3d94fbc3"
-    flags: []
+      - "ed47d8f1"
+    flags: [EMULATOR_ACCEPTED]
+    notes: "D-031 (C2, C5): DONE kem co EMULATOR_ACCEPTED. libproot + guest bionic 16KB chay tren AVD API 37 16KB; workload 4KB API 37 + Galaxy S10 PASS; loi tren AVD 16KB do rootfs Debian x86_64 can 4KB (rootfs arm64 that can 64KB). Evidence C2 tren nhanh swarm/c2 DA GOP vao runtime-4-tier (merge ed47d8f1). Rui ro: arm64 tren may 16KB that chua duoc thu (ghi vao FINAL_REPORT.md)."
 
   - id: P0-05
     type: feature
@@ -397,7 +402,7 @@ tasks:
     phase: 0
     depends: [P0-02]
     gate: HG-1
-    status: NEEDS_DEVICE
+    status: DROPPED
     attempts: 1
     doc_refs:
       - "Kế hoạch 4.3.2, Đợt 0"
@@ -411,6 +416,7 @@ tasks:
       - "docs/spike/README-HG1.md"
     commits: []
     flags: []
+    notes: "DROPPED theo D-031 (C1/C6): hoan v1 - Tang 3 SSH thay the. Khong chay PoC AVF."
 
   - id: P0-06
     type: feature
@@ -480,16 +486,21 @@ tasks:
     phase: 0
     depends: [P0-04, P0-05, P0-06, P0-07]
     gate: HG-2
-    status: TODO
+    status: DONE
     attempts: 0
     doc_refs:
       - "Kế hoạch Đợt 0, mục 5.1, mục 8"
     dod:
       - "Tạo docs/spike/REPORT-dot0.md tổng hợp số đo thật + đề xuất Go/No-go cho T2A, T2B, Docker-in-VM"
       - "Cập nhật bản nháp v1.2 nếu đủ dữ liệu từ HG-1; dừng ở HG-2 chờ con người chốt Go/No-go"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - "docs/spike/REPORT-dot0.md"
+      - ".agent/evidence/C2/REPORT.md"
+      - ".agent/evidence/C2/FULL-LOGS-SHA256.txt"
+    commits:
+      - "ed47d8f1"
+    flags: [EMULATOR_ACCEPTED]
+    notes: "D-031 (C2): con nguoi chot PHUONG AN 1 = T2A GO co dieu kien (co EMULATOR_ACCEPTED), thay ket luan NO-GO tam thoi trong REPORT-dot0.md. HG-2 da chot. P0-05 DROPPED (D-031) nen khong con la dieu kien. Evidence C2 da gop (ed47d8f1)."
 
   # ==================== ĐỢT 1 — Nền tảng + Tầng 0 (không chờ HG-2) ====================
   - id: P1-01
@@ -1226,6 +1237,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031 (C2): HG-2 chot T2A=GO co dieu kien, cuoi cung gan co EMULATOR_ACCEPTED khi xong."
 
   - id: P2-07
     type: feature
@@ -1244,6 +1256,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031: lam sau P2-06."
 
   - id: P2-08
     type: feature
@@ -1253,7 +1266,7 @@ tasks:
     phase: 2
     depends: [P2-01, P2-02, P2-04]
     gate: HG-2
-    status: TODO
+    status: DROPPED
     attempts: 0
     doc_refs: ["Thiết kế 3.2, Phụ lục C.4", "Kế hoạch 4.3.2, Đợt 2"]
     dod:
@@ -1262,6 +1275,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "DROPPED theo D-031 (C1/C6): hoan v1 - Tang 3 SSH thay the; AVF chi bao Unavailable kem ly do."
 
   - id: P2-09
     type: feature
@@ -1304,7 +1318,7 @@ tasks:
     root_cause: null
     title: "Nghiệm thu Đợt 2 (Kế hoạch mục 7)"
     phase: 2
-    depends: [P2-03, P2-05, P2-06, P2-07, P2-08, P2-09]
+    depends: [P2-03, P2-05, P2-06, P2-07, P2-09]
     gate: HG-2
     status: TODO
     attempts: 0
@@ -1314,6 +1328,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031. Da bo P2-08 khoi depends (DROPPED); nghiem thu chi cho nhanh T2A + SSH."
 
   # ==================== ĐỢT 3 ====================
   - id: P3-01
@@ -1372,7 +1387,7 @@ tasks:
     phase: 3
     depends: [P2-10]
     gate: HG-4
-    status: TODO
+    status: DROPPED
     attempts: 0
     doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch Đợt 3"]
     dod:
@@ -1380,6 +1395,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "DROPPED theo D-031 (C1/C6): Cloud hoan v1. Giu trait, khong provider, UI an muc Cloud."
 
   - id: P3-03
     type: feature
@@ -1461,7 +1477,7 @@ tasks:
     root_cause: null
     title: "Nghiệm thu Đợt 3"
     phase: 3
-    depends: [P3-01, P3-02, P3-03, P3-04]
+    depends: [P3-01, P3-03, P3-04]
     gate: null
     status: TODO
     attempts: 0
@@ -1471,6 +1487,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031. Da bo P3-02 khoi depends (DROPPED); bo phan Cloud. Phan Android (an Cloud, AVF Unavailable, chuyen string Termux sang flavor res) da gop f87c5702; con nghiem thu Dot 3."
 
   # ==================== ĐỢT 4 ====================
   - id: P4-01
@@ -1519,6 +1536,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa: HG-3 DONE (secret PACK_SIGNING_KEY_B64 co tren repo, khoa bi mat da xoa co chu dich). Workflow chi chay bang workflow_dispatch; neu khong chay duoc CI thi kiem bang khoa test tam + HUMAN_REQUEST.md."
 
   - id: P4-03
     type: feature
@@ -1573,6 +1591,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031: lam sau P2-06 (va P4-01 DONE)."
 
   - id: P4-05
     type: feature
@@ -1590,6 +1609,7 @@ tasks:
     evidence: []
     commits: []
     flags: []
+    notes: "Mo khoa theo D-031: cho P4-02, P4-03, P4-04. Nghiem thu >=3x so voi T2A theo so do that cua P0-06."
 
   - id: BUG-6
     type: bug
@@ -1836,3 +1856,49 @@ tasks:
       - ".agent/evidence/FIX-5/check-invariants.exit"
       - ".agent/evidence/FIX-5/play-compliance.exit"
     commits: ["439c6682"]
+
+  - id: BUG-9
+    type: bug
+    severity: S3
+    root_cause: "Diem 3 AUDIT-TABLES: spill_dir, economizer_* va CrewCoordinator lay duong dan tu workspace_root/.androidcode (ToolDispatcher::new). Tren workspace remote (SSH) workspace_root la thu muc placeholder cuc bo nen cac du lieu nay nam o thu muc cuc bo placeholder, khong nam tren host. Khong lo noi dung workspace remote ra o cuc bo ngoai du lieu cua chinh app."
+    title: "Diem 3 audit: spill/economizer/crew dung workspace_root/.androidcode tren workspace remote (thu muc placeholder cuc bo)"
+    phase: 2
+    depends: []
+    gate: null
+    status: OPEN
+    attempts: 0
+    doc_refs:
+      - "DECISIONS.md D-029 (diem 3 con mo), D-030, D-031"
+      - ".agent/AUDIT-TABLES.md diem 3"
+    dod:
+      - "CHUA SUA. Giu nguyen ToolDispatcher::new cho v1."
+      - "Con nguoi chap nhan S3 ton tai trong v1, hoac giao FIX rieng chuyen spill/economizer/crew sang thu muc du lieu cua app (nhom b)."
+    evidence:
+      - ".agent/AUDIT-TABLES.md"
+      - ".agent/DECISIONS.md"
+    commits: []
+    flags: [HUMAN_ACCEPT_REQUIRED]
+    notes: "OPEN, CHUA SUA (D-031). Can con nguoi chap nhan S3 (xem HUMAN_REQUEST.md muc 2)."
+
+  - id: BUG-10
+    type: bug
+    severity: S3
+    root_cause: "cargo clippy --workspace --all-targets -D warnings con baseline 445 loi (DISCREPANCIES B-03; MERGE-2, MERGE-3) va fmt drift B-01/B-02. Con nguoi duyet baseline (D-021 C11, D-031). Quy tac: khong them loi MOI so voi baseline."
+    title: "Baseline clippy (445 loi) + fmt duoc duyet - theo doi khong tang"
+    phase: 2
+    depends: []
+    gate: null
+    status: ACCEPTED_BASELINE
+    attempts: 0
+    doc_refs:
+      - "DECISIONS.md D-021 C11, D-031"
+      - "DISCREPANCIES.md B-03"
+    dod:
+      - "Khong them loi clippy/fmt moi so voi baseline (check-fmt-regressions.ps1 + clippy-set-diff)."
+      - "So lieu baseline moi do agent clippy-baseline cung cap sau; cap nhat muc nay khi co."
+    evidence:
+      - ".agent/evidence/G-FULL-FINAL/clippy-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+    commits: []
+    flags: []
+    notes: "ACCEPTED_BASELINE (D-031). 445 la so cu tu MERGE-2/MERGE-3, chua do lai o G-FULL-FINAL; cho so lieu cua agent clippy-baseline."

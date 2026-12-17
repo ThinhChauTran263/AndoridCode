@@ -1,27 +1,27 @@
-# AndroidCode Runtime 4-Tier — Agent State (Handoff Ready)
+# AndroidCode Runtime 4-Tier - Agent State (Handoff Ready)
 
-- **Branch:** `runtime-4-tier` (linked worktree: `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`, branched from `bots` @ `e164df20`)
-- **HEAD at Handoff:** `1e0f513e` (+ handoff doc commit)
-- **Current Phase:** Đợt 1 DONE 100% (G-FULL + emulator-5554 + Galaxy S10 RF8M718CK6F + BUG-WV dual-WebView); Đợt 0 S10 spikes DONE (`P0-04` Android 12/4KB + `P0-06` default/unlimited/restored); Đợt 2 `P2-01` (`SshCore`) DONE & NDK 16KB verified.
-- **Takeover:** tiếp quản tại `be7c09da` (2026-12-17 12:19 +07); A0 commit `9a837169`; FIX-1 (S1, hồi quy rustfmt) DONE; BUG-1 (S2) mở — sửa trong Đợt 2 trước P2-10.
-- **Active Task:** `P2-03` (BUG-3 S0 DONE @ fb99d380)
-- **Loop Iteration:** 24
-- **Last Updated:** 2026-12-17T13:24:00+07:00
-- **Completed Tasks (22 DONE):** `HG0-01`, `BUG-WV`, `P0-01`, `P0-02`, `P0-03`, `P0-07`, `P1-01`, `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-06`, `P1-07`, `P1-08`, `P1-09`, `P1-10`, `P1-11`, `P1-12`, `P1-13`, `P2-01`, `FIX-1`, `P2-02`
-- **Open BUG/FIX:** `BUG-2` (S1, làm ngay), `BUG-1` (S2, trước P2-10)
-- **NEEDS_DEVICE (3):** `P0-04` (S10 Android 12/4KB DONE; giữ `NEEDS_DEVICE` cho Android 17 / 16KB thật), `P0-05` (chờ Pixel có Linux Terminal AVF), `P0-06` (đã đo xong Galaxy S10 Android 12; còn thiếu Pixel AVF nếu muốn so sánh 3 backend)
-- **Next Unlocked Tasks for Handoff Agent (10 tasks, theo thứ tự):**
-  1. `P2-02` (`SftpFs` + `search_text`/`git_exec` phía host + `watch`)
-  2. `P2-03` (Chuyển `ac-tools` theo thứ tự mục 0.3 → `remote_safe = true` + bỏ allowlist nhóm a đã chuyển)
-  3. `P2-04` (`PortForwarder` + `RemotePortDetector`)
-  4. `P2-05` (`hosts.toml` + 1-command capability probe + UI `Settings -> Hosts`)
-  5. `P2-09` (UI `Settings -> Runtime Environments` + `Settings -> Storage` + banner Phantom Killer / StorageLow / đề xuất chuyển tầng)
-  6. `P3-01` (`ContainerRuntime`: Docker/Podman + Kiri đã xác minh Apache-2.0 & CLI)
-  7. `P3-03` (Tầng 0B WASM: Pyodide, PGlite, sql.js (+ php-wasm), tool `run_wasm`, timeout 60s, output cap 1MB, REPL)
-  8. `P3-04` (Local-first + Sync: SHA-256 batch diff, loại trừ thư mục nặng, xung đột giữ host + `.conflict-<ts>`)
-  9. `P4-01` (`pack_installer`: `journal.json` + backup/rollback + 2 Ed25519 keys `current`/`next` + `PrefixMismatch` + cảnh báo user phụ + refcount)
-  10. `P4-03` (`ExternalTermuxBackend` qua `SshCore` `127.0.0.1:8022` + `RUN_COMMAND` chỉ trong `src/sideload/AndroidManifest.xml`, test Docker sshd:8022 + Termux APK thật rồi GỠ)
-- **STRICTLY LOCKED (DO NOT IMPLEMENT):** `P0-04` (Android 17/16KB), `P0-05` (Pixel AVF), `P0-08` (`HG-2`), `P2-06`, `P2-07`, `P2-08`, `P2-10`, `P3-02` (`HG-4`), `P3-05`, `P4-02` (`HG-3`), `P4-04`, `P4-05`
+- **Branch:** `runtime-4-tier` (worktree `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`)
+- **HEAD truoc commit docs nay:** `2174ae09` (docs(agent): record post-merge gates for swarm/p3-05). Commit docs(agent): record Part C decisions, DROPPED tasks and BUG-9 la HEAD moi.
+- **Last Updated:** 2026-12-17T21:46:24+07:00
+- **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).
+- **Tong so task:** 58 - ACCEPTED_BASELINE 1, DONE 40, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 7
+- **DROPPED:** P0-05, P2-08, P3-02
+- **TODO (da mo khoa):** P2-06, P2-07, P2-10, P3-05, P4-02, P4-04, P4-05
+- **NEEDS_DEVICE:** P0-06, P2-05, P2-09, P3-01, P3-03, P4-03
+- **IN_PROGRESS / BLOCKED:** (khong) / (khong)
+- **BUG/FIX chua DONE:** BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)
+- **Co EMULATOR_ACCEPTED:** P0-04, P0-08 (rui ro: arm64 tren may 16KB that chua thu).
+- **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
+  - Quan sat luc ghi (git): swarm/p3-05 da gop (f87c5702 + 2174ae09); swarm/ui con 2 commit chua gop (tip 9c68bdc5); swarm/p4-02, swarm/p4-03b, swarm/proot-chain, swarm/p2-10 dang o 833df62d, chua co commit moi. Ten nhanh <-> agent la suy luan, doi chieu lai bang git branch.
+
+**Viec dieu phoi can lam:**
+1. Gop tung nhanh swarm/* vao runtime-4-tier (moi nhanh 1 merge commit); sau moi lan gop chay check-invariants, check-play-compliance, check-anti-fake va test crate lien quan.
+2. Cap nhat tasks.yaml (DONE chi khi co bang chung cua swarm da gop), go co LICENSE_DECISION_PHP / KIRI_UNVERIFIED / NEEDS_HOST / PODMAN_UNVERIFIED khi P3-01, P3-03 xong (D-031).
+3. Chay G-FULL cuoi cung tren runtime-4-tier.
+4. Viet FINAL_REPORT.md (ghi ca rui ro arm64 tren may 16KB that chua thu, EMULATOR_ACCEPTED) va kiem toan muc 8 cua AndroidCode-Prompt-Trien-khai.md.
+5. Go worktree swarm da gop bang git worktree remove (KHONG dung --force).
+
+> Cac muc `Cap nhat ...` ben duoi la lich su theo thoi gian; neu mau thuan voi phan dau nay thi phan dau nay dung (cac cau STRICTLY LOCKED cu da het hieu luc sau D-031).
 
 ## Cập nhật 2026-12-17T13:45+07:00
 - P2-02 DONE; BUG-2 (S1, đóng B-04) DONE — `cargo test --workspace` 629 pass / 0 fail.
