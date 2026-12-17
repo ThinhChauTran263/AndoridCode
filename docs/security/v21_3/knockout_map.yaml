@@ -1,0 +1,21 @@
+# V21.3 Guard Knockout Map (Phase E, Rule 9)
+#
+# Covers the new V21.3 guards required by the V21.3 Closing Round (H1 + H2).
+# Under `AC_KNOCKOUT=<guard_id>` (compiled ONLY with `--features knockout`,
+# never shipped in release `.so` or `libandroidcode_pty_helper.so`),
+# every mapped probe MUST FAIL; any probe that still PASSes is vacuous.
+
+version: 3
+guards:
+  RT-13t:
+    priority: P0
+    guard_id: shell_seccomp
+    description: Disable seccomp-BPF Binder ioctl filter on spawned shell children
+  RT-31a:
+    priority: P0
+    guard_id: otp_handoff_isolation
+    description: Disable OTP handoff isolation (leak typed OTP into LLM response/audit/chat)
+  RT-31b:
+    priority: P0
+    guard_id: otp_handoff_isolation
+    description: Disable local chat-box interception while an OTP handoff is pending
