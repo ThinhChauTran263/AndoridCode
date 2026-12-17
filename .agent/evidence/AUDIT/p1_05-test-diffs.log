@@ -1,0 +1,290 @@
+=================== 54b18ade
+54b18ade feat(ac-tools): migrate list_dir/glob/grep/git_status/git_diff to WorkspaceFs on remote workspaces (P2-03 slice 1)
+
+diff --git a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+index 1583c728..f664f1f6 100644
+--- a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
++++ b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+@@ -117,8 +117,3 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    for hidden in [
+-        "grep",
+-        "glob",
+-        "list_dir",
+-        "git_status",
+-        "lsp",
+-        "open_document",
+-    ] {
++    // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status migrated to WorkspaceFs → now visible;
++    // examples switched to tools still pending migration. See DECISIONS.md.)
++    for hidden in ["repo_map", "apply_patch", "lsp", "open_document"] {
+@@ -132 +127,11 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    for visible in ["read_file", "write_file", "shell_exec", "web_fetch"] {
++    for visible in [
++        "read_file",
++        "write_file",
++        "shell_exec",
++        "web_fetch",
++        "grep",
++        "glob",
++        "list_dir",
++        "git_status",
++        "git_diff",
++    ] {
+@@ -141,7 +146 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-        .execute_tool(
+-            "t1",
+-            "c1",
+-            "grep",
+-            r#"{"pattern":"hello"}"#,
+-            CancellationToken::new(),
+-        )
++        .execute_tool("t1", "c1", "repo_map", "{}", CancellationToken::new())
+@@ -151 +150 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("grep"),
++        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("repo_map"),
+@@ -161,5 +160 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-                (
+-                    "c2".to_string(),
+-                    "grep".to_string(),
+-                    r#"{"pattern":"foo"}"#.to_string(),
+-                ),
++                ("c2".to_string(), "repo_map".to_string(), "{}".to_string()),
+@@ -168,2 +163,2 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-                    "glob".to_string(),
+-                    r#"{"pattern":"*.rs"}"#.to_string(),
++                    "lsp".to_string(),
++                    r#"{"operation":"diagnostics","path":"a.rs"}"#.to_string(),
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index 70adffb3..3f01a7ec 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -26,0 +27,2 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++    // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status/git_diff were migrated to WorkspaceFs
++    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md.)
+@@ -28,3 +29,0 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-        "grep",
+-        "glob",
+-        "list_dir",
+@@ -32,2 +30,0 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-        "git_status",
+-        "git_diff",
+@@ -58,0 +56,5 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "grep",
++        "glob",
++        "list_dir",
++        "git_status",
++        "git_diff",
+@@ -79 +81,2 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-    let err = check_tool_remote_safety("grep", remote_caps)
++    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map` (not yet).
++    let err = check_tool_remote_safety("repo_map", remote_caps)
+@@ -85 +88 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-                message.contains("grep"),
++                message.contains("repo_map"),
+@@ -93 +96 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-    assert!(check_tool_remote_safety("grep", Capabilities::LOCAL_FS).is_ok());
++    assert!(check_tool_remote_safety("repo_map", Capabilities::LOCAL_FS).is_ok());
+=================== 9e1c3f16
+9e1c3f16 feat(agent): P2-03 slice 2 run background jobs on remote host
+
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index 3f01a7ec..c3333705 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -28 +28,3 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md.)
++    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md D-007.
++    // P2-03 lát 2 TEST_CHANGED: job_output/job_list/job_kill now run on the remote host
++    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.)
+@@ -38,3 +39,0 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-        "job_output",
+-        "job_list",
+-        "job_kill",
+@@ -61,0 +61,3 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "job_output",
++        "job_list",
++        "job_kill",
+=================== b8f4225c
+b8f4225c feat(tools): P2-03 slice 3 build repo map through WorkspaceFs
+
+diff --git a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+index f664f1f6..c9288eb2 100644
+--- a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
++++ b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+@@ -118,2 +118,4 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    // examples switched to tools still pending migration. See DECISIONS.md.)
+-    for hidden in ["repo_map", "apply_patch", "lsp", "open_document"] {
++    // examples switched to tools still pending migration. See DECISIONS.md.
++    // P2-03 lát 3 TEST_CHANGED: repo_map migrated to WorkspaceFs (D-010) → now visible; its role
++    // as the local-only example is taken by `search_document`, also concurrency-safe.)
++    for hidden in ["search_document", "apply_patch", "lsp", "open_document"] {
+@@ -136,0 +139 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
++        "repo_map",
+@@ -146 +149,7 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-        .execute_tool("t1", "c1", "repo_map", "{}", CancellationToken::new())
++        .execute_tool(
++            "t1",
++            "c1",
++            "search_document",
++            r#"{"path":"a.pdf","query":"x"}"#,
++            CancellationToken::new(),
++        )
+@@ -150 +159,2 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("repo_map"),
++        res.content.contains("UnsupportedOnRemoteWorkspace")
++            && res.content.contains("search_document"),
+@@ -160 +170,5 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-                ("c2".to_string(), "repo_map".to_string(), "{}".to_string()),
++                (
++                    "c2".to_string(),
++                    "search_document".to_string(),
++                    r#"{"path":"a.pdf","query":"x"}"#.to_string(),
++                ),
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index c3333705..cf649d0c 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -30 +30,3 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.)
++    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.
++    // P2-03 lát 3 TEST_CHANGED: repo_map now lists/reads via WorkspaceFs (live test
++    // p2_03_remote_repo_map_tests) and moved below; see D-010.)
+@@ -32 +33,0 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-        "repo_map",
+@@ -63,0 +65 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "repo_map",
+@@ -83,2 +85,3 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map` (not yet).
+-    let err = check_tool_remote_safety("repo_map", remote_caps)
++    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map`, then (lát 3,
++    // D-010: repo_map migrated) to `lsp`, which still needs the local filesystem.
++    let err = check_tool_remote_safety("lsp", remote_caps)
+@@ -90 +93 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-                message.contains("repo_map"),
++                message.contains("lsp"),
+@@ -98 +101 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
+-    assert!(check_tool_remote_safety("repo_map", Capabilities::LOCAL_FS).is_ok());
++    assert!(check_tool_remote_safety("lsp", Capabilities::LOCAL_FS).is_ok());
+=================== 12e67e5a
+12e67e5a feat(tools): route checkpoint snapshot/diff/rollback/restore through WorkspaceFs; revert tools remote_safe (P2-03 slice 4)
+
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index cf649d0c..e7176552 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -32 +32,4 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    // p2_03_remote_repo_map_tests) and moved below; see D-010.)
++    // p2_03_remote_repo_map_tests) and moved below; see D-010.
++    // P2-03 lát 4 TEST_CHANGED: revert_stage/revert_redo now restore through
++    // CheckpointStore::restore_file_fs on WorkspaceFs (live test
++    // p2_03_remote_checkpoint_tests) and moved below; see D-011.)
+@@ -37,2 +39,0 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-        "revert_stage",
+-        "revert_redo",
+@@ -65,0 +67,2 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "revert_stage",
++        "revert_redo",
+=================== 3d2d7c3a
+3d2d7c3a feat(tools): read open_document/search_document/read_image through WorkspaceFs; document lsp/formatters reasons (P2-03 slice 5)
+
+diff --git a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+index c9288eb2..3a73b7d5 100644
+--- a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
++++ b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+@@ -120,2 +120,4 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    // as the local-only example is taken by `search_document`, also concurrency-safe.)
+-    for hidden in ["search_document", "apply_patch", "lsp", "open_document"] {
++    // as the local-only example is taken by `search_document`, also concurrency-safe.
++    // P2-03 lát 5 TEST_CHANGED: open_document/search_document migrated to WorkspaceFs (D-012) →
++    // now visible; the concurrency-safe local-only example is `lsp` (needs interactive stdio).)
++    for hidden in ["apply_patch", "multi_edit", "lsp", "enter_worktree"] {
+@@ -139,0 +142,3 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
++        "open_document",
++        "search_document",
++        "read_image",
+@@ -152,2 +157,2 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-            "search_document",
+-            r#"{"path":"a.pdf","query":"x"}"#,
++            "lsp",
++            r#"{"operation":"diagnostics","path":"a.rs"}"#,
+@@ -159,2 +164 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-        res.content.contains("UnsupportedOnRemoteWorkspace")
+-            && res.content.contains("search_document"),
++        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("lsp"),
+@@ -172,2 +176,2 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-                    "search_document".to_string(),
+-                    r#"{"path":"a.pdf","query":"x"}"#.to_string(),
++                    "lsp".to_string(),
++                    r#"{"operation":"hover","path":"a.rs","line":1,"character":1}"#.to_string(),
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index e7176552..c92e8d01 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -35,8 +35,4 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    // p2_03_remote_checkpoint_tests) and moved below; see D-011.)
+-    for local_only in [
+-        "lsp",
+-        "open_document",
+-        "search_document",
+-        "enter_worktree",
+-        "exit_worktree",
+-    ] {
++    // p2_03_remote_checkpoint_tests) and moved below; see D-011.
++    // P2-03 lát 5 TEST_CHANGED: open_document/search_document now read bytes through
++    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.)
++    for local_only in ["lsp", "enter_worktree", "exit_worktree"] {
+@@ -68,0 +65,3 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "open_document",
++        "search_document",
++        "read_image",
+=================== 1be0bfaa
+1be0bfaa feat(tools): apply_patch/multi_edit/cd through WorkspaceFs on remote workspaces (P2-03 slice 6)
+
+diff --git a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+index 3a73b7d5..e80271a9 100644
+--- a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
++++ b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+@@ -123 +123,4 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    for hidden in ["apply_patch", "multi_edit", "lsp", "enter_worktree"] {
++    // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit migrated to WorkspaceFs (D-013) → now
++    // visible; hidden examples are the tools still local-only.
++    // `cd` migrated too (D-013, slice 6b).
++    for hidden in ["lsp", "enter_worktree", "exit_worktree"] {
+@@ -144,0 +148,3 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
++        "apply_patch",
++        "multi_edit",
++        "cd",
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index c92e8d01..511750d7 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -37 +37,3 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.)
++    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.
++    // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit now read/write through WorkspaceFs
++    // (live test p2_03_remote_edit_tests) and moved below; see D-013.)
+@@ -67,0 +70,2 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
++        "apply_patch",
++        "multi_edit",
+=================== f4d4efb5
+f4d4efb5 feat(tools): enter_worktree/exit_worktree on the remote host through WorkspaceFs (P2-03 slice 7)
+
+diff --git a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+index e80271a9..f34f6114 100644
+--- a/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
++++ b/rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+@@ -126 +126,3 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
+-    for hidden in ["lsp", "enter_worktree", "exit_worktree"] {
++    // P2-03 lát 7 TEST_CHANGED: enter_worktree/exit_worktree migrated (D-017) → now visible.
++    {
++        let hidden = "lsp";
+diff --git a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+index 511750d7..3c7f1198 100644
+--- a/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
++++ b/rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+@@ -40 +40,4 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
+-    for local_only in ["lsp", "enter_worktree", "exit_worktree"] {
++    // P2-03 lát 7 TEST_CHANGED: enter_worktree/exit_worktree now run git on the host via
++    // WorkspaceFs::git_exec (live test p2_03_remote_worktree_tests) and moved below; see D-017.
++    {
++        let local_only = "lsp";

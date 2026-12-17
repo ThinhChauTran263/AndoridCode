@@ -1,0 +1,27 @@
+11:use std::fs::OpenOptions;
+698:        let persisted = std::fs::read(&economizer_state_path)
+1344:            let _ = std::fs::create_dir_all(parent);
+1355:            if std::fs::write(&tmp_path, &bytes).is_ok() {
+1357:                    let _ = std::fs::remove_file(&self.economizer_state_path);
+1359:                if std::fs::rename(&tmp_path, &self.economizer_state_path).is_err() {
+1360:                    let _ = std::fs::write(&self.economizer_state_path, &bytes);
+1361:                    let _ = std::fs::remove_file(&tmp_path);
+1381:            let _ = std::fs::create_dir_all(parent);
+1437:            if std::fs::write(&tmp, &bytes).is_ok() {
+1439:                    let _ = std::fs::remove_file(&path);
+1441:                if std::fs::rename(&tmp, &path).is_err() {
+1442:                    let _ = std::fs::write(&path, &bytes);
+1443:                    let _ = std::fs::remove_file(&tmp);
+1451:            let _ = std::fs::create_dir_all(parent);
+1760:            Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+1857:            || std::fs::read(canonical).ok(),
+5442:                let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+6453:                let _ = std::fs::create_dir_all(&plans_dir);
+6554:                        final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
+8076:                    let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+8104:                    let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+8230:                    if let Err(e) = std::fs::remove_file(&canonical) {
+8261:                        let _ = std::fs::remove_file(&from);
+9217:        std::fs::create_dir_all(dir.path().join("src/agent")).unwrap();
+9218:        std::fs::write(dir.path().join("src/agent/session.rs"), "").unwrap();
+9219:        std::fs::write(dir.path().join("README.md"), "").unwrap();

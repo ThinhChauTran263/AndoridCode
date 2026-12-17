@@ -1,0 +1,121 @@
+=== read_file arms=3328,5422
+   CALLS exec_read_file@3446-3492 forbidden=1 gate=[3466] toks=resolve_path_from_cwd,self.backend.,uses_remote_workspace_fs
+       HIT L3486: if !canonical.exists() {
+=== write_file arms=5423
+   REMOTE-GATE L5430: if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L5431: return self.exec_write_file_remote(path_str, content).await;
+   LOCAL-FS L5442: let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+   CALLS exec_write_file_remote@3531-3584 forbidden=0 gate=[] toks=active_workspace_fs,resolve_ws_path_from_cwd
+=== apply_patch arms=5466
+   REMOTE-GATE L5468: if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L5469: return self.exec_apply_patch_remote(args).await;
+   CALLS exec_apply_patch_remote@7621-7680 forbidden=0 gate=[] toks=active_workspace_fs,resolve_ws_path_from_cwd
+=== multi_edit arms=5533
+   REMOTE-GATE L5535: if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L5536: return self.exec_multi_edit_remote(args).await;
+   CALLS exec_multi_edit_remote@7683-7745 forbidden=0 gate=[] toks=active_workspace_fs,resolve_ws_path_from_cwd
+=== list_dir arms=3332,5603
+=== repo_map arms=3336,5604
+=== glob arms=3340,5605
+=== grep arms=3344,5606
+=== shell_exec arms=5607
+   REMOTE-GATE L5620: let remote_ws = self.uses_remote_workspace_fs();
+=== git_status arms=3348,5910
+=== git_diff arms=3352,5911
+=== preview arms=3356,5912
+   CALLS exec_preview@4772-4839 forbidden=0 gate=[] toks=self.backend.,self.workspace_root
+=== get_preview_errors arms=3360,5913
+   CALLS exec_get_preview_errors@4841-4877 forbidden=0 gate=[] toks=
+=== runtime_status arms=3364,5914
+   CALLS exec_runtime_status@4879-4919 forbidden=0 gate=[] toks=self.backend.,self.workspace_root
+=== preview_console_logs arms=3368,5915
+   CALLS exec_preview_console_logs@4921-4946 forbidden=0 gate=[] toks=
+=== preview_screenshot arms=3278
+=== todowrite arms=6085
+=== todoread arms=3372,6184
+   CALLS exec_todoread@4948-4983 forbidden=0 gate=[] toks=
+=== ask_user arms=5916
+=== memory_query arms=3376,6185
+   CALLS exec_memory_query@4985-5002 forbidden=0 gate=[] toks=
+=== memory_save arms=6186
+=== memory_forget arms=6261
+=== list_mcp_resources arms=3380,6305
+   CALLS exec_list_mcp_resources@5004-5078 forbidden=0 gate=[] toks=self.workspace_root
+=== read_mcp_resource arms=3384,6306
+   CALLS exec_read_mcp_resource@5080-5137 forbidden=0 gate=[] toks=self.workspace_root
+=== use_skill arms=6307
+=== delegate_subagent arms=3272,6333
+=== web_fetch arms=3388,6337
+   CALLS exec_web_fetch@3586-3630 forbidden=0 gate=[] toks=
+=== web_search arms=3392,6338
+   CALLS exec_web_search@3632-3699 forbidden=0 gate=[] toks=
+=== job_output arms=3396,6339
+   CALLS exec_job_output@3793-3844 forbidden=0 gate=[3794] toks=uses_remote_workspace_fs
+=== job_list arms=3400,6340
+   CALLS exec_job_list@3846-3874 forbidden=0 gate=[3847] toks=uses_remote_workspace_fs
+=== job_kill arms=6341
+   REMOTE-GATE L6345: let res = if self.uses_remote_workspace_fs() {
+=== cd arms=6366
+   REMOTE-GATE L6371: if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L6372: return self.exec_cd_remote(path_str).await;
+   CALLS exec_cd_remote@7572-7597 forbidden=0 gate=[] toks=active_workspace_fs,resolve_ws_path_from_cwd,self.workspace_root
+=== cancel arms=6398
+   REMOTE-GATE L6409: let res = if self.uses_remote_workspace_fs() {
+=== enter_plan_mode arms=6440
+   LOCAL-FS L6453: let _ = std::fs::create_dir_all(&plans_dir);
+=== exit_plan_mode arms=6462
+   LOCAL-FS L6554: final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
+=== tool_search arms=3404,6580
+   CALLS exec_tool_search@3876-3994 forbidden=0 gate=[] toks=
+=== present arms=6581
+   LOCAL-FS L6611: obj.insert("exists".into(), Value::Bool(canonical.exists()));
+=== read_image arms=3408
+   CALLS exec_read_image@3996-4075 forbidden=0 gate=[] toks=
+=== session_search arms=3409,6643
+   CALLS exec_session_search@4077-4109 forbidden=0 gate=[] toks=
+=== session_read arms=3413,6644
+   CALLS exec_session_read@4111-4177 forbidden=0 gate=[] toks=
+=== revert_stage arms=6645
+=== revert_redo arms=6653
+=== lsp arms=3417,6657
+   CALLS exec_lsp@6677-6722 forbidden=0 gate=[] toks=resolve_path_from_cwd,self.workspace_root
+=== open_document arms=3421,6658
+   CALLS exec_open_document@6724-6769 forbidden=0 gate=[6741] toks=resolve_path_from_cwd,uses_remote_workspace_fs
+=== search_document arms=3425,6659
+   CALLS exec_search_document@6771-6811 forbidden=0 gate=[6782] toks=resolve_path_from_cwd,uses_remote_workspace_fs
+=== propose_change arms=6660
+   CALLS exec_propose_change@6813-6889 forbidden=0 gate=[] toks=
+=== work_brief arms=6661
+   CALLS exec_work_brief@6891-6901 forbidden=0 gate=[] toks=
+=== work_report arms=6662
+   CALLS exec_work_report@6903-6916 forbidden=0 gate=[] toks=
+=== team_task_create arms=6663
+   CALLS exec_team_task_create@6918-6961 forbidden=0 gate=[] toks=
+=== team_task_list arms=3429,6664
+   CALLS exec_team_task_list@6963-6979 forbidden=0 gate=[] toks=
+=== team_task_update arms=6665
+   CALLS exec_team_task_update@6981-7067 forbidden=0 gate=[] toks=
+=== timeline_tasks arms=6666
+   CALLS exec_timeline_tasks@7069-7103 forbidden=0 gate=[] toks=
+=== cron_create arms=6667
+   CALLS exec_cron_create@7105-7129 forbidden=0 gate=[] toks=
+=== cron_list arms=3433,6668
+   REMOTE-GATE L3466: if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L3467: return self.exec_read_file_remote(path_str, range, &lang).await;
+   LOCAL-FS L3486: if !canonical.exists() {
+   REMOTE-GATE L3495: async fn exec_read_file_remote(
+   REMOTE-GATE L3531: async fn exec_write_file_remote(
+   REMOTE-GATE L3794: if self.uses_remote_workspace_fs() {
+   CALLS exec_cron_list@7131-7139 forbidden=0 gate=[] toks=
+   CALLS exec_read_file_remote@3495-3527 forbidden=0 gate=[] toks=active_workspace_fs,resolve_ws_path_from_cwd
+   CALLS exec_remote_job_output@3703-3760 forbidden=0 gate=[] toks=active_workspace_fs
+=== cron_delete arms=6669
+   CALLS exec_cron_delete@7141-7150 forbidden=0 gate=[] toks=
+=== enter_worktree arms=6670
+   CALLS exec_enter_worktree@7152-7232 forbidden=0 gate=[7171] toks=self.workspace_root,uses_remote_workspace_fs
+=== exit_worktree arms=6671
+   CALLS exec_exit_worktree@7234-7293 forbidden=0 gate=[7275] toks=self.workspace_root,uses_remote_workspace_fs
+=== ralph arms=6672
+   REMOTE-GATE L6741: let opened = if self.uses_remote_workspace_fs() {
+   REMOTE-GATE L6782: let searched = if self.uses_remote_workspace_fs() {
+   CALLS exec_ralph@7388-7564 forbidden=0 gate=[] toks=self.backend.

@@ -1,0 +1,9 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized] target(s) in 10.30s
+     Running tests\bug_3_remote_read_write_tool_tests.rs (target\debug\build\ac-agent/ee7b82ba992e87e8\out\bug_3_remote_read_write_tool_tests-ee7b82ba992e87e8.exe)
+
+running 1 test
+test live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
+

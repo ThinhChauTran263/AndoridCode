@@ -1,0 +1,180 @@
+=== checkpoint.rs:81 | tag=(a) P2-03 fs | enclosing_fn=collect_workspace_files@77
+   82:         let walker = WalkBuilder::new(workspace_root)
+   83:             .hidden(false)
+   84:             .git_ignore(true)
+   85:             .filter_entry(|e| {
+=== checkpoint.rs:108 | tag=(a) P2-03 fs | enclosing_fn=collect_workspace_files@77
+   109:             if let Ok(bytes) = std::fs::read(dent.path()) {
+   110:                 map.insert(rel, bytes);
+   111:             }
+   112:         }
+=== checkpoint.rs:169 | tag=(b) ckpt store | enclosing_fn=store_snapshot@164
+   170:         {
+   171:             std::fs::create_dir_all(self.blobs_dir())?;
+   172:             std::fs::create_dir_all(self.manifests_dir())?;
+   173:         }
+=== checkpoint.rs:181 | tag=(b) ckpt blobs | enclosing_fn=store_snapshot@164
+   182:                 std::fs::write(&blob_path, &bytes)?;
+   183:             }
+   184:             index.insert(rel, oid);
+   185:         }
+=== checkpoint.rs:197 | tag=(b) ckpt manifests | enclosing_fn=store_snapshot@164
+   198:         std::fs::write(manifest_path, json)?;
+   199:         Ok(manifest)
+   200:     }
+   201: 
+=== checkpoint.rs:204 | tag=(b) ckpt manifests | enclosing_fn=load_manifest@202
+   205:         let bytes = std::fs::read(path)?;
+   206:         serde_json::from_slice(&bytes)
+   207:             .map_err(|e| std::io::Error::other(format!("parse manifest: {e}")))
+   208:     }
+=== checkpoint.rs:248 | tag=(b) ckpt blobs | enclosing_fn=diff_report@232
+   249:             let old_bytes = before
+   250:                 .files
+   251:                 .get(&rel)
+   252:                 .and_then(|oid| std::fs::read(self.blobs_dir().join(oid)).ok());
+=== checkpoint.rs:334 | tag=(b) ckpt blobs | enclosing_fn=rollback_fs@316
+   335:             let blob = std::fs::read(self.blobs_dir().join(oid))?;
+   336:             let needs_write = current.get(rel).map(|cur| cur != &blob).unwrap_or(true);
+   337:             if needs_write {
+   338:                 let p = WsPath::parse(rel).map_err(fs_to_io)?;
+=== checkpoint.rs:359 | tag=(b) ckpt blobs | enclosing_fn=restore_file_fs@349
+   360:             let blob = std::fs::read(self.blobs_dir().join(oid))?;
+   361:             fs.write_atomic(&target, &blob).await.map_err(fs_to_io)?;
+   362:             return Ok(true);
+   363:         }
+=== checkpoint.rs:386 | tag=(a) P2-03 fs | enclosing_fn=rollback@376
+   387:                     std::fs::remove_file(&p)?;
+   388:                     restored_count += 1;
+   389:                 }
+   390:             }
+=== checkpoint.rs:395 | tag=(b) ckpt blobs | enclosing_fn=rollback@376
+   396:             let blob = std::fs::read(self.blobs_dir().join(oid))?;
+   397:             let needs_write = current.get(rel).map(|cur| cur != &blob).unwrap_or(true);
+   398:             if needs_write {
+   399:                 let p = workspace_root.join(rel);
+=== checkpoint.rs:401 | tag=(a) P2-03 fs | enclosing_fn=rollback@376
+   402:                     std::fs::create_dir_all(parent)?;
+   403:                 }
+   404:                 #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+   405:                 std::fs::write(&p, &blob)?;
+=== checkpoint.rs:404 | tag=(a) P2-03 fs | enclosing_fn=rollback@376
+   405:                 std::fs::write(&p, &blob)?;
+   406:                 restored_count += 1;
+   407:             }
+   408:         }
+=== checkpoint.rs:425 | tag=(b) ckpt blobs | enclosing_fn=restore_file@415
+   426:             let blob = std::fs::read(self.blobs_dir().join(oid))?;
+   427:             #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+   428:             {
+   429:                 if let Some(parent) = target.parent() {
+=== checkpoint.rs:427 | tag=(a) P2-03 fs | enclosing_fn=restore_file@415
+   428:             {
+   429:                 if let Some(parent) = target.parent() {
+   430:                     std::fs::create_dir_all(parent)?;
+   431:                 }
+=== checkpoint.rs:444 | tag=(a) P2-03 fs | enclosing_fn=restore_file@415
+   445:             std::fs::remove_file(&target)?;
+   446:             Ok(true)
+   447:         } else {
+   448:             Ok(false)
+=== document.rs:380 | tag=(a) P2-03 fs | enclosing_fn=open_document_anchor@374
+   381:     let bytes = std::fs::read(canonical_file_path)
+   382:         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
+   383:     open_document_bytes(&bytes, display_rel_path, anchor, max_chars)
+   384: }
+=== document.rs:479 | tag=(a) P2-03 fs | enclosing_fn=search_document_content@470
+   480:     let bytes = std::fs::read(canonical_file_path)
+   481:         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
+   482:     search_document_bytes(&bytes, display_rel_path, query, max_matches)
+   483: }
+=== formatters.rs:160 | tag=(a) P2-03 fs | enclosing_fn=build_probe_env_for_workspace@131
+   161:     let canonical_root =
+   162:         std::fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+   163:     #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+   164:     let mut current = std::fs::canonicalize(&start_dir).unwrap_or(start_dir);
+=== formatters.rs:163 | tag=(a) P2-03 fs | enclosing_fn=build_probe_env_for_workspace@131
+   164:     let mut current = std::fs::canonicalize(&start_dir).unwrap_or(start_dir);
+   165:     let mut visited = 0usize;
+   166: 
+   167:     loop {
+=== formatters.rs:182 | tag=(a) P2-03 fs | enclosing_fn=build_probe_env_for_workspace@131
+   183:                     if let Ok(raw) = std::fs::read_to_string(&candidate) {
+   184:                         if let Ok(val) = serde_json::from_str(&raw) {
+   185:                             json_files.insert(path_str.clone(), val);
+   186:                         }
+=== formatters.rs:190 | tag=(a) P2-03 fs | enclosing_fn=build_probe_env_for_workspace@131
+   191:                     if let Ok(raw) = std::fs::read_to_string(&candidate) {
+   192:                         text_files.insert(path_str, raw);
+   193:                     }
+   194:                 }
+=== git.rs:412 | tag=(a) P2-03 fs | enclosing_fn=git_worktree_list@356
+   413: fn worktree_include_create_parent(parent: &Path) -> std::io::Result<()> {
+   414:     std::fs::create_dir_all(parent)
+   415: }
+   416: 
+=== git.rs:417 | tag=(a) P2-03 fs | enclosing_fn=worktree_include_create_parent@413
+   418: fn worktree_include_copy(src: &Path, dest: &Path) -> std::io::Result<u64> {
+   419:     std::fs::copy(src, dest)
+   420: }
+   421: 
+=== git.rs:432 | tag=(a) P2-03 fs | enclosing_fn=collect_worktree_include_files@422
+   433:         let Ok(entries) = std::fs::read_dir(&dir) else {
+   434:             continue;
+   435:         };
+   436:         for entry_res in entries {
+=== git.rs:525 | tag=(a) P2-03 git | enclosing_fn=git_worktree_create@519
+   526:         std::fs::create_dir_all(parent)
+   527:             .map_err(|e| format!("create worktree parent directory: {e}"))?;
+   528:     }
+   529: 
+=== git.rs:562 | tag=(a) P2-03 fs | enclosing_fn=git_worktree_create@519
+   563:             match std::fs::read_to_string(&include_file) {
+   564:                 Ok(raw) => match worktree_policy::parse_worktree_include_rules(raw) {
+   565:                     Ok(rules) if !rules.is_empty() => {
+   566:                         for (src_path, rel_norm) in
+=== jobs.rs:203 | tag=(a) P2-03 spawn | enclosing_fn=spawn_background@197
+   204:         let mut cmd = if cfg!(windows) {
+   205:             let mut c = Command::new("cmd");
+   206:             c.args(["/C", command]);
+   207:             c
+=== lsp.rs:545 | tag=(a) P2-03 spawn | enclosing_fn=spawn@540
+   546:         let mut cmd = Command::new(&config.program);
+   547:         cmd.args(&config.args)
+   548:             .current_dir(workspace_root)
+   549:             .stdin(Stdio::piped())
+=== lsp.rs:811 | tag=(a) P2-03 fs | enclosing_fn=run_lsp_operation@805
+   812:     let text = tokio::fs::read_to_string(&req.file_path).await?;
+   813:     let timeout = Duration::from_millis(req.timeout_ms.clamp(500, 60_000));
+   814:     let mut client = LspClient::spawn(config.clone(), &req.workspace_root, timeout).await?;
+   815:     let file_uri = path_to_file_uri(&req.file_path);
+=== repo_map.rs:198 | tag=(a) P2-03 fs | enclosing_fn=build_repo_map@197
+   199:     let mut walker = WalkBuilder::new(workspace_root);
+   200:     walker
+   201:         .hidden(false)
+   202:         .git_ignore(true)
+=== repo_map.rs:227 | tag=(a) P2-03 fs | enclosing_fn=build_repo_map@197
+   228:         let Ok(content) = std::fs::read_to_string(path) else {
+   229:             continue;
+   230:         };
+   231:         let rel = path
+=== search.rs:33 | tag=(a) P2-03 list | enclosing_fn=list_workspace_tree@27
+   34:     let walker = WalkBuilder::new(workspace_root)
+   35:         .max_depth(Some(max_depth.max(1)))
+   36:         .hidden(false)
+   37:         .git_ignore(true)
+=== search.rs:81 | tag=(a) P2-03 list | enclosing_fn=glob_files@71
+   82:     let walker = WalkBuilder::new(workspace_root)
+   83:         .git_ignore(true)
+   84:         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")
+   85:         .build();
+=== search.rs:142 | tag=(a) P2-03 search | enclosing_fn=grep_workspace@128
+   143:     let walker = WalkBuilder::new(workspace_root)
+   144:         .git_ignore(true)
+   145:         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")
+   146:         .build();
+=== spill.rs:70 | tag=(b) spill cache | enclosing_fn=retain_or_spill@27
+   71:     let spilled_path = spill_dir.and_then(|dir| {
+   72:         std::fs::create_dir_all(dir).ok()?;
+   73:         let file = dir.join(format!("{tool_label}-{}.log", Uuid::now_v7()));
+   74:         std::fs::write(&file, text.as_bytes()).ok()?;

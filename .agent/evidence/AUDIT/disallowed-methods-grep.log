@@ -1,0 +1,36 @@
+rust/crates/ac-tools/src/checkpoint.rs:81:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:108:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:169:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt store
+rust/crates/ac-tools/src/checkpoint.rs:181:                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:197:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt manifests
+rust/crates/ac-tools/src/checkpoint.rs:204:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt manifests
+rust/crates/ac-tools/src/checkpoint.rs:248:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:334:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:359:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:386:                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:395:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:401:                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:404:                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:425:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+rust/crates/ac-tools/src/checkpoint.rs:427:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/checkpoint.rs:444:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/document.rs:380:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/document.rs:479:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/formatters.rs:160:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/formatters.rs:163:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/formatters.rs:182:                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/formatters.rs:190:                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/git.rs:412:#[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/git.rs:417:#[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/git.rs:432:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/git.rs:525:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 git
+rust/crates/ac-tools/src/git.rs:562:            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/jobs.rs:203:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 spawn
+rust/crates/ac-tools/src/lsp.rs:545:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 spawn
+rust/crates/ac-tools/src/lsp.rs:811:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/repo_map.rs:198:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/repo_map.rs:227:        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+rust/crates/ac-tools/src/search.rs:33:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 list
+rust/crates/ac-tools/src/search.rs:81:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 list
+rust/crates/ac-tools/src/search.rs:142:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 search
+rust/crates/ac-tools/src/spill.rs:70:    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) spill cache
