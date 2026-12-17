@@ -88,8 +88,10 @@ object VaultPolicyStore {
 
     private fun getOrCreateEcKey(context: Context, authRequired: Boolean): PrivateKey {
         val deviceSecure = isDeviceSecured(context)
-        val useAuthKey = authRequired && deviceSecure
-        val alias = if (useAuthKey) KEY_ALIAS_AUTH else KEY_ALIAS_RAISE
+        if (authRequired && !deviceSecure) {
+            throw SecurityException("Device PIN or biometric lock screen is required for auth-tier Vault key")
+        }
+        val alias = if (authRequired) KEY_ALIAS_AUTH else KEY_ALIAS_RAISE
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         val existing = runCatching { ks.getKey(alias, null) as? PrivateKey }.getOrNull()
         if (existing != null) return existing
@@ -103,7 +105,7 @@ object VaultPolicyStore {
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
                 .setDigests(KeyProperties.DIGEST_SHA256)
 
-            if (useAuthKey) {
+            if (authRequired) {
                 builder.setUserAuthenticationRequired(true)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     builder.setUserAuthenticationParameters(
@@ -212,31 +214,52 @@ object VaultPolicyStore {
         val deviceSecure = isDeviceSecured(context)
 
         val finishWithSignature: (Signature?, String, Boolean) -> Unit = { sigObj, method, hwEnforced ->
-            val ecdsaB64 = runCatching {
-                val s = sigObj ?: Signature.getInstance(ECDSA_ALG).apply {
-                    initSign(getOrCreateEcKey(context, authRequired = false))
+            if (sigObj == null) {
+                onResult(
+                    JSONObject()
+                        .put("authorized", false)
+                        .put("reason", "Hardware Keystore ECDSA CryptoObject signature required (fail-closed)"),
+                )
+            } else {
+                val ecdsaB64 = runCatching {
+                    sigObj.update("$nonce:$canonicalPatch".toByteArray(Charsets.UTF_8))
+                    Base64.encodeToString(sigObj.sign(), Base64.NO_WRAP)
+                }.getOrNull()
+                val proofHex = computeNativeProofHex(nonce, canonicalPatch)
+                if (ecdsaB64.isNullOrBlank() || proofHex.length != 64) {
+                    onResult(
+                        JSONObject()
+                            .put("authorized", false)
+                            .put("reason", "Keystore ECDSA signing or native proof generation failed"),
+                    )
+                } else {
+                    val result = JSONObject()
+                        .put("authorized", true)
+                        .put("nativeAuthNonce", nonce)
+                        .put("nativeAuthProofHex", proofHex)
+                        .put("ecdsaSignatureB64", ecdsaB64)
+                        .put("signerTier", "auth")
+                        .put("method", method)
+                        .put("hardwareAuthEnforced", hwEnforced)
+                        .put("minAppVersionCode", 1)
+                    // F16: Never persist nativeAuthProofHex to disk mirror
+                    val publicMirror = JSONObject()
+                        .put("signerTier", "auth")
+                        .put("ecdsaSignatureB64", ecdsaB64)
+                        .put("minAppVersionCode", 1)
+                    writeAtomicPolicyMirror(context, publicMirror.toString())
+                    onResult(result)
                 }
-                s.update("$nonce:$canonicalPatch".toByteArray(Charsets.UTF_8))
-                Base64.encodeToString(s.sign(), Base64.NO_WRAP)
-            }.getOrDefault("")
-
-            val proofHex = computeNativeProofHex(nonce, canonicalPatch)
-            val result = JSONObject()
-                .put("authorized", proofHex.length == 64)
-                .put("nativeAuthNonce", nonce)
-                .put("nativeAuthProofHex", proofHex)
-                .put("ecdsaSignatureB64", ecdsaB64)
-                .put("method", method)
-                .put("hardwareAuthEnforced", hwEnforced)
-                .put("minAppVersionCode", 1)
-            writeAtomicPolicyMirror(context, result.toString())
-            onResult(result)
+            }
         }
 
         if (!deviceSecure || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            // Unsecured emulator/device without lock screen: issue native-only launch proof
-            // while transparently marking hardwareAuthEnforced=false (never relies on JS!).
-            finishWithSignature(null, "no_lock_screen_enrolled", false)
+            // F10 (RT-24): Fail closed on unsecured devices — never auto-authorize policy lowering!
+            onResult(
+                JSONObject()
+                    .put("authorized", false)
+                    .put("reason", "Set a device PIN or biometric lock screen in Android Settings before changing Vault guards."),
+            )
             return
         }
 
@@ -244,6 +267,14 @@ object VaultPolicyStore {
             val privKey = getOrCreateEcKey(context, authRequired = true)
             Signature.getInstance(ECDSA_ALG).apply { initSign(privKey) }
         }.getOrNull()
+        if (cryptoSignature == null) {
+            onResult(
+                JSONObject()
+                    .put("authorized", false)
+                    .put("reason", "Unable to initialize auth-bound Keystore EC P-256 CryptoObject"),
+            )
+            return
+        }
 
         val executor = ContextCompat.getMainExecutor(context)
         val cancelSignal = CancellationSignal()

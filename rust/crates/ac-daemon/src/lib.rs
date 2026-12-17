@@ -145,11 +145,11 @@ impl CoreDaemon {
         let resource_guard = ResourceGuard::new(Arc::clone(&backend));
         let approval_broker = ApprovalBroker::default();
 
-        // Derive stable per-install SEL HMAC key from app_id + db path (not a secret token)
+        // F12: Generate a CSPRNG per-process RAM HMAC key for SEL (never derived deterministically
+        // from predictable app_id or db_path!).
         let mut h = Sha256::new();
-        h.update(b"androidcode-sel-key-v1:");
-        h.update(paths.app_id.as_bytes());
-        h.update(paths.db_path().to_string_lossy().as_bytes());
+        h.update(uuid::Uuid::new_v4().as_bytes());
+        h.update(uuid::Uuid::new_v4().as_bytes());
         let mut sel_key = [0u8; 32];
         sel_key.copy_from_slice(&h.finalize());
         let sel = Arc::new(Mutex::new(SecurityEventLog::open(

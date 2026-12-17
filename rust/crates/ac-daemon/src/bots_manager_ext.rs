@@ -2224,7 +2224,9 @@ impl BotsManager {
 
                 // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2 + WS3 Taint):
                 let vault_policy = self.get_vault_security_policy();
-                let taint_blocks_terminal_vault = cmd_is_tainted && vault_policy.taint_guard_vault;
+                let vault_key_locked = vault_policy.integrity_status == "integrity_key_unavailable";
+                let taint_blocks_terminal_vault =
+                    vault_key_locked || (cmd_is_tainted && vault_policy.taint_guard_vault);
                 let requested_raw_vars: std::collections::HashSet<String> = args
                     .get("expose_real_env_vars")
                     .and_then(Value::as_array)
@@ -2699,17 +2701,27 @@ impl BotsManager {
                     .split(':')
                     .next()
                     .unwrap_or("");
-                let harness_allowed_host = if cfg!(any(test, debug_assertions)) {
-                    std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS")
-                        .ok()
-                        .map(|csv| {
-                            csv.split(',')
-                                .map(|h| h.trim().to_ascii_lowercase())
-                                .any(|h| !h.is_empty() && h == host_part)
-                        })
-                        .unwrap_or(false)
-                } else {
-                    false
+                let harness_allowed_host = {
+                    #[cfg(any(test, debug_assertions))]
+                    {
+                        let env_match = std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS")
+                            .ok()
+                            .map(|csv| {
+                                csv.split(',')
+                                    .map(|h| h.trim().to_ascii_lowercase())
+                                    .any(|h| !h.is_empty() && h == host_part)
+                            })
+                            .unwrap_or(false);
+                        #[cfg(target_os = "android")]
+                        let emu_host = host_part == "10.0.2.2";
+                        #[cfg(not(target_os = "android"))]
+                        let emu_host = false;
+                        env_match || emu_host
+                    }
+                    #[cfg(not(any(test, debug_assertions)))]
+                    {
+                        false
+                    }
                 };
                 if !harness_allowed_host
                     && (host_part.is_empty()

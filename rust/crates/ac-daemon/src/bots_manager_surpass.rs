@@ -3364,18 +3364,52 @@ impl BotsManager {
         self.list_vault_items(bot_id).await
     }
 
-    pub fn get_vault_integrity_hmac_key(&self) -> Vec<u8> {
+    /// Returns the Keystore-backed Vault integrity HMAC key from daemon memory,
+    /// or `None` if unavailable in non-test builds (FX2: zero hardcoded fallback key!).
+    pub fn try_vault_integrity_hmac_key(&self) -> Option<zeroize::Zeroizing<Vec<u8>>> {
         if let Some(sec) = self.secrets.get(VAULT_INTEGRITY_HMAC_KEY_REF) {
             let b = sec.as_str().as_bytes();
             if b.len() >= 16 {
-                return b.to_vec();
+                return Some(zeroize::Zeroizing::new(b.to_vec()));
             }
         }
-        // Fallback deterministic key for unit tests without Android Keystore JNI bootstrap
-        b"androidcode-v21-test-integrity-hmac-key-32b!".to_vec()
+        #[cfg(feature = "knockout")]
+        if crate::vault_security::is_guard_knocked_out("no_fallback_hmac_key") {
+            return Some(zeroize::Zeroizing::new(
+                b"androidcode-v21-test-integrity-hmac-key-32b!".to_vec(),
+            ));
+        }
+        #[cfg(test)]
+        {
+            return Some(zeroize::Zeroizing::new(
+                b"androidcode-v21-test-integrity-hmac-key-32b!".to_vec(),
+            ));
+        }
+        #[cfg(not(test))]
+        {
+            None
+        }
+    }
+
+    pub fn get_vault_integrity_hmac_key(&self) -> Vec<u8> {
+        self.try_vault_integrity_hmac_key()
+            .map(|z| z.to_vec())
+            .unwrap_or_default()
     }
 
     pub fn get_vault_security_policy(&self) -> VaultSecurityPolicy {
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            self.record_vault_activity_only_audit(VaultAuditEntry::new(
+                "system",
+                "Zero-Trust Guard",
+                "policy_integrity_failed",
+                "",
+                "Zero-Trust Policy",
+                "blocked",
+                "Vault integrity key unavailable; Vault locked fail-closed with all guards ON",
+            ));
+            return VaultSecurityPolicy::integrity_key_unavailable();
+        };
         let raw_opt = self.storage.get_bot_kv(KV_VAULT_SECURITY_POLICY).ok().flatten();
         let last_seq: u64 = self
             .storage
@@ -3442,8 +3476,7 @@ impl BotsManager {
             return VaultSecurityPolicy::fail_closed_default();
         }
 
-        let key = self.get_vault_integrity_hmac_key();
-        if let Err(reason) = parsed.verify_integrity(Some(&key), last_seq, CURRENT_APP_VERSION_CODE) {
+        if let Err(reason) = parsed.verify_integrity(Some(key_guard.as_slice()), last_seq, CURRENT_APP_VERSION_CODE) {
             self.record_vault_audit(VaultAuditEntry::new(
                 "system",
                 "Zero-Trust Guard",
@@ -3468,6 +3501,20 @@ impl BotsManager {
     }
 
     pub fn set_vault_security_policy(&self, param: &Value) -> Result<Value, RpcError> {
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            self.record_vault_activity_only_audit(VaultAuditEntry::new(
+                "system",
+                "Zero-Trust Guard",
+                "policy_integrity_failed",
+                "",
+                "Zero-Trust Policy",
+                "blocked",
+                "Refused policy update: Vault integrity key unavailable (fail-closed)",
+            ));
+            return Err(RpcError::internal(
+                "Vault integrity key unavailable — Vault locked fail-closed",
+            ));
+        };
         let now = Utc::now().timestamp_millis();
         let current = self.get_vault_security_policy();
         let last_seq: u64 = self
@@ -3624,8 +3671,7 @@ impl BotsManager {
         }
 
         next.seq = current.seq.max(last_seq).saturating_add(1);
-        let key = self.get_vault_integrity_hmac_key();
-        next.sign_with_key(&key);
+        next.sign_with_key(key_guard.as_slice());
 
         let serialized = serde_json::to_string(&next)
             .map_err(|e| RpcError::internal(format!("serialize vault policy: {e}")))?;
@@ -3670,6 +3716,22 @@ impl BotsManager {
         Ok(json!({ "ok": true, "policy": next }))
     }
 
+    /// Writes an event to the benign activity log without attempting to sign security-tier
+    /// HMAC chains (used when the Keystore integrity key is unavailable so we fail closed cleanly).
+    pub fn record_vault_activity_only_audit(&self, entry: VaultAuditEntry) {
+        let existing: Vec<VaultAuditEntry> = self
+            .storage
+            .get_bot_kv(KV_VAULT_AUDIT_LOG)
+            .ok()
+            .flatten()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default();
+        let next = append_audit_ring(existing, entry);
+        if let Ok(raw) = serde_json::to_string(&next) {
+            let _ = self.storage.put_bot_kv(KV_VAULT_AUDIT_LOG, &raw);
+        }
+    }
+
     pub fn record_vault_audit(&self, entry: VaultAuditEntry) {
         // 1. Always append to benign Activity ring buffer
         let existing: Vec<VaultAuditEntry> = self
@@ -3687,6 +3749,9 @@ impl BotsManager {
         // 2. WS9.1/9.2 (RT-26a/b): Security-tier events ALSO go into persistent HMAC-chained
         // `KV_VAULT_SECURITY_AUDIT`, which is NEVER evicted by activity floods!
         if is_security_tier_audit_event(&entry.action, &entry.outcome) {
+            let Some(hmac_key) = self.try_vault_integrity_hmac_key() else {
+                return;
+            };
             let sec_existing: Vec<VaultAuditEntry> = self
                 .storage
                 .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
@@ -3694,8 +3759,7 @@ impl BotsManager {
                 .flatten()
                 .and_then(|raw| serde_json::from_str(&raw).ok())
                 .unwrap_or_default();
-            let hmac_key = self.get_vault_integrity_hmac_key();
-            let sec_next = append_security_audit_chained(sec_existing, entry, &hmac_key);
+            let sec_next = append_security_audit_chained(sec_existing, entry, hmac_key.as_slice());
             if let Ok(raw) = serde_json::to_string(&sec_next) {
                 let _ = self.storage.put_bot_kv(KV_VAULT_SECURITY_AUDIT, &raw);
             }
@@ -3711,20 +3775,28 @@ impl BotsManager {
             .and_then(|raw| serde_json::from_str(&raw).ok())
             .unwrap_or_default();
         let sec_raw_opt = self.storage.get_bot_kv(KV_VAULT_SECURITY_AUDIT).ok().flatten();
+        let hmac_key_opt = self.try_vault_integrity_hmac_key();
         let (security_tier, audit_integrity, audit_integrity_error): (Vec<VaultAuditEntry>, String, String) =
-            match sec_raw_opt {
-                None => (Vec::new(), "ok".to_string(), String::new()),
-                Some(raw) if raw.trim().is_empty() || raw.trim() == "[]" => {
+            match (hmac_key_opt, sec_raw_opt) {
+                (None, Some(raw)) if !raw.trim().is_empty() && raw.trim() != "[]" => (
+                    serde_json::from_str::<Vec<VaultAuditEntry>>(&raw).unwrap_or_default(),
+                    "key_unavailable".to_string(),
+                    "Vault integrity key unavailable — cannot verify security audit chain".to_string(),
+                ),
+                (None, _) => (
+                    Vec::new(),
+                    "key_unavailable".to_string(),
+                    "Vault integrity key unavailable".to_string(),
+                ),
+                (Some(_), None) => (Vec::new(), "ok".to_string(), String::new()),
+                (Some(_), Some(raw)) if raw.trim().is_empty() || raw.trim() == "[]" => {
                     (Vec::new(), "ok".to_string(), String::new())
                 }
-                Some(raw) => match serde_json::from_str::<Vec<VaultAuditEntry>>(&raw) {
-                    Ok(entries) => {
-                        let hmac_key = self.get_vault_integrity_hmac_key();
-                        match verify_audit_chain(&entries, &hmac_key) {
-                            Ok(()) => (entries, "ok".to_string(), String::new()),
-                            Err(err) => (entries, "broken".to_string(), err),
-                        }
-                    }
+                (Some(hmac_key), Some(raw)) => match serde_json::from_str::<Vec<VaultAuditEntry>>(&raw) {
+                    Ok(entries) => match verify_audit_chain(&entries, hmac_key.as_slice()) {
+                        Ok(()) => (entries, "ok".to_string(), String::new()),
+                        Err(err) => (entries, "broken".to_string(), err),
+                    },
                     Err(e) => (
                         Vec::new(),
                         "broken".to_string(),
@@ -3806,6 +3878,9 @@ impl BotsManager {
         is_tainted: bool,
     ) -> Result<String, String> {
         let policy = self.get_vault_security_policy();
+        if policy.integrity_status == "integrity_key_unavailable" {
+            return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
+        }
         let method_upper = method.trim().to_ascii_uppercase();
         let item = self
             .storage
@@ -4137,6 +4212,9 @@ impl BotsManager {
         is_tainted: bool,
     ) -> Result<String, String> {
         let policy = self.get_vault_security_policy();
+        if policy.integrity_status == "integrity_key_unavailable" {
+            return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
+        }
         if is_tainted && policy.taint_guard_vault {
             self.record_vault_audit(VaultAuditEntry::new(
                 &bot.id,
@@ -4421,6 +4499,9 @@ impl BotsManager {
         is_tainted: bool,
     ) -> Result<String, String> {
         let policy = self.get_vault_security_policy();
+        if policy.integrity_status == "integrity_key_unavailable" {
+            return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
+        }
         let persisted_tainted = crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
         let effective_tainted = is_tainted || persisted_tainted;
         let force_confirm = effective_tainted && policy.taint_guard_vault;

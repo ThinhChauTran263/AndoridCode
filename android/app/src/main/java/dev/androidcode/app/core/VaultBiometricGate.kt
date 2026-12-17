@@ -173,27 +173,31 @@ object VaultBiometricGate {
     ) {
         val status = inspectStatus(context)
         if (!status.deviceSecure) {
-            onAuthenticated("no_lock_screen_enrolled", false)
+            onDenied("Device PIN or biometric lock screen is required for sensitive Vault actions.")
             return
         }
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-            onAuthenticated("legacy_api_fallback", true)
+            onDenied("Android 9+ BiometricPrompt CryptoObject is required for sensitive Vault actions.")
             return
         }
 
         val executor = ContextCompat.getMainExecutor(context)
         val cancelSignal = CancellationSignal()
         val cipher = initBiometricCipher()
+        if (cipher == null) {
+            onDenied("Hardware Keystore CryptoObject cipher unavailable (fail-closed).")
+            return
+        }
 
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult?) {
                 // Exercise the CryptoObject cipher so Keystore enforces hardware per-use auth!
                 val cryptoOk = runCatching {
-                    val c = result?.cryptoObject?.cipher ?: cipher
-                    c?.doFinal("v21_auth_proof".toByteArray(Charsets.UTF_8))
+                    val c = result?.cryptoObject?.cipher ?: return@runCatching false
+                    c.doFinal("v21_auth_proof".toByteArray(Charsets.UTF_8))
                     true
-                }.getOrDefault(cipher == null)
+                }.getOrDefault(false)
                 if (!cryptoOk) {
                     onDenied("Hardware Keystore CryptoObject verification failed")
                     return

@@ -731,7 +731,11 @@ export function BotVaultView({
                   ? "active"
                   : "none"}{" "}
                 · Integrity:{" "}
-                {securityPolicy.integrityStatus === "tampered_fail_closed" ? "fail-closed" : "OK"}
+                {securityPolicy.integrityStatus === "integrity_key_unavailable"
+                  ? "Vault integrity key unavailable (locked)"
+                  : securityPolicy.integrityStatus === "tampered_fail_closed"
+                    ? "fail-closed"
+                    : "OK"}
               </span>
             </div>
           </div>

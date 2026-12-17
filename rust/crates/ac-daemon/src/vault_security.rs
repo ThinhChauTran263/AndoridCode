@@ -37,6 +37,22 @@ use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
+/// Guard knockout helper (Phase B3 / E, Rule 9): active ONLY when compiled with
+/// `--features knockout`. In all normal debug and release builds, folds to `false`
+/// with zero `AC_KNOCKOUT` symbols or strings emitted into the binary (`RT-28`).
+#[cfg(feature = "knockout")]
+pub fn is_guard_knocked_out(guard_id: &str) -> bool {
+    std::env::var("AC_KNOCKOUT")
+        .map(|v| v.trim() == guard_id)
+        .unwrap_or(false)
+}
+
+#[cfg(not(feature = "knockout"))]
+#[inline(always)]
+pub fn is_guard_knocked_out(_guard_id: &str) -> bool {
+    false
+}
+
 /// WS1.1: Marks the current process non-dumpable (`prctl(PR_SET_DUMPABLE, 0)`) on Linux/Android
 /// so same-UID child processes (PTY shell) cannot read `/proc/<pid>/mem`, `/proc/<pid>/environ`,
 /// or attach via `ptrace` (RT-13a/b).
@@ -299,6 +315,9 @@ impl VaultSecurityPolicy {
             ));
         }
         if let Some(key) = integrity_key {
+            if key.len() < 16 {
+                return Err("Vault integrity HMAC key unavailable (fail-closed)".into());
+            }
             if self.policy_mac_hex.is_empty() {
                 return Err("Policy missing integrity MAC signature".into());
             }
@@ -313,6 +332,13 @@ impl VaultSecurityPolicy {
     pub fn fail_closed_default() -> Self {
         Self {
             integrity_status: "tampered_fail_closed".to_string(),
+            ..Self::default()
+        }
+    }
+
+    pub fn integrity_key_unavailable() -> Self {
+        Self {
+            integrity_status: "integrity_key_unavailable".to_string(),
             ..Self::default()
         }
     }
@@ -537,6 +563,9 @@ pub fn append_security_audit_chained(
 /// WS9.2 (RT-26b): Verifies unbroken sequence numbering, `prev_hash` linkage, and HMAC-SHA256
 /// integrity across the entire persistent Security Audit Tier.
 pub fn verify_audit_chain(entries: &[VaultAuditEntry], integrity_key: &[u8]) -> Result<(), String> {
+    if integrity_key.len() < 16 {
+        return Err("Vault integrity key unavailable — cannot verify security audit chain".into());
+    }
     let mut expected_prev = "GENESIS".to_string();
     for (idx, e) in entries.iter().enumerate() {
         let expected_seq = (idx as u64) + 1;
@@ -1133,6 +1162,7 @@ pub fn verify_origin_strict_v21(allowed_origin: &str, target_url: &str) -> Resul
 /// In debug/test builds ONLY, trusts `$V21_MOCK_CA_PEM` if set so local mock upstream (`:8444`)
 /// passes TLS while untrusted self-signed servers (`:8443`, `RT-11h`) still FAIL closed!
 pub fn build_vault_upstream_client(timeout_secs: u64) -> Result<reqwest::Client, String> {
+    #[cfg_attr(not(any(test, debug_assertions)), allow(unused_mut))]
     let mut builder = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(6))
         .timeout(Duration::from_secs(timeout_secs))
@@ -2110,5 +2140,25 @@ mod zero_trust_vault_tests {
         assert!(verify_native_policy_auth_proof(auth_sec, nonce, &canon, &good_proof));
         assert!(!verify_native_policy_auth_proof(auth_sec, nonce, &canon, "0000000000000000000000000000000000000000000000000000000000000000"));
         assert!(!verify_native_policy_auth_proof(auth_sec, nonce, "multiEncodingLeakBlocker=true", &good_proof));
+    }
+
+    #[test]
+    fn fx2_missing_or_short_integrity_key_fails_closed() {
+        let mut pol = VaultSecurityPolicy::default();
+        pol.seq = 1;
+        pol.sign_with_key(b"valid-keystore-integrity-key-32bytes");
+        // Empty or short key MUST be refused (never silently pass)
+        assert!(pol.verify_integrity(Some(b""), 1, CURRENT_APP_VERSION_CODE).is_err());
+        assert!(pol.verify_integrity(Some(b"short"), 1, CURRENT_APP_VERSION_CODE).is_err());
+        assert!(verify_audit_chain(&[], b"").is_err());
+        assert!(verify_audit_chain(&[], b"short").is_err());
+
+        let locked = VaultSecurityPolicy::integrity_key_unavailable();
+        assert_eq!(locked.integrity_status, "integrity_key_unavailable");
+        assert!(locked.phantom_terminal_tokens);
+        assert!(locked.taint_guard_vault);
+        assert!(locked.zero_pii_contacts);
+        assert!(locked.multi_encoding_leak_blocker);
+        assert!(locked.biometric_required_sensitive);
     }
 }
