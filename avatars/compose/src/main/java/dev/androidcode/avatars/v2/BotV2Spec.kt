@@ -41,6 +41,8 @@ object BotV2Geometry {
         val pivotX: Float,
         val pivotY: Float,
         val small: Boolean,
+        /** the "icon" optical master: head + visor + eyes + one-colour hat only (no rod / torso / badge) */
+        val icon: Boolean = false,
     )
 
     val NORMAL = Master(
@@ -53,18 +55,25 @@ object BotV2Geometry {
         grip = 32f, pivotX = 256f, pivotY = 450f, small = false,
     )
 
-    /** optical-size master for <= 24 dp: bigger head and eyes, thicker rod, no small details */
-    val SMALL = Master(
-        head = RR(84f, 80f, 344f, 280f, 132f),
-        visor = RR(116f, 144f, 280f, 170f, 82f),
-        eyeW = 64f, eyeH = 100f, eyeDx = 62f, eyeCy = 229f,
-        torso = RR(152f, 346f, 208f, 102f, 48f),
-        foot = RR(206f, 430f, 100f, 20f, 10f),
-        rod = RR(90f, 376f, 332f, 40f, 20f),
-        grip = 0f, pivotX = 256f, pivotY = 450f, small = true,
+    /**
+     * "icon" optical master for 16 / 24 / 32 dp (mirror of tools/v2/icon_v2.py ICON): one bold blob that fills the
+     * crop circle, big glowing eyes, a single identity cue (head colour + one-colour hat silhouette).
+     * Torso / foot / rod are zero-size placeholders - the icon path never draws them.
+     */
+    val ICON = Master(
+        head = RR(52f, 146f, 408f, 304f, 150f),
+        visor = RR(116f, 208f, 280f, 176f, 88f),
+        eyeW = 80f, eyeH = 126f, eyeDx = 74f, eyeCy = 296f,
+        torso = RR(256f, 300f, 0f, 0f, 0f),
+        foot = RR(256f, 300f, 0f, 0f, 0f),
+        rod = RR(256f, 300f, 0f, 0f, 0f),
+        grip = 0f, pivotX = 256f, pivotY = 450f, small = true, icon = true,
     )
 
-    fun forSizeDp(sizeDp: Float): Master = if (sizeDp <= 24f) SMALL else NORMAL
+    const val ICON_MAX_DP = 32f
+
+    /** 16 / 24 / 32 dp use the icon master, 48 dp and up the full foosball bot */
+    fun forSizeDp(sizeDp: Float): Master = if (sizeDp <= ICON_MAX_DP) ICON else NORMAL
 }
 
 /** eye drawing per state — the face is what changes, not a badge */
@@ -117,6 +126,26 @@ object BotV2States {
         BotState.THINKING -> 0xFFF2B53CL
         BotState.WORKING -> 0xFF2F6FD6L
         else -> 0xFF9AA0A6L
+    }
+}
+
+/** icon-master extras (mirror of tools/v2/icon_v2.py) */
+object BotV2Icon {
+    const val HAT_SCALE = 1.6f
+    const val HAT_MIN_CONTRAST = 1.8
+    const val DOT_X = 372f
+    const val DOT_Y = 372f
+    const val DOT_R = 52f
+    const val DOT_CUT = 76f
+
+    /** corner status dot: every state except idle, never when disabled */
+    fun dotColor(state: BotState, disabled: Boolean): Long? = if (disabled) null else when (state) {
+        BotState.IDLE -> null
+        BotState.THINKING -> 0xFFF2B53CL
+        BotState.WORKING -> 0xFF2F8CFFL
+        BotState.SUCCESS -> 0xFF22B573L
+        BotState.ERROR -> 0xFFFF4D5EL
+        BotState.SLEEPING -> 0xFF8A94A6L
     }
 }
 
@@ -181,6 +210,18 @@ object BotV2Color {
     fun shade(argb: Long, k: Double): Long {
         val hsl = toHsl(argb)
         return fromHsl(hsl[0], (hsl[1] + k).coerceIn(0.0, 1.0), hsl[2])
+    }
+
+    /** icon hat colour: the accent, pushed away from the head until it separates (mirror of icon_v2.hat_colour) */
+    fun iconHat(acc: Long, head: Long): Long {
+        if (contrast(acc, head) >= BotV2Icon.HAT_MIN_CONTRAST) return acc
+        val dark = luminance(head) < 0.18
+        val k = if (dark) 0.2 else -0.2
+        for (i in 1..5) {
+            val c = shade(acc, k * i / 2)
+            if (contrast(c, head) >= BotV2Icon.HAT_MIN_CONTRAST) return c
+        }
+        return shade(head, if (dark) 0.35 else -0.3)
     }
 
     /** move lightness until the colour reads on BOTH app backgrounds (mirror of botv2.fit_body) */

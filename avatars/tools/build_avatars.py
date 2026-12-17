@@ -27,6 +27,8 @@ def main():
         subprocess.check_call([sys.executable, os.path.join(v2, "gen_kotlin.py"), os.path.join(AVATARS, "compose", "src", "main", "java", "dev", "androidcode", "avatars", "v2"), manifest])
         subprocess.check_call([sys.executable, os.path.join(v2, "docs_v2.py"), AVATARS, manifest])
     rc = subprocess.call([sys.executable, os.path.join(v2, "qa_v2.py"), AVATARS, manifest, *(a.only or [])])
+    if not a.only:
+        subprocess.call([sys.executable, os.path.join(v2, "docs_v2.py"), AVATARS, manifest, "--report"])
     sys.exit(rc)
 
 if __name__ == "__main__":

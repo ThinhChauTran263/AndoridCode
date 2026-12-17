@@ -3,13 +3,17 @@ package dev.androidcode.avatars
 import dev.androidcode.avatars.v2.BotV2Color
 import dev.androidcode.avatars.v2.BotV2Geometry
 import dev.androidcode.avatars.v2.BotV2HatPaths
+import dev.androidcode.avatars.v2.BotV2Icon
+import dev.androidcode.avatars.v2.BotPose
 import dev.androidcode.avatars.v2.BotV2Looks
 import dev.androidcode.avatars.v2.BotV2Motion
 import dev.androidcode.avatars.v2.BotV2SkinData
 import dev.androidcode.avatars.v2.BotV2States
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.cos
@@ -32,7 +36,7 @@ class BotV2SpecTest {
     }
 
     private fun posed(p: Pair<Float, Float>, state: BotState, m: BotV2Geometry.Master): Pair<Float, Float> {
-        val pose = BotV2States.pose(state)
+        val pose = if (m.icon) BotPose() else BotV2States.pose(state)   // the icon master never tilts / bobs
         val a = Math.toRadians(pose.rotationDeg.toDouble())
         val dx = p.first - m.pivotX; val dy = p.second - m.pivotY
         val x = m.pivotX + dx * cos(a) - dy * sin(a) + pose.dx
@@ -42,10 +46,10 @@ class BotV2SpecTest {
 
     @Test
     fun skeleton_staysInsideThe440CropCircle_forEveryStateAndBothMasters() {
-        for (m in listOf(BotV2Geometry.NORMAL, BotV2Geometry.SMALL)) for (st in BotState.entries) {
+        for (m in listOf(BotV2Geometry.NORMAL, BotV2Geometry.ICON)) for (st in BotState.entries) {
             for (part in listOf(m.head, m.visor, m.torso, m.foot)) for (pt in corners(part)) {
                 val (x, y) = posed(pt, st, m)
-                assertTrue("${st.slug} small=${m.small} point ($x,$y) outside R220", inCrop(x, y))
+                assertTrue("${st.slug} icon=${m.icon} point ($x,$y) outside R220", inCrop(x, y))
             }
         }
     }
@@ -55,8 +59,9 @@ class BotV2SpecTest {
         val m = BotV2Geometry.NORMAL
         val height = m.foot.bottom - m.head.y
         assertTrue("figure height $height should be >= 0.75 * 440", height >= 0.75f * 440f)
-        val small = BotV2Geometry.SMALL
-        assertTrue("optical small head must be bigger", small.head.w > m.head.w && small.eyeH > m.eyeH)
+        val icon = BotV2Geometry.ICON
+        assertTrue("icon head must be bigger", icon.head.w > m.head.w && icon.eyeH > m.eyeH)
+        assertTrue("icon blob should span >= 75 % of the frame width", icon.head.w >= 0.75f * 512f)
     }
 
     @Test
@@ -86,7 +91,7 @@ class BotV2SpecTest {
             assertTrue("$set/$m light", BotV2Color.contrast(look.head, BotV2Color.BG_LIGHT) >= 1.9)
             assertTrue("$set/$m dark", BotV2Color.contrast(look.head, BotV2Color.BG_DARK) >= 1.9)
             assertNotNull("$set/$m hat ${look.hat}", BotV2HatPaths.NORMAL[look.hat])
-            assertNotNull("$set/$m small hat ${look.hat}", BotV2HatPaths.SMALL[look.hat])
+            assertNotNull("$set/$m icon hat ${look.hat}", BotV2HatPaths.ICON[look.hat])
             look.emblem?.let { assertNotNull("$set/$m emblem $it", BotV2HatPaths.EMBLEMS[it]) }
         }
     }
@@ -133,5 +138,51 @@ class BotV2SpecTest {
         val skinned = a.first().copy(skinId = "roi-nuoc")
         assertEquals(BotV2SkinData.SETS.getValue("roi-nuoc").getValue(SkinRegistry.findReleaseSkin("roi-nuoc")!!.resolveMemberSlug(skinned)).hat,
             BotV2Looks.forParams(skinned).hat)
+    }
+
+    @Test
+    fun smallSizes_useTheIconMaster() {
+        for (dp in listOf(16f, 24f, 32f)) assertTrue("" + dp, BotV2Geometry.forSizeDp(dp).icon)
+        for (dp in listOf(48f, 96f, 192f)) assertEquals("" + dp, BotV2Geometry.NORMAL, BotV2Geometry.forSizeDp(dp))
+    }
+
+    @Test
+    fun iconStatusDot_onlyWhenNotIdle_andDistinctPerState() {
+        assertNull(BotV2Icon.dotColor(BotState.IDLE, false))
+        val busy = BotState.entries.filter { it != BotState.IDLE }
+        for (st in busy) {
+            assertNotNull(st.slug, BotV2Icon.dotColor(st, false))
+            assertNull("disabled hides the dot: " + st.slug, BotV2Icon.dotColor(st, true))
+        }
+        assertEquals("each busy state needs its own dot colour", busy.size, busy.map { BotV2Icon.dotColor(it, false) }.toSet().size)
+        val r = sqrt((BotV2Icon.DOT_X - 256f) * (BotV2Icon.DOT_X - 256f) + (BotV2Icon.DOT_Y - 256f) * (BotV2Icon.DOT_Y - 256f)) + BotV2Icon.DOT_R
+        assertTrue("dot inside the crop circle", r <= BotV2Geometry.CROP_R)
+        assertTrue(BotV2Icon.DOT_CUT > BotV2Icon.DOT_R)
+    }
+
+    @Test
+    fun iconEyes_sitInsideTheVisor() {
+        val m = BotV2Geometry.ICON
+        val left = 256f - m.eyeDx - m.eyeW / 2f
+        val right = 256f + m.eyeDx + m.eyeW / 2f
+        assertTrue(left >= m.visor.x && right <= m.visor.right)
+        assertTrue(m.eyeCy - m.eyeH / 2f >= m.visor.y && m.eyeCy + m.eyeH / 2f <= m.visor.bottom)
+        assertTrue("two separate eyes", m.eyeDx * 2f > m.eyeW)
+    }
+
+    private fun ch(c: Long, sh: Int) = ((c shr sh) and 0xFF).toInt()
+
+    @Test
+    fun iconHatColour_matchesGeneratedData_andSeparatesFromTheHead() {
+        var n = 0
+        for ((set, members) in BotV2SkinData.SETS) for ((m, look) in members) {
+            val k = BotV2Color.iconHat(look.acc, look.head)
+            for (sh in listOf(0, 8, 16)) assertEquals(set + "/" + m + " channel " + sh, ch(look.iconHat, sh).toFloat(), ch(k, sh).toFloat(), 1f)
+            assertNotEquals(set + "/" + m + " hat must differ from head", look.head and 0xFFFFFF, look.iconHat and 0xFFFFFF)
+            n++
+        }
+        assertTrue("every release member checked: " + n, n >= 400)
+        val bl = BotV2Looks.forParams(AvatarGenerator.generateWorkspaceAvatars(listOf(BotConfig(botId = "x", role = "", repoId = "r")), nowMillis = 0L).first())
+        assertEquals(BotV2Color.iconHat(bl.acc, bl.head).toFloat(), bl.iconHat.toFloat(), 0f)
     }
 }

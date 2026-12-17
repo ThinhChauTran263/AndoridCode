@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Build AndroidCode avatars v2: SVG masters (normal + optical-small), WebP 7 sizes x 7 states,
+"""Build AndroidCode avatars v2: SVG masters (normal + "icon" optical master for 16/24/32 px), WebP 7 sizes x 7 states,
 animated WebP, widgets, evolution overlays, QA gates, manifest status.
 
     python avatars/tools/v2/build_v2.py --out avatars          # full rebuild into the avatars/ tree
@@ -10,6 +10,9 @@ from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0, os.path.dirname(__file__))
 from botv2 import compose, STATES, CROP_R, lum, contrast, BG_LIGHT, BG_DARK, desat_svg
 from skins_v2 import SETS, dedupe_hats
+from icon_v2 import compose_icon
+
+ICON_SIZES = (16, 24, 32)   # rendered straight from the icon master (no downsampling)
 
 SIZES = [16, 24, 32, 48, 96, 192, 512]
 EXPORT_STATES = STATES + ["disabled"]
@@ -72,9 +75,9 @@ def export_one(job):
         dis = st == "disabled"
         stn = "idle" if dis else st
         big = compose(spec, stn, small=False)
-        sm = compose(spec, stn, small=True)
+        sm = compose_icon(spec, stn, disabled=dis)
         if dis:
-            big, sm = desat_svg(big), desat_svg(sm)
+            big = desat_svg(big)
         open(os.path.join(src, f"{base}_{st}.svg"), "w").write(big)
         open(os.path.join(osz, f"{base}_{st}.svg"), "w").write(sm)
         if st == "idle":
@@ -82,10 +85,9 @@ def export_one(job):
             if slug == "doi-hinh":
                 open(os.path.join(src, f"{base}_glyph24.svg"), "w").write(sm)
         big512 = render_png(big, 512)
-        sm96 = render_png(sm, 96)
         for px in SIZES:
-            if px <= 24:
-                im = sm96.resize((px, px), Image.LANCZOS)
+            if px in ICON_SIZES:
+                im = render_png(sm, px)
             elif px == 512:
                 im = big512
             else:
@@ -110,26 +112,34 @@ def export_one(job):
 HAT_POOL = ["antenna", "twin_antenna", "cap", "beanie", "headband", "star", "halo", "bow", "goggles", "headphones",
             "crest", "flower", "propeller", "cat_ears", "horns", "ears_round", "crown", "sprout", "wings", "mohawk"]
 
+ICON_MIN = 0.05   # G9: members of one set differ on >= 5 % of pixels at 24 px (icon master)
+
 def _thumb(spec):
     from PIL import Image
     return render_png(compose(spec, "idle"), 192).resize((48, 48), Image.LANCZOS)
 
+def _icon_thumb(spec):
+    return render_png(compose_icon(spec, "idle"), 24)
+
 def specs_for(members, visual=True):
     """dedupe_hats + a visual gate: a member whose 48 px idle is < 4.5 % different from an earlier
-    member of the same set gets the next hat from HAT_POOL (deterministic, data exported to Kotlin)."""
+    member of the same set, or whose 24 px icon is < ICON_MIN different, gets the next hat from HAT_POOL
+    (deterministic, data exported to Kotlin)."""
     from qa_v2 import diff_ratio
     out = {}
     for slug, ms in members.items():
         sp = dedupe_hats(slug, ms)
         if visual:
-            thumbs = []
+            thumbs, icons = [], []
             for i, s in enumerate(sp):
-                t = _thumb(s)
+                t, ic = _thumb(s), _icon_thumb(s)
                 k = 0
-                while any(diff_ratio(t, o) < 0.045 for o in thumbs) and k < len(HAT_POOL):
-                    s["hat"] = HAT_POOL[k]; k += 1
-                    t = _thumb(s)
-                thumbs.append(t)
+                # themed hats of this set first, then the generic pool
+                pool = [h for h in (SETS[slug][6] or []) if h != s["hat"]] + [h for h in HAT_POOL if h not in (SETS[slug][6] or [])]
+                while (any(diff_ratio(t, o) < 0.045 for o in thumbs) or any(diff_ratio(ic, o) < ICON_MIN for o in icons)) and k < len(pool):
+                    s["hat"] = pool[k]; k += 1
+                    t, ic = _thumb(s), _icon_thumb(s)
+                thumbs.append(t); icons.append(ic)
         out[slug] = dict(zip(ms, sp))
     return out
 

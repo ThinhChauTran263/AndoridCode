@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -71,7 +72,7 @@ fun BotV2Avatar(
     val loop = rememberInfiniteTransition(label = "botv2-loop")
     val t by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(BotV2Motion.LOOP_MS, easing = LinearEasing)), label = "t")
     val blinkT by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(BotV2Motion.BLINK_EVERY_MS, easing = LinearEasing)), label = "blink")
-    val pose = BotV2States.pose(shownState)
+    val pose = if (master.icon) BotPose() else BotV2States.pose(shownState)
     val spec = tween<Float>(if (reduceMotion) 0 else BotV2Motion.TRANSITION_MS)
     val rot by animateFloatAsState(pose.rotationDeg, spec, label = "rot")
     val pdy by animateFloatAsState(pose.dy, spec, label = "dy")
@@ -96,6 +97,24 @@ fun BotV2Avatar(
         val (gx, gy) = BotV2Motion.glance(tiltX, tiltY, reduceMotion || master.small)
         val squash = BotV2Motion.tapSquash(tap.value)
         scale(s, s, pivot = Offset.Zero) {
+            if (master.icon) {
+                // icon master: no pose / glance / marks / evolution - face + corner dot only
+                clipPath(CROP_PATH) {
+                    val dot = if (showStatusDot) BotV2Icon.dotColor(state, disabled) else null
+                    val figure: DrawScope.() -> Unit = {
+                        translate(left = motion.dx, top = motion.dy) {
+                            scale(1f / squash, squash, pivot = Offset(master.pivotX, master.pivotY)) {
+                                drawIconFigure(look, shownState, visor, motion.blink, disabled)
+                            }
+                        }
+                    }
+                    if (dot != null) {
+                        clipPath(DOT_CUT_PATH, clipOp = ClipOp.Difference) { figure() }
+                        drawCircle(Color(dot), BotV2Icon.DOT_R, Offset(BotV2Icon.DOT_X, BotV2Icon.DOT_Y))
+                    } else figure()
+                }
+                return@scale
+            }
             clipPath(CROP_PATH) {
                 translate(left = motion.dx + gx * 0.4f, top = motion.dy + pdy) {
                     rotate(motion.rotationDeg + rot, Offset(master.pivotX, master.pivotY)) {
@@ -118,6 +137,9 @@ fun BotV2Avatar(
 
 // ------------------------------------------------------------------ drawing
 private val CROP_PATH = Path().apply { addOval(Rect(36f, 36f, 476f, 476f)) }
+private val DOT_CUT_PATH = Path().apply {
+    addOval(Rect(BotV2Icon.DOT_X - BotV2Icon.DOT_CUT, BotV2Icon.DOT_Y - BotV2Icon.DOT_CUT, BotV2Icon.DOT_X + BotV2Icon.DOT_CUT, BotV2Icon.DOT_Y + BotV2Icon.DOT_CUT))
+}
 private val PATH_CACHE = HashMap<String, Path>()
 private fun pathOf(d: String): Path = PATH_CACHE.getOrPut(d) { PathParser().parsePathString(d).toPath() }
 
@@ -134,7 +156,7 @@ private fun rrPath(r: RR) = Path().apply { addRoundRect(RoundRect(r.x, r.y, r.ri
 private fun round(width: Float) = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun quad(x0: Float, y0: Float, cx: Float, cy: Float, x1: Float, y1: Float) =
-    Path().apply { moveTo(x0, y0); quadraticBezierTo(cx, cy, x1, y1) }
+    Path().apply { moveTo(x0, y0); quadraticTo(cx, cy, x1, y1) }
 
 private fun DrawScope.drawPrims(ps: Array<P>, look: BotLook, ink: Long, pat: Long, disabled: Boolean) {
     for (p in ps) {
@@ -193,7 +215,7 @@ private fun DrawScope.drawFigure(
             }
         }
     }
-    val hat = (if (small) BotV2HatPaths.SMALL else BotV2HatPaths.NORMAL)[look.hat]
+    val hat = BotV2HatPaths.NORMAL[look.hat]
     val hs = if (small) 1f else BotV2Geometry.HAT_SCALE
     val h = m.head
     hat?.first?.let { back -> scale(hs, hs, pivot = Offset(h.cx, h.y)) { drawPrims(back, look, look.badgeInk, look.patternCol, disabled) } }
@@ -208,6 +230,45 @@ private fun DrawScope.drawFigure(
     drawEyes(m, look, face, motion, gx, gy, disabled)
     if (!small && (look.material == "gloss" || look.material == "lacquer")) drawGloss(h)
     hat?.second?.let { front -> scale(hs, hs, pivot = Offset(h.cx, h.y)) { drawPrims(front, look, look.badgeInk, look.patternCol, disabled) } }
+}
+
+/** icon master (16 / 24 / 32 dp) - mirror of tools/v2/icon_v2.compose_icon */
+private fun DrawScope.drawIconFigure(look: BotLook, state: BotState, visor: Color, blink: Float, disabled: Boolean) {
+    val m = BotV2Geometry.ICON
+    val h = m.head
+    val hatLook = look.copy(acc = look.iconHat, acc2 = look.iconHat)
+    val hat = BotV2HatPaths.ICON[look.hat]
+    val k = BotV2Icon.HAT_SCALE
+    hat?.first?.let { back -> scale(k, k, pivot = Offset(256f, h.y)) { drawPrims(back, hatLook, look.badgeInk, look.patternCol, disabled) } }
+    rr(h, col(look.head, disabled))
+    rotate(24f, Offset(h.x + 53f, h.y + 124f)) { rr(h.x + 40f, h.y + 92f, 26f, 64f, 13f, Color.White.copy(alpha = 0.85f)) }
+    val face = BotV2States.face(state)
+    rr(m.visor, if (disabled) col(BotV2Color.desaturate(face.visorOverride ?: look.visor), false) else visor)
+    drawIconEyes(look, state, blink, disabled)
+    hat?.second?.let { front -> scale(k, k, pivot = Offset(256f, h.y)) { drawPrims(front, hatLook, look.badgeInk, look.patternCol, disabled) } }
+}
+
+private fun DrawScope.drawIconEyes(look: BotLook, state: BotState, blink: Float, disabled: Boolean) {
+    val m = BotV2Geometry.ICON
+    val ew = m.eyeW
+    val eh = m.eyeH
+    val ey = m.eyeCy
+    val glow = col(look.glow, disabled)
+    for (side in intArrayOf(-1, 1)) {
+        val ex = m.visor.cx + side * m.eyeDx
+        when (state) {
+            BotState.IDLE -> { val e = eh * blink; rr(ex - ew / 2f, ey - e / 2f, ew, e, ew / 2f, glow) }
+            BotState.THINKING -> rr(ex - ew / 2f + ew * 0.28f, ey - eh / 2f - eh * 0.24f, ew, eh * 0.72f, ew / 2f, glow)
+            BotState.WORKING -> { val h2 = eh * 0.32f; rr(ex - ew * 0.62f - ew * 0.22f, ey + eh * 0.12f, ew * 1.24f, h2, h2 / 2f, glow) }
+            BotState.SUCCESS -> drawPath(quad(ex - ew * 0.78f, ey + eh * 0.16f, ex, ey - eh * 0.66f, ex + ew * 0.78f, ey + eh * 0.16f), glow, style = round(ew * 0.5f))
+            BotState.ERROR -> {
+                val s = ew * 0.6f
+                val p = Path().apply { moveTo(ex - s, ey - s); lineTo(ex + s, ey + s); moveTo(ex + s, ey - s); lineTo(ex - s, ey + s) }
+                drawPath(p, col(BotV2States.ERROR_RED, disabled), style = round(ew * 0.46f))
+            }
+            BotState.SLEEPING -> drawPath(quad(ex - ew * 0.7f, ey + eh * 0.2f, ex, ey + eh * 0.56f, ex + ew * 0.7f, ey + eh * 0.2f), glow.copy(alpha = 0.7f), style = round(ew * 0.36f))
+        }
+    }
 }
 
 private fun DrawScope.drawGloss(h: RR) {

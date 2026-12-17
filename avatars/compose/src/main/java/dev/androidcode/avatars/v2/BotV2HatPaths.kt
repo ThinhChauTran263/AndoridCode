@@ -484,455 +484,455 @@ object BotV2HatPaths {
         "visorcap" to (NORMAL_VISORCAP_BACK to NORMAL_VISORCAP_FRONT),
         "wings" to (NORMAL_WINGS_BACK to NORMAL_WINGS_FRONT),
     )
-    // ---- small master: head box (84, 80, 344, 280)
-    val SMALL_ANTENNA_BACK: Array<P> = arrayOf(
+    // ---- icon master: virtual hat box (116, 152, 280, 200), scale 1.6 about (256, 146)
+    val ICON_ANTENNA_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_ANTENNA_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M256.0 86 L256.0 58", R_ACC, 0L, 26.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 50.00f, 30.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_ANTENNA_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M256.0 158 L256.0 130", R_ACC, 0L, 26.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 122.00f, 30.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_BEANIE_BACK: Array<P> = arrayOf(
+    val ICON_BEANIE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_BEANIE_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M125.28 164.0 Q256.0 -4.0 386.72 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(118.40f, 136.00f, 275.20f, 36.40f, 18.20f), null, R_ACC_SHADE, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 63.20f, 30.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_BEANIE_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M149.6 212.0 Q256.0 92.0 362.4 212.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(144.00f, 192.00f, 224.00f, 26.00f, 13.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 140.00f, 30.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_BERET_BACK: Array<P> = arrayOf(
+    val ICON_BERET_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_BERET_FRONT: Array<P> = arrayOf(
-        P(K_OVAL, floatArrayOf(235.36f, 91.20f, 123.84f, 28.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(235.36f, 63.20f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_BERET_FRONT: Array<P> = arrayOf(
+        P(K_OVAL, floatArrayOf(239.20f, 160.00f, 100.80f, 20.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(239.20f, 140.00f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_BOLT_BACK: Array<P> = arrayOf(
+    val ICON_BOLT_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_BOLT_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M262.0 24.0 L221.6 80.0 L256.0 80.0 L248.0 113.6 L290.4 63.2 L256.0 63.2 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_BOLT_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M262.0 112.0 L228.0 152.0 L256.0 152.0 L248.0 176.0 L284.0 140.0 L256.0 140.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_BOW_BACK: Array<P> = arrayOf(
+    val ICON_BOW_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_BOW_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M345.44 91.2 L311.44 67.2 L311.44 115.2 Z M345.44 91.2 L379.44 67.2 L379.44 115.2 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(345.44f, 91.20f, 11.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_BOW_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M328.8 160.0 L294.8 136.0 L294.8 184.0 Z M328.8 160.0 L362.8 136.0 L362.8 184.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(328.80f, 160.00f, 11.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_BUN_BACK: Array<P> = arrayOf(
+    val ICON_BUN_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_BUN_FRONT: Array<P> = arrayOf(
-        P(K_CIRCLE, floatArrayOf(256.00f, 68.80f, 41.28f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(221.60f, 85.60f, 68.80f, 12.00f, 6.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_BUN_FRONT: Array<P> = arrayOf(
+        P(K_CIRCLE, floatArrayOf(256.00f, 144.00f, 33.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(228.00f, 156.00f, 56.00f, 12.00f, 6.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CAP_BACK: Array<P> = arrayOf(
+    val ICON_CAP_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CAP_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M132.16 152.8 Q256.0 18.4 379.84 152.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(235.36f, 136.00f, 192.64f, 28.00f, 14.00f), null, R_ACC_SHADE, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CAP_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M155.2 204.0 Q256.0 108.0 356.79999999999995 204.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(239.20f, 192.00f, 156.80f, 20.00f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CARD_BACK: Array<P> = arrayOf(
+    val ICON_CARD_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CARD_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(228.48f, 12.80f, 55.04f, 78.40f, 8.00f), null, R_ACC, 0L, 0.00f, -12.00f, 256.00f, 80.00f, 1.00f, false),
+    val ICON_CARD_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(233.60f, 104.00f, 44.80f, 56.00f, 8.00f), null, R_ACC, 0L, 0.00f, -12.00f, 256.00f, 152.00f, 1.00f, false),
     )
 
-    val SMALL_CAT_EARS_BACK: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M125.28 147.2 L139.04 46.4 L221.6 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M386.72 147.2 L372.96 46.4 L290.4 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CAT_EARS_BACK: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M149.6 200.0 L160.8 128.0 L228.0 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M362.4 200.0 L351.2 128.0 L284.0 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CAT_EARS_FRONT: Array<P> = arrayOf(
+    val ICON_CAT_EARS_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL_CHEF_BACK: Array<P> = arrayOf(
+    val ICON_CHEF_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CHEF_FRONT: Array<P> = arrayOf(
-        P(K_CIRCLE, floatArrayOf(187.20f, 74.40f, 58.48f), null, R_FIXED, 0xFFF3F0E8L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(187.20f, 74.40f, 58.48f), null, R_FIXED, 0xFFBDB6A6L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(324.80f, 74.40f, 58.48f), null, R_FIXED, 0xFFF3F0E8L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(324.80f, 74.40f, 58.48f), null, R_FIXED, 0xFFBDB6A6L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 52.00f, 68.80f), null, R_FIXED, 0xFFF3F0E8L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 52.00f, 68.80f), null, R_FIXED, 0xFFBDB6A6L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(152.80f, 74.40f, 206.40f, 56.00f, 14.00f), null, R_FIXED, 0xFFF3F0E8L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(152.80f, 74.40f, 206.40f, 56.00f, 14.00f), null, R_FIXED, 0xFFBDB6A6L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(156.80f, 64.40f, 198.40f, 20.00f, 6.00f), null, R_FIXED, 0xFFF3F0E8L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CHEF_FRONT: Array<P> = arrayOf(
+        P(K_CIRCLE, floatArrayOf(200.00f, 148.00f, 47.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(200.00f, 148.00f, 47.60f), null, R_ACC, 0L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(312.00f, 148.00f, 47.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(312.00f, 148.00f, 47.60f), null, R_ACC, 0L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 132.00f, 56.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 132.00f, 56.00f), null, R_ACC, 0L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(172.00f, 148.00f, 168.00f, 40.00f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(172.00f, 148.00f, 168.00f, 40.00f, 14.00f), null, R_ACC, 0L, 7.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(176.00f, 138.00f, 160.00f, 20.00f, 6.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CLOUD_BACK: Array<P> = arrayOf(
+    val ICON_CLOUD_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CLOUD_FRONT: Array<P> = arrayOf(
-        P(K_CIRCLE, floatArrayOf(214.72f, 74.40f, 34.40f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(269.76f, 57.60f, 44.72f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(317.92f, 80.00f, 30.96f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(187.20f, 74.40f, 158.24f, 28.00f, 18.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CLOUD_FRONT: Array<P> = arrayOf(
+        P(K_CIRCLE, floatArrayOf(222.40f, 148.00f, 28.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(267.20f, 136.00f, 36.40f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(306.40f, 152.00f, 25.20f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(200.00f, 148.00f, 128.80f, 20.00f, 18.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CONE_BACK: Array<P> = arrayOf(
+    val ICON_CONE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CONE_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M187.2 102.4 L269.76 18.4 L324.8 102.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CONE_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M200.0 168.0 L267.2 108.0 L312.0 168.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CREST_BACK: Array<P> = arrayOf(
+    val ICON_CREST_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CREST_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M159.68 96.8 Q256.0 -4.0 352.32 96.8 Q256.0 46.4 159.68 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CREST_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M177.6 164.0 Q256.0 92.0 334.4 164.0 Q256.0 128.0 177.6 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_CROWN_BACK: Array<P> = arrayOf(
+    val ICON_CROWN_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_CROWN_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M173.44 108.0 L173.44 46.4 L214.72 80 L256.0 38.4 L297.28 80 L338.56 46.4 L338.56 108.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_CROWN_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M188.8 172.0 L188.8 128.0 L222.4 152 L256.0 120.0 L289.59999999999997 152 L323.2 128.0 L323.2 172.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_DIE_BACK: Array<P> = arrayOf(
+    val ICON_DIE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_DIE_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(218.16f, 12.19f, 75.68f, 75.68f, 14.00f), null, R_ACC, 0L, 0.00f, 10.00f, 256.00f, 46.40f, 1.00f, false),
+    val ICON_DIE_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(225.20f, 99.04f, 61.60f, 61.60f, 14.00f), null, R_ACC, 0L, 0.00f, 10.00f, 256.00f, 128.00f, 1.00f, false),
     )
 
-    val SMALL_DOME_BACK: Array<P> = arrayOf(
-        P(K_OVAL, floatArrayOf(256.00f, 220.00f, 192.64f, 173.60f), null, R_ACC, 0L, 18.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_DOME_BACK: Array<P> = arrayOf(
+        P(K_OVAL, floatArrayOf(256.00f, 252.00f, 156.80f, 124.00f), null, R_ACC, 0L, 18.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_DOME_FRONT: Array<P> = arrayOf(
+    val ICON_DOME_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL_DROP_BACK: Array<P> = arrayOf(
+    val ICON_DROP_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_DROP_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M256.0 18.4 Q297.28 68.8 256.0 96.8 Q214.72 68.8 256.0 18.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_DROP_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M256.0 108.0 Q289.6 144.0 256.0 164.0 Q222.4 144.0 256.0 108.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_EARS_ROUND_BACK: Array<P> = arrayOf(
-        P(K_CIRCLE, floatArrayOf(139.04f, 102.40f, 41.28f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(372.96f, 102.40f, 41.28f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_EARS_ROUND_BACK: Array<P> = arrayOf(
+        P(K_CIRCLE, floatArrayOf(160.80f, 168.00f, 33.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(351.20f, 168.00f, 33.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_EARS_ROUND_FRONT: Array<P> = arrayOf(
+    val ICON_EARS_ROUND_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL_FEDORA_BACK: Array<P> = arrayOf(
+    val ICON_FEDORA_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_FEDORA_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M173.44 108.0 L187.2 52.0 Q256.0 74.4 324.8 52.0 L338.56 108.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_OVAL, floatArrayOf(256.00f, 110.80f, 144.48f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_FEDORA_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M188.8 172.0 L200.0 132.0 Q256.0 148.0 312.0 132.0 L323.2 172.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_OVAL, floatArrayOf(256.00f, 174.00f, 117.60f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_FLAG_BACK: Array<P> = arrayOf(
+    val ICON_FLAG_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_FLAG_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M324.8 90 L324.8 24.0", R_ACC2, 0L, 10.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M324.8 24.0 L379.84000000000003 40.8 L324.8 60.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_FLAG_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M312.0 162 L312.0 112.0", R_ACC, 0L, 10.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M312.0 112.0 L356.8 124.0 L312.0 138.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_FLAME_BACK: Array<P> = arrayOf(
+    val ICON_FLAME_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_FLAME_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M200.96 96.8 Q187.2 52.0 235.36 24.0 Q242.24 57.599999999999994 262.88 52.0 Q269.76 24.0 297.28 29.6 Q331.68 68.8 311.04 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_FLAME_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M211.2 164.0 Q200.0 132.0 239.2 112.0 Q244.8 136.0 261.6 132.0 Q267.2 112.0 289.6 116.0 Q317.6 144.0 300.8 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_FLOWER_BACK: Array<P> = arrayOf(
+    val ICON_FLOWER_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_FLOWER_FRONT: Array<P> = arrayOf(
-        P(K_CIRCLE, floatArrayOf(362.64f, 85.60f, 19.26f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(346.00f, 108.50f, 19.26f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(319.08f, 99.75f, 19.26f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(319.08f, 71.45f, 19.26f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(346.00f, 62.70f, 19.26f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(338.56f, 85.60f, 16.86f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_FLOWER_FRONT: Array<P> = arrayOf(
+        P(K_CIRCLE, floatArrayOf(342.80f, 156.00f, 15.68f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(329.26f, 174.64f, 15.68f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(307.34f, 167.52f, 15.68f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(307.34f, 144.48f, 15.68f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(329.26f, 137.36f, 15.68f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(323.20f, 156.00f, 13.72f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_GEAR_BACK: Array<P> = arrayOf(
+    val ICON_GEAR_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_GEAR_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 0.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 45.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 90.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 135.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 180.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 225.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 270.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(247.00f, 9.92f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 315.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 63.20f, 41.28f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 63.20f, 16.51f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_GEAR_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 0.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 45.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 90.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 135.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 180.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 225.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 270.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(247.00f, 94.40f, 18.00f, 24.00f, 4.00f), null, R_ACC, 0L, 0.00f, 315.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 140.00f, 33.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 140.00f, 13.44f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_GOGGLES_BACK: Array<P> = arrayOf(
+    val ICON_GOGGLES_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_GOGGLES_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(82.00f, 113.60f, 348.00f, 25.20f, 12.60f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(204.40f, 124.80f, 28.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(307.60f, 124.80f, 28.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_GOGGLES_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(114.00f, 176.00f, 284.00f, 18.00f, 9.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(214.00f, 184.00f, 20.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(298.00f, 184.00f, 20.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HALO_BACK: Array<P> = arrayOf(
+    val ICON_HALO_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_HALO_FRONT: Array<P> = arrayOf(
-        P(K_OVAL, floatArrayOf(256.00f, 68.80f, 89.44f, 16.80f), null, R_ACC, 0L, 22.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HALO_FRONT: Array<P> = arrayOf(
+        P(K_OVAL, floatArrayOf(256.00f, 144.00f, 72.80f, 12.00f), null, R_ACC, 0L, 22.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HARDHAT_BACK: Array<P> = arrayOf(
+    val ICON_HARDHAT_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_HARDHAT_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M125.28 158.4 Q256.0 1.5999999999999943 386.72 158.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(97.76f, 141.60f, 316.48f, 28.00f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HARDHAT_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M149.6 208.0 Q256.0 96.0 362.4 208.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(127.20f, 196.00f, 257.60f, 20.00f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HEADBAND_BACK: Array<P> = arrayOf(
+    val ICON_HEADBAND_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_HEADBAND_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(86.00f, 108.00f, 340.00f, 28.00f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HEADBAND_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(118.00f, 172.00f, 276.00f, 20.00f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HEADPHONES_BACK: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M104.64 197.6 Q104.64 57.599999999999994 256.0 57.599999999999994 Q407.35999999999996 57.599999999999994 407.35999999999996 197.6", R_ACC, 0L, 26.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HEADPHONES_BACK: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M132.8 236.0 Q132.8 136.0 256.0 136.0 Q379.2 136.0 379.2 236.0", R_ACC, 0L, 26.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HEADPHONES_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(66.80f, 175.20f, 44.72f, 95.20f, 20.64f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(400.48f, 175.20f, 44.72f, 95.20f, 20.64f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HEADPHONES_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(102.00f, 220.00f, 36.40f, 68.00f, 16.80f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(373.60f, 220.00f, 36.40f, 68.00f, 16.80f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HELMET_BACK: Array<P> = arrayOf(
+    val ICON_HELMET_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_HELMET_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M78 197.6 Q78 63.2 256.0 63.2 Q434 63.2 434 197.6 L414 197.6 Q414 96.8 256.0 96.8 Q98 96.8 98 197.6 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HELMET_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M110 236.0 Q110 140.0 256.0 140.0 Q402 140.0 402 236.0 L382 236.0 Q382 164.0 256.0 164.0 Q130 164.0 130 236.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HORNS_BACK: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M145.92 130.4 Q90.88 63.2 118.4 35.199999999999996 Q152.8 80.0 200.96 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M366.08 130.4 Q421.12 63.2 393.6 35.199999999999996 Q359.2 80.0 311.04 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_HORNS_BACK: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M166.4 188.0 Q121.6 140.0 144.0 120.0 Q172.0 152.0 211.2 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M345.6 188.0 Q390.4 140.0 368.0 120.0 Q340.0 152.0 300.8 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_HORNS_FRONT: Array<P> = arrayOf(
+    val ICON_HORNS_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL_KEYCAP_BACK: Array<P> = arrayOf(
+    val ICON_KEYCAP_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_KEYCAP_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(197.52f, 40.80f, 116.96f, 61.60f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_KEYCAP_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(208.40f, 124.00f, 95.20f, 44.00f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_LANTERN_BACK: Array<P> = arrayOf(
+    val ICON_LANTERN_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_LANTERN_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(250.00f, 57.60f, 12.00f, 33.60f, 6.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_OVAL, floatArrayOf(256.00f, 40.80f, 44.72f, 22.40f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(235.36f, 12.80f, 41.28f, 10.00f, 5.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_LANTERN_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(250.00f, 136.00f, 12.00f, 24.00f, 6.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_OVAL, floatArrayOf(256.00f, 124.00f, 36.40f, 16.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(239.20f, 104.00f, 33.60f, 10.00f, 5.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_MOHAWK_BACK: Array<P> = arrayOf(
+    val ICON_MOHAWK_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_MOHAWK_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M187.2 96.8 Q221.6 29.6 317.92 35.199999999999996 Q283.52 68.8 324.8 96.8 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_MOHAWK_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M200.0 164.0 Q228.0 116.0 306.4 120.0 Q278.4 144.0 312.0 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_MOON_BACK: Array<P> = arrayOf(
+    val ICON_MOON_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_MOON_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M276.64 18.4 A44.72 44.72 0 1 0 290.4 96.8 A34.4 34.4 0 1 1 276.64 18.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_MOON_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M272.8 108.0 A36.4 36.4 0 1 0 284.0 164.0 A28.0 28.0 0 1 1 272.8 108.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_MORTAR_BACK: Array<P> = arrayOf(
+    val ICON_MORTAR_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_MORTAR_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(200.96f, 80.00f, 110.08f, 33.60f, 8.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M145.92000000000002 74.4 L256.0 46.4 L366.08 74.4 L256.0 102.4 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_MORTAR_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(211.20f, 152.00f, 89.60f, 24.00f, 8.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M166.39999999999998 148.0 L256.0 128.0 L345.6 148.0 L256.0 168.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_NONE_BACK: Array<P> = arrayOf(
+    val ICON_NONE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_NONE_FRONT: Array<P> = arrayOf(
+    val ICON_NONE_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL_NONLA_BACK: Array<P> = arrayOf(
+    val ICON_NONLA_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_NONLA_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M63.36 124.80000000000001 L256.0 24.0 L448.64000000000004 124.80000000000001 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_NONLA_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M99.2 184.0 L256.0 112.0 L412.8 184.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_NOTE_BACK: Array<P> = arrayOf(
+    val ICON_NOTE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_NOTE_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M283.52 84 L283.52 24.0 L324.8 40.8", R_ACC, 0L, 20.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_OVAL, floatArrayOf(262.88f, 82.00f, 27.52f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_NOTE_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M278.4 156 L278.4 112.0 L312.0 124.0", R_ACC, 0L, 20.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_OVAL, floatArrayOf(261.60f, 154.00f, 22.40f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_PERISCOPE_BACK: Array<P> = arrayOf(
+    val ICON_PERISCOPE_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_PERISCOPE_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M304.16 90 L304.16 35.199999999999996 L262.88 35.199999999999996", R_ACC, 0L, 34.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_PERISCOPE_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M295.2 162 L295.2 120.0 L261.6 120.0", R_ACC, 0L, 34.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_PROPELLER_BACK: Array<P> = arrayOf(
+    val ICON_PROPELLER_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_PROPELLER_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M194.08 96.8 Q256.0 35.199999999999996 317.92 96.8 Z", R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M256.0 63.2 L256.0 46.4", R_ACC, 0L, 10.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_OVAL, floatArrayOf(256.00f, 43.60f, 82.56f, 14.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_PROPELLER_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M205.6 164.0 Q256.0 120.0 306.4 164.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M256.0 140.0 L256.0 128.0", R_ACC, 0L, 10.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_OVAL, floatArrayOf(256.00f, 126.00f, 67.20f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_RADAR_BACK: Array<P> = arrayOf(
+    val ICON_RADAR_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_RADAR_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M256.0 86 L256.0 63.2", R_ACC, 0L, 14.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M194.08 35.199999999999996 Q256.0 96.8 317.92 35.199999999999996 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_RADAR_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M256.0 158 L256.0 140.0", R_ACC, 0L, 14.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M205.6 120.0 Q256.0 164.0 306.4 120.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_SPROUT_BACK: Array<P> = arrayOf(
+    val ICON_SPROUT_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_SPROUT_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M256.0 88 L256.0 63.2", R_ACC, 0L, 20.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M256.0 63.2 Q187.2 12.799999999999997 173.44 68.8 Q221.6 85.6 256.0 63.2 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M256.0 63.2 Q324.8 7.200000000000003 338.56 63.2 Q290.4 85.6 256.0 63.2 Z", R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_SPROUT_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M256.0 160 L256.0 140.0", R_ACC, 0L, 20.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M256.0 140.0 Q200.0 104.0 188.8 144.0 Q228.0 156.0 256.0 140.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M256.0 140.0 Q312.0 100.0 323.2 140.0 Q284.0 156.0 256.0 140.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_STAR_BACK: Array<P> = arrayOf(
+    val ICON_STAR_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_STAR_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M256.0 22.0 L267.6 50.0 L297.8 52.4 L274.8 72.1 L281.9 101.6 L256.0 85.8 L230.1 101.6 L237.2 72.1 L214.2 52.4 L244.4 50.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_STAR_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M256.0 94.0 L267.6 122.0 L297.8 124.4 L274.8 144.1 L281.9 173.6 L256.0 157.8 L230.1 173.6 L237.2 144.1 L214.2 124.4 L244.4 122.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_SUN_BACK: Array<P> = arrayOf(
+    val ICON_SUN_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_SUN_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -90.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -60.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -30.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 0.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 30.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 60.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_RECT, floatArrayOf(249.00f, 17.20f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 90.00f, 256.00f, 63.20f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(256.00f, 63.20f, 24.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_SUN_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -90.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -60.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, -30.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 0.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 30.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 60.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(249.00f, 94.00f, 14.00f, 22.00f, 7.00f), null, R_ACC, 0L, 0.00f, 90.00f, 256.00f, 140.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(256.00f, 140.00f, 24.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_TOPHAT_BACK: Array<P> = arrayOf(
+    val ICON_TOPHAT_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_TOPHAT_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(180.32f, 40.80f, 151.36f, 84.00f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_RECT, floatArrayOf(139.04f, 108.00f, 233.92f, 22.40f, 11.20f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_TOPHAT_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(194.40f, 124.00f, 123.20f, 60.00f, 10.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_RECT, floatArrayOf(160.80f, 172.00f, 190.40f, 16.00f, 8.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_TWIN_ANTENNA_BACK: Array<P> = arrayOf(
+    val ICON_TWIN_ANTENNA_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_TWIN_ANTENNA_FRONT: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M180.32 94 L162.32 66", R_ACC, 0L, 24.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(158.32f, 60.00f, 24.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M331.68 94 L349.68 66", R_ACC, 0L, 24.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_CIRCLE, floatArrayOf(353.68f, 60.00f, 24.00f), null, R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_TWIN_ANTENNA_FRONT: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M194.4 166 L176.4 138", R_ACC, 0L, 24.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(172.40f, 132.00f, 24.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M317.6 166 L335.6 138", R_ACC, 0L, 24.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_CIRCLE, floatArrayOf(339.60f, 132.00f, 24.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_VISORCAP_BACK: Array<P> = arrayOf(
+    val ICON_VISORCAP_BACK: Array<P> = arrayOf(
     )
 
-    val SMALL_VISORCAP_FRONT: Array<P> = arrayOf(
-        P(K_RECT, floatArrayOf(104.64f, 91.20f, 302.72f, 33.60f, 16.80f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M152.8 113.6 Q256.0 164.0 359.2 113.6 Z", R_ACC2, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_VISORCAP_FRONT: Array<P> = arrayOf(
+        P(K_RECT, floatArrayOf(132.80f, 160.00f, 246.40f, 24.00f, 12.00f), null, R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M172.0 176.0 Q256.0 212.0 340.0 176.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_WINGS_BACK: Array<P> = arrayOf(
-        P(K_PATH, floatArrayOf(), "M90 180.8 Q49.6 102.4 70.24 85.6 Q97.76 130.4 118.4 147.2 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
-        P(K_PATH, floatArrayOf(), "M422 180.8 Q462.40000000000003 102.4 441.76 85.6 Q414.24 130.4 393.6 147.2 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+    val ICON_WINGS_BACK: Array<P> = arrayOf(
+        P(K_PATH, floatArrayOf(), "M122 224.0 Q88.0 168.0 104.8 156.0 Q127.2 188.0 144.0 200.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
+        P(K_PATH, floatArrayOf(), "M390 224.0 Q424.0 168.0 407.2 156.0 Q384.8 188.0 368.0 200.0 Z", R_ACC, 0L, 0.00f, 0.00f, 0.00f, 0.00f, 1.00f, false),
     )
 
-    val SMALL_WINGS_FRONT: Array<P> = arrayOf(
+    val ICON_WINGS_FRONT: Array<P> = arrayOf(
     )
 
-    val SMALL: Map<String, Pair<Array<P>, Array<P>>> = mapOf(
-        "antenna" to (SMALL_ANTENNA_BACK to SMALL_ANTENNA_FRONT),
-        "beanie" to (SMALL_BEANIE_BACK to SMALL_BEANIE_FRONT),
-        "beret" to (SMALL_BERET_BACK to SMALL_BERET_FRONT),
-        "bolt" to (SMALL_BOLT_BACK to SMALL_BOLT_FRONT),
-        "bow" to (SMALL_BOW_BACK to SMALL_BOW_FRONT),
-        "bun" to (SMALL_BUN_BACK to SMALL_BUN_FRONT),
-        "cap" to (SMALL_CAP_BACK to SMALL_CAP_FRONT),
-        "card" to (SMALL_CARD_BACK to SMALL_CARD_FRONT),
-        "cat_ears" to (SMALL_CAT_EARS_BACK to SMALL_CAT_EARS_FRONT),
-        "chef" to (SMALL_CHEF_BACK to SMALL_CHEF_FRONT),
-        "cloud" to (SMALL_CLOUD_BACK to SMALL_CLOUD_FRONT),
-        "cone" to (SMALL_CONE_BACK to SMALL_CONE_FRONT),
-        "crest" to (SMALL_CREST_BACK to SMALL_CREST_FRONT),
-        "crown" to (SMALL_CROWN_BACK to SMALL_CROWN_FRONT),
-        "die" to (SMALL_DIE_BACK to SMALL_DIE_FRONT),
-        "dome" to (SMALL_DOME_BACK to SMALL_DOME_FRONT),
-        "drop" to (SMALL_DROP_BACK to SMALL_DROP_FRONT),
-        "ears_round" to (SMALL_EARS_ROUND_BACK to SMALL_EARS_ROUND_FRONT),
-        "fedora" to (SMALL_FEDORA_BACK to SMALL_FEDORA_FRONT),
-        "flag" to (SMALL_FLAG_BACK to SMALL_FLAG_FRONT),
-        "flame" to (SMALL_FLAME_BACK to SMALL_FLAME_FRONT),
-        "flower" to (SMALL_FLOWER_BACK to SMALL_FLOWER_FRONT),
-        "gear" to (SMALL_GEAR_BACK to SMALL_GEAR_FRONT),
-        "goggles" to (SMALL_GOGGLES_BACK to SMALL_GOGGLES_FRONT),
-        "halo" to (SMALL_HALO_BACK to SMALL_HALO_FRONT),
-        "hardhat" to (SMALL_HARDHAT_BACK to SMALL_HARDHAT_FRONT),
-        "headband" to (SMALL_HEADBAND_BACK to SMALL_HEADBAND_FRONT),
-        "headphones" to (SMALL_HEADPHONES_BACK to SMALL_HEADPHONES_FRONT),
-        "helmet" to (SMALL_HELMET_BACK to SMALL_HELMET_FRONT),
-        "horns" to (SMALL_HORNS_BACK to SMALL_HORNS_FRONT),
-        "keycap" to (SMALL_KEYCAP_BACK to SMALL_KEYCAP_FRONT),
-        "lantern" to (SMALL_LANTERN_BACK to SMALL_LANTERN_FRONT),
-        "mohawk" to (SMALL_MOHAWK_BACK to SMALL_MOHAWK_FRONT),
-        "moon" to (SMALL_MOON_BACK to SMALL_MOON_FRONT),
-        "mortar" to (SMALL_MORTAR_BACK to SMALL_MORTAR_FRONT),
-        "none" to (SMALL_NONE_BACK to SMALL_NONE_FRONT),
-        "nonla" to (SMALL_NONLA_BACK to SMALL_NONLA_FRONT),
-        "note" to (SMALL_NOTE_BACK to SMALL_NOTE_FRONT),
-        "periscope" to (SMALL_PERISCOPE_BACK to SMALL_PERISCOPE_FRONT),
-        "propeller" to (SMALL_PROPELLER_BACK to SMALL_PROPELLER_FRONT),
-        "radar" to (SMALL_RADAR_BACK to SMALL_RADAR_FRONT),
-        "sprout" to (SMALL_SPROUT_BACK to SMALL_SPROUT_FRONT),
-        "star" to (SMALL_STAR_BACK to SMALL_STAR_FRONT),
-        "sun" to (SMALL_SUN_BACK to SMALL_SUN_FRONT),
-        "tophat" to (SMALL_TOPHAT_BACK to SMALL_TOPHAT_FRONT),
-        "twin_antenna" to (SMALL_TWIN_ANTENNA_BACK to SMALL_TWIN_ANTENNA_FRONT),
-        "visorcap" to (SMALL_VISORCAP_BACK to SMALL_VISORCAP_FRONT),
-        "wings" to (SMALL_WINGS_BACK to SMALL_WINGS_FRONT),
+    val ICON: Map<String, Pair<Array<P>, Array<P>>> = mapOf(
+        "antenna" to (ICON_ANTENNA_BACK to ICON_ANTENNA_FRONT),
+        "beanie" to (ICON_BEANIE_BACK to ICON_BEANIE_FRONT),
+        "beret" to (ICON_BERET_BACK to ICON_BERET_FRONT),
+        "bolt" to (ICON_BOLT_BACK to ICON_BOLT_FRONT),
+        "bow" to (ICON_BOW_BACK to ICON_BOW_FRONT),
+        "bun" to (ICON_BUN_BACK to ICON_BUN_FRONT),
+        "cap" to (ICON_CAP_BACK to ICON_CAP_FRONT),
+        "card" to (ICON_CARD_BACK to ICON_CARD_FRONT),
+        "cat_ears" to (ICON_CAT_EARS_BACK to ICON_CAT_EARS_FRONT),
+        "chef" to (ICON_CHEF_BACK to ICON_CHEF_FRONT),
+        "cloud" to (ICON_CLOUD_BACK to ICON_CLOUD_FRONT),
+        "cone" to (ICON_CONE_BACK to ICON_CONE_FRONT),
+        "crest" to (ICON_CREST_BACK to ICON_CREST_FRONT),
+        "crown" to (ICON_CROWN_BACK to ICON_CROWN_FRONT),
+        "die" to (ICON_DIE_BACK to ICON_DIE_FRONT),
+        "dome" to (ICON_DOME_BACK to ICON_DOME_FRONT),
+        "drop" to (ICON_DROP_BACK to ICON_DROP_FRONT),
+        "ears_round" to (ICON_EARS_ROUND_BACK to ICON_EARS_ROUND_FRONT),
+        "fedora" to (ICON_FEDORA_BACK to ICON_FEDORA_FRONT),
+        "flag" to (ICON_FLAG_BACK to ICON_FLAG_FRONT),
+        "flame" to (ICON_FLAME_BACK to ICON_FLAME_FRONT),
+        "flower" to (ICON_FLOWER_BACK to ICON_FLOWER_FRONT),
+        "gear" to (ICON_GEAR_BACK to ICON_GEAR_FRONT),
+        "goggles" to (ICON_GOGGLES_BACK to ICON_GOGGLES_FRONT),
+        "halo" to (ICON_HALO_BACK to ICON_HALO_FRONT),
+        "hardhat" to (ICON_HARDHAT_BACK to ICON_HARDHAT_FRONT),
+        "headband" to (ICON_HEADBAND_BACK to ICON_HEADBAND_FRONT),
+        "headphones" to (ICON_HEADPHONES_BACK to ICON_HEADPHONES_FRONT),
+        "helmet" to (ICON_HELMET_BACK to ICON_HELMET_FRONT),
+        "horns" to (ICON_HORNS_BACK to ICON_HORNS_FRONT),
+        "keycap" to (ICON_KEYCAP_BACK to ICON_KEYCAP_FRONT),
+        "lantern" to (ICON_LANTERN_BACK to ICON_LANTERN_FRONT),
+        "mohawk" to (ICON_MOHAWK_BACK to ICON_MOHAWK_FRONT),
+        "moon" to (ICON_MOON_BACK to ICON_MOON_FRONT),
+        "mortar" to (ICON_MORTAR_BACK to ICON_MORTAR_FRONT),
+        "none" to (ICON_NONE_BACK to ICON_NONE_FRONT),
+        "nonla" to (ICON_NONLA_BACK to ICON_NONLA_FRONT),
+        "note" to (ICON_NOTE_BACK to ICON_NOTE_FRONT),
+        "periscope" to (ICON_PERISCOPE_BACK to ICON_PERISCOPE_FRONT),
+        "propeller" to (ICON_PROPELLER_BACK to ICON_PROPELLER_FRONT),
+        "radar" to (ICON_RADAR_BACK to ICON_RADAR_FRONT),
+        "sprout" to (ICON_SPROUT_BACK to ICON_SPROUT_FRONT),
+        "star" to (ICON_STAR_BACK to ICON_STAR_FRONT),
+        "sun" to (ICON_SUN_BACK to ICON_SUN_FRONT),
+        "tophat" to (ICON_TOPHAT_BACK to ICON_TOPHAT_FRONT),
+        "twin_antenna" to (ICON_TWIN_ANTENNA_BACK to ICON_TWIN_ANTENNA_FRONT),
+        "visorcap" to (ICON_VISORCAP_BACK to ICON_VISORCAP_FRONT),
+        "wings" to (ICON_WINGS_BACK to ICON_WINGS_FRONT),
     )
     /** chest emblems in a 100x100 box (drawn at >= 48 dp only) */
     val EMB_ANCHOR: Array<P> = arrayOf(

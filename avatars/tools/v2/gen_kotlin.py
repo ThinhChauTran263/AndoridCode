@@ -7,6 +7,7 @@ import os, re, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 import botv2
 from botv2 import HATS, EMBLEMS, GEOM, pattern_svg, shade
+from icon_v2 import ICON, _mono, hat_colour
 from skins_v2 import SETS, CORE
 
 S_ACC, S_ACC2, S_INK, S_PAT = "#A10001", "#A20002", "#A30003", "#A40004"
@@ -69,20 +70,32 @@ def gen_paths(path):
              "const val K_RECT = 0", "const val K_CIRCLE = 1", "const val K_OVAL = 2", "const val K_PATH = 3",
              "const val R_ACC = 0", "const val R_ACC2 = 1", "const val R_INK = 2", "const val R_PAT = 3", "const val R_ACC_SHADE = 4", "const val R_FIXED = 5", "",
              "object BotV2HatPaths {"]
-    for variant in ("normal", "small"):
-        g = GEOM[variant]
-        hx, hy, hw, hh, _ = g["head"]
-        lines.append(f"    // ---- {variant} master: head box ({hx}, {hy}, {hw}, {hh})")
-        names = []
-        for k, fn in sorted(HATS.items()):
-            back, front = fn((hx, hy, hw, hh), c, variant == "small")
-            nb, nf = f"{variant}_{k}_back".upper(), f"{variant}_{k}_front".upper()
-            lines.append(kt_list(nb, prims(back)))
-            lines.append(kt_list(nf, prims(front)))
-            names.append((k, nb, nf))
-        lines.append(f"    val {variant.upper()}: Map<String, Pair<Array<P>, Array<P>>> = mapOf(")
-        lines += [f'        "{k}" to ({nb} to {nf}),' for k, nb, nf in names]
-        lines.append("    )")
+    g = GEOM["normal"]
+    hx, hy, hw, hh, _ = g["head"]
+    lines.append(f"    // ---- normal master: head box ({hx}, {hy}, {hw}, {hh})")
+    names = []
+    for k, fn in sorted(HATS.items()):
+        back, front = fn((hx, hy, hw, hh), c, False)
+        nb, nf = f"normal_{k}_back".upper(), f"normal_{k}_front".upper()
+        lines.append(kt_list(nb, prims(back)))
+        lines.append(kt_list(nf, prims(front)))
+        names.append((k, nb, nf))
+    lines.append("    val NORMAL: Map<String, Pair<Array<P>, Array<P>>> = mapOf(")
+    lines += [f'        "{k}" to ({nb} to {nf}),' for k, nb, nf in names]
+    lines.append("    )")
+    # ---- icon master (16/24/32 dp): one-colour silhouettes (role R_ACC = look.iconHat), drawn scaled by
+    # BotV2Icon.HAT_SCALE about (256, head top)
+    lines.append(f"    // ---- icon master: virtual hat box {ICON['hat_box']}, scale {ICON['hat_scale']} about (256, {ICON['head'][1]})")
+    names = []
+    for k, fn in sorted(HATS.items()):
+        back, front = fn(ICON["hat_box"], dict(acc=S_ACC, acc2=S_ACC), True)
+        nb, nf = f"icon_{k}_back".upper(), f"icon_{k}_front".upper()
+        lines.append(kt_list(nb, prims(_mono(back, S_ACC))))
+        lines.append(kt_list(nf, prims(_mono(front, S_ACC))))
+        names.append((k, nb, nf))
+    lines.append("    val ICON: Map<String, Pair<Array<P>, Array<P>>> = mapOf(")
+    lines += [f'        "{k}" to ({nb} to {nf}),' for k, nb, nf in names]
+    lines.append("    )")
     lines.append("    /** chest emblems in a 100x100 box (drawn at >= 48 dp only) */")
     em = []
     for k, fn in sorted(EMBLEMS.items()):
@@ -114,7 +127,9 @@ def gen_skins(path, specs):
          "// Internal-only fan-inspired sets are intentionally NOT emitted here (IP rule).",
          "package dev.androidcode.avatars.v2", "",
          "class MemberLook(val head: Long, val jersey: Long, val patternCol: Long, val visor: Long, val glow: Long, val acc: Long, val acc2: Long,",
-         "                 val foot: Long, val hat: String, val emblem: String?, val number: Int?, val material: String, val pattern: String)", "",
+         "                 val foot: Long, val hat: String, val emblem: String?, val number: Int?, val material: String, val pattern: String,",
+         "                 /** icon-master hat colour (botv2 icon_v2.hat_colour) - mirrored at runtime by BotV2Color.iconHat */",
+         "                 val iconHat: Long)", "",
          "object BotV2SkinData {"]
     rel = [s for s, v in SETS.items() if v[0] != "internal"]
     L.append("    val SETS: Map<String, Map<String, MemberLook>> = mapOf(")
@@ -123,7 +138,7 @@ def gen_skins(path, specs):
         for m, sp in specs[s].items():
             emb = f'"{sp["emblem"]}"' if sp.get("emblem") else "null"
             num = str(sp["number"]) if sp.get("number") is not None else "null"
-            L.append(f'            "{m}" to MemberLook({hexl(sp["head"])}, {hexl(sp["jersey"])}, {hexl(sp["pattern_col"])}, {hexl(sp["visor"])}, {hexl(sp["glow"])}, {hexl(sp["acc"])}, {hexl(sp["acc2"])}, {hexl(sp["foot"])}, "{sp["hat"]}", {emb}, {num}, "{sp["material"]}", "{sp["pattern"]}"),')
+            L.append(f'            "{m}" to MemberLook({hexl(sp["head"])}, {hexl(sp["jersey"])}, {hexl(sp["pattern_col"])}, {hexl(sp["visor"])}, {hexl(sp["glow"])}, {hexl(sp["acc"])}, {hexl(sp["acc2"])}, {hexl(sp["foot"])}, "{sp["hat"]}", {emb}, {num}, "{sp["material"]}", "{sp["pattern"]}", {hexl(hat_colour(sp))}),')
         L.append("        ),")
     L.append("    )")
     L.append("    /** core Đội Hình: hat + emblem per figure slug (colours come from the generator palette at runtime) */")

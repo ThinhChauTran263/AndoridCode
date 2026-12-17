@@ -23,6 +23,8 @@ data class BotLook(
     val number: Int?,
     val material: String,
     val pattern: String,
+    /** the single identity colour of the icon-master hat (16 / 24 / 32 dp) */
+    val iconHat: Long = BotV2Color.iconHat(acc, head),
 )
 
 object BotV2Looks {
@@ -57,7 +59,7 @@ object BotV2Looks {
     fun fromMember(m: MemberLook): BotLook = BotLook(
         head = m.head, jersey = m.jersey, patternCol = m.patternCol, visor = m.visor, glow = m.glow,
         acc = m.acc, acc2 = m.acc2, foot = m.foot, hat = m.hat, emblem = m.emblem, number = m.number,
-        material = m.material, pattern = m.pattern,
+        material = m.material, pattern = m.pattern, iconHat = m.iconHat,
     )
 
     fun core(params: AvatarParams): BotLook {

@@ -61,22 +61,26 @@ def before_after(old_root, new_root, out_path, rows, sizes=(128, 48, 24, 16), ti
     img.save(out_path)
     return out_path
 
-def grok_compare(new_root, out_path, picks, sizes=(48, 24, 16)):
+def grok_compare(new_root, out_path, picks, sizes=(32, 24, 16), states=("idle",)):
     F, f2 = font(22), font(15)
     refs = [render_png(grok_style_ref(c), 192) for c in ("#FF2D3D", "#2F8CFF", "#8B5CF6", "#22B573")]
     ours = []
     for s, m in picks:
         base = os.path.join(new_root, set_dir(s), "export", "webp")
-        ours.append([load(os.path.join(base, f"avatar_{s}_{m}_idle_{px}.webp"), px) for px in sizes])
+        for st in states:
+            ours.append([load(os.path.join(base, f"avatar_{s}_{m}_{st}_{px}.webp"), px) for px in sizes])
     def row(images_by_size):
         return images_by_size
     reflist = [[r.resize((px, px), Image.LANCZOS) for px in sizes] for r in refs]
-    sw = (sum(sizes) + 8 * len(sizes) + 8)
+    sw = (sum(sizes) + 8 * len(sizes) + 8) + 6
     W = 240 + max(len(reflist), len(ours)) * sw
     H = 60 + 4 * (max(sizes) + 20) + 20
     img = Image.new("RGB", (W, H), "#C9CCD1"); d = ImageDraw.Draw(img)
-    d.text((12, 12), "16/24/48 px: mẫu phong cách Grok-style (blob + 2 mắt) vs AndroidCode v2", fill="#111", font=F)
+    d.text((12, 12), "16/24/32 px: mẫu phong cách Grok-style (blob + 2 mắt) vs AndroidCode v2 - master icon", fill="#111", font=F)
     lines = [("Grok-style - sáng", reflist, LIGHT), ("Grok-style - tối", reflist, DARK), ("AndroidCode v2 - sáng", ours, LIGHT), ("AndroidCode v2 - tối", ours, DARK)]
+    reflist = reflist * max(1, -(-len(ours) // len(reflist)))
+    reflist = reflist[:len(ours)]
+    lines[0] = (lines[0][0], reflist, LIGHT); lines[1] = (lines[1][0], reflist, DARK)
     for r, (label, imgs, bg) in enumerate(lines):
         y = 50 + r * (max(sizes) + 20)
         d.text((12, y + max(sizes) // 2 - 8), label, fill="#111", font=f2)
@@ -88,3 +92,29 @@ def grok_compare(new_root, out_path, picks, sizes=(48, 24, 16)):
 
 def zoom(path, k=3):
     im = Image.open(path); im.resize((im.size[0] * k, im.size[1] * k), Image.NEAREST).save(path.replace(".png", f"-x{k}.png"))
+
+
+def members_sheet(root, out_path, members, px=24, zoom=2, state="idle"):
+    """every member of every set at one size, light + dark, upscaled (nearest) so pixels are visible"""
+    F, f2 = font(20), font(13)
+    sets = list(members)
+    n = max(len(v) for v in members.values())
+    cw = px * zoom + 6
+    W = 170 + 2 * (n * cw) + 30
+    rh = px * zoom + 8
+    H = 46 + len(sets) * rh + 10
+    img = Image.new("RGB", (W, H), "#C9CCD1"); d = ImageDraw.Draw(img)
+    d.text((10, 10), f"Tất cả {sum(len(v) for v in members.values())} thành viên · {state} · {px} px (phóng x{zoom}, nearest) · sáng | tối", fill="#111", font=F)
+    for i, s in enumerate(sets):
+        y = 42 + i * rh
+        d.text((10, y + px * zoom // 2 - 7), s, fill="#111", font=f2)
+        x = 170
+        base = os.path.join(root, set_dir(s), "export", "webp")
+        for bg in (LIGHT, DARK):
+            for m in members[s]:
+                im = load(os.path.join(base, f"avatar_{s}_{m}_{state}_{px}.webp"), px)
+                tile = Image.new("RGBA", (px, px), bg); tile.alpha_composite(im)
+                img.paste(tile.convert("RGB").resize((px * zoom, px * zoom), Image.NEAREST), (x, y)); x += cw
+            x += (n - len(members[s])) * cw + 30
+    img.save(out_path)
+    return out_path
