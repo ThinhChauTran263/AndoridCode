@@ -69,7 +69,7 @@
 - **UNVERIFIED (P3-01):** CLI và giấy phép của kiri trên host Linux chưa xác minh được từ máy này; không có adapter. `podman version --format` chưa thử trên Podman thật.
 - Báo cáo P2-05 ghi "chưa chạy clippy baseline 174acbdf lại để so"; đã bù bằng so tập lỗi workspace (445 = 445, 0 lỗi mới) ở G-FULL `MERGE-2`.
 - `@zcode/session-control` vẫn không có test (xem mục trước).
-- sshd test dùng chung có `PerSourcePenalties`: chạy test SSH nhiều lần liên tiếp từ 127.0.0.1 làm sshd từ chối tạm. Dùng `--test-threads=1`, chờ vài phút nếu thấy `Not allowed at this time`.
+- (SUY LUẬN, chưa quan sát trực tiếp; xem D-022) sshd test dùng chung có `PerSourcePenalties`: chạy test SSH nhiều lần liên tiếp từ 127.0.0.1 được cho là làm sshd từ chối tạm. Dùng `--test-threads=1`, chờ vài phút nếu thấy `Not allowed at this time`.
 
 ## 2026-12-17 (gộp P2-09)
 - Hai chuỗi Termux/Local Runtime Packs trong `values/strings.xml` còn lại trong APK play (S3, xem D-016 mục 4).
@@ -84,3 +84,7 @@
 ## 2026-12-17 (BUG-5)
 - Muc "sshd-session ton dong" o tren: DA GIAI QUYET (BUG-5, acff9fbb).
 - Con 1 ket noi ESTABLISHED trong container sau workspace run, chua giai thich (nc=0, sshd-session=0). S3, theo doi neu test SSH chap chon lai.
+
+## 2026-12-17T19:09:50+07:00 (BUG-5 phan 2, D-022)
+- Cac muc `PerSourcePenalties` o tren: nay CO bang chung truc tiep (srclimit_penalise trong /config/logs/openssh/current), khong con la suy luan. MaxStartups khong co bang chung va da bo.
+- Luu y: log sshd that o /config/logs/openssh/current, khong phai docker logs.

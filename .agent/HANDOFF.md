@@ -198,7 +198,7 @@
 
 > **CẬP NHẬT 2026-12-17T18:00+07:00:** đã gộp P2-09 (D-016). Còn hai việc: (1) P4-01: worktree `.worktrees/swarm-p4-01` chưa commit (`pack_installer.rs` sửa + thư mục `pack_installer/`, `tests/p4_01_*`, `.agent/evidence/P4-01/`); xem trạng thái thật rồi làm tiếp hoặc hoàn thiện ngay trong `runtime-4-tier`; (2) P2-03 lát 7 (`enter_worktree`/`exit_worktree`) rồi G-FULL đóng P2-03. Cần con người: xem màn Runtime Environments/Storage/Hosts trên `emulator-5554`, quyết định php-wasm, cấp quyền Termux `RUN_COMMAND`, host có Docker cho P3-01.
 
-> **CẬP NHẬT 2026-12-17T18:40+07:00:** P2-03 đã DONE (D-017, D-018). Container `ac-test-sshd` cần `PerSourcePenalties no` và `MaxStartups 100:30:200` trong `/config/sshd/sshd_config` (rồi HUP) trước khi chạy test SSH. Việc kế tiếp: BUG-1 (S2), rồi báo cáo cuối; các task còn lại bị khóa hoặc NEEDS_DEVICE.
+> **CẬP NHẬT 2026-12-17T18:40+07:00 (đã chỉnh 2026-12-17T19:09:15+07:00, D-022):** P2-03 DONE (D-017, D-018). Dòng cũ dặn thêm `PerSourcePenalties no` và `MaxStartups 100:30:200` cho `ac-test-sshd` ĐÃ BỎ: không có bằng chứng cho MaxStartups. Dựng/dựng lại container bằng `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/spike/ac-test-sshd.ps1` (cấu hình gốc của image + đúng 1 dòng `PerSourcePenaltyExemptList 172.17.0.0/16`, lý do ở D-022). BUG-1 đã đóng (D-019). BUG-5 (nc mồ côi, D-020) và nguyên nhân p2_05 (D-022) xem DECISIONS. Trạng thái các task còn lại: xem STATE.md.
 
 > **CAP NHAT 2026-12-17T18:55+07:00:** BUG-1 DONE (D-019, DOD_PARTIAL do B-03). Task con lai bi khoa/NEEDS_DEVICE; viec tiep theo: dieu tra sshd-session ton dong (S3) roi bao cao cuoi.
 

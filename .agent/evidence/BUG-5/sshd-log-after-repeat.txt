@@ -1,0 +1,40 @@
+[migrations] started
+[migrations] no migrations found
+───────────────────────────────────────
+
+      ██╗     ███████╗██╗ ██████╗
+      ██║     ██╔════╝██║██╔═══██╗
+      ██║     ███████╗██║██║   ██║
+      ██║     ╚════██║██║██║   ██║
+      ███████╗███████║██║╚██████╔╝
+      ╚══════╝╚══════╝╚═╝ ╚═════╝
+
+   Brought to you by linuxserver.io
+───────────────────────────────────────
+
+To support LSIO projects visit:
+https://www.linuxserver.io/donate/
+
+───────────────────────────────────────
+GID/UID
+───────────────────────────────────────
+
+User UID:    1000
+User GID:    1000
+───────────────────────────────────────
+Linuxserver.io version: 10.3_p1-r2-ls247
+Build-date: 2026-12-14T08:16:53+00:00
+───────────────────────────────────────
+    
+User name is set to acdev
+sudo is disabled.
+ssh-keygen: generating new host keys: RSA ECDSA ED25519 
+SSH host public key(s):
+ecdsa-sha2-nistp256 [REDACTED-HOST-PUBKEY: public host key printed by sshd at startup, masked so the 0-secret scan stays clean]
+ssh-ed25519 [REDACTED-HOST-PUBKEY: public host key printed by sshd at startup, masked so the 0-secret scan stays clean]
+ssh-rsa [REDACTED-HOST-PUBKEY: public host key printed by sshd at startup, masked so the 0-secret scan stays clean]
+sshd is listening on port 2222
+User/password ssh access is disabled.
+Public key from env variable added
+[custom-init] No custom files found, skipping...
+[ls.io-init] done.

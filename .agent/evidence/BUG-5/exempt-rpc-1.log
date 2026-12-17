@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.71s
+     Running tests\p2_05_hosts_rpc_tests.rs (target\debug\build\ac-daemon/131d6e7f07ff09d1\out\p2_05_hosts_rpc_tests-131d6e7f07ff09d1.exe)
+
+running 2 tests
+test hosts_rpc_changed_host_key_is_hard_blocked ... ok
+test hosts_rpc_full_flow_against_real_sshd ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+
