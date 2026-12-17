@@ -8,13 +8,16 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$DeviceSerial,
-    [string]$PackageName = 'dev.androidcode.app',
+    [string]$PackageName = 'dev.androidcode.app.sideload',
     [int]$DurationSeconds = 60,
     [string]$BackendLabel = 'proot',
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    [string]$RepoRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RepoRoot) {
+    $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+}
 $evDir = Join-Path $RepoRoot ".agent\evidence\P0-06"
 New-Item -ItemType Directory -Force -Path $evDir | Out-Null
 

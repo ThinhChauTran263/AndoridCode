@@ -181,7 +181,7 @@ class KeystoreSecretStore(context: Context) {
 
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        private const val KEY_ALIAS = "dev.androidcode.app.secrets.aes256gcm"
+        private val KEY_ALIAS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.secrets.aes256gcm"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
         private const val SECRET_DIR_NAME = "keystore_secrets"

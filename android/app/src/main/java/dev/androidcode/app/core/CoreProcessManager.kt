@@ -60,8 +60,8 @@ object CoreProcessManager {
     private const val WS_UNREACHABLE_CLEAR_THRESHOLD: Int = 2
     private const val WS_POLL_CONNECTING_MS: Long = 150L
     private const val WS_POLL_CONNECTED_MS: Long = 3_000L
-    const val ACTION_WS_BRIDGE_READY: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_READY"
-    const val ACTION_WS_BRIDGE_CLEARED: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_CLEARED"
+    val ACTION_WS_BRIDGE_READY: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_WS_BRIDGE_READY"
+    val ACTION_WS_BRIDGE_CLEARED: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_WS_BRIDGE_CLEARED"
 
     private val _wsBridgeEndpoint = MutableStateFlow<WsBridgeEndpoint?>(null)
     val wsBridgeEndpoint: StateFlow<WsBridgeEndpoint?> = _wsBridgeEndpoint.asStateFlow()
@@ -76,7 +76,7 @@ object CoreProcessManager {
             cacheDir = context.cacheDir.absolutePath,
             nativeLibDir = context.applicationInfo.nativeLibraryDir,
             socketPath = socketPath,
-            appId = BuildConfig.APPLICATION_ID,
+            appId = context.packageName,
         )
         if (result == CoreNativeBridge.RESULT_OK || result == CoreNativeBridge.RESULT_ALREADY_RUNNING) {
             publishWsBridgeFromNative(context)

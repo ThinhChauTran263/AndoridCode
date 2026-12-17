@@ -70,9 +70,9 @@ class AgentNotificationActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_OPTION_SELECTED: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_OPTION"
-        const val ACTION_DIRECT_REPLY: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_REPLY"
-        const val ACTION_OPEN_POPUP: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_OPEN_POPUP"
+        val ACTION_OPTION_SELECTED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_OPTION"
+        val ACTION_DIRECT_REPLY: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_REPLY"
+        val ACTION_OPEN_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_OPEN_POPUP"
         private const val LOG_TAG: String = "AgentNotifReceiver"
     }
 }

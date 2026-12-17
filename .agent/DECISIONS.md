@@ -19,3 +19,116 @@
   - `group (b)`: lưu trữ nội bộ của app (`spill.rs`, kho blob/manifest trong `checkpoint.rs`) — được giữ lâu dài theo Thiết kế 0.3.
   - `group (a)`: danh sách kín các vị trí workspace cũ (`search.rs`, `git.rs`, `checkpoint.rs` phần workspace, `formatters.rs`, `document.rs`, `repo_map.rs`, `lsp.rs`, `jobs.rs`) — chỉ giữ tạm tới `P2-03`, đồng thời bị chặn ở runtime bởi cờ `remote_safe = false` + `UnsupportedOnRemoteWorkspace` khi workspace ở xa.
 - **Xác minh:** Chạy test âm thêm 1 lời gọi `std::fs::read` không chú thích trong `ac-tools` và xác nhận `cargo clippy -p ac-tools --lib -- -D warnings` FAIL đúng lỗi `clippy::disallowed_methods`.
+
+
+## D-004 (2026-12-17) — QUYẾT ĐỊNH CỦA CON NGƯỜI (Nguyên văn)
+
+```text
+QUYẾT ĐỊNH CỦA CON NGƯỜI — 2026-12-17 (ghi nguyên văn vào .agent/DECISIONS.md trước khi làm gì khác)
+
+## A. Cổng con người
+HG-0: DUYỆT applicationId bản sideload = dev.androidcode.app.sideload.
+      Developer verification: con người tự xử lý; agent KHÔNG chờ việc này, trừ bước phát hành ở P4-02.
+HG-2 (mở một phần):
+  - MỞ ngay: P2-01, P2-02, P2-03, P2-04, P2-05, P2-09 (không phụ thuộc Go/No-go của PRoot/AVF).
+  - GIỮ KHÓA: P2-06, P2-07 (PRoot/OCI) cho tới khi có log từ máy Android 17 hoặc máy 16KB thật;
+    P2-08 và P0-05 (AVF) cho tới khi có Pixel có Linux Terminal. P0-08 vẫn chờ HG-2 đầy đủ.
+Nới phụ thuộc: P3-01 và P3-03 được bắt đầu khi phần G-FULL và phần emulator của P1-13 đã PASS (không chờ máy thật).
+
+## B. Thiết bị (HG-1)
+- Máy thật: Samsung Galaxy S10, serial RF8M718CK6F (8 GB RAM, One UI, kỳ vọng Android 12, trang nhớ 4KB).
+- Emulator: emulator-5554. emulator-5580 đang offline → BỎ QUA, không dùng.
+- MỌI lệnh adb/script phải chỉ định -s <serial> / -DeviceSerial, không bao giờ dùng adb mặc định.
+- Trước khi chạy: xác minh bằng adb -s RF8M718CK6F shell getprop ro.build.version.release,
+  getprop ro.product.model, getconf PAGESIZE → lưu vào .agent/evidence/HG-1/device-info.log.
+  Kết quả khác kỳ vọng → ghi DISCREPANCIES.md và dùng số thật.
+- Được dùng S10 tự động, không cần hỏi lại. KHÔNG gỡ app khác, KHÔNG đổi cài đặt ngoài phạm vi dưới đây,
+  KHÔI PHỤC mọi cài đặt đã đổi khi xong (ghi log trước và sau khi khôi phục).
+
+## C. Thứ tự thực hiện
+1. BUG-WV (S1, làm TRƯỚC mọi việc khác): nghiệm thu P1-13 mới chạy trên Chrome, chưa chạy trong
+   Preview WebView của app. Phải chứng minh trên CẢ emulator-5554 VÀ RF8M718CK6F, trong WebView thật của app:
+   - esbuild.wasm tải qua WebViewAssetLoader (đúng MIME application/wasm, hoặc fallback ArrayBuffer chạy được);
+   - importmap + shim có nonce, không bị CSP chặn;
+   - /npm/* và /__ac/events chạy trên preview-port, cookie token đúng;
+   - trang preview KHÔNG gọi được API hay ws_bridge của daemon (phải có test chứng minh bị từ chối);
+   - cold ≤ 2 s, warm ≤ 1 s, window.__AC_REACT_COUNT === 1, 0 lỗi CSP/runtime.
+   Dùng instrumentation test hoặc WebView remote debugging (adb forward devtools). Làm đủ 6 bước của mục 2B.
+2. P1-13 trên S10: chạy p1-13-device-acceptance.ps1 -DeviceSerial RF8M718CK6F, kèm bài kiểm của BUG-WV.
+   PASS → P1-13 = DONE.
+3. P0-06 trên S10:
+   (a) đo process đỉnh + killed_externally ở CHẾ ĐỘ MẶC ĐỊNH;
+   (b) tắt giới hạn phantom process bằng adb device_config (set_sync_disabled_for_tests persistent +
+       max_phantom_processes 2147483647) rồi đo lại;
+   (c) KHÔI PHỤC mặc định (device_config delete / set_sync_disabled_for_tests none) và xác minh đã khôi phục.
+   Lưu cả hai bộ số.
+4. P0-04 trên S10: chạy proot-smoke.ps1. Ghi rõ kết quả CHỈ đại diện cho Android 12 / 4KB,
+   KHÔNG dùng để kết luận Go cho Android 17 / 16KB. Giữ P0-04 = NEEDS_DEVICE cho phần Android 17/16KB.
+5. P2-01 → P2-05, P2-09, rồi P3-01, P3-03 (và các task khác đã đủ điều kiện) theo đúng LOOP.
+   Môi trường test SSH: tự dựng sshd trên máy host (Docker linuxserver/openssh-server hoặc WSL);
+   emulator gọi về qua 10.0.2.2. S10 gọi về qua IP LAN của máy host hoặc adb reverse.
+   Khóa test sinh tạm trong .agent/tmp/ và thêm vào .gitignore, KHÔNG commit (I-4).
+   Test SSH phải chạy tự động, không cần người. Không dựng được → BUG có mức độ theo mục 2B.
+
+## D. Chế độ chạy
+- Chạy LOOP tự động tới khi hết task làm được. KHÔNG dừng để báo cáo giữa chừng.
+- Chỉ dừng khi: (1) chỉ còn task chờ cổng con người hoặc thiết bị chưa có (Android 17/16KB, Pixel AVF),
+  hoặc (2) có BUG S0/S1 bị BLOCKED sau 3 lần thử.
+- PASS/FAIL phải lấy từ exit code và log thô của script/test, KHÔNG tự đánh giá.
+  Mọi kết luận phải dẫn tới file trong .agent/evidence/.
+- Mọi bất biến I-1..I-11, luật chống làm giả (mục 2) và chính sách sửa lỗi (mục 2B) giữ nguyên hiệu lực.
+- Khi dừng: báo cáo một lần theo mẫu mục 9, kèm danh sách chính xác những gì còn cần con người
+  (thiết bị nào, quyết định nào).
+```
+
+## D-005 (2026-12-17) — CHỐT 5 ĐIỂM CỦA CON NGƯỜI (Nguyên văn)
+
+```text
+CHỐT 5 ĐIỂM — ghi nguyên văn vào .agent/DECISIONS.md, sau đó chạy LOOP tự động.
+
+1. applicationId: ĐỒNG Ý đổi sideload = dev.androidcode.app.sideload ngay commit đầu tiên.
+   - Chỉ đổi applicationId (applicationIdSuffix hoặc applicationId của flavor sideload); GIỮ NGUYÊN android.namespace.
+   - Grep toàn repo (Rust, Kotlin, web-ui, scripts, tests) mọi chuỗi "dev.androidcode.app" và "/data/data/" hardcode → thay bằng packageName / context.filesDir / giá trị inject từ Kotlin xuống daemon. Chỗ nào không thay được → BUG theo mục 2B.
+   - G-FULL + check-play-compliance phải PASS; bản play giữ dev.androidcode.app.
+
+2. BUG-WV: ĐỒNG Ý test cả 2 WebView thật của app (WebView chính qua WebViewAssetLoader tải esbuild.wasm; Preview WebView trên 127.0.0.1:<preview-port>) với PreviewHost + ws_bridge thật của ac-daemon, trên cả emulator-5554 và RF8M718CK6F. Thêm 1 ca: Preview WebView gọi fetch/WebSocket tới cổng ws_bridge phải bị từ chối (403 hoặc lỗi kết nối) và có log chứng minh.
+
+3. P0-04 / P0-06 trên S10: ĐỒNG Ý tự build tạm libproot.so / libproot-loader.so / libtalloc.so (16KB, arm64-v8a) + Debian arm64 rootfs có SHA-256/digest ghim, với ĐIỀU KIỆN BẮT BUỘC:
+   - PRoot và workload phải chạy BÊN TRONG sandbox của app (UID của app sideload), KHÔNG chạy từ adb shell /data/local/tmp. Lý do: process sinh từ adb shell không phải tiến trình con của app nên Phantom Process Killer không tính → số đo P0-06 vô giá trị.
+   - Cách đóng gói: chỉ đặt .so trong sourceSet debug của sideload (vd. src/sideloadDebug/jniLibs/) hoặc đẩy vào filesDir bằng run-as trên bản debuggable. TUYỆT ĐỐI không vào sideloadRelease, không vào play (I-1). check-play-compliance phải PASS và thêm kiểm tra sideloadRelease không chứa libproot*.
+   - Binary + rootfs tạm nằm trong .agent/tmp/ (đã .gitignore), không commit.
+   - Workload P0-06: pnpm install --child-concurrency=2 + vite dev, cộng thêm 1 bài stress sinh > 32 tiến trình con, đều spawn từ tiến trình của app. Ghi số process đỉnh, số killed_externally, logcat dòng "PhantomProcessRecord"/"Killing" cho cả 2 chế độ (mặc định / đã tắt giới hạn), rồi KHÔI PHỤC mặc định.
+   - Kết quả CHỈ đại diện Android 12 / 4KB. P0-04 giữ NEEDS_DEVICE cho phần Android 17 / 16KB; KHÔNG tự kết luận Go cho P2-06/P2-07.
+
+4. Phạm vi: ĐỒNG Ý làm luôn P3-04, P4-01, P4-03 khi đủ phụ thuộc.
+   - P4-03: test tự động với sshd giả lập Termux trên host (cổng 8022) qua SshCore. Được phép cài Termux bản chính thức từ GitHub release (kiểm SHA-256) lên emulator-5554 và RF8M718CK6F để test thật; ghi lại việc cài và GỠ khi xong. Không cài app nào khác.
+   - P4-02 vẫn khóa (HG-3: khóa ký chưa có). P2-06, P2-07, P2-08, P0-05, P0-08 vẫn khóa như đã chốt.
+
+5. Mục 2B — CHÍNH SÁCH SỬA LỖI (áp dụng nguyên văn, thay cho bộ 6 bước bạn tự đề xuất):
+
+   Mọi lỗi (build/test fail, warning dưới -D warnings, crash, REAL_CRASH_LINES > 0, ANR, lộ secret, vi phạm bất biến, sai so với tài liệu, lỗ hổng bảo mật) phải đi theo 1 trong 4 luồng:
+   A. Do task hiện tại gây ra → sửa ngay trong task, không commit khi còn lỗi.
+   B. Hồi quy (trước PASS, giờ FAIL) → tạo FIX-<n>, ưu tiên cao nhất, dừng task mới tới khi xanh; dùng git bisect nếu không rõ commit gây lỗi.
+   C. Lỗi có sẵn trong repo → tạo BUG-<n> có mức độ, sửa theo mức độ.
+   D. Phát hiện giữa chừng, ngoài phạm vi task → tạo BUG-<n> ngay kèm bước tái hiện, KHÔNG sửa lẫn vào task hiện tại, KHÔNG bỏ qua; nếu lỗi chặn task hiện tại → task chờ BUG đó.
+
+   Mức độ: S0 (build/APK hỏng, crash khi mở app, mất dữ liệu, lộ secret, vi phạm I-1..I-11, lỗ hổng bảo mật) → sửa ngay trước mọi task.
+           S1 (test baseline fail, crash 1 tính năng, sai DoD, REAL_CRASH_LINES > 0) → sửa trước khi bắt đầu đợt kế tiếp; chặn nghiệm thu đợt.
+           S2 (lỗi chức năng phụ, warning, hiệu năng dưới mục tiêu) → sửa trong đợt hiện tại, trước task nghiệm thu.
+           S3 (hiển thị, nợ kỹ thuật) → sửa trước Kiểm toán cuối, hoặc con người chấp nhận để lại (ghi DECISIONS.md).
+   Thứ tự chọn task: S0 → FIX hồi quy → S1 → feature của đợt → S2 → S3. Không nghiệm thu đợt khi còn BUG S0–S2 mở.
+
+   6 bước bắt buộc cho mỗi BUG/FIX:
+   1) Tái hiện: test/script tái hiện → phải FAIL; lưu evidence/<BUG-ID>/before.log.
+   2) Nguyên nhân gốc: ghi 1–3 câu VÌ SAO vào trường root_cause. Cấm sửa triệu chứng (try/catch nuốt lỗi, unwrap_or_default che lỗi, tăng timeout, retry vô điều kiện, sleep) khi chưa có nguyên nhân gốc.
+   3) Sửa tối thiểu đúng nguyên nhân gốc.
+   4) Test tái hiện PASS và giữ lại làm regression test (không xóa).
+   5) G-FULL PASS; lưu evidence/<BUG-ID>/after.log.
+   6) Grep các chỗ khác cùng mẫu lỗi → sửa luôn hoặc tạo BUG mới.
+   Cấm: kết luận "không tái hiện được" khi chưa thử ≥ 3 cách có ghi lại; đóng BUG bằng cách xóa/skip test; hạ mức độ để né ưu tiên (đổi mức phải ghi lý do vào DECISIONS.md).
+   Sửa không được sau 3 lần → BLOCKED + chẩn đoán trong BLOCKERS.md. S0/S1 BLOCKED → DỪNG vòng lặp và báo con người.
+   Kiểm toán cuối chỉ PASS khi không còn BUG/FIX mở; mọi BUG/FIX đã đóng có root_cause, before.log, after.log, regression test.
+   Thêm vào tasks.yaml mỗi task: type (feature|bug|fix), severity (S0..S3), root_cause.
+
+CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo cáo giữa chừng. Chỉ dừng khi chỉ còn task chờ cổng con người / thiết bị chưa có, hoặc BUG S0/S1 BLOCKED. PASS/FAIL lấy từ exit code và log thô. Báo cáo một lần theo mẫu mục 9.
+```

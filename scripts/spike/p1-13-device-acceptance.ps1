@@ -50,25 +50,26 @@ Log ("ram_kb=" + ((adb -s $DeviceSerial shell "grep MemTotal /proc/meminfo").Tri
 $sideloadApk = Join-Path $RepoRoot "android\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk"
 $playApk     = Join-Path $RepoRoot "android\app\build\outputs\apk\play\debug\app-play-debug.apk"
 
-function Test-ApkSmoke([string]$flavor, [string]$apkPath) {
+function Test-ApkSmoke([string]$flavor, [string]$apkPath, [string]$pkgName) {
     if (-not (Test-Path $apkPath)) {
         throw "APK not found for ${flavor}: $apkPath"
     }
-    Log "--- Installing $flavor APK ($apkPath) ---"
+    Log "--- Installing $flavor APK ($apkPath, package=$pkgName) ---"
     $installOut = (adb -s $DeviceSerial install -r -d $apkPath 2>&1) -join "`n"
     Log "install($flavor): $installOut"
     if ($LASTEXITCODE -ne 0) {
         throw "adb install failed for $flavor"
     }
 
-    adb -s $DeviceSerial shell am force-stop dev.androidcode.app | Out-Null
+    adb -s $DeviceSerial shell am force-stop $pkgName | Out-Null
     adb -s $DeviceSerial logcat -c
-    adb -s $DeviceSerial shell am start -W -n dev.androidcode.app/.MainActivity *> (Join-Path $evDir "start-$flavor.log")
+    adb -s $DeviceSerial shell am start -W -n "$pkgName/dev.androidcode.app.MainActivity" *> (Join-Path $evDir "start-$flavor.log")
     Start-Sleep -Seconds 8
 
     $logFile = Join-Path $evDir "logcat-$flavor.log"
     adb -s $DeviceSerial logcat -d -v time > $logFile
-    $crashMatches = Select-String -Path $logFile -Pattern 'FATAL EXCEPTION|AndroidRuntime:.*dev\.androidcode\.app|Fatal signal (11|6|5).*dev\.androidcode\.app|SIGSEGV.*dev\.androidcode\.app|SIGABRT.*dev\.androidcode\.app|SIGTRAP.*dev\.androidcode\.app'
+    $escapedPkg = [regex]::Escape($pkgName)
+    $crashMatches = Select-String -Path $logFile -Pattern "FATAL EXCEPTION|AndroidRuntime:.*$escapedPkg|Fatal signal (11|6|5).*$escapedPkg|SIGSEGV.*$escapedPkg|SIGABRT.*$escapedPkg|SIGTRAP.*$escapedPkg"
     $crashCount = if ($crashMatches) { @($crashMatches).Count } else { 0 }
     Log "REAL_CRASH_LINES($flavor)=$crashCount"
     if ($crashCount -gt 0) {
@@ -80,8 +81,8 @@ function Test-ApkSmoke([string]$flavor, [string]$apkPath) {
 $overallExit = 0
 if (-not $SkipApkSmoke) {
     try {
-        Test-ApkSmoke -flavor 'sideload' -apkPath $sideloadApk
-        Test-ApkSmoke -flavor 'play'     -apkPath $playApk
+        Test-ApkSmoke -flavor 'sideload' -apkPath $sideloadApk -pkgName 'dev.androidcode.app.sideload'
+        Test-ApkSmoke -flavor 'play'     -apkPath $playApk     -pkgName 'dev.androidcode.app'
     } catch {
         Log "APK_SMOKE_ERROR: $($_.Exception.Message)"
         $overallExit = 1

@@ -1,11 +1,15 @@
 param(
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    [string]$RepoRoot = '',
     [string]$ApkPath = '',
+    [string]$SideloadReleaseApkPath = '',
     [string]$DumpDir = '',
     [switch]$SkipSourceCheck
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RepoRoot) {
+    $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $violations = New-Object System.Collections.Generic.List[string]
@@ -98,6 +102,9 @@ if ($aapt2Ok) {
     if ($manifestDump -match 'RUN_COMMAND') {
         Add-Violation 'I-1-I-2-PLAY-RUN-COMMAND' "Play APK compiled AndroidManifest.xml declares RUN_COMMAND"
     }
+    if ($manifestDump -notmatch 'A:\s+package="dev\.androidcode\.app"') {
+        Add-Violation 'I-11-PLAY-APPID' "Play APK compiled AndroidManifest.xml package must remain 'dev.androidcode.app'"
+    }
 } elseif ($manifestRawBytes) {
     # Fallback scan for synthetic/non-AXML manifests (UTF-8 + UTF-16LE)
     $utf8Text = [System.Text.Encoding]::UTF8.GetString($manifestRawBytes)
@@ -163,6 +170,50 @@ if (-not $SkipSourceCheck) {
             if ($content -match 'libproot|app-sideload.*\.apk|download.*sideload.*\.apk') {
                 Add-Violation 'I-1-PLAY-SOURCE-LEAK' "Play source file references proot or sideload APK download: $($_.FullName)"
             }
+        }
+    }
+
+    # 3e. Until P2-06 is unlocked, sideloadRelease source/APK must NEVER contain libproot* / libtalloc*
+    $sideloadReleaseJni = Join-Path $RepoRoot 'android\app\src\sideloadRelease\jniLibs'
+    if (Test-Path $sideloadReleaseJni) {
+        Get-ChildItem -Path $sideloadReleaseJni -Recurse -File -Filter '*.so' | ForEach-Object {
+            if ($_.Name -match '^(libproot|libtalloc)') {
+                Add-Violation 'SIDELOAD-RELEASE-FORBIDDEN-SO' "Forbidden proot/talloc binary in sideloadRelease jniLibs: $($_.FullName)"
+            }
+        }
+    }
+    $sideloadMainJni = Join-Path $RepoRoot 'android\app\src\sideload\jniLibs'
+    if (Test-Path $sideloadMainJni) {
+        Get-ChildItem -Path $sideloadMainJni -Recurse -File -Filter '*.so' | ForEach-Object {
+            if ($_.Name -match '^(libproot|libtalloc)') {
+                Add-Violation 'SIDELOAD-MAIN-FORBIDDEN-SO' "Forbidden proot/talloc binary in src/sideload/jniLibs (must be sideloadDebug-only until P2-06): $($_.FullName)"
+            }
+        }
+    }
+}
+
+# 4. If a sideloadRelease APK is passed or built on disk, verify it contains zero libproot*/libtalloc*
+$releaseCandidates = @()
+if ($SideloadReleaseApkPath) {
+    $releaseCandidates += $SideloadReleaseApkPath
+} else {
+    $defaultRelDir = Join-Path $RepoRoot 'android\app\build\outputs\apk\sideload\release'
+    if (Test-Path $defaultRelDir) {
+        $releaseCandidates += (Get-ChildItem -Path $defaultRelDir -Filter '*.apk' -File).FullName
+    }
+}
+foreach ($relApk in $releaseCandidates) {
+    if ($relApk -and (Test-Path $relApk)) {
+        $rz = [System.IO.Compression.ZipFile]::OpenRead($relApk)
+        try {
+            foreach ($entry in $rz.Entries) {
+                $name = $entry.FullName.Replace('\', '/')
+                if ($name -match '^lib/.*(libproot[^/]*|libtalloc[^/]*)\.so$') {
+                    Add-Violation 'SIDELOAD-RELEASE-APK-FORBIDDEN-SO' "Forbidden proot/talloc binary inside sideloadRelease APK ($relApk): $name"
+                }
+            }
+        } finally {
+            $rz.Dispose()
         }
     }
 }

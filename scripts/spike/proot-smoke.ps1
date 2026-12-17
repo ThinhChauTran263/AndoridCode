@@ -9,12 +9,16 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$DeviceSerial,
     [string]$DeviceTag = '',
+    [string]$PackageName = 'dev.androidcode.app.sideload',
     [string]$ProotLibsDir = '',
     [string]$DebianRootfsTar = '',
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    [string]$RepoRoot = ''
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $RepoRoot) {
+    $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+}
 if (-not $DeviceTag) {
     $sdk = (adb -s $DeviceSerial shell getprop ro.build.version.sdk).Trim()
     $abi = (adb -s $DeviceSerial shell getprop ro.product.cpu.abi).Trim()
@@ -41,7 +45,7 @@ Log ("model=" + (adb -s $DeviceSerial shell getprop ro.product.model).Trim())
 Log ("kernel=" + (adb -s $DeviceSerial shell uname -a).Trim())
 
 # Verify nativeLibraryDir extraction for installed sideload APK
-$nativeDir = (adb -s $DeviceSerial shell "dumpsys package dev.androidcode.app | grep -m1 legacyNativeLibraryDir" 2>&1) -join "`n"
+$nativeDir = (adb -s $DeviceSerial shell "dumpsys package $PackageName | grep -m1 legacyNativeLibraryDir" 2>&1) -join "`n"
 Log "nativeLibDir check: $nativeDir"
 
 if ($ProotLibsDir -and (Test-Path $ProotLibsDir)) {

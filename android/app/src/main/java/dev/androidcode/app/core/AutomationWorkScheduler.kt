@@ -444,9 +444,9 @@ object AutomationWorkScheduler {
     const val NOTIFICATION_ID_BASE: Int = 2000
     const val MAX_NOTIFICATIONS_PER_TICK: Int = 5
 
-    const val EXTRA_AUTOMATION_JOB_ID: String = "dev.androidcode.app.extra.AUTOMATION_JOB_ID"
-    const val EXTRA_AUTOMATION_JOB_IDS: String = "dev.androidcode.app.extra.AUTOMATION_JOB_IDS"
-    const val ACTION_AUTOMATION_FIRED: String = "dev.androidcode.app.core.ACTION_AUTOMATION_FIRED"
+    val EXTRA_AUTOMATION_JOB_ID: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.extra.AUTOMATION_JOB_ID"
+    val EXTRA_AUTOMATION_JOB_IDS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.extra.AUTOMATION_JOB_IDS"
+    val ACTION_AUTOMATION_FIRED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_AUTOMATION_FIRED"
 
     const val KEY_TRIGGER_TYPE: String = "trigger_type"
     const val TRIGGER_PERIODIC: String = "periodic"

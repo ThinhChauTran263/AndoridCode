@@ -1,0 +1,99 @@
+﻿android\app\build.gradle.kts:9: namespace = "dev.androidcode.app"
+android\app\build.gradle.kts:13: applicationId = "dev.androidcode.app"
+android\app\src\main\java\dev\androidcode\app\MainActivity.kt:1230: dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+android\app\src\main\java\dev\androidcode\app\MainActivity.kt:1267: dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+android\app\src\main\java\dev\androidcode\app\connectors\AgentNotificationListener.kt:21: * Runs in `:core` process (matching [dev.androidcode.app.core.CoreForegroundService]) so
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:73: const val ACTION_OPTION_SELECTED: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_OPTION"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:74: const val ACTION_DIRECT_REPLY: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_REPLY"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:75: const val ACTION_OPEN_POPUP: String = "dev.androidcode.app.core.ACTION_NOTIFICATION_OPEN_POPUP"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationCenter.kt:317: const val ACTION_AGENT_ACTIVITY_CHANGED: String = "dev.androidcode.app.core.ACTION_AGENT_ACTIVITY_CHANGED"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:447: const val EXTRA_AUTOMATION_JOB_ID: String = "dev.androidcode.app.extra.AUTOMATION_JOB_ID"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:448: const val EXTRA_AUTOMATION_JOB_IDS: String = "dev.androidcode.app.extra.AUTOMATION_JOB_IDS"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:449: const val ACTION_AUTOMATION_FIRED: String = "dev.androidcode.app.core.ACTION_AUTOMATION_FIRED"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:351: const val ACTION_START: String = "dev.androidcode.app.core.ACTION_START"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:352: const val ACTION_STOP: String = "dev.androidcode.app.core.ACTION_STOP"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:353: const val ACTION_PUSH_SECRET: String = "dev.androidcode.app.core.ACTION_PUSH_SECRET"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:354: const val ACTION_DELETE_SECRET: String = "dev.androidcode.app.core.ACTION_DELETE_SECRET"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:355: const val ACTION_HEARTBEAT: String = "dev.androidcode.app.core.ACTION_HEARTBEAT"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:356: const val ACTION_AUTOMATION_TICK: String = "dev.androidcode.app.core.ACTION_AUTOMATION_TICK"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:357: const val ACTION_UI_VISIBILITY_CHANGED: String = "dev.androidcode.app.core.ACTION_UI_VISIBILITY_CHANGED"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:358: const val ACTION_SYNC_NOTIFICATION_PREFS: String = "dev.androidcode.app.core.ACTION_SYNC_NOTIFICATION_PREFS"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:359: const val ACTION_RESPOND_INTERACTION: String = "dev.androidcode.app.core.ACTION_RESPOND_INTERACTION"
+android\app\src\main\java\dev\androidcode\app\core\CoreForegroundService.kt:371: private const val WAKELOCK_TAG: String = "dev.androidcode.app:CoreRuntimeWakeLock"
+android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:63: const val ACTION_WS_BRIDGE_READY: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_READY"
+android\app\src\main\java\dev\androidcode\app\core\CoreProcessManager.kt:64: const val ACTION_WS_BRIDGE_CLEARED: String = "dev.androidcode.app.core.ACTION_WS_BRIDGE_CLEARED"
+android\app\src\main\java\dev\androidcode\app\core\KeystoreSecretStore.kt:184: private const val KEY_ALIAS = "dev.androidcode.app.secrets.aes256gcm"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1484: const val ACTION_SHOW_BUBBLE: String = "dev.androidcode.app.overlay.ACTION_SHOW_BUBBLE"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1485: const val ACTION_OPEN_POPUP: String = "dev.androidcode.app.overlay.ACTION_OPEN_POPUP"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1486: const val ACTION_HIDE_ALL: String = "dev.androidcode.app.overlay.ACTION_HIDE_ALL"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1488: private const val BROADCAST_EXPAND_POPUP: String = "dev.androidcode.app.overlay.BROADCAST_EXPAND_POPUP"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1489: private const val BROADCAST_HIDE_ALL: String = "dev.androidcode.app.overlay.BROADCAST_HIDE_ALL"
+android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:154: fun handleOpenPluginViewer(plugin: dev.androidcode.app.domain.model.BuiltinPluginItem) {
+android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:586: onOpenPluginViewer: (dev.androidcode.app.domain.model.BuiltinPluginItem) -> Unit,
+android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:1358: apiFormat = dev.androidcode.app.domain.model.ApiFormatOption.OPENAI_CHAT_COMPLETIONS,
+android\app\src\main\java\dev\androidcode\app\presentation\chat\AgentChatScreen.kt:2664: colors: dev.androidcode.app.designsystem.AdeSemanticColors,
+android\app\src\main\java\dev\androidcode\app\presentation\preview\PreviewScreen.kt:1535: devServerPorts: List<dev.androidcode.app.domain.model.DevServerEndpoint>,
+android\app\src\test\java\dev\androidcode\app\UpgradeFeaturesUnitTest.kt:401: override suspend fun attachPty(ptyId: String) = Result.failure<dev.androidcode.app.domain.gateway.PtyAttachResult>(IllegalStateException("unused"))
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:579: var persistedShell = dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:583: initialUiShellMode = dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB,
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:593: assertEquals(dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB, vm.uiState.value.uiShellMode)
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:628: vm.setUiShellMode(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE)
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:629: assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, persistedShell)
+android\app\src\test\java\dev\androidcode\app\presentation\AdeViewModelTest.kt:630: assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, vm.uiState.value.uiShellMode)
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:128: workspace = "/data/user/0/dev.androidcode.app/files/home/projects/my app",
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:141: assertTrue(uri.contains("workspace=%2Fdata%2Fuser%2F0%2Fdev.androidcode.app%2Ffiles%2Fhome%2Fprojects%2Fmy%20app"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:454: "http://127.0.0.1:44793/local-preview/f8dfa17dcc674dc0/fs/data/user/0/dev.androidcode.app/files/home/projects/testandroidcode/pelican-bicycle.html"
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:455: assertEquals("pelican-bicycle.html", dev.androidcode.app.presentation.preview.formatPreviewDisplayTitle(localUrl))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:458: dev.androidcode.app.presentation.preview.formatPreviewDisplayTitle("http://localhost:5173/dashboard/"),
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:462: dev.androidcode.app.presentation.preview.formatPreviewDisplayTitle(""),
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:469: assertTrue(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("https://example.com"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:470: assertTrue(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("http://localhost:5173/app"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:471: assertTrue(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("http://127.0.0.1:44793/local-preview/tok/fs/a.html"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:474: assertFalse(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("javascript:alert(1)"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:475: assertFalse(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("file:///etc/passwd"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:476: assertFalse(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("content://com.android/secret"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:477: assertFalse(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("intent://scan/#Intent;end"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:478: assertFalse(dev.androidcode.app.presentation.AdeViewModel.isSafeBrowserUrl("data:text/html,<h1>hi</h1>"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:481: assertEquals("", dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput(""))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:482: assertEquals("", dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("about:blank"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:483: assertEquals("https://example.com/docs", dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("example.com/docs"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:484: assertEquals("http://localhost:3000", dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("localhost:3000"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:485: assertEquals("http://127.0.0.1:8080/api", dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("127.0.0.1:8080/api"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:488: dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("pelican riding bicycle"),
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:490: assertNull(dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("javascript:alert(1)"))
+android\app\src\test\java\dev\androidcode\app\presentation\web\ZCodeWebViewShellTest.kt:491: assertNull(dev.androidcode.app.presentation.AdeViewModel.normalizeBrowserInput("file:///data/data/secret"))
+rust\crates\ac-agent\tests\agent_loop_tests.rs:98: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-agent\tests\p1_12_runtime_tools_tests.rs:33: app_id: "dev.androidcode.app".to_string(),
+rust\crates\ac-agent\tests\production_features_tests.rs:106: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-agent\tests\upgrade_agent_tests.rs:131: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-agent\tests\wave_a_core_tests.rs:121: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-agent\tests\wave_b_runtime_tests.rs:103: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-agent\tests\wave_cd_runtime_tests.rs:108: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-android-jni\src\lib.rs:1: //! Thin `:core` JNI lifecycle bridge (`libandroidcode.so`) for `dev.androidcode.app.core.CoreNativeBridge`
+rust\crates\ac-android-jni\src\lib.rs:851: "dev.androidcode.app".into(),
+rust\crates\ac-android-jni\src\lib.rs:873: "dev.androidcode.app".into(),
+rust\crates\ac-android-jni\src\lib.rs:958: "dev.androidcode.app".into(),
+rust\crates\ac-backend\tests\kiri_router_e2e_tests.rs:79: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-backend\tests\p1_01_execution_backend_tests.rs:17: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-backend\tests\p1_04_router_policy_tests.rs:10: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-backend\tests\pack_installer_tests.rs:108: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\src\main.rs:90: app_id: "dev.androidcode.app".to_string(),
+rust\crates\ac-daemon\src\notifications.rs:655: app_id: "dev.androidcode.app".to_string(),
+rust\crates\ac-daemon\tests\daemon_rpc_tests.rs:65: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\tests\kiri_and_daemon_bugs_tests.rs:63: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\tests\p1_11_preview_security_tests.rs:18: app_id: "dev.androidcode.app".to_string(),
+rust\crates\ac-daemon\tests\p1_12_runtime_rpc_tests.rs:34: app_id: "dev.androidcode.app".to_string(),
+rust\crates\ac-daemon\tests\wiring_upgrade_tests.rs:22: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\tests\wiring_upgrade_tests.rs:83: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\tests\wiring_upgrade_tests.rs:204: app_id: "dev.androidcode.app".into(),
+rust\crates\ac-storage\tests\storage_tests.rs:18: root_path: "/data/user/0/dev.androidcode.app/files/home/projects/demo".into(),
+rust\crates\ac-tools\tests\wave_cd_tools_tests.rs:451: app_id: "dev.androidcode.app".into(),
+scripts\check-invariants.ps1:74: if (-not $isTestFile -and $text -match '/data/data/com\.termux') {
+scripts\check-invariants.ps1:85: Add-Violation 'PRINCIPLE-VI-APPID' $f.FullName $ln 'applicationIdSuffix .debug breaks fixed Termux prefix dev.androidcode.app'
+scripts\launch-emulator.ps1:146: & $adb -s $serial uninstall dev.androidcode.app 2>$null
+scripts\launch-emulator.ps1:151: & $adb -s $serial shell "wm size reset; wm density reset; input keyevent 82; wm dismiss-keyguard; am force-stop dev.androidcode.app; am start -n dev.androidcode.app/.MainActivity"
+scripts\spike\bench-process.ps1:11: [string]$PackageName = 'dev.androidcode.app',
+scripts\spike\p1-13-device-acceptance.ps1:64: adb -s $DeviceSerial shell am force-stop dev.androidcode.app | Out-Null
+scripts\spike\p1-13-device-acceptance.ps1:66: adb -s $DeviceSerial shell am start -W -n dev.androidcode.app/.MainActivity *> (Join-Path $evDir "start-$flavor.log")
+scripts\spike\proot-smoke.ps1:44: $nativeDir = (adb -s $DeviceSerial shell "dumpsys package dev.androidcode.app | grep -m1 legacyNativeLibraryDir" 2>&1) -join "`n"
+packs\scripts\build-packs.sh:5: # - Loads custom prefix (/data/data/dev.androidcode.app/files/usr) & package lists

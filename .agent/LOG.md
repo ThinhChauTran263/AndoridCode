@@ -131,3 +131,12 @@
   - Chrome 124 live Tier 0: `wasmStreamingOk = true`, `wasmArrayBufferFallbackOk = true`, `esbuildInitMs = 282 ms`, `coldBundleMs = 363 ms`, `coldFirstPaintMs = 1394 ms` (`<= 2s`), `warmOfflinePaintMs = 180 ms` (`<= 1s`), `reactInstanceCount = 1` (cold & warm), `svgCount = 1`, `tailwindApplied = true`, `cspViolations = []`, `runtimeErrors = []`, `offlineCacheHits = 11/11`, `corruptRedownloadDetected = true` (`P1_13_LIVE_VERDICT=PASS`, exit 0).
 - **Trạng thái:** `NEEDS_DEVICE` (chỉ còn đo thực tế trên 1 máy thật tầm trung theo Luật 2.5). Đã cập nhật `.agent/HUMAN_REQUEST.md`, `docs/spike/README-HG1.md`, dừng sạch tại các cổng con người `HG-0`, `HG-1`, `HG-2`.
 - **Bằng chứng:** `.agent/evidence/P1-13/`.
+
+
+## Vòng 18 — 2026-12-17 10:59 (+07:00) — HG0-01 (DONE)
+- Ghi nguyên văn Quyết định Con Người (`D-004`, `D-005`) vào `.agent/DECISIONS.md`; thêm `.agent/tmp/` và `android/app/src/sideloadDebug/jniLibs/` vào `.gitignore`; lưu thông số thật S10 (`RF8M718CK6F`: Android 12 / SDK 31, SCV41, arm64-v8a, PAGESIZE 4096, 7.64 GB usable RAM, WebView 158.0.8127.92) vào `.agent/evidence/HG-1/device-info.log`.
+- Đổi `sideload` `applicationId = "dev.androidcode.app.sideload"`, giữ `play` = `"dev.androidcode.app"` và giữ nguyên `namespace = "dev.androidcode.app"`.
+- Thay toàn bộ action/alias/wakelock/daemon CLI/packs/scripts hardcode `"dev.androidcode.app"` sang `BuildConfig.APPLICATION_ID` / `context.packageName` / `--app-id` / `ANDROIDCODE_APP_ID` / `TERMUX_APP_PACKAGE`.
+- Mở rộng `scripts/check-play-compliance.ps1` kiểm tra `package="dev.androidcode.app"` trên Play APK và chặn `libproot*`/`libtalloc*` trong `sideloadRelease`.
+- G-FULL PASS: `clippy=0`, `gradle=0` (`testSideloadDebugUnitTest`, `testPlayDebugUnitTest`, `assembleSideloadDebug`, `assemblePlayDebug`), `verify-16kb=0` (4/4), `check-play-compliance=0`, `check-anti-fake=0` (134 files).
+- Bằng chứng: `.agent/evidence/HG-1/device-info.log`, `.agent/evidence/HG0-01/`.

@@ -46,3 +46,7 @@ android/app/src/main/assets/ui/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Automation loop temporary test keys / spike artifacts (NEVER commit — I-4)
+.agent/tmp/
+android/app/src/sideloadDebug/jniLibs/

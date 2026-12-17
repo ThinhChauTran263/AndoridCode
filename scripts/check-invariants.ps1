@@ -82,7 +82,7 @@ foreach ($f in $files) {
 
         # Rule 6: Principle VI -- No applicationIdSuffix ".debug" on sideload flavor
         if ($f.Name -match 'build\.gradle' -and $text -match 'applicationIdSuffix\s*=?\s*["'']\.debug["'']') {
-            Add-Violation 'PRINCIPLE-VI-APPID' $f.FullName $ln 'applicationIdSuffix .debug breaks fixed Termux prefix dev.androidcode.app'
+            Add-Violation 'PRINCIPLE-VI-APPID' $f.FullName $ln 'applicationIdSuffix .debug breaks fixed Termux prefix dev.androidcode.app.sideload'
         }
     }
 }

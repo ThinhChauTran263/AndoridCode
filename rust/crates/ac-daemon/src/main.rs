@@ -12,6 +12,7 @@ struct CliArgs {
     socket: Option<PathBuf>,
     tcp: Option<String>,
     data_dir: PathBuf,
+    app_id: String,
 }
 
 fn parse_args() -> Result<CliArgs, String> {
@@ -19,6 +20,7 @@ fn parse_args() -> Result<CliArgs, String> {
     let mut socket = None;
     let mut tcp = None;
     let mut data_dir = None;
+    let mut app_id: Option<String> = std::env::var("ANDROIDCODE_APP_ID").ok();
 
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -40,6 +42,12 @@ fn parse_args() -> Result<CliArgs, String> {
                     .ok_or_else(|| "--data-dir requires a directory path".to_string())?;
                 data_dir = Some(PathBuf::from(v));
             }
+            "--app-id" => {
+                let v = args
+                    .next()
+                    .ok_or_else(|| "--app-id requires a package applicationId".to_string())?;
+                app_id = Some(v);
+            }
             "--version" | "-V" => {
                 println!("androidcode-cored {}", env!("CARGO_PKG_VERSION"));
                 std::process::exit(0);
@@ -58,6 +66,9 @@ fn parse_args() -> Result<CliArgs, String> {
     }
 
     let data_dir = data_dir.unwrap_or_else(|| PathBuf::from("androidcode-data"));
+    let app_id = app_id
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or_else(|| "dev.androidcode.app.sideload".to_string());
     if socket.is_none() && tcp.is_none() {
         tcp = Some("127.0.0.1:7420".to_string());
     }
@@ -66,6 +77,7 @@ fn parse_args() -> Result<CliArgs, String> {
         socket,
         tcp,
         data_dir,
+        app_id,
     })
 }
 
@@ -87,7 +99,7 @@ async fn main() -> anyhow::Result<()> {
     };
 
     let paths = AndroidRuntimePaths {
-        app_id: "dev.androidcode.app".to_string(),
+        app_id: cli.app_id,
         files_dir: cli.data_dir.join("files"),
         cache_dir: cli.data_dir.join("cache"),
         native_lib_dir: cli.data_dir.join("lib"),

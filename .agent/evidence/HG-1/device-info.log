@@ -1,0 +1,13 @@
+﻿=== HG-1 Device Info Verification (RF8M718CK6F) ===
+timestamp=2026-12-17T10:53:37.5569240+07:00
+ro.build.version.release=12
+ro.build.version.sdk=31
+ro.product.model=SCV41
+ro.product.manufacturer=samsung
+ro.product.device=SCV41
+ro.product.cpu.abi=arm64-v8a
+getconf_PAGESIZE=4096
+uname=Linux localhost 4.14.190-26004139-abSCV41KDU1DWC1 #2 SMP PREEMPT Tue Feb 28 10:33:45 KST 2023 aarch64
+meminfo=MemTotal:        7640532 kB
+webview=Current WebView package (name, version): (com.google.android.webview, 158.0.8127.92)
+termux_pkg=
