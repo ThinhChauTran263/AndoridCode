@@ -1,0 +1,58 @@
+=== sideload ===
+.agent/tmp/so-sideload/lib/arm64-v8a/libandroidcode.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-sideload/lib/arm64-v8a/libandroidcode_pty_helper.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-sideload/lib/arm64-v8a/libandroidx.graphics.path.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-sideload/lib/x86_64/libandroidcode.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-sideload/lib/x86_64/libandroidcode_pty_helper.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-sideload/lib/x86_64/libandroidx.graphics.path.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+=== play ===
+.agent/tmp/so-play/lib/arm64-v8a/libandroidcode.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-play/lib/arm64-v8a/libandroidcode_pty_helper.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-play/lib/arm64-v8a/libandroidx.graphics.path.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-play/lib/x86_64/libandroidcode.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-play/lib/x86_64/libandroidcode_pty_helper.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000
+.agent/tmp/so-play/lib/x86_64/libandroidx.graphics.path.so
+   LOAD align=0x4000
+   LOAD align=0x4000
+   LOAD align=0x4000

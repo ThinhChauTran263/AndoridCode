@@ -1,0 +1,19 @@
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1 : Invariant check FAILED with 5 
+violation(s):
+[PRINCIPLE-IV-ISOLATION] scripts\zcode-parity-audit-report.json:3 -- Direct reference to RepoPhanTich is forbidden in 
+build/source files
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:40 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:41 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:44 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-PREFIX] android\app\src\sideload\java\dev\androidcode\app\termux\TermuxRunCommandBridge.kt:28 -- 
+Hardcoded com.termux path detected; derive from AndroidRuntimePaths
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1:120 char:5
++     Write-Error ("Invariant check FAILED with {0} violation(s):`n{1}" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-invariants.ps1
+ 
+exit=1
