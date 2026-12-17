@@ -1,0 +1,105 @@
+--- lines 19:31:04 to 19:31:16 matching crash markers
+12-17 19:31:04.005 I/init    (    0): Sending SIGKILL to service 'dmesgd' (pid 15799) process group...
+12-17 19:31:04.041 I/init    (    0): Sending SIGKILL to service 'mmd_setup' (pid 15813) process group...
+12-17 19:31:04.093 D/AndroidRuntime(15665): Calling main entry com.android.commands.am.Am
+12-17 19:31:04.101 I/Watchdog(14764): Pausing of HandlerChecker: monitor thread for reason: #mount might be slow. Pause end time: 379436
+12-17 19:31:04.110 D/ApplicationLoaders(15790): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:04.110 D/ApplicationLoaders(15790): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:04.143 I/ActivityManager(14764): Force stopping dev.androidcode.app.sideload appid=10234 user=0: start instr
+12-17 19:31:04.144 W/UserManager(14764): 	at android.os.BinderProxy.transactNative(Native Method)
+12-17 19:31:04.144 W/UserManager(14764): 	at android.os.BinderProxy.transact(BinderProxy.java:626)
+12-17 19:31:04.170 I/AppsFilter(14764): interaction: PackageSetting{e3783b com.android.microdroid.empty_payload/10207} -> PackageSetting{81e5b58 dev.androidcode.app.sideload/10234} BLOCKED
+12-17 19:31:04.264 D/Zygote  (14664): Forked child process 15838
+12-17 19:31:04.301 W/ActivityManager(14764): Slow operation: 125ms so far, now at startProcess: returned from zygote!
+12-17 19:31:04.309 I/ActivityManager(14764): Start proc 15838:dev.androidcode.app.sideload/u0a234 for added application dev.androidcode.app.sideload
+12-17 19:31:04.312 W/ActivityManager(14764): Slow operation: 121ms so far, now at startProcess: asking zygote to start proc
+12-17 19:31:04.326 I/Zygote  (15838): Process 15838 created for dev.androidcode.app.sideload
+12-17 19:31:04.398 D/Zygote  (14664): Forked child process 15841
+12-17 19:31:04.413 W/ActivityManager(14764): Slow operation: 222ms so far, now at startProcess: returned from zygote!
+12-17 19:31:04.490 I/Watchdog(14764): Interesting Java process com.google.android.providers.media.module started. Pid 15841
+12-17 19:31:04.490 W/ActivityManager(14764): Slow operation: 217ms so far, now at startProcess: asking zygote to start proc
+12-17 19:31:04.516 D/Zygote  (14664): Forked child process 15851
+12-17 19:31:04.520 W/ActivityManager(14764): Slow operation: 246ms so far, now at startProcess: returned from zygote!
+12-17 19:31:04.636 D/ApplicationLoaders(15783): Returning zygote-cached class loader: /system/framework/org.apache.http.legacy.jar
+12-17 19:31:04.636 D/ApplicationLoaders(15783): Returning zygote-cached class loader: /system/framework/com.android.location.provider.jar
+12-17 19:31:04.636 D/ApplicationLoaders(15783): Returning zygote-cached class loader: /system/framework/com.android.media.remotedisplay.jar
+12-17 19:31:04.636 D/ApplicationLoaders(15783): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:04.636 D/ApplicationLoaders(15783): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:04.753 I/Zygote  (15841): Process 15841 created for com.google.android.providers.media.module
+12-17 19:31:04.781 I/Zygote  (15851): Process 15851 created for android.process.media
+12-17 19:31:04.849 D/Zygote  (14664): Forked child process 15865
+12-17 19:31:04.865 W/ActivityManager(14764): Slow operation: 97ms so far, now at startProcess: returned from zygote!
+12-17 19:31:04.908 I/Zygote  (15865): Process 15865 created for com.google.android.as
+12-17 19:31:05.116 V/WifiLastResortWatchdog(14764): updateAvailableNetworks: size = 0
+12-17 19:31:05.116 V/WifiLastResortWatchdog(14764): mWatchdogFeatureEnabled: true
+12-17 19:31:05.116 V/WifiLastResortWatchdog(14764): mWatchdogAllowedToTrigger: true
+12-17 19:31:05.116 V/WifiLastResortWatchdog(14764): mRecentAvailableNetworks: 0
+12-17 19:31:05.116 V/WifiLastResortWatchdog(14764): mSsidFailureCount:
+12-17 19:31:05.193 D/ApplicationLoaders(15865): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:05.196 D/ApplicationLoaders(15865): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:05.680 W/ActivityThread(15838): Package uses different ABI(s) than its instrumentation: package[dev.androidcode.app.sideload]: x86_64, null instrumentation[dev.androidcode.app.sideload.test]: null, null
+12-17 19:31:05.689 D/ApplicationLoaders(15841): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:05.689 D/ApplicationLoaders(15841): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:05.692 D/ApplicationLoaders(15838): Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-17 19:31:06.665 D/Zygote  (14664): Forked child process 15913
+12-17 19:31:06.673 W/ActivityManager(14764): Slow operation: 183ms so far, now at startProcess: returned from zygote!
+12-17 19:31:07.169 D/SystemServerTimingAsync(14764): ssm.onUnlockingUser-0_com.android.server.os.instrumentation.DynamicInstrumentationManagerService
+12-17 19:31:07.169 V/SystemServerTimingAsync(14764): ssm.onUnlockingUser-0_com.android.server.os.instrumentation.DynamicInstrumentationManagerService took to complete: 0ms
+12-17 19:31:07.359 I/Zygote  (15913): Process 15913 created for com.google.android.googlequicksearchbox:interactor
+12-17 19:31:07.421 F/libc    (14669): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 14721 (RegionSampling), pid 14669 (surfaceflinger)
+12-17 19:31:07.489 D/Zygote  (14664): Forked child process 15951
+12-17 19:31:07.575 I/Zygote  (15951): Process 15951 created for com.android.emulator.multidisplay
+12-17 19:31:07.962 I/crash_dump64(15968): obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+12-17 19:31:07.993 I/tombstoned(  382): received crash request for pid 14721
+12-17 19:31:08.650 D/ApplicationLoaders(15913): Returning zygote-cached class loader: /system/framework/org.apache.http.legacy.jar
+12-17 19:31:08.650 D/ApplicationLoaders(15913): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:08.650 D/ApplicationLoaders(15913): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:08.714 D/Zygote  (14664): Forked child process 15984
+12-17 19:31:08.714 W/ActivityManager(14764): Slow operation: 549ms so far, now at startProcess: returned from zygote!
+12-17 19:31:08.807 I/AppWidgetServiceImpl(14764): Updating package stopped masked state for uid 10234 package dev.androidcode.app.sideload isStopped false
+12-17 19:31:08.857 I/Zygote  (15984): Process 15984 created for com.android.printspooler
+12-17 19:31:10.143 E/SystemServiceRegistry(14764): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:917)
+12-17 19:31:10.391 F/DEBUG   (15968): signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-17 19:31:10.391 F/DEBUG   (15968): Note: To display stack pointer information, use the pbtombstone tool:
+12-17 19:31:10.392 F/DEBUG   (15968):         pbtombstone --display-sp tombstone_XX.pb
+12-17 19:31:10.501 E/tombstoned(  382): Tombstone written to: tombstone_10
+12-17 19:31:10.785 D/Zygote  (14664): Forked child process 16025
+12-17 19:31:10.808 I/Zygote  (16025): Process 16025 created for com.google.android.partnersetup
+12-17 19:31:10.773 I/binder  (    0): undelivered transaction 405269, process died.
+12-17 19:31:10.776 I/init    (    0): Service 'surfaceflinger' (pid 14669) received SIGABRT
+12-17 19:31:10.779 I/binder  (    0): undelivered transaction 405274, process died.
+12-17 19:31:10.784 I/init    (    0): Sending SIGKILL to service 'surfaceflinger' (pid 14669) process group...
+--- pid 14764 last lines
+12-17 19:31:10.730 V/HandoffController(14764): Unregistering task listener
+12-17 19:31:10.730 V/RemoteTaskListenerHolder(14764): Removing listener.
+12-17 19:31:10.731 V/RemoteTaskListenerHolder(14764): Listeners is empty, clearing RemoteCallbackList.
+12-17 19:31:10.732 V/NotificationManagerService.NotificationListeners(14764): 0 notification listener service connected: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-17 19:31:10.761 V/GrammaticalInflectionUtils(14764): AttributionSource: AttributionSource { uid = 10150, packageName = null, attributionTag = null, token = android.os.Binder@be6555, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 19:31:10.790 I/ActivityManager(14764): Start proc 16025:com.google.android.partnersetup/u0a150 for broadcast {com.google.android.partnersetup/com.google.android.partnersetup.PhoneStateReceiver}
+12-17 19:31:10.797 W/Looper  (14764): Slow dispatch took 105ms android.fg app=system_server main=false group=FOREGROUND h=android.os.Handler c=com.android.server.servicewatcher.ServiceWatcherImpl$$ExternalSyntheticLambda0@13d01c7 m=0
+12-17 19:31:10.812 W/SurfaceComposerClient(14764): ComposerService remote (surfaceflinger) died [0x766e8a23cdf0]
+--- init/zygote restart lines
+12-17 19:31:02.516 I/init    (    0): Service 'exec 66 (/bin/rm -rf /data/per_boot)' (pid 15754) exited with status 0 waiting took 0.189000 seconds
+12-17 19:31:02.747 I/init    (    0): Service 'exec 67 (/system/bin/lmkd --boot_completed)' (pid 15772) exited with status 255 oneshot service took 0.074000 seconds in background
+12-17 19:31:02.775 I/init    (    0): Service 'logd-auditctl' (pid 15774) exited with status 0 oneshot service took 0.048000 seconds in background
+12-17 19:31:03.309 I/init    (    0): Service 'exec 68 (/system/bin/mmd --set-property)' (pid 15776) exited with status 0 waiting took 0.430000 seconds
+12-17 19:31:03.778 I/init    (    0): Service 'profcollectctl_set_property' (pid 15782) exited with status 0 oneshot service took 0.343000 seconds in background
+12-17 19:31:03.818 I/init    (    0): Service 'ranchu-adb-start' (pid 15786) exited with status 0 oneshot service took 0.250000 seconds in background
+12-17 19:31:03.991 I/init    (    0): Service 'dmesgd' (pid 15799) exited with status 0 oneshot service took 0.299000 seconds in background
+12-17 19:31:04.035 I/init    (    0): Service 'mmd_setup' (pid 15813) exited with status 0 oneshot service took 0.154000 seconds in background
+12-17 19:31:10.793 I/init    (    0): Sending SIGKILL to service 'zygote' (pid 14664) process group...
+12-17 19:31:10.833 I/init    (    0): Service 'zygote' (pid 14664) received SIGKILL
+12-17 19:31:10.836 I/init    (    0): Sending SIGKILL to service 'zygote' (pid 14664) process group...
+12-17 19:31:11.249 I/init    (    0): Command 'write /sys/power/state on' action=onrestart (<Service 'zygote' onrestart>:2) took 0ms and failed: Unable to write to file '/sys/power/state': Unable to write file contents: Invalid argument
+12-17 19:31:11.358 I/init    (    0): Command 'restart --only-if-running media.tuner' action=onrestart (<Service 'zygote' onrestart>:7) took 0ms and failed: service media.tuner not found
+12-17 19:31:11.378 I/init    (    0): Command 'restart wificond' action=onrestart (<Service 'zygote' onrestart>:9) took 0ms and failed: service wificond not found
+12-17 19:31:11.407 I/init    (    0): Command 'restart vendor.audio-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:2) took 0ms and failed: service vendor.audio-hal-aidl not found
+12-17 19:31:11.410 I/init    (    0): Command 'restart vendor.audio-effect-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:3) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+12-17 19:31:11.415 I/init    (    0): Command 'restart vendor.audio-hal-4-0-msd' action=onrestart (<Service 'audioserver' onrestart>:4) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+12-17 19:31:11.420 I/init    (    0): Command 'restart audio_proxy_service' action=onrestart (<Service 'audioserver' onrestart>:5) took 0ms and failed: service audio_proxy_service not found
+12-17 19:31:11.452 I/init    (    0): Command 'restart zygote_secondary' action=onrestart (<Service 'netd' onrestart>:2) took 0ms and failed: service zygote_secondary not found
+12-17 19:31:11.473 I/init    (    0): Untracked process (pid: 14764 name: (system_server) ppid: 1 pgrp: 14664 state: Z) received SIGKILL
+--- first lines with pid 16128
+12-17 19:31:15.839 I/libprocessgroup(16128): Created cgroup /sys/fs/cgroup/system/uid_1000/pid_16128
+12-17 19:31:16.083 D/nativeloader(16128): Configuring clns-shared-9 for other apk /system/framework/com.android.location.provider.jar:/system/framework/services.jar:/apex/com.android.adservices/javali
+12-17 19:31:16.088 D/nativeloader(16128): InitApexLibraries:

@@ -1,0 +1,4 @@
+--- run4 summary: surfaceflinger abort loop on host GPU
+aborts in run4 logcat=36
+mapper.ranchu assertion lines=71
+--- feature info in emulator run3 log

@@ -1,0 +1,12 @@
+--- run5 (guest GPU): settle check
+2026-12-17T19:44:57+07:00
+settled=0
+2026-12-17T19:48:41+07:00
+sf aborts so far=11
+ro.build.version.sdk=37
+PAGESIZE=4096
+uname=Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+--- gpu lines
+INFO         | emuglConfig_init: vulkan_mode_selected:lavapipe gles_mode_selected:swiftshader
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)

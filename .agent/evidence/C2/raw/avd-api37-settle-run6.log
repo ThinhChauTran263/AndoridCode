@@ -1,0 +1,12 @@
+--- run6 (-feature -ReadColorBufferDma): settle check
+2026-12-17T19:50:28+07:00
+settled=0
+2026-12-17T19:54:17+07:00
+sf aborts so far=12
+ro.build.version.sdk=37
+PAGESIZE=4096
+--- emulator cmdline feature lines
+WARNING      | [FeatureControl] Bad feature name: 'ReadColorBufferDma'
+INFO         | emuglConfig_init: vulkan_mode_selected:swiftshader gles_mode_selected:swiftshader
+INFO         | Graphics Adapter Vendor Google (Google Inc.)
+INFO         | Graphics Adapter Android Emulator OpenGL ES Translator (Google SwiftShader)

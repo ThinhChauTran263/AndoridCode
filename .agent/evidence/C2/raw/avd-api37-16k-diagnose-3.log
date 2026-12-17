@@ -1,0 +1,75 @@
+--- S10_PROOT_SPIKE lines (16k run2)
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |  __ \  __ \_____  _____|   |_
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |   __/     /  _  \/  _  \    _|
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-17 20:06:35.273 I/S10_PROOT_SPIKE( 2778): P004_DEBIAN_BASIC exit=135 out=proot info: vpid 1: terminated with signal 7
+--- tombstones/sigbus in 16k logcat run2
+12-17 20:06:14.424 I/adbd    ( 1848): adbd service requested 'shell,v2,TERM=xterm-256color,raw:am instrument -w -r -e class dev.androidcode.app.spike.S10ProotPhantomSpikeTest dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner'
+12-17 20:06:16.580 I/TestRunner( 2778): started: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:16.603 W/roidJUnitRunner( 2797): type=1400 audit(0.0:78): avc:  granted  { execute } for  name="libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-17 20:06:16.603 W/roidJUnitRunner( 2797): type=1400 audit(0.0:79): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_f
+12-17 20:06:16.603 W/libproot.so( 2797): type=1400 audit(0.0:80): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c
+12-17 20:06:16.615 W/libproot.so( 2797): type=1400 audit(0.0:81): avc:  denied  { search } for  name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-17 20:06:16.615 W/libproot.so( 2797): type=1400 audit(0.0:82): avc:  denied  { search } for  name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |  __ \  __ \_____  _____|   |_
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |   __/     /  _  \/  _  \    _|
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-17 20:06:35.167 W/roidJUnitRunner( 2838): type=1400 audit(0.0:101): avc:  granted  { execute } for  name="libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-17 20:06:35.167 W/roidJUnitRunner( 2838): type=1400 audit(0.0:102): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_
+12-17 20:06:35.167 W/libproot.so( 2838): type=1400 audit(0.0:103): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,
+12-17 20:06:35.167 W/libproot.so( 2838): type=1400 audit(0.0:104): avc:  denied  { search } for  name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+--- ELF PT_LOAD alignment of x86_64 PRoot libs (host-side)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libproot.so PT_LOAD align: ['0x4000', '0x4000', '0x4000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libproot-loader.so PT_LOAD align: ['0x4000', '0x4000', '0x4000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libtalloc.so PT_LOAD align: ['0x4000', '0x4000', '0x4000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libandroid-shmem.so PT_LOAD align: ['0x4000', '0x4000', '0x4000']
+--- rootfs binaries on device (16k AVD) page alignment
+lrwxrwxrwx 1 u0_a231 u0_a231     4 2023-01-05 20:20 files/spike_proot/rootfs/bin/sh -> dash
+-rwx------ 1 u0_a231 u0_a231 43888 2022-09-20 22:27 files/spike_proot/rootfs/usr/bin/uname
+bin
+boot
+dev
+etc
+home
+lib
+lib64
+media
+mnt
+opt
+proc
+root
+run
+sbin
+srv
+sys
+tmp
+usr
+var
+/dev/block/dm-6 3.8G 1.2G  2.5G  33% /data/user/0
+--- device dmesg proot/sigbus (root)
+[  107.884043] type=1400 audit(1797512776.603:78): avc:  granted  { execute } for  comm="roidJUnitRunner" name="libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  107.888063] type=1400 audit(1797512776.603:79): avc:  granted  { execute_no_trans } for  comm="roidJUnitRunner" path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  107.898369] type=1400 audit(1797512776.603:80): avc:  granted  { execute } for  comm="libproot.so" path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  107.908637] type=1400 audit(1797512776.615:81): avc:  denied  { search } for  comm="libproot.so" name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+[  107.919679] type=1400 audit(1797512776.615:82): avc:  denied  { search } for  comm="libproot.so" name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+[  126.448056] type=1400 audit(1797512795.167:101): avc:  granted  { execute } for  comm="roidJUnitRunner" name="libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  126.450539] type=1400 audit(1797512795.167:102): avc:  granted  { execute_no_trans } for  comm="roidJUnitRunner" path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  126.455340] type=1400 audit(1797512795.167:103): avc:  granted  { execute } for  comm="libproot.so" path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-6" ino=229997 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c231,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+[  126.468097] type=1400 audit(1797512795.167:104): avc:  denied  { search } for  comm="libproot.so" name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+[  126.474890] type=1400 audit(1797512795.167:105): avc:  denied  { search } for  comm="libproot.so" name="tests" dev="dm-6" ino=204804 scontext=u:r:untrusted_app_27:s0:c231,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+--- device page size
+16384
+--- host df
+D:              932G  924G  8.0G 100% /d

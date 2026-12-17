@@ -72,10 +72,10 @@ class S10ProotPhantomSpikeTest {
         // `libproot.so --link2symlink` (matching Appendix C.1 / C.3).
         val rootfs = rootfsDir()
         val marker = File(rootfs, ".ac_extracted_ok")
-        val stageTar = File(spikeRoot(), "stage/debian-arm64-rootfs.tar")
+        val stageTar = File(spikeRoot(), "stage/$ROOTFS_TAR")
         if (!marker.exists()) {
             assertTrue("Expected staged Debian rootfs tar at ${stageTar.absolutePath}", stageTar.exists())
-            val expectedSha = File(spikeRoot(), "stage/debian-arm64-rootfs.sha256").readText().trim()
+            val expectedSha = File(spikeRoot(), "stage/$ROOTFS_SHA").readText().trim()
             val actualSha = sha256File(stageTar)
             assertEquals("Debian rootfs SHA-256 mismatch (I-7)", expectedSha, actualSha)
             if (rootfs.exists()) rootfs.deleteRecursively()
@@ -123,17 +123,17 @@ class S10ProotPhantomSpikeTest {
         assertEquals("PRoot Debian apt-get failed: ${aptCheck.output.takeLast(800)}", 0, aptCheck.exitCode)
 
         // 4. Unpack SHA-256-verified Node v22.14.0 arm64 into /opt/node and enable pnpm
-        val nodeTar = File(spikeRoot(), "stage/node-v22.14.0-linux-arm64.tar.xz")
+        val nodeTar = File(spikeRoot(), "stage/$NODE_TAR")
         assertTrue("Expected staged node tarball at ${nodeTar.absolutePath}", nodeTar.exists())
         val actualNodeSha = sha256File(nodeTar)
-        assertEquals(NODE_22_ARM64_SHA256, actualNodeSha)
+        assertEquals("Node tarball SHA-256 mismatch (I-7)", NODE_SHA256, actualNodeSha)
 
         val nodeSetup = runInProot(
             cmd = """
                 set -e
                 if [ ! -x /opt/node/bin/node ]; then
                   mkdir -p /opt/node
-                  tar -xJf /stage/node-v22.14.0-linux-arm64.tar.xz -C /opt/node --strip-components=1
+                  tar -xJf /stage/$NODE_TAR -C /opt/node --strip-components=1
                 fi
                 export PATH=/opt/node/bin:/usr/local/bin:/usr/bin:/bin
                 node -v
@@ -191,7 +191,7 @@ class S10ProotPhantomSpikeTest {
         Log.i(TAG, "P004_PNPM_COPY exit=${copyRes.exitCode} ms=$copyMs tail=${copyRes.output.takeLast(400)}")
 
         val summary = JSONObject().apply {
-            put("scope", "Android_${Build.VERSION.RELEASE}_API${Build.VERSION.SDK_INT}_4KB_ONLY_NOT_A17_16KB")
+            put("scope", "Android_${Build.VERSION.RELEASE}_API${Build.VERSION.SDK_INT}_pagesize${Os.sysconf(android.system.OsConstants._SC_PAGESIZE)}_${Build.SUPPORTED_ABIS.firstOrNull()}")
             put("model", Build.MODEL)
             put("uid", Process.myUid())
             put("pid", Process.myPid())
@@ -246,12 +246,19 @@ class S10ProotPhantomSpikeTest {
                 cd /workspace
                 rm -rf /workspace/node_modules
                 pnpm install --child-concurrency=2 --config.package-import-method=copy --no-frozen-lockfile
-                npx vite --host 127.0.0.1 --port 5179 > /tmp/vite.log 2>&1 &
+                pnpm exec vite --host 127.0.0.1 --port 5179 > /tmp/vite.log 2>&1 &
                 VPID=${'$'}!
-                sleep 5
+                VITE_OK=0
+                for i in ${'$'}(seq 1 60); do
+                  if grep -q "ready in" /tmp/vite.log 2>/dev/null; then VITE_OK=1; break; fi
+                  sleep 1
+                done
+                HTTP=${'$'}(node -e "require('http').get('http://127.0.0.1:5179/',r=>{console.log(r.statusCode);process.exit(0)}).on('error',e=>{console.log('ERR '+e.code);process.exit(1)})" 2>&1 || true)
                 kill ${'$'}VPID 2>/dev/null || true
                 wait ${'$'}VPID 2>/dev/null || true
+                echo "VITE_READY=${'$'}VITE_OK VITE_HTTP=${'$'}HTTP"
                 head -n 10 /tmp/vite.log || true
+                [ "${'$'}VITE_OK" = "1" ] && [ "${'$'}HTTP" = "200" ]
             """.trimIndent(),
             link2symlink = false,
             noSeccomp = usedNoSeccomp,
@@ -507,7 +514,18 @@ class S10ProotPhantomSpikeTest {
 
     companion object {
         private const val TAG = "S10_PROOT_SPIKE"
-        private const val NODE_22_ARM64_SHA256 =
-            "08bfbf538bad0e8cbb0269f0173cca28d705874a67a22f60b57d99dc99e30050"
+        private val IS_X86_64 = Build.SUPPORTED_ABIS.firstOrNull() == "x86_64"
+        private val ROOTFS_TAR = if (IS_X86_64) "debian-amd64-rootfs.tar" else "debian-arm64-rootfs.tar"
+        private val ROOTFS_SHA = if (IS_X86_64) "debian-amd64-rootfs.sha256" else "debian-arm64-rootfs.sha256"
+        private val NODE_TAR =
+            if (IS_X86_64) "node-v22.14.0-linux-x64.tar.xz" else "node-v22.14.0-linux-arm64.tar.xz"
+
+        // Pinned from https://nodejs.org/dist/v22.14.0/SHASUMS256.txt (I-7).
+        private val NODE_SHA256 =
+            if (IS_X86_64) {
+                "69b09dba5c8dcb05c4e4273a4340db1005abeafe3927efda2bc5b249e80437ec"
+            } else {
+                "08bfbf538bad0e8cbb0269f0173cca28d705874a67a22f60b57d99dc99e30050"
+            }
     }
 }

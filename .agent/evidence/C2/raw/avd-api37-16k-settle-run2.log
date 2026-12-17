@@ -1,0 +1,33 @@
+am ok (~3s)
+serial=emulator-5562
+ro.build.version.sdk=37
+PAGESIZE=16384
+disable com.android.systemui: Package com.android.systemui new state: disabled-user
+disable com.google.android.apps.nexuslauncher: Package com.google.android.apps.nexuslauncher new state: disabled-user
+disable com.google.android.googlequicksearchbox: Package com.google.android.googlequicksearchbox new state: disabled-user
+disable com.google.android.as: Package com.google.android.as new state: disabled-user
+disable com.google.android.gms: Package com.google.android.gms new state: disabled-user
+disable com.google.android.apps.wellbeing: Package com.google.android.apps.wellbeing new state: disabled-user
+disable com.google.android.dialer: Package com.google.android.dialer new state: disabled-user
+disable com.google.android.settings.intelligence: Package com.google.android.settings.intelligence new state: disabled-user
+disable com.google.android.ext.services: Package com.google.android.ext.services new state: disabled-user
+stable 40s at iteration 9 key=689/541/0
+settled=1
+MemTotal:        3040296 kB
+MemFree:          775440 kB
+MemAvailable:    1944796 kB
+SwapFree:         400636 kB
+package:dev.androidcode.app.sideload
+package:dev.androidcode.app.sideload.test
+files/spike_proot/libs:
+libandroid-shmem.so
+libproot-loader.so
+libproot.so
+libtalloc.so
+libtalloc.so.2
+
+files/spike_proot/stage:
+debian-amd64-rootfs.sha256
+debian-amd64-rootfs.tar
+node-v22.14.0-linux-x64.tar.xz
+2026-12-17T20:06:13+07:00

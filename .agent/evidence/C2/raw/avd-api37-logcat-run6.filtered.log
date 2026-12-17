@@ -1,0 +1,187 @@
+12-17 19:50:28.558 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (2254), uid 10159, oom_score_adj 905 to free 154264kB rss, 61552kB anon rss, 1896kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:28.666 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (2217), uid 10229, oom_score_adj 905 to free 123528kB rss, 46348kB anon rss, 3412kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:28.970 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (2316), uid 10144, oom_score_adj 905 to free 104448kB rss, 44544kB anon rss, 3904kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:29.351 I/lowmemorykiller(  315): Kill 'com.android.settings' (2067), uid 1000, oom_score_adj 905 to free 127104kB rss, 42600kB anon rss, 7264kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:29.353 E/lowmemorykiller(  315): process_mrelease 2067 failed: No such process
+12-17 19:50:29.386 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (2406), uid 10213, oom_score_adj 905 to free 101916kB rss, 43440kB anon rss, 4704kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:29.494 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (2013), uid 10216, oom_score_adj 905 to free 100800kB rss, 42092kB anon rss, 6080kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:50:35.012 F/libc    ( 1505): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1564 (RegionSampling), pid 1505 (surfaceflinger)
+12-17 19:50:36.266 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:50:36.266 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:50:41.236 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:50:52.502 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:50:52.502 W/lowmemorykiller( 3998): lmkd already handled boot-completed operations
+12-17 19:50:52.502 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:50:52.502 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:50:54.010 F/libc    ( 2969): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3002 (RegionSampling), pid 2969 (surfaceflinger)
+12-17 19:50:56.112 E/AndroidRuntime( 3365): FATAL EXCEPTION: main
+12-17 19:50:56.572 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:50:56.572 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:01.438 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:13.234 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:13.235 W/lowmemorykiller( 5316): lmkd already handled boot-completed operations
+12-17 19:51:13.235 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:13.235 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:15.193 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (5106), uid 10159, oom_score_adj 905 to free 127232kB rss, 32896kB anon rss, 21580kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:15.695 F/libc    ( 4275): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 4287 (RegionSampling), pid 4275 (surfaceflinger)
+12-17 19:51:16.990 E/AndroidRuntime( 4811): FATAL EXCEPTION: UiThreadHelper
+12-17 19:51:17.216 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:17.216 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:22.464 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:33.380 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:33.380 W/lowmemorykiller( 6636): lmkd already handled boot-completed operations
+12-17 19:51:33.380 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:33.380 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:34.838 F/libc    ( 5583): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 5618 (RegionSampling), pid 5583 (surfaceflinger)
+12-17 19:51:35.886 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:35.886 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:39.531 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:50.909 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:51:50.909 W/lowmemorykiller( 7821): lmkd already handled boot-completed operations
+12-17 19:51:50.909 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:50.909 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:51:55.014 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (7527), uid 10229, oom_score_adj 905 to free 113896kB rss, 44732kB anon rss, 5000kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.097 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (7573), uid 10159, oom_score_adj 905 to free 144304kB rss, 50404kB anon rss, 4328kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.198 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (7652), uid 10144, oom_score_adj 905 to free 100352kB rss, 43148kB anon rss, 4988kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.263 I/lowmemorykiller(  315): Kill 'com.android.settings' (7341), uid 1000, oom_score_adj 905 to free 118648kB rss, 43540kB anon rss, 6608kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.269 W/lowmemorykiller(  315): Failed to open /proc/7573/task; errno=2: process pid(7573) might have died
+12-17 19:51:55.269 W/lowmemorykiller(  315): Failed to open /proc/7652/task; errno=2: process pid(7652) might have died
+12-17 19:51:55.331 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (7328), uid 10216, oom_score_adj 905 to free 98268kB rss, 41480kB anon rss, 6552kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.395 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (7810), uid 10213, oom_score_adj 905 to free 99144kB rss, 42816kB anon rss, 5280kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.396 W/lowmemorykiller(  315): Failed to open /proc/7328/task; errno=2: process pid(7328) might have died
+12-17 19:51:55.478 I/lowmemorykiller(  315): Kill 'com.android.keychain' (8002), uid 1000, oom_score_adj 905 to free 99976kB rss, 42060kB anon rss, 5916kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:55.575 W/lowmemorykiller(  315): Failed to open /proc/7810/task; errno=2: process pid(7810) might have died
+12-17 19:51:55.580 E/lowmemorykiller(  315): process_mrelease 8002 failed: No such process
+12-17 19:51:56.113 F/libc    ( 6825): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 6883 (RegionSampling), pid 6825 (surfaceflinger)
+12-17 19:51:57.245 I/lowmemorykiller(  315): Kill 'com.android.localtransport' (8103), uid 1000, oom_score_adj 905 to free 84796kB rss, 28904kB anon rss, 19016kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:51:57.761 E/AndroidRuntime( 7311): FATAL EXCEPTION: UiThreadHelper
+12-17 19:51:58.109 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:51:58.109 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:02.856 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:14.827 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:14.830 W/lowmemorykiller( 9475): lmkd already handled boot-completed operations
+12-17 19:52:14.832 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:14.832 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:17.209 F/libc    ( 8282): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8327 (RegionSampling), pid 8282 (surfaceflinger)
+12-17 19:52:18.317 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (9191), uid 10229, oom_score_adj 905 to free 123512kB rss, 46436kB anon rss, 3176kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:18.474 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (9219), uid 10159, oom_score_adj 905 to free 145640kB rss, 50720kB anon rss, 3912kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:18.575 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (9282), uid 10144, oom_score_adj 905 to free 100136kB rss, 42988kB anon rss, 5092kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:18.777 I/lowmemorykiller(  315): Kill 'com.android.settings' (8990), uid 1000, oom_score_adj 905 to free 129880kB rss, 42332kB anon rss, 7772kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:18.815 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (9470), uid 10213, oom_score_adj 905 to free 97880kB rss, 41776kB anon rss, 6264kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:19.150 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (9513), uid 10160, oom_score_adj 905 to free 125696kB rss, 43316kB anon rss, 9252kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:19.155 E/lowmemorykiller(  315): process_mrelease 9513 failed: No such process
+12-17 19:52:19.189 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (8941), uid 10216, oom_score_adj 905 to free 94572kB rss, 37296kB anon rss, 10692kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:19.539 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:19.539 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:19.539 D/lowmemorykiller(  315): EPOLLERR on event #0
+12-17 19:52:23.140 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:33.915 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:33.916 W/lowmemorykiller(10807): lmkd already handled boot-completed operations
+12-17 19:52:33.916 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:33.916 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:36.153 F/libc    ( 9794): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 9839 (RegionSampling), pid 9794 (surfaceflinger)
+12-17 19:52:36.154 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (10491), uid 10229, oom_score_adj 905 to free 122688kB rss, 44816kB anon rss, 4880kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:36.161 E/lowmemorykiller(  315): process_mrelease 10491 failed: No such process
+12-17 19:52:36.341 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (10545), uid 10159, oom_score_adj 905 to free 143920kB rss, 48884kB anon rss, 5740kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:36.344 E/lowmemorykiller(  315): process_mrelease 10545 failed: No such process
+12-17 19:52:36.361 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (10627), uid 10144, oom_score_adj 905 to free 99080kB rss, 42200kB anon rss, 5912kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:36.406 W/lowmemorykiller(  315): Failed to open /proc/10545/task; errno=2: process pid(10545) might have died
+12-17 19:52:36.475 I/lowmemorykiller(  315): Kill 'com.android.settings' (10332), uid 1000, oom_score_adj 905 to free 127992kB rss, 43576kB anon rss, 6588kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:36.629 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (10792), uid 10213, oom_score_adj 905 to free 96416kB rss, 39700kB anon rss, 8384kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:36.703 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (10260), uid 10216, oom_score_adj 905 to free 95876kB rss, 38216kB anon rss, 9832kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:37.727 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:37.728 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:41.103 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:51.085 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:52:51.086 W/lowmemorykiller(12112): lmkd already handled boot-completed operations
+12-17 19:52:51.086 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:51.086 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:52:53.321 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (11824), uid 10229, oom_score_adj 905 to free 120392kB rss, 48724kB anon rss, 924kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.370 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (11861), uid 10159, oom_score_adj 905 to free 144500kB rss, 53540kB anon rss, 920kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.471 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (11937), uid 10144, oom_score_adj 905 to free 103428kB rss, 46968kB anon rss, 1108kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.510 W/lowmemorykiller(  315): Failed to open /proc/11937/task; errno=2: process pid(11937) might have died
+12-17 19:52:53.788 I/lowmemorykiller(  315): Kill 'com.android.settings' (11601), uid 1000, oom_score_adj 905 to free 123764kB rss, 45828kB anon rss, 4296kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.789 E/lowmemorykiller(  315): process_mrelease 11601 failed: No such process
+12-17 19:52:53.850 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (12091), uid 10213, oom_score_adj 905 to free 101084kB rss, 45132kB anon rss, 2904kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.899 W/lowmemorykiller(  315): Failed to open /proc/11601/task; errno=2: process pid(11601) might have died
+12-17 19:52:53.926 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (11579), uid 10216, oom_score_adj 905 to free 100208kB rss, 43420kB anon rss, 4580kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:52:53.953 E/lowmemorykiller(  315): process_mrelease 11579 failed: No such process
+12-17 19:52:56.396 F/libc    (11053): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 11091 (RegionSampling), pid 11053 (surfaceflinger)
+12-17 19:52:58.133 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:52:58.133 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:03.192 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:14.651 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:14.653 W/lowmemorykiller(13600): lmkd already handled boot-completed operations
+12-17 19:53:14.653 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:14.653 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:18.511 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (13310), uid 10229, oom_score_adj 905 to free 114872kB rss, 45764kB anon rss, 3852kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:18.550 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (13372), uid 10159, oom_score_adj 905 to free 143516kB rss, 50128kB anon rss, 4400kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:18.753 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (13430), uid 10144, oom_score_adj 905 to free 99112kB rss, 42012kB anon rss, 6084kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:18.856 I/lowmemorykiller(  315): Kill 'com.android.settings' (13139), uid 1000, oom_score_adj 905 to free 113696kB rss, 41676kB anon rss, 8440kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:19.117 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (13597), uid 10213, oom_score_adj 905 to free 96776kB rss, 40600kB anon rss, 7456kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:19.119 E/lowmemorykiller(  315): process_mrelease 13597 failed: No such process
+12-17 19:53:19.198 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (13096), uid 10216, oom_score_adj 905 to free 95712kB rss, 38916kB anon rss, 9104kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:19.210 W/lowmemorykiller(  315): Failed to open /proc/13597/task; errno=2: process pid(13597) might have died
+12-17 19:53:19.294 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (13632), uid 10160, oom_score_adj 905 to free 130308kB rss, 44844kB anon rss, 8068kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:20.363 F/libc    (12538): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 12583 (RegionSampling), pid 12538 (surfaceflinger)
+12-17 19:53:22.495 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:22.495 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:25.981 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:36.772 F/libc    (14059): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 14100 (RegionSampling), pid 14059 (surfaceflinger)
+12-17 19:53:37.207 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:37.207 W/lowmemorykiller(15145): lmkd already handled boot-completed operations
+12-17 19:53:37.207 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:37.207 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:39.068 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:39.068 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:41.596 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:50.855 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:53:50.855 W/lowmemorykiller(16242): lmkd already handled boot-completed operations
+12-17 19:53:50.855 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:50.855 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:53:54.994 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (15955), uid 10229, oom_score_adj 905 to free 111312kB rss, 45680kB anon rss, 4016kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:55.241 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (15990), uid 10159, oom_score_adj 905 to free 126456kB rss, 50088kB anon rss, 4676kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:55.343 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (16063), uid 10144, oom_score_adj 905 to free 98944kB rss, 40820kB anon rss, 7264kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:55.384 W/lowmemorykiller(  315): Failed to open /proc/15990/task; errno=2: process pid(15990) might have died
+12-17 19:53:55.407 E/lowmemorykiller(  315): process_mrelease 16063 failed: No such process
+12-17 19:53:55.408 I/lowmemorykiller(  315): Kill 'com.android.settings' (15736), uid 1000, oom_score_adj 905 to free 120068kB rss, 44880kB anon rss, 5248kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:56.204 F/libc    (15255): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 15306 (RegionSampling), pid 15255 (surfaceflinger)
+12-17 19:53:56.317 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (16226), uid 10213, oom_score_adj 905 to free 98200kB rss, 39588kB anon rss, 8456kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:56.417 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (15710), uid 10216, oom_score_adj 905 to free 95136kB rss, 37044kB anon rss, 10960kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:56.480 E/lowmemorykiller(  315): process_mrelease 15710 failed: No such process
+12-17 19:53:56.495 I/lowmemorykiller(  315): Kill 'com.android.keychain' (16434), uid 1000, oom_score_adj 905 to free 96748kB rss, 37572kB anon rss, 10328kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:56.596 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (16358), uid 10160, oom_score_adj 905 to free 129712kB rss, 42548kB anon rss, 12408kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:53:57.722 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:53:57.722 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:54:00.626 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:54:10.230 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:54:10.230 W/lowmemorykiller(17716): lmkd already handled boot-completed operations
+12-17 19:54:10.230 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:54:10.230 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:54:11.633 F/libc    (16657): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 16720 (RegionSampling), pid 16657 (surfaceflinger)
+12-17 19:54:13.859 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:54:13.859 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:54:17.374 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:54:26.785 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:54:26.786 W/lowmemorykiller(18954): lmkd already handled boot-completed operations
+12-17 19:54:26.786 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:54:26.786 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:54:29.094 F/libc    (17932): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 17965 (RegionSampling), pid 17932 (surfaceflinger)
+12-17 19:54:29.690 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (18680), uid 10229, oom_score_adj 905 to free 124996kB rss, 45760kB anon rss, 3864kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:29.783 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (18715), uid 10159, oom_score_adj 905 to free 144584kB rss, 49504kB anon rss, 4868kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:29.785 E/lowmemorykiller(  315): process_mrelease 18715 failed: No such process
+12-17 19:54:29.843 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (18776), uid 10144, oom_score_adj 905 to free 100804kB rss, 42816kB anon rss, 5228kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:29.873 E/lowmemorykiller(  315): process_mrelease 18776 failed: No such process
+12-17 19:54:29.921 I/lowmemorykiller(  315): Kill 'com.android.settings' (18490), uid 1000, oom_score_adj 905 to free 131564kB rss, 43640kB anon rss, 6452kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:30.008 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (18938), uid 10213, oom_score_adj 905 to free 99400kB rss, 41352kB anon rss, 6656kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:30.008 E/lowmemorykiller(  315): process_mrelease 18938 failed: No such process
+12-17 19:54:30.117 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (18454), uid 10216, oom_score_adj 905 to free 98848kB rss, 39584kB anon rss, 8376kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:30.186 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (18990), uid 10160, oom_score_adj 905 to free 135260kB rss, 47200kB anon rss, 7688kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:30.241 W/lowmemorykiller(  315): Failed to open /proc/18454/task; errno=2: process pid(18454) might have died
+12-17 19:54:30.694 I/lowmemorykiller(  315): Kill 'com.android.managedprovisioning' (19086), uid 10104, oom_score_adj 905 to free 99244kB rss, 37636kB anon rss, 11156kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:54:30.736 E/lowmemorykiller(  315): process_mrelease 19086 failed: No such process
+12-17 19:54:30.749 W/lowmemorykiller(  315): Failed to open /proc/19086/task; errno=2: process pid(19086) might have died
+12-17 19:54:31.363 E/AndroidRuntime(18432): FATAL EXCEPTION: UiThreadHelper
+12-17 19:54:31.721 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:54:31.721 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:54:35.231 I/lowmemorykiller(  315): lmkd data connection established

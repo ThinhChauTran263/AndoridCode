@@ -1,0 +1,12 @@
+--- 16k AVD device info
+am ok (~6s)
+serial=emulator-5562
+ro.build.version.sdk=37
+ro.build.version.release=17
+ro.product.cpu.abi=x86_64
+PAGESIZE=16384
+ro.product.page_size_compat/ro.boot.hardware.pagesize=
+
+uname=Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+fingerprint=google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys
+/dev/block/dm-6 3.8G 753M  3.0G  20% /data/user/0

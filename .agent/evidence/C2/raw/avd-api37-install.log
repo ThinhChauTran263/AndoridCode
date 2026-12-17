@@ -1,0 +1,10 @@
+--- install app
+Performing Streamed Install
+adb.exe: failed to install D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk: cmd: Failure calling service package: Broken pipe (32)
+
+install app exit=1
+--- install test
+Performing Streamed Install
+adb.exe: failed to install D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/android/app/build/outputs/apk/androidTest/sideload/debug/app-sideload-debug-androidTest.apk: cmd: Can't find service: package
+
+install test exit=1

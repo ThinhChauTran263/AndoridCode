@@ -1,0 +1,9 @@
+P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+P004_DEBIAN_BASIC exit=0 out=Linux localhost 6.1.0-androidcode #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 GNU/Linux
+P004_APT exit=0 tail=4 (2:4.0.2-3) ...
+P004_NODE_PNPM exit=0 out=v22.14.0
+P004_PNPM_LINK2SYMLINK exit=0 ms=5988 tail=wnloaded 10, added 0
+P004_PNPM_COPY exit=0 ms=6646 tail=0
+P0_04_RESULT={"scope":"Android_17_API37_pagesize4096_x86_64","model":"sdk_gphone64_x86_64","uid":10234,"pid":22957,"usedNoSeccomp":false,"prootVersionExit":0,"aptExit":0,"nodePnpmExit":0,"pnpmLink2SymlinkExit":0,"pnpmLink2SymlinkMs":5988,"pnpmCopyExit":0,"pnpmCopyMs":6646}
+P006_DEV_WORKLOAD mode=default noSeccomp=false exit=0 peak=8 ms=5886 tail=Lockfile is up to date, resolution step is skipped
+P0_06_RESULT={"mode":"default","model":"sdk_gphone64_x86_64","sdkInt":37,"uid":10234,"appPid":22957,"devWorkloadExit":0,"devWorkloadDurationMs":5886,"devWorkloadPeakProcs":8,"devWorkloadKilledExternally":0,"stressSpawned":45,"stressPeakProcs":91,"stressAliveAfter8s":45,"stressKilledExternally":0,"stressExitCodes":{}}
