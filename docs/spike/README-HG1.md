@@ -41,3 +41,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\spike\bench-process.
   -DeviceSerial <SERIAL> -BackendLabel proot -DurationSeconds 60
 ```
 Log tự lưu tại: `.agent/evidence/P0-06/process-peak-<backend>.csv`.
+
+### 4. P1-13 — Nghiệm thu Đợt 1 Tầng 0 trên Máy Thật Tầm Trung (`<= 2s` / `<= 1s`, offline, 2 flavor)
+Cài & smoke test cả `app-sideload-debug.apk` lẫn `app-play-debug.apk` (`REAL_CRASH_LINES = 0`), sau đó đo live Tier 0 (`esbuild.wasm`, Tailwind v4, React singleton `window.__AC_REACT_COUNT === 1`, offline cache hit, corrupt SHA-256 redownload) trên Chrome máy thật:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\spike\p1-13-device-acceptance.ps1 `
+  -DeviceSerial <MID_RANGE_SERIAL>
+```
+Log tự lưu tại: `.agent/evidence/P1-13/<device-tag>/acceptance-summary.log` và `live-browser-t0.log`.

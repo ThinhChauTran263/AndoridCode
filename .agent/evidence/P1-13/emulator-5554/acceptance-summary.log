@@ -1,0 +1,17 @@
+﻿[10:32:33] === P1-13 Đợt 1 Acceptance on emulator-5554 (emulator-5554) ===
+[10:32:33] release=15
+[10:32:33] sdk=35
+[10:32:33] abi=x86_64
+[10:32:33] pagesize=4096
+[10:32:33] model=sdk_gphone64_x86_64
+[10:32:33] ram_kb=MemTotal:        2531956 kB
+[10:32:33] --- Installing sideload APK (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk) ---
+[10:32:34] install(sideload): Performing Streamed Install
+Success
+[10:32:45] REAL_CRASH_LINES(sideload)=0
+[10:32:45] --- Installing play APK (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\play\debug\app-play-debug.apk) ---
+[10:32:46] install(play): Performing Streamed Install
+Success
+[10:32:56] REAL_CRASH_LINES(play)=0
+[10:32:56] --- Running live browser Tier 0 acceptance via adb reverse ---
+[10:32:59] LIVE_BROWSER_T0_EXIT=0

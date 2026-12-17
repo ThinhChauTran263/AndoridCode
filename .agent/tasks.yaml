@@ -508,15 +508,16 @@ tasks:
       - ".agent/evidence/P1-12/webui-build.log"
       - ".agent/evidence/P1-12/check-anti-fake.log"
       - ".agent/evidence/P1-12/invariant-review.md"
-    commits: []
+    commits:
+      - "a2c20f8b"
     flags: []
 
   - id: P1-13
     title: "Nghiệm thu Đợt 1 (fixture tests/fixtures/t0/*, <=2s/<=1s, offline, 1 React, REAL_CRASH_LINES=0, cả 2 flavor)"
     phase: 1
     depends: [P1-12]
-    gate: null
-    status: IN_PROGRESS
+    gate: HG-1
+    status: NEEDS_DEVICE
     attempts: 1
     doc_refs:
       - "Kế hoạch Đợt 1"
@@ -525,7 +526,33 @@ tasks:
       - "6 fixture trong tests/fixtures/t0/ (react-tailwind-lucide, vue3-setup-pinia-router, react-router-zustand-recharts, preact-ts, static-site, nextjs-app)"
       - "Chạy kiểm chứng trên emulator-5554 (cả sideload và play): <=2s/<=1s, window.__AC_REACT_COUNT===1, offline cache, blob corrupt -> redownload, REAL_CRASH_LINES=0"
       - "Nếu chưa có máy thật tầm trung để đo phần máy thật -> ghi rõ NEEDS_DEVICE cho phần máy thật"
-    evidence: []
+    evidence:
+      - "scripts/spike/p1-13-device-acceptance.ps1"
+      - "scripts/spike/p1-13-live-browser-check.mjs"
+      - ".agent/evidence/P1-13/preview-engine-typecheck.log"
+      - ".agent/evidence/P1-13/preview-engine-vitest.log"
+      - ".agent/evidence/P1-13/webui-build.log"
+      - ".agent/evidence/P1-13/clippy-ac-backend.log"
+      - ".agent/evidence/P1-13/clippy-ac-tools.log"
+      - ".agent/evidence/P1-13/clippy-ac-zcode-bridge.log"
+      - ".agent/evidence/P1-13/clippy-ac-daemon.log"
+      - ".agent/evidence/P1-13/test-ac-backend.log"
+      - ".agent/evidence/P1-13/test-ac-tools.log"
+      - ".agent/evidence/P1-13/test-ac-zcode-bridge.log"
+      - ".agent/evidence/P1-13/test-ac-daemon.log"
+      - ".agent/evidence/P1-13/test-ac-agent-p1.log"
+      - ".agent/evidence/P1-13/cargo-ndk-jni.log"
+      - ".agent/evidence/P1-13/cargo-ndk-pty.log"
+      - ".agent/evidence/P1-13/verify-16kb.log"
+      - ".agent/evidence/P1-13/gradle-gfull.log"
+      - ".agent/evidence/P1-13/apk-preview-assets.log"
+      - ".agent/evidence/P1-13/check-play-compliance.log"
+      - ".agent/evidence/P1-13/check-anti-fake.log"
+      - ".agent/evidence/P1-13/emulator-5554/acceptance-summary.log"
+      - ".agent/evidence/P1-13/emulator-5554/live-browser-t0.log"
+      - ".agent/evidence/P1-13/emulator-5554/logcat-sideload.log"
+      - ".agent/evidence/P1-13/emulator-5554/logcat-play.log"
+      - ".agent/evidence/P1-13/invariant-review.md"
     commits: []
     flags: []
 

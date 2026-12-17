@@ -114,3 +114,20 @@
 - Thêm nút **Run Live Preview** (`InstantPreviewButton.tsx` + `instantPreviewBridge.ts`) trên cả File Viewer (`PreviewPane.tsx`) lẫn Chat Preview Cards (`AssistantPreviewCards.tsx`), kèm thẻ đề xuất backend khi phát hiện SSR (Next.js/Nuxt).
 - G-FAST PASS 100%: `clipTools=0`, `clipDaemon=0`, `testAgent=0`, `testDaemon=0`, `ws=0`, `preview-engine typecheck/vitest=0`, `webui build=0`, `antiFake=0`.
 - Bằng chứng: `.agent/evidence/P1-12/`.
+
+
+## Vòng 17 — 2026-12-17 10:34 (+07:00) — P1-13 (NEEDS_DEVICE — Đợt 1 G-FULL + Emulator PASS)
+- **Tạo đủ 6 fixture Đợt 1 (`tests/fixtures/t0/`):** `react-tailwind-lucide`, `vue3-setup-pinia-router`, `react-router-zustand-recharts`, `preact-ts`, `static-site`, `nextjs-app`.
+- **Test nghiệm thu tự động:** `web-ui/packages/preview-engine/test/p1_13_fixtures_acceptance.test.ts` — Vitest 4 files / 15 tests PASS (`1.30s`), TypeScript `tsc --noEmit` PASS.
+- **Cổng G-FULL Đợt 1 PASS 100%:**
+  - `web-ui`: `pnpm build` PASS (`8.45s`).
+  - Rust Host: `cargo clippy -- -D warnings` + `cargo test` PASS cho `ac-backend`, `ac-tools`, `ac-zcode-bridge`, `ac-daemon`, `ac-agent` (`p1_05` + `p1_12`).
+  - Rust Android NDK (`arm64-v8a` + `x86_64`, `--platform 28`, 16KB flags): build PASS; `scripts/verify-16kb.ps1` PASS 4/4 ELF.
+  - Gradle dual-flavor: `testSideloadDebugUnitTest`, `testPlayDebugUnitTest`, `assembleSideloadDebug`, `assemblePlayDebug` BUILD SUCCESSFUL; cả 2 APK đều đóng sẵn `assets/ui/preview-engine/esbuild.wasm` (13.98 MB) và `tailwindcss-browser.js` (287 KB).
+  - `scripts/check-play-compliance.ps1`: PASS (0 violations trên `app-play-debug.apk`).
+  - `scripts/check-anti-fake.ps1`: PASS (107 files, 0 violations); secret scan evidence CLEAN.
+- **Nghiệm thu live trên `emulator-5554` (`scripts/spike/p1-13-device-acceptance.ps1`):**
+  - `REAL_CRASH_LINES(sideload) = 0`, `REAL_CRASH_LINES(play) = 0`.
+  - Chrome 124 live Tier 0: `wasmStreamingOk = true`, `wasmArrayBufferFallbackOk = true`, `esbuildInitMs = 282 ms`, `coldBundleMs = 363 ms`, `coldFirstPaintMs = 1394 ms` (`<= 2s`), `warmOfflinePaintMs = 180 ms` (`<= 1s`), `reactInstanceCount = 1` (cold & warm), `svgCount = 1`, `tailwindApplied = true`, `cspViolations = []`, `runtimeErrors = []`, `offlineCacheHits = 11/11`, `corruptRedownloadDetected = true` (`P1_13_LIVE_VERDICT=PASS`, exit 0).
+- **Trạng thái:** `NEEDS_DEVICE` (chỉ còn đo thực tế trên 1 máy thật tầm trung theo Luật 2.5). Đã cập nhật `.agent/HUMAN_REQUEST.md`, `docs/spike/README-HG1.md`, dừng sạch tại các cổng con người `HG-0`, `HG-1`, `HG-2`.
+- **Bằng chứng:** `.agent/evidence/P1-13/`.
