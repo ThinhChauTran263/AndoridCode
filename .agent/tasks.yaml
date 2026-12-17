@@ -1835,4 +1835,4 @@ tasks:
       - ".agent/evidence/FIX-5/anti-fake.exit"
       - ".agent/evidence/FIX-5/check-invariants.exit"
       - ".agent/evidence/FIX-5/play-compliance.exit"
-    commits: []
+    commits: ["439c6682"]
