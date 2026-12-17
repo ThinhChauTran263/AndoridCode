@@ -1,0 +1,21 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 57.61s
+     Running unittests src\lib.rs (target\debug\build\ac-daemon/6a5414e74607cd5c\out\ac_daemon-6a5414e74607cd5c.exe)
+
+running 10 tests
+test pack_flow::p4_02_key_selection_tests::next_override_without_current_or_bad_hex_is_rejected ... ok
+test pack_flow::p4_02_key_selection_tests::explicit_override_replaces_both_production_slots ... ok
+test pack_flow::p4_02_key_selection_tests::no_override_selects_embedded_production_keys ... ok
+test plugin_marketplace::tests::normalizes_listing_i18n_fields ... ok
+test plugin_marketplace::tests::rejects_zip_slip_traversal ... ok
+test plugin_marketplace::tests::builds_reference_catalog_with_plugins_array_and_icons ... ok
+test plugin_marketplace::tests::normalizes_chinese_categories_and_filters_paid_coding_plan_plugins ... ok
+test plugin_marketplace::tests::extracts_stored_and_deflated_zip_safely ... ok
+test zcode_bridge_adapter::v4_delta_schema_tests::live_subagent_and_rewind_deltas_conform_to_v4_zod_schema ... ok
+test notifications::tests::permission_and_question_events_project_dynamic_options_and_resolve ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

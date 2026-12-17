@@ -374,3 +374,7 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **C7/C8 - bo khoi v1:** php-wasm (giay phep chua ro; PHP chay qua SSH/PRoot) va adapter kiri (khong chay duoc tren Android, CLI chua xac minh); chi giu Docker/Podman (xem D-024). Se go co LICENSE_DECISION_PHP, KIRI_UNVERIFIED, NEEDS_HOST, PODMAN_UNVERIFIED sau khi P3-01 va P3-03 DONE co bang chung cua swarm. Hien CHUA go co va CHUA danh DONE.
 - **C11 - baseline duoc duyet:** 445 loi clippy (DISCREPANCIES B-03, MERGE-2/MERGE-3) va fmt drift (B-01/B-02); yeu cau khong them loi MOI so voi baseline. Ghi BUG-10 (S3, ACCEPTED_BASELINE); BLOCKERS.md B-03 da cap nhat. So lieu moi cho BUG-10 do agent clippy-baseline cung cap.
 - **BUG-9 (S3, OPEN, CHUA SUA):** diem 3 audit - spill_dir / economizer_* / CrewCoordinator dung workspace_root/.androidcode; tren workspace remote day la thu muc placeholder cuc bo. Giu nguyen ToolDispatcher::new cho v1. Can con nguoi chap nhan S3.
+
+
+### 2026-12-17T22:24:55+0700 - [P2-10] chap nhan #[allow(dead_code)] tren khai bao mod harness dung chung
+- rust/crates/ac-daemon/tests/p2_10_wiring_tests.rs nap harness ac-backend/tests/p2_04_support qua #[path]; allow(dead_code) (lint rustc, khong phai clippy) chi dat tren khai bao mod vi test chi dung 1 phan harness, cung kieu voi p4_01_common/mod.rs da co. Khong tao allow(clippy::...) moi. Cac loi clippy ac-agent trong log swarm la B-03 (3 type_complexity) da duoc chap nhan o C11.
