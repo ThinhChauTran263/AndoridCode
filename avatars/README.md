@@ -1,63 +1,58 @@
-# AndroidCode Avatars
+# AndroidCode Avatars — v2 (khung xương chung)
 
-Hệ thống sản xuất và chạy runtime avatar bot cho **AndroidCode** (lõi tham số **Đội Hình**, tiến hoá 6 cấp, 55 bộ skin + nội bộ, hoạt ảnh 60fps ở cả SVG, Animated WebP và Jetpack Compose + Glance).
+Avatar bot cho **AndroidCode**: 1 khung xương "bot bi lắc" dùng chung cho **56 bộ / 564 thành viên**
+(Đội Hình là bộ chính + 46 skin phát hành + 9 bộ chỉ dùng nội bộ). Mọi bộ có cùng hình dáng: đầu bo tròn, kính tối,
+2 mắt phát sáng, áo đấu, cần gạt bi lắc. Mỗi skin chỉ khác **bảng 2–3 màu, chất liệu, mũ/phụ kiện đầu và hoạ tiết áo**.
 
-## Xem sản phẩm trực tiếp (56 thế giới nguyên bản × 54 biểu cảm 60fps)
+## Xem nhanh
+- [gallery.html](./gallery.html): cả 56 bộ, đổi trạng thái (idle/thinking/working/success/error/sleeping/disabled), cỡ 16–96 px, nền sáng/tối.
+- [qa/compare-16-24.html](./qa/compare-16-24.html): so sánh 16/24 px với mẫu phong cách Grok (blob + 2 mắt, vẽ lại).
+- [qa/report-v2.md](./qa/report-v2.md): kết quả 8 cổng QA tự động.
 
-Mở trực tiếp [gallery.html](./gallery.html) (hoặc mở thẳng một bộ bằng `?set=<slug>`, vd `gallery.html?set=mach-sang`, `gallery.html?set=den-long`, `gallery.html?set=roi-nuoc`) bằng Chrome / Edge / Firefox:
-- **Multi-Layer SVG Puppeteer (614 SVG vector đa lớp thật)**: giữ nguyên **100% tạo hình gốc** của từng bộ (tượng Đội Hình, Gốm Lam, Giấy Xếp, Đèn Lồng, Mạch Sáng, Sứ Mệnh, Thủy Đình, Phím Cơ, Mecha…), rig sống độc lập từng lớp `#base / #body-jersey-pattern-number / #accessory / #detail` theo vật lý riêng từng thế giới (`tabletop`, `pendulum`, `keycap`, `hover`, `water`) + hiệu ứng hạt chất liệu (hơi ấm, đốm lửa đèn lồng, sóng ao sen, sóng RGB phím cơ, tia lửa neon, bọt khí, pháo giấy).
-- **AndroidCode Mobile Agent Runtime Simulator**: giả lập trực tiếp phiên lập trình 20 bước có log terminal, xem đồng thời đa cỡ `16dp / 24dp / 36dp / 48dp`, đổi đủ **10 thành viên nguyên bản** trong mỗi bộ, Evolution `Lv.0–Lv.5`, Dust `0–2`, Disabled `40%`, Reduce Motion và Sáng (`#FAF9F5`) / Tối (`#0E1116`).
-- **Đầy đủ 54 biểu cảm & chỉ báo cho cả 56 bộ**: 17 trạng thái lập trình + 17 cảm xúc ngôn ngữ cơ thể + 14 chỉ báo tác vụ gọn (giữ nguyên bot thật bên trong khung chỉ báo) + 6 chế độ trình diễn, đồng bộ 1-1 với `avatars/tokens/motion-expressions.json` và `avatars/compose/.../LivingBotRenderer.kt`.
+## Quy tắc thiết kế v2
+- Đội Hình là bộ chính: thân bi lắc đặc, kính tối, 2 mắt phát sáng, chiếm ~80 % khung. Không có vòng trạng thái mặc định; chỉ có chấm góc khi thinking/working.
+- 2 master: thường (≥ 32 px) và **optical-sm** (≤ 24 px: đầu/mắt to hơn, bỏ chi tiết nhỏ).
+- Mỗi trạng thái đổi mặt và/hoặc tư thế. QA bắt buộc khác idle ≥ 15 % điểm ảnh ở 24 px.
+- Màu phẳng, không gradient; màu đầu luôn ≥ 1.9:1 trên `#FAF9F5` và `#0E1116`.
+- Mọi thứ nằm trong vòng crop Ø440 px; có bản `disabled` (xám, 55 % alpha).
+- Chuyển động trên Compose: thở, chớp mắt, liếc theo nghiêng máy, phản ứng khi chạm; vòng lặp 1.2 s, chuyển trạng thái 240 ms, tôn trọng Reduce Motion.
 
-## Cấu trúc thư mục
-
+## Cấu trúc
 ```text
 avatars/
-├── gallery.html                 # Studio xem trực tiếp toàn bộ 56 bộ (animation 60fps)
-├── PLAN.md                      # Kế hoạch và quy ước kỹ thuật cho 4 giai đoạn
-├── README.md                    # Tài liệu này
-├── tokens/                      # Design tokens màu sắc light/dark và 16 bảng màu Đội Hình
-│   ├── colors-light.json
-│   ├── colors-dark.json
-│   └── palettes-doi-hinh.json
-├── core-doi-hinh/               # Hệ lõi Đội Hình (GĐ1 + GĐ2)
-│   ├── src/                     # SVG thành phần (figure_*, jersey_pattern_*, accessory_*, base.svg)
-│   │   └── doi-hinh/            # SVG hoàn chỉnh cho 10 thành viên × 6 trạng thái + 10 glyph (có CSS @keyframes 60fps)
-│   ├── evolution/               # 12 lớp SVG tiến hoá (GĐ2)
-│   ├── riv/                     # Đặc tả Rive state machine (doi-hinh.rive-spec.md)
-│   └── export/
-│       ├── webp/                # 440 WebP tĩnh đủ 7 cỡ (16..512px)
-│       └── webp-animated/       # 60 Animated WebP đa khung hình lặp vô hạn (10 thành viên × 6 trạng thái, 192px)
-├── skins/                       # 46 Skin phát hành: Free (9), Premium (14), Seasonal (23)
-│   ├── free/<set>/              # src/ (SVG 60fps), riv/, export/webp/ (7 cỡ), export/webp-animated/ (6 trạng thái)
-│   ├── premium/<set>/
-│   └── seasonal/<set>/
-├── internal-only/               # 9 bộ fan-inspired CHỈ DÙNG NỘI BỘ (tuyệt đối không đóng gói release)
-├── widgets/                     # 7 tài nguyên widget màn hình chính (2×2 nhỏ, 4×2 vừa)
-├── compose/                     # Module Android/Kotlin/Compose độc lập (BotAvatar, DoiHinhCanvas, SkinAvatar, AvatarShowcaseScreen, AvatarAnimations, Glance)
-├── tools/                       # Script dựng lại toàn bộ asset, xuất Animated WebP, build gallery và QA
-└── qa/                          # Contact sheets (sáng/tối/silhouette) và báo cáo report-GD1..GD4.md
+├── gallery.html                    # gallery v2
+├── core-doi-hinh/                  # bộ chính Đội Hình (src/ SVG, optical-sm/, evolution/, riv/, export/webp, export/webp-animated)
+├── skins/{free,premium,seasonal}/<set>/   # 46 skin phát hành, cùng cấu trúc
+├── internal-only/<set>/            # 9 bộ NỘI BỘ — không bao giờ đóng gói release
+├── widgets/                        # widget nhỏ/vừa
+├── tokens/                         # màu, bảng màu + v2-skins.json, v2-members.json, v2-release-sets.json
+├── compose/                        # module Compose: BotAvatar -> v2/BotV2Avatar (vẽ vector, không cần WebP)
+├── tools/
+│   ├── build_avatars.py            # 1 lệnh dựng lại + QA
+│   ├── v2/                         # botv2.py (khung xương), skins_v2.py (56 bộ), build_v2.py, qa_v2.py, gen_kotlin.py, docs_v2.py
+│   ├── export_actor_sprites.py     # sprite actor 256 px, tạo khi cần (không commit)
+│   ├── export_android_bundle.py    # gói asset release cho Android (+ chặn rò rỉ bộ nội bộ, ngân sách < 3 MB)
+│   └── legacy-v1/                  # generator v1 để tham khảo
+└── qa/                             # report-v2.md, qa-v2-metrics.json, trang so sánh, before/after; qa/legacy-v1/ = báo cáo cũ
 ```
 
-## Dựng lại toàn bộ asset bằng 1 lệnh
+Tên file xuất: `avatar_<set>_<variant>_<state>_<size>.webp`, 7 cỡ (16, 24, 32, 48, 96, 192, 512) × 7 trạng thái (6 + disabled).
+Animated WebP: `avatar_<set>_<variant>_<state>_192_anim.webp` (12 khung × 100 ms) cho Đội Hình và thành viên đại diện của mỗi bộ.
 
+## Dựng lại
 ```powershell
-# Dựng đủ 4 giai đoạn: 949 SVG 60fps + 6.279 WebP tĩnh + 390 Animated WebP + QA + gallery.html
-python avatars/tools/build_avatars.py --phase all
-
-# Hoặc chỉ xuất lại 949 SVG động + 390 Animated WebP:
-python avatars/tools/export_animations.py
+pip install cairosvg pillow
+python avatars/tools/build_avatars.py              # SVG + WebP + animated + Kotlin data + docs + QA (exit 1 nếu QA lỗi)
+python avatars/tools/build_avatars.py --qa-only    # chỉ chạy QA
+python avatars/tools/export_android_bundle.py      # gói release (tự tạo actor sprites nếu thiếu)
 ```
 
-## Chạy kiểm thử Kotlin (10.000 seed tất định + khớp demo JS + SkinRegistry)
-
+## Kiểm thử Kotlin
 ```powershell
 Set-Location avatars/compose
 .\gradlew.bat testDebugUnitTest
 ```
 
 ## Bản quyền
-
-- Toàn bộ asset là vector nguyên bản vẽ bằng code, không dùng ảnh AI hay trace pixel.
-- Không logo CLB, nhà tài trợ, hãng thể thao, cờ quốc gia, người thật hay chữ giả.
-- Các bộ có `ip_flag = chi-dung-noi-bo` nằm tách biệt trong `internal-only/` và bị chặn tuyệt đối ở `SkinRegistry.RELEASE_SKINS`.
+- Mọi asset là vector tự vẽ bằng code. Không có logo CLB, huy hiệu, nhà tài trợ, cờ hay tên người thật.
+- Các bộ `ip_flag = chi-dung-noi-bo` chỉ nằm trong `internal-only/`, bị loại ở `SkinRegistry.RELEASE_SKINS`, ở `export_android_bundle.py` và ở cổng QA G8.

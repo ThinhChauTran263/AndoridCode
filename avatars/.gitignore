@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 dist/
+
+# v2: actor sprites are generated on demand (tools/export_actor_sprites.py)
+export/actor/

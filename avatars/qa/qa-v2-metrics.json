@@ -1,0 +1,5147 @@
+{
+ "state_diff_24": {
+  "gom-lam/am-tra/thinking": 0.411,
+  "gom-lam/am-tra/working": 0.362,
+  "gom-lam/am-tra/success": 0.357,
+  "gom-lam/am-tra/error": 0.377,
+  "gom-lam/am-tra/sleeping": 0.381,
+  "gom-lam/chum/thinking": 0.397,
+  "gom-lam/chum/working": 0.353,
+  "gom-lam/chum/success": 0.342,
+  "gom-lam/chum/error": 0.385,
+  "gom-lam/chum/sleeping": 0.365,
+  "gom-lam/lo-la/thinking": 0.394,
+  "gom-lam/lo-la/working": 0.36,
+  "gom-lam/lo-la/success": 0.381,
+  "gom-lam/lo-la/error": 0.396,
+  "gom-lam/lo-la/sleeping": 0.394,
+  "gom-lam/nghien-muc/thinking": 0.397,
+  "gom-lam/nghien-muc/working": 0.345,
+  "gom-lam/nghien-muc/success": 0.335,
+  "gom-lam/nghien-muc/error": 0.384,
+  "gom-lam/nghien-muc/sleeping": 0.381,
+  "gom-lam/bat-nap/thinking": 0.409,
+  "gom-lam/bat-nap/working": 0.357,
+  "gom-lam/bat-nap/success": 0.348,
+  "gom-lam/bat-nap/error": 0.376,
+  "gom-lam/bat-nap/sleeping": 0.379,
+  "gom-lam/ho-lo/thinking": 0.415,
+  "gom-lam/ho-lo/working": 0.37,
+  "gom-lam/ho-lo/success": 0.383,
+  "gom-lam/ho-lo/error": 0.406,
+  "gom-lam/ho-lo/sleeping": 0.384,
+  "gom-lam/lu-huong/thinking": 0.394,
+  "gom-lam/lu-huong/working": 0.348,
+  "gom-lam/lu-huong/success": 0.353,
+  "gom-lam/lu-huong/error": 0.377,
+  "gom-lam/lu-huong/sleeping": 0.363,
+  "gom-lam/ca-cham/thinking": 0.403,
+  "gom-lam/ca-cham/working": 0.36,
+  "gom-lam/ca-cham/success": 0.379,
+  "gom-lam/ca-cham/error": 0.412,
+  "gom-lam/ca-cham/sleeping": 0.388,
+  "gom-lam/chuong/thinking": 0.415,
+  "gom-lam/chuong/working": 0.382,
+  "gom-lam/chuong/success": 0.384,
+  "gom-lam/chuong/error": 0.407,
+  "gom-lam/chuong/sleeping": 0.401,
+  "gom-lam/chen-doi/thinking": 0.396,
+  "gom-lam/chen-doi/working": 0.351,
+  "gom-lam/chen-doi/success": 0.364,
+  "gom-lam/chen-doi/error": 0.377,
+  "gom-lam/chen-doi/sleeping": 0.368,
+  "giay-xep/hac-ngoac/thinking": 0.472,
+  "giay-xep/hac-ngoac/working": 0.404,
+  "giay-xep/hac-ngoac/success": 0.487,
+  "giay-xep/hac-ngoac/error": 0.437,
+  "giay-xep/hac-ngoac/sleeping": 0.44,
+  "giay-xep/cao-lambda/thinking": 0.484,
+  "giay-xep/cao-lambda/working": 0.425,
+  "giay-xep/cao-lambda/success": 0.466,
+  "giay-xep/cao-lambda/error": 0.442,
+  "giay-xep/cao-lambda/sleeping": 0.468,
+  "giay-xep/chim-mui-ten/thinking": 0.406,
+  "giay-xep/chim-mui-ten/working": 0.333,
+  "giay-xep/chim-mui-ten/success": 0.382,
+  "giay-xep/chim-mui-ten/error": 0.368,
+  "giay-xep/chim-mui-ten/sleeping": 0.401,
+  "giay-xep/oc/thinking": 0.462,
+  "giay-xep/oc/working": 0.396,
+  "giay-xep/oc/success": 0.458,
+  "giay-xep/oc/error": 0.43,
+  "giay-xep/oc/sleeping": 0.441,
+  "giay-xep/ech-cham-phay/thinking": 0.454,
+  "giay-xep/ech-cham-phay/working": 0.372,
+  "giay-xep/ech-cham-phay/success": 0.442,
+  "giay-xep/ech-cham-phay/error": 0.428,
+  "giay-xep/ech-cham-phay/sleeping": 0.411,
+  "giay-xep/ca-voi-tilde/thinking": 0.493,
+  "giay-xep/ca-voi-tilde/working": 0.421,
+  "giay-xep/ca-voi-tilde/success": 0.5,
+  "giay-xep/ca-voi-tilde/error": 0.431,
+  "giay-xep/ca-voi-tilde/sleeping": 0.484,
+  "giay-xep/tho-thang/thinking": 0.415,
+  "giay-xep/tho-thang/working": 0.351,
+  "giay-xep/tho-thang/success": 0.402,
+  "giay-xep/tho-thang/error": 0.373,
+  "giay-xep/tho-thang/sleeping": 0.415,
+  "giay-xep/buom-gach/thinking": 0.427,
+  "giay-xep/buom-gach/working": 0.347,
+  "giay-xep/buom-gach/success": 0.39,
+  "giay-xep/buom-gach/error": 0.394,
+  "giay-xep/buom-gach/sleeping": 0.384,
+  "giay-xep/rua-ngoac/thinking": 0.483,
+  "giay-xep/rua-ngoac/working": 0.421,
+  "giay-xep/rua-ngoac/success": 0.506,
+  "giay-xep/rua-ngoac/error": 0.444,
+  "giay-xep/rua-ngoac/sleeping": 0.475,
+  "giay-xep/ca-chep-vo-cuc/thinking": 0.429,
+  "giay-xep/ca-chep-vo-cuc/working": 0.345,
+  "giay-xep/ca-chep-vo-cuc/success": 0.443,
+  "giay-xep/ca-chep-vo-cuc/error": 0.38,
+  "giay-xep/ca-chep-vo-cuc/sleeping": 0.406,
+  "den-long/den-tron/thinking": 0.47,
+  "den-long/den-tron/working": 0.404,
+  "den-long/den-tron/success": 0.477,
+  "den-long/den-tron/error": 0.404,
+  "den-long/den-tron/sleeping": 0.475,
+  "den-long/den-tru/thinking": 0.467,
+  "den-long/den-tru/working": 0.407,
+  "den-long/den-tru/success": 0.47,
+  "den-long/den-tru/error": 0.425,
+  "den-long/den-tru/sleeping": 0.447,
+  "den-long/den-thoi/thinking": 0.415,
+  "den-long/den-thoi/working": 0.354,
+  "den-long/den-thoi/success": 0.421,
+  "den-long/den-thoi/error": 0.36,
+  "den-long/den-thoi/sleeping": 0.39,
+  "den-long/den-sen/thinking": 0.477,
+  "den-long/den-sen/working": 0.418,
+  "den-long/den-sen/success": 0.492,
+  "den-long/den-sen/error": 0.443,
+  "den-long/den-sen/sleeping": 0.48,
+  "den-long/den-sao/thinking": 0.466,
+  "den-long/den-sao/working": 0.391,
+  "den-long/den-sao/success": 0.447,
+  "den-long/den-sao/error": 0.407,
+  "den-long/den-sao/sleeping": 0.437,
+  "den-long/den-trong/thinking": 0.475,
+  "den-long/den-trong/working": 0.416,
+  "den-long/den-trong/success": 0.477,
+  "den-long/den-trong/error": 0.421,
+  "den-long/den-trong/sleeping": 0.462,
+  "den-long/den-cu-toi/thinking": 0.443,
+  "den-long/den-cu-toi/working": 0.376,
+  "den-long/den-cu-toi/success": 0.422,
+  "den-long/den-cu-toi/error": 0.372,
+  "den-long/den-cu-toi/sleeping": 0.423,
+  "den-long/den-luc-giac/thinking": 0.456,
+  "den-long/den-luc-giac/working": 0.386,
+  "den-long/den-luc-giac/success": 0.459,
+  "den-long/den-luc-giac/error": 0.415,
+  "den-long/den-luc-giac/sleeping": 0.436,
+  "den-long/den-ca/thinking": 0.477,
+  "den-long/den-ca/working": 0.423,
+  "den-long/den-ca/success": 0.477,
+  "den-long/den-ca/error": 0.433,
+  "den-long/den-ca/sleeping": 0.477,
+  "den-long/den-trang/thinking": 0.435,
+  "den-long/den-trang/working": 0.379,
+  "den-long/den-trang/success": 0.427,
+  "den-long/den-trang/error": 0.394,
+  "den-long/den-trang/sleeping": 0.408,
+  "son-mai/meo/thinking": 0.418,
+  "son-mai/meo/working": 0.356,
+  "son-mai/meo/success": 0.375,
+  "son-mai/meo/error": 0.362,
+  "son-mai/meo/sleeping": 0.373,
+  "son-mai/ca-chep/thinking": 0.35,
+  "son-mai/ca-chep/working": 0.278,
+  "son-mai/ca-chep/success": 0.263,
+  "son-mai/ca-chep/error": 0.274,
+  "son-mai/ca-chep/sleeping": 0.271,
+  "son-mai/rua/thinking": 0.373,
+  "son-mai/rua/working": 0.316,
+  "son-mai/rua/success": 0.401,
+  "son-mai/rua/error": 0.321,
+  "son-mai/rua/sleeping": 0.373,
+  "son-mai/hac/thinking": 0.441,
+  "son-mai/hac/working": 0.377,
+  "son-mai/hac/success": 0.425,
+  "son-mai/hac/error": 0.397,
+  "son-mai/hac/sleeping": 0.412,
+  "son-mai/rong-nho/thinking": 0.404,
+  "son-mai/rong-nho/working": 0.34,
+  "son-mai/rong-nho/success": 0.405,
+  "son-mai/rong-nho/error": 0.35,
+  "son-mai/rong-nho/sleeping": 0.359,
+  "son-mai/cu/thinking": 0.352,
+  "son-mai/cu/working": 0.285,
+  "son-mai/cu/success": 0.267,
+  "son-mai/cu/error": 0.286,
+  "son-mai/cu/sleeping": 0.292,
+  "son-mai/trau/thinking": 0.401,
+  "son-mai/trau/working": 0.342,
+  "son-mai/trau/success": 0.367,
+  "son-mai/trau/error": 0.344,
+  "son-mai/trau/sleeping": 0.38,
+  "son-mai/tho/thinking": 0.449,
+  "son-mai/tho/working": 0.377,
+  "son-mai/tho/success": 0.409,
+  "son-mai/tho/error": 0.395,
+  "son-mai/tho/sleeping": 0.405,
+  "son-mai/cao/thinking": 0.345,
+  "son-mai/cao/working": 0.285,
+  "son-mai/cao/success": 0.292,
+  "son-mai/cao/error": 0.268,
+  "son-mai/cao/sleeping": 0.282,
+  "son-mai/phuong/thinking": 0.395,
+  "son-mai/phuong/working": 0.335,
+  "son-mai/phuong/success": 0.391,
+  "son-mai/phuong/error": 0.347,
+  "son-mai/phuong/sleeping": 0.373,
+  "len-soi/sau-commit/thinking": 0.445,
+  "len-soi/sau-commit/working": 0.402,
+  "len-soi/sau-commit/success": 0.451,
+  "len-soi/sau-commit/error": 0.437,
+  "len-soi/sau-commit/sleeping": 0.43,
+  "len-soi/muc-nhanh/thinking": 0.321,
+  "len-soi/muc-nhanh/working": 0.264,
+  "len-soi/muc-nhanh/success": 0.364,
+  "len-soi/muc-nhanh/error": 0.33,
+  "len-soi/muc-nhanh/sleeping": 0.299,
+  "len-soi/nhim-gai/thinking": 0.419,
+  "len-soi/nhim-gai/working": 0.378,
+  "len-soi/nhim-gai/success": 0.397,
+  "len-soi/nhim-gai/error": 0.387,
+  "len-soi/nhim-gai/sleeping": 0.422,
+  "len-soi/ngai-ngu/thinking": 0.441,
+  "len-soi/ngai-ngu/working": 0.392,
+  "len-soi/ngai-ngu/success": 0.432,
+  "len-soi/ngai-ngu/error": 0.416,
+  "len-soi/ngai-ngu/sleeping": 0.416,
+  "len-soi/bo-bug/thinking": 0.477,
+  "len-soi/bo-bug/working": 0.438,
+  "len-soi/bo-bug/success": 0.409,
+  "len-soi/bo-bug/error": 0.419,
+  "len-soi/bo-bug/sleeping": 0.444,
+  "len-soi/nam-sprite/thinking": 0.333,
+  "len-soi/nam-sprite/working": 0.269,
+  "len-soi/nam-sprite/success": 0.396,
+  "len-soi/nam-sprite/error": 0.341,
+  "len-soi/nam-sprite/sleeping": 0.319,
+  "len-soi/cuu-bong/thinking": 0.449,
+  "len-soi/cuu-bong/working": 0.409,
+  "len-soi/cuu-bong/success": 0.398,
+  "len-soi/cuu-bong/error": 0.401,
+  "len-soi/cuu-bong/sleeping": 0.43,
+  "len-soi/giun-khan/thinking": 0.453,
+  "len-soi/giun-khan/working": 0.395,
+  "len-soi/giun-khan/success": 0.42,
+  "len-soi/giun-khan/error": 0.379,
+  "len-soi/giun-khan/sleeping": 0.409,
+  "len-soi/oc-len/thinking": 0.34,
+  "len-soi/oc-len/working": 0.313,
+  "len-soi/oc-len/success": 0.356,
+  "len-soi/oc-len/error": 0.331,
+  "len-soi/oc-len/sleeping": 0.333,
+  "len-soi/doi-dem/thinking": 0.424,
+  "len-soi/doi-dem/working": 0.381,
+  "len-soi/doi-dem/success": 0.42,
+  "len-soi/doi-dem/error": 0.401,
+  "len-soi/doi-dem/sleeping": 0.412,
+  "khoi-voxel/tac-ke/thinking": 0.418,
+  "khoi-voxel/tac-ke/working": 0.351,
+  "khoi-voxel/tac-ke/success": 0.407,
+  "khoi-voxel/tac-ke/error": 0.349,
+  "khoi-voxel/tac-ke/sleeping": 0.402,
+  "khoi-voxel/te-te/thinking": 0.51,
+  "khoi-voxel/te-te/working": 0.448,
+  "khoi-voxel/te-te/success": 0.504,
+  "khoi-voxel/te-te/error": 0.459,
+  "khoi-voxel/te-te/sleeping": 0.5,
+  "khoi-voxel/nghe/thinking": 0.502,
+  "khoi-voxel/nghe/working": 0.451,
+  "khoi-voxel/nghe/success": 0.456,
+  "khoi-voxel/nghe/error": 0.477,
+  "khoi-voxel/nghe/sleeping": 0.474,
+  "khoi-voxel/chim-se/thinking": 0.423,
+  "khoi-voxel/chim-se/working": 0.352,
+  "khoi-voxel/chim-se/success": 0.391,
+  "khoi-voxel/chim-se/error": 0.361,
+  "khoi-voxel/chim-se/sleeping": 0.373,
+  "khoi-voxel/sua/thinking": 0.401,
+  "khoi-voxel/sua/working": 0.34,
+  "khoi-voxel/sua/success": 0.405,
+  "khoi-voxel/sua/error": 0.354,
+  "khoi-voxel/sua/sleeping": 0.373,
+  "khoi-voxel/cua/thinking": 0.472,
+  "khoi-voxel/cua/working": 0.412,
+  "khoi-voxel/cua/success": 0.47,
+  "khoi-voxel/cua/error": 0.43,
+  "khoi-voxel/cua/sleeping": 0.454,
+  "khoi-voxel/tac-ke-hoa/thinking": 0.503,
+  "khoi-voxel/tac-ke-hoa/working": 0.448,
+  "khoi-voxel/tac-ke-hoa/success": 0.493,
+  "khoi-voxel/tac-ke-hoa/error": 0.463,
+  "khoi-voxel/tac-ke-hoa/sleeping": 0.5,
+  "khoi-voxel/oc-sen/thinking": 0.411,
+  "khoi-voxel/oc-sen/working": 0.349,
+  "khoi-voxel/oc-sen/success": 0.393,
+  "khoi-voxel/oc-sen/error": 0.363,
+  "khoi-voxel/oc-sen/sleeping": 0.37,
+  "khoi-voxel/ech-dam-sen/thinking": 0.498,
+  "khoi-voxel/ech-dam-sen/working": 0.438,
+  "khoi-voxel/ech-dam-sen/success": 0.5,
+  "khoi-voxel/ech-dam-sen/error": 0.48,
+  "khoi-voxel/ech-dam-sen/sleeping": 0.498,
+  "khoi-voxel/voi-con/thinking": 0.484,
+  "khoi-voxel/voi-con/working": 0.437,
+  "khoi-voxel/voi-con/success": 0.473,
+  "khoi-voxel/voi-con/error": 0.467,
+  "khoi-voxel/voi-con/sleeping": 0.472,
+  "tem-thu/diec/thinking": 0.455,
+  "tem-thu/diec/working": 0.396,
+  "tem-thu/diec/success": 0.438,
+  "tem-thu/diec/error": 0.412,
+  "tem-thu/diec/sleeping": 0.43,
+  "tem-thu/tac-ke/thinking": 0.397,
+  "tem-thu/tac-ke/working": 0.323,
+  "tem-thu/tac-ke/success": 0.356,
+  "tem-thu/tac-ke/error": 0.341,
+  "tem-thu/tac-ke/sleeping": 0.342,
+  "tem-thu/meo/thinking": 0.38,
+  "tem-thu/meo/working": 0.305,
+  "tem-thu/meo/success": 0.367,
+  "tem-thu/meo/error": 0.326,
+  "tem-thu/meo/sleeping": 0.342,
+  "tem-thu/trau/thinking": 0.418,
+  "tem-thu/trau/working": 0.36,
+  "tem-thu/trau/success": 0.408,
+  "tem-thu/trau/error": 0.368,
+  "tem-thu/trau/sleeping": 0.394,
+  "tem-thu/rai-ca/thinking": 0.432,
+  "tem-thu/rai-ca/working": 0.375,
+  "tem-thu/rai-ca/success": 0.426,
+  "tem-thu/rai-ca/error": 0.392,
+  "tem-thu/rai-ca/sleeping": 0.421,
+  "tem-thu/te-te/thinking": 0.428,
+  "tem-thu/te-te/working": 0.341,
+  "tem-thu/te-te/success": 0.399,
+  "tem-thu/te-te/error": 0.349,
+  "tem-thu/te-te/sleeping": 0.38,
+  "tem-thu/gau-cho/thinking": 0.373,
+  "tem-thu/gau-cho/working": 0.31,
+  "tem-thu/gau-cho/success": 0.34,
+  "tem-thu/gau-cho/error": 0.331,
+  "tem-thu/gau-cho/sleeping": 0.331,
+  "tem-thu/hong-hoang/thinking": 0.416,
+  "tem-thu/hong-hoang/working": 0.347,
+  "tem-thu/hong-hoang/success": 0.393,
+  "tem-thu/hong-hoang/error": 0.379,
+  "tem-thu/hong-hoang/sleeping": 0.384,
+  "tem-thu/ca-chep/thinking": 0.409,
+  "tem-thu/ca-chep/working": 0.333,
+  "tem-thu/ca-chep/success": 0.378,
+  "tem-thu/ca-chep/error": 0.347,
+  "tem-thu/ca-chep/sleeping": 0.366,
+  "tem-thu/vooc-cha-va/thinking": 0.36,
+  "tem-thu/vooc-cha-va/working": 0.305,
+  "tem-thu/vooc-cha-va/success": 0.356,
+  "tem-thu/vooc-cha-va/error": 0.329,
+  "tem-thu/vooc-cha-va/sleeping": 0.331,
+  "mach-sang/meo-mach/thinking": 0.429,
+  "mach-sang/meo-mach/working": 0.373,
+  "mach-sang/meo-mach/success": 0.417,
+  "mach-sang/meo-mach/error": 0.373,
+  "mach-sang/meo-mach/sleeping": 0.401,
+  "mach-sang/chuon-chuon/thinking": 0.443,
+  "mach-sang/chuon-chuon/working": 0.379,
+  "mach-sang/chuon-chuon/success": 0.478,
+  "mach-sang/chuon-chuon/error": 0.419,
+  "mach-sang/chuon-chuon/sleeping": 0.411,
+  "mach-sang/ca-ngua/thinking": 0.434,
+  "mach-sang/ca-ngua/working": 0.373,
+  "mach-sang/ca-ngua/success": 0.429,
+  "mach-sang/ca-ngua/error": 0.419,
+  "mach-sang/ca-ngua/sleeping": 0.419,
+  "mach-sang/tac-ke/thinking": 0.422,
+  "mach-sang/tac-ke/working": 0.351,
+  "mach-sang/tac-ke/success": 0.355,
+  "mach-sang/tac-ke/error": 0.343,
+  "mach-sang/tac-ke/sleeping": 0.342,
+  "mach-sang/cu/thinking": 0.432,
+  "mach-sang/cu/working": 0.369,
+  "mach-sang/cu/success": 0.394,
+  "mach-sang/cu/error": 0.377,
+  "mach-sang/cu/sleeping": 0.4,
+  "mach-sang/sua/thinking": 0.438,
+  "mach-sang/sua/working": 0.369,
+  "mach-sang/sua/success": 0.426,
+  "mach-sang/sua/error": 0.416,
+  "mach-sang/sua/sleeping": 0.415,
+  "mach-sang/cao/thinking": 0.436,
+  "mach-sang/cao/working": 0.38,
+  "mach-sang/cao/success": 0.443,
+  "mach-sang/cao/error": 0.42,
+  "mach-sang/cao/sleeping": 0.423,
+  "mach-sang/oc/thinking": 0.421,
+  "mach-sang/oc/working": 0.35,
+  "mach-sang/oc/success": 0.341,
+  "mach-sang/oc/error": 0.351,
+  "mach-sang/oc/sleeping": 0.329,
+  "mach-sang/chim-ruoi/thinking": 0.448,
+  "mach-sang/chim-ruoi/working": 0.366,
+  "mach-sang/chim-ruoi/success": 0.455,
+  "mach-sang/chim-ruoi/error": 0.43,
+  "mach-sang/chim-ruoi/sleeping": 0.426,
+  "mach-sang/tinh-linh-sen/thinking": 0.449,
+  "mach-sang/tinh-linh-sen/working": 0.372,
+  "mach-sang/tinh-linh-sen/success": 0.423,
+  "mach-sang/tinh-linh-sen/error": 0.406,
+  "mach-sang/tinh-linh-sen/sleeping": 0.422,
+  "quan-su/chi-huy/thinking": 0.293,
+  "quan-su/chi-huy/working": 0.24,
+  "quan-su/chi-huy/success": 0.291,
+  "quan-su/chi-huy/error": 0.309,
+  "quan-su/chi-huy/sleeping": 0.266,
+  "quan-su/cong-binh/thinking": 0.359,
+  "quan-su/cong-binh/working": 0.312,
+  "quan-su/cong-binh/success": 0.36,
+  "quan-su/cong-binh/error": 0.309,
+  "quan-su/cong-binh/sleeping": 0.354,
+  "quan-su/trinh-sat/thinking": 0.391,
+  "quan-su/trinh-sat/working": 0.336,
+  "quan-su/trinh-sat/success": 0.356,
+  "quan-su/trinh-sat/error": 0.367,
+  "quan-su/trinh-sat/sleeping": 0.348,
+  "quan-su/linh-thong-tin/thinking": 0.329,
+  "quan-su/linh-thong-tin/working": 0.281,
+  "quan-su/linh-thong-tin/success": 0.303,
+  "quan-su/linh-thong-tin/error": 0.342,
+  "quan-su/linh-thong-tin/sleeping": 0.303,
+  "quan-su/quan-y/thinking": 0.307,
+  "quan-su/quan-y/working": 0.252,
+  "quan-su/quan-y/success": 0.336,
+  "quan-su/quan-y/error": 0.305,
+  "quan-su/quan-y/sleeping": 0.279,
+  "quan-su/canh-ve/thinking": 0.363,
+  "quan-su/canh-ve/working": 0.307,
+  "quan-su/canh-ve/success": 0.404,
+  "quan-su/canh-ve/error": 0.333,
+  "quan-su/canh-ve/sleeping": 0.346,
+  "quan-su/hau-can/thinking": 0.307,
+  "quan-su/hau-can/working": 0.237,
+  "quan-su/hau-can/success": 0.336,
+  "quan-su/hau-can/error": 0.305,
+  "quan-su/hau-can/sleeping": 0.283,
+  "quan-su/tang-mini/thinking": 0.303,
+  "quan-su/tang-mini/working": 0.248,
+  "quan-su/tang-mini/success": 0.278,
+  "quan-su/tang-mini/error": 0.301,
+  "quan-su/tang-mini/sleeping": 0.276,
+  "quan-su/drone/thinking": 0.363,
+  "quan-su/drone/working": 0.305,
+  "quan-su/drone/success": 0.362,
+  "quan-su/drone/error": 0.332,
+  "quan-su/drone/sleeping": 0.344,
+  "quan-su/xe-jeep/thinking": 0.342,
+  "quan-su/xe-jeep/working": 0.281,
+  "quan-su/xe-jeep/success": 0.314,
+  "quan-su/xe-jeep/error": 0.332,
+  "quan-su/xe-jeep/sleeping": 0.297,
+  "the-thao/dong-ho/thinking": 0.495,
+  "the-thao/dong-ho/working": 0.44,
+  "the-thao/dong-ho/success": 0.5,
+  "the-thao/dong-ho/error": 0.457,
+  "the-thao/dong-ho/sleeping": 0.496,
+  "the-thao/bia-cung/thinking": 0.495,
+  "the-thao/bia-cung/working": 0.438,
+  "the-thao/bia-cung/success": 0.51,
+  "the-thao/bia-cung/error": 0.459,
+  "the-thao/bia-cung/sleeping": 0.456,
+  "the-thao/vot/thinking": 0.461,
+  "the-thao/vot/working": 0.398,
+  "the-thao/vot/success": 0.496,
+  "the-thao/vot/error": 0.433,
+  "the-thao/vot/sleeping": 0.469,
+  "the-thao/giay-chay/thinking": 0.53,
+  "the-thao/giay-chay/working": 0.473,
+  "the-thao/giay-chay/success": 0.504,
+  "the-thao/giay-chay/error": 0.485,
+  "the-thao/giay-chay/sleeping": 0.522,
+  "the-thao/qua-ta/thinking": 0.452,
+  "the-thao/qua-ta/working": 0.41,
+  "the-thao/qua-ta/success": 0.532,
+  "the-thao/qua-ta/error": 0.447,
+  "the-thao/qua-ta/sleeping": 0.488,
+  "the-thao/cau-long/thinking": 0.457,
+  "the-thao/cau-long/working": 0.385,
+  "the-thao/cau-long/success": 0.473,
+  "the-thao/cau-long/error": 0.431,
+  "the-thao/cau-long/sleeping": 0.444,
+  "the-thao/kinh-boi/thinking": 0.512,
+  "the-thao/kinh-boi/working": 0.44,
+  "the-thao/kinh-boi/success": 0.47,
+  "the-thao/kinh-boi/error": 0.452,
+  "the-thao/kinh-boi/sleeping": 0.467,
+  "the-thao/van-truot/thinking": 0.437,
+  "the-thao/van-truot/working": 0.394,
+  "the-thao/van-truot/success": 0.479,
+  "the-thao/van-truot/error": 0.395,
+  "the-thao/van-truot/sleeping": 0.43,
+  "the-thao/bong-chuyen/thinking": 0.507,
+  "the-thao/bong-chuyen/working": 0.434,
+  "the-thao/bong-chuyen/success": 0.496,
+  "the-thao/bong-chuyen/error": 0.478,
+  "the-thao/bong-chuyen/sleeping": 0.505,
+  "the-thao/coi/thinking": 0.468,
+  "the-thao/coi/working": 0.39,
+  "the-thao/coi/success": 0.473,
+  "the-thao/coi/error": 0.399,
+  "the-thao/coi/sleeping": 0.442,
+  "doi-hinh/thu-mon/thinking": 0.436,
+  "doi-hinh/thu-mon/working": 0.369,
+  "doi-hinh/thu-mon/success": 0.439,
+  "doi-hinh/thu-mon/error": 0.404,
+  "doi-hinh/thu-mon/sleeping": 0.412,
+  "doi-hinh/trung-ve/thinking": 0.39,
+  "doi-hinh/trung-ve/working": 0.341,
+  "doi-hinh/trung-ve/success": 0.379,
+  "doi-hinh/trung-ve/error": 0.358,
+  "doi-hinh/trung-ve/sleeping": 0.356,
+  "doi-hinh/hau-ve-canh/thinking": 0.457,
+  "doi-hinh/hau-ve-canh/working": 0.422,
+  "doi-hinh/hau-ve-canh/success": 0.485,
+  "doi-hinh/hau-ve-canh/error": 0.458,
+  "doi-hinh/hau-ve-canh/sleeping": 0.457,
+  "doi-hinh/tien-ve-kien-thiet/thinking": 0.425,
+  "doi-hinh/tien-ve-kien-thiet/working": 0.348,
+  "doi-hinh/tien-ve-kien-thiet/success": 0.402,
+  "doi-hinh/tien-ve-kien-thiet/error": 0.337,
+  "doi-hinh/tien-ve-kien-thiet/sleeping": 0.4,
+  "doi-hinh/tien-ve-canh/thinking": 0.455,
+  "doi-hinh/tien-ve-canh/working": 0.398,
+  "doi-hinh/tien-ve-canh/success": 0.466,
+  "doi-hinh/tien-ve-canh/error": 0.433,
+  "doi-hinh/tien-ve-canh/sleeping": 0.447,
+  "doi-hinh/tien-dao/thinking": 0.467,
+  "doi-hinh/tien-dao/working": 0.425,
+  "doi-hinh/tien-dao/success": 0.47,
+  "doi-hinh/tien-dao/error": 0.451,
+  "doi-hinh/tien-dao/sleeping": 0.472,
+  "doi-hinh/doi-truong/thinking": 0.484,
+  "doi-hinh/doi-truong/working": 0.431,
+  "doi-hinh/doi-truong/success": 0.474,
+  "doi-hinh/doi-truong/error": 0.465,
+  "doi-hinh/doi-truong/sleeping": 0.486,
+  "doi-hinh/du-bi/thinking": 0.354,
+  "doi-hinh/du-bi/working": 0.335,
+  "doi-hinh/du-bi/success": 0.436,
+  "doi-hinh/du-bi/error": 0.346,
+  "doi-hinh/du-bi/sleeping": 0.341,
+  "doi-hinh/trong-tai/thinking": 0.383,
+  "doi-hinh/trong-tai/working": 0.325,
+  "doi-hinh/trong-tai/success": 0.409,
+  "doi-hinh/trong-tai/error": 0.301,
+  "doi-hinh/trong-tai/sleeping": 0.338,
+  "doi-hinh/huan-luyen-vien/thinking": 0.358,
+  "doi-hinh/huan-luyen-vien/working": 0.31,
+  "doi-hinh/huan-luyen-vien/success": 0.303,
+  "doi-hinh/huan-luyen-vien/error": 0.332,
+  "doi-hinh/huan-luyen-vien/sleeping": 0.313,
+  "dua-xe/tay-dua/thinking": 0.452,
+  "dua-xe/tay-dua/working": 0.403,
+  "dua-xe/tay-dua/success": 0.496,
+  "dua-xe/tay-dua/error": 0.418,
+  "dua-xe/tay-dua/sleeping": 0.45,
+  "dua-xe/ky-su-duong-dua/thinking": 0.498,
+  "dua-xe/ky-su-duong-dua/working": 0.435,
+  "dua-xe/ky-su-duong-dua/success": 0.466,
+  "dua-xe/ky-su-duong-dua/error": 0.46,
+  "dua-xe/ky-su-duong-dua/sleeping": 0.491,
+  "dua-xe/thay-lop/thinking": 0.466,
+  "dua-xe/thay-lop/working": 0.413,
+  "dua-xe/thay-lop/success": 0.486,
+  "dua-xe/thay-lop/error": 0.451,
+  "dua-xe/thay-lop/sleeping": 0.48,
+  "dua-xe/bang-pit/thinking": 0.495,
+  "dua-xe/bang-pit/working": 0.438,
+  "dua-xe/bang-pit/success": 0.498,
+  "dua-xe/bang-pit/error": 0.429,
+  "dua-xe/bang-pit/sleeping": 0.467,
+  "dua-xe/vo-lang/thinking": 0.5,
+  "dua-xe/vo-lang/working": 0.437,
+  "dua-xe/vo-lang/success": 0.534,
+  "dua-xe/vo-lang/error": 0.443,
+  "dua-xe/vo-lang/sleeping": 0.493,
+  "dua-xe/tiep-nhien-lieu/thinking": 0.541,
+  "dua-xe/tiep-nhien-lieu/working": 0.473,
+  "dua-xe/tiep-nhien-lieu/success": 0.504,
+  "dua-xe/tiep-nhien-lieu/error": 0.515,
+  "dua-xe/tiep-nhien-lieu/sleeping": 0.525,
+  "dua-xe/den-xuat-phat/thinking": 0.475,
+  "dua-xe/den-xuat-phat/working": 0.407,
+  "dua-xe/den-xuat-phat/success": 0.5,
+  "dua-xe/den-xuat-phat/error": 0.454,
+  "dua-xe/den-xuat-phat/sleeping": 0.469,
+  "dua-xe/co-le/thinking": 0.45,
+  "dua-xe/co-le/working": 0.393,
+  "dua-xe/co-le/success": 0.485,
+  "dua-xe/co-le/error": 0.413,
+  "dua-xe/co-le/sleeping": 0.44,
+  "dua-xe/bam-gio/thinking": 0.48,
+  "dua-xe/bam-gio/working": 0.4,
+  "dua-xe/bam-gio/success": 0.452,
+  "dua-xe/bam-gio/error": 0.448,
+  "dua-xe/bam-gio/sleeping": 0.471,
+  "dua-xe/tai-nghe-radio/thinking": 0.459,
+  "dua-xe/tai-nghe-radio/working": 0.403,
+  "dua-xe/tai-nghe-radio/success": 0.511,
+  "dua-xe/tai-nghe-radio/error": 0.426,
+  "dua-xe/tai-nghe-radio/sleeping": 0.453,
+  "vu-tru/ten-lua/thinking": 0.38,
+  "vu-tru/ten-lua/working": 0.318,
+  "vu-tru/ten-lua/success": 0.372,
+  "vu-tru/ten-lua/error": 0.324,
+  "vu-tru/ten-lua/sleeping": 0.345,
+  "vu-tru/xe-tu-hanh/thinking": 0.458,
+  "vu-tru/xe-tu-hanh/working": 0.406,
+  "vu-tru/xe-tu-hanh/success": 0.459,
+  "vu-tru/xe-tu-hanh/error": 0.429,
+  "vu-tru/xe-tu-hanh/sleeping": 0.447,
+  "vu-tru/kinh-thien-van/thinking": 0.329,
+  "vu-tru/kinh-thien-van/working": 0.269,
+  "vu-tru/kinh-thien-van/success": 0.342,
+  "vu-tru/kinh-thien-van/error": 0.335,
+  "vu-tru/kinh-thien-van/sleeping": 0.291,
+  "vu-tru/ve-tinh/thinking": 0.43,
+  "vu-tru/ve-tinh/working": 0.38,
+  "vu-tru/ve-tinh/success": 0.409,
+  "vu-tru/ve-tinh/error": 0.376,
+  "vu-tru/ve-tinh/sleeping": 0.419,
+  "vu-tru/tram-khong-gian/thinking": 0.392,
+  "vu-tru/tram-khong-gian/working": 0.319,
+  "vu-tru/tram-khong-gian/success": 0.322,
+  "vu-tru/tram-khong-gian/error": 0.333,
+  "vu-tru/tram-khong-gian/sleeping": 0.332,
+  "vu-tru/tau-do-bo/thinking": 0.459,
+  "vu-tru/tau-do-bo/working": 0.409,
+  "vu-tru/tau-do-bo/success": 0.473,
+  "vu-tru/tau-do-bo/error": 0.459,
+  "vu-tru/tau-do-bo/sleeping": 0.455,
+  "vu-tru/khoang-tau/thinking": 0.351,
+  "vu-tru/khoang-tau/working": 0.315,
+  "vu-tru/khoang-tau/success": 0.361,
+  "vu-tru/khoang-tau/error": 0.294,
+  "vu-tru/khoang-tau/sleeping": 0.321,
+  "vu-tru/mu-phi-hanh-gia/thinking": 0.335,
+  "vu-tru/mu-phi-hanh-gia/working": 0.287,
+  "vu-tru/mu-phi-hanh-gia/success": 0.273,
+  "vu-tru/mu-phi-hanh-gia/error": 0.279,
+  "vu-tru/mu-phi-hanh-gia/sleeping": 0.295,
+  "vu-tru/tau-tham-do/thinking": 0.484,
+  "vu-tru/tau-tham-do/working": 0.442,
+  "vu-tru/tau-tham-do/success": 0.448,
+  "vu-tru/tau-tham-do/error": 0.436,
+  "vu-tru/tau-tham-do/sleeping": 0.452,
+  "vu-tru/chao-ang-ten/thinking": 0.295,
+  "vu-tru/chao-ang-ten/working": 0.244,
+  "vu-tru/chao-ang-ten/success": 0.305,
+  "vu-tru/chao-ang-ten/error": 0.313,
+  "vu-tru/chao-ang-ten/sleeping": 0.273,
+  "vo-thuat/chao-vo/thinking": 0.446,
+  "vo-thuat/chao-vo/working": 0.39,
+  "vo-thuat/chao-vo/success": 0.462,
+  "vo-thuat/chao-vo/error": 0.417,
+  "vo-thuat/chao-vo/sleeping": 0.446,
+  "vo-thuat/da-bay/thinking": 0.371,
+  "vo-thuat/da-bay/working": 0.292,
+  "vo-thuat/da-bay/success": 0.379,
+  "vo-thuat/da-bay/error": 0.317,
+  "vo-thuat/da-bay/sleeping": 0.315,
+  "vo-thuat/the-tan/thinking": 0.457,
+  "vo-thuat/the-tan/working": 0.383,
+  "vo-thuat/the-tan/success": 0.504,
+  "vo-thuat/the-tan/error": 0.417,
+  "vo-thuat/the-tan/sleeping": 0.442,
+  "vo-thuat/do-don/thinking": 0.423,
+  "vo-thuat/do-don/working": 0.38,
+  "vo-thuat/do-don/success": 0.429,
+  "vo-thuat/do-don/error": 0.381,
+  "vo-thuat/do-don/sleeping": 0.414,
+  "vo-thuat/con/thinking": 0.426,
+  "vo-thuat/con/working": 0.371,
+  "vo-thuat/con/success": 0.423,
+  "vo-thuat/con/error": 0.369,
+  "vo-thuat/con/sleeping": 0.394,
+  "vo-thuat/thien/thinking": 0.318,
+  "vo-thuat/thien/working": 0.252,
+  "vo-thuat/thien/success": 0.294,
+  "vo-thuat/thien/error": 0.278,
+  "vo-thuat/thien/sleeping": 0.249,
+  "vo-thuat/doi-luyen/thinking": 0.467,
+  "vo-thuat/doi-luyen/working": 0.411,
+  "vo-thuat/doi-luyen/success": 0.432,
+  "vo-thuat/doi-luyen/error": 0.425,
+  "vo-thuat/doi-luyen/sleeping": 0.434,
+  "vo-thuat/hac-lap/thinking": 0.444,
+  "vo-thuat/hac-lap/working": 0.373,
+  "vo-thuat/hac-lap/success": 0.436,
+  "vo-thuat/hac-lap/error": 0.397,
+  "vo-thuat/hac-lap/sleeping": 0.408,
+  "vo-thuat/quat/thinking": 0.306,
+  "vo-thuat/quat/working": 0.235,
+  "vo-thuat/quat/success": 0.281,
+  "vo-thuat/quat/error": 0.263,
+  "vo-thuat/quat/sleeping": 0.264,
+  "vo-thuat/chat-gach/thinking": 0.423,
+  "vo-thuat/chat-gach/working": 0.346,
+  "vo-thuat/chat-gach/success": 0.421,
+  "vo-thuat/chat-gach/error": 0.381,
+  "vo-thuat/chat-gach/sleeping": 0.401,
+  "co/vua/thinking": 0.324,
+  "co/vua/working": 0.254,
+  "co/vua/success": 0.272,
+  "co/vua/error": 0.287,
+  "co/vua/sleeping": 0.28,
+  "co/hau/thinking": 0.404,
+  "co/hau/working": 0.348,
+  "co/hau/success": 0.43,
+  "co/hau/error": 0.384,
+  "co/hau/sleeping": 0.388,
+  "co/xe/thinking": 0.382,
+  "co/xe/working": 0.324,
+  "co/xe/success": 0.326,
+  "co/xe/error": 0.328,
+  "co/xe/sleeping": 0.336,
+  "co/tuong/thinking": 0.309,
+  "co/tuong/working": 0.247,
+  "co/tuong/success": 0.337,
+  "co/tuong/error": 0.31,
+  "co/tuong/sleeping": 0.256,
+  "co/ma-khoi-l/thinking": 0.3,
+  "co/ma-khoi-l/working": 0.235,
+  "co/ma-khoi-l/success": 0.244,
+  "co/ma-khoi-l/error": 0.274,
+  "co/ma-khoi-l/sleeping": 0.239,
+  "co/tot/thinking": 0.444,
+  "co/tot/working": 0.391,
+  "co/tot/success": 0.402,
+  "co/tot/error": 0.387,
+  "co/tot/sleeping": 0.412,
+  "co/phao/thinking": 0.405,
+  "co/phao/working": 0.33,
+  "co/phao/success": 0.366,
+  "co/phao/error": 0.339,
+  "co/phao/sleeping": 0.349,
+  "co/khien/thinking": 0.271,
+  "co/khien/working": 0.214,
+  "co/khien/success": 0.307,
+  "co/khien/error": 0.284,
+  "co/khien/sleeping": 0.228,
+  "co/quan-su/thinking": 0.418,
+  "co/quan-su/working": 0.374,
+  "co/quan-su/success": 0.406,
+  "co/quan-su/error": 0.396,
+  "co/quan-su/sleeping": 0.385,
+  "co/tot-trinh-sat/thinking": 0.445,
+  "co/tot-trinh-sat/working": 0.386,
+  "co/tot-trinh-sat/success": 0.36,
+  "co/tot-trinh-sat/error": 0.393,
+  "co/tot-trinh-sat/sleeping": 0.399,
+  "cuu-ho/xe-thang/thinking": 0.455,
+  "cuu-ho/xe-thang/working": 0.403,
+  "cuu-ho/xe-thang/success": 0.504,
+  "cuu-ho/xe-thang/error": 0.422,
+  "cuu-ho/xe-thang/sleeping": 0.488,
+  "cuu-ho/voi-rong/thinking": 0.486,
+  "cuu-ho/voi-rong/working": 0.423,
+  "cuu-ho/voi-rong/success": 0.492,
+  "cuu-ho/voi-rong/error": 0.454,
+  "cuu-ho/voi-rong/sleeping": 0.491,
+  "cuu-ho/tru-nuoc/thinking": 0.468,
+  "cuu-ho/tru-nuoc/working": 0.401,
+  "cuu-ho/tru-nuoc/success": 0.466,
+  "cuu-ho/tru-nuoc/error": 0.421,
+  "cuu-ho/tru-nuoc/sleeping": 0.455,
+  "cuu-ho/mu-doi-truong/thinking": 0.445,
+  "cuu-ho/mu-doi-truong/working": 0.397,
+  "cuu-ho/mu-doi-truong/success": 0.536,
+  "cuu-ho/mu-doi-truong/error": 0.429,
+  "cuu-ho/mu-doi-truong/sleeping": 0.471,
+  "cuu-ho/coi-hu/thinking": 0.463,
+  "cuu-ho/coi-hu/working": 0.403,
+  "cuu-ho/coi-hu/success": 0.469,
+  "cuu-ho/coi-hu/error": 0.441,
+  "cuu-ho/coi-hu/sleeping": 0.453,
+  "cuu-ho/binh-chua-chay/thinking": 0.495,
+  "cuu-ho/binh-chua-chay/working": 0.422,
+  "cuu-ho/binh-chua-chay/success": 0.485,
+  "cuu-ho/binh-chua-chay/error": 0.443,
+  "cuu-ho/binh-chua-chay/sleeping": 0.475,
+  "cuu-ho/phao/thinking": 0.466,
+  "cuu-ho/phao/working": 0.4,
+  "cuu-ho/phao/success": 0.514,
+  "cuu-ho/phao/error": 0.461,
+  "cuu-ho/phao/sleeping": 0.509,
+  "cuu-ho/cang/thinking": 0.482,
+  "cuu-ho/cang/working": 0.415,
+  "cuu-ho/cang/success": 0.516,
+  "cuu-ho/cang/error": 0.419,
+  "cuu-ho/cang/sleeping": 0.469,
+  "cuu-ho/riu-cuu-ho/thinking": 0.481,
+  "cuu-ho/riu-cuu-ho/working": 0.412,
+  "cuu-ho/riu-cuu-ho/success": 0.496,
+  "cuu-ho/riu-cuu-ho/error": 0.438,
+  "cuu-ho/riu-cuu-ho/sleeping": 0.461,
+  "cuu-ho/bo-dam/thinking": 0.462,
+  "cuu-ho/bo-dam/working": 0.392,
+  "cuu-ho/bo-dam/success": 0.466,
+  "cuu-ho/bo-dam/error": 0.418,
+  "cuu-ho/bo-dam/sleeping": 0.44,
+  "bep/mu-bep-truong/thinking": 0.468,
+  "bep/mu-bep-truong/working": 0.395,
+  "bep/mu-bep-truong/success": 0.453,
+  "bep/mu-bep-truong/error": 0.41,
+  "bep/mu-bep-truong/sleeping": 0.432,
+  "bep/chao-wok/thinking": 0.462,
+  "bep/chao-wok/working": 0.399,
+  "bep/chao-wok/success": 0.453,
+  "bep/chao-wok/error": 0.424,
+  "bep/chao-wok/sleeping": 0.436,
+  "bep/noi-ham/thinking": 0.438,
+  "bep/noi-ham/working": 0.372,
+  "bep/noi-ham/success": 0.423,
+  "bep/noi-ham/error": 0.385,
+  "bep/noi-ham/sleeping": 0.412,
+  "bep/phoi/thinking": 0.498,
+  "bep/phoi/working": 0.438,
+  "bep/phoi/success": 0.455,
+  "bep/phoi/error": 0.393,
+  "bep/phoi/sleeping": 0.466,
+  "bep/thot/thinking": 0.498,
+  "bep/thot/working": 0.433,
+  "bep/thot/success": 0.481,
+  "bep/thot/error": 0.447,
+  "bep/thot/sleeping": 0.477,
+  "bep/muoi-nem/thinking": 0.48,
+  "bep/muoi-nem/working": 0.427,
+  "bep/muoi-nem/success": 0.483,
+  "bep/muoi-nem/error": 0.41,
+  "bep/muoi-nem/sleeping": 0.441,
+  "bep/coi-chay/thinking": 0.446,
+  "bep/coi-chay/working": 0.358,
+  "bep/coi-chay/success": 0.403,
+  "bep/coi-chay/error": 0.383,
+  "bep/coi-chay/sleeping": 0.408,
+  "bep/xung-hap/thinking": 0.474,
+  "bep/xung-hap/working": 0.408,
+  "bep/xung-hap/success": 0.451,
+  "bep/xung-hap/error": 0.407,
+  "bep/xung-hap/sleeping": 0.441,
+  "bep/bep-lo/thinking": 0.474,
+  "bep/bep-lo/working": 0.4,
+  "bep/bep-lo/success": 0.47,
+  "bep/bep-lo/error": 0.437,
+  "bep/bep-lo/sleeping": 0.468,
+  "bep/chuong-goi-mon/thinking": 0.474,
+  "bep/chuong-goi-mon/working": 0.427,
+  "bep/chuong-goi-mon/success": 0.402,
+  "bep/chuong-goi-mon/error": 0.401,
+  "bep/chuong-goi-mon/sleeping": 0.448,
+  "dan-nhac/dua-nhac-truong/thinking": 0.464,
+  "dan-nhac/dua-nhac-truong/working": 0.401,
+  "dan-nhac/dua-nhac-truong/success": 0.396,
+  "dan-nhac/dua-nhac-truong/error": 0.43,
+  "dan-nhac/dua-nhac-truong/sleeping": 0.421,
+  "dan-nhac/violon/thinking": 0.412,
+  "dan-nhac/violon/working": 0.357,
+  "dan-nhac/violon/success": 0.412,
+  "dan-nhac/violon/error": 0.354,
+  "dan-nhac/violon/sleeping": 0.422,
+  "dan-nhac/trong/thinking": 0.44,
+  "dan-nhac/trong/working": 0.379,
+  "dan-nhac/trong/success": 0.435,
+  "dan-nhac/trong/error": 0.391,
+  "dan-nhac/trong/sleeping": 0.415,
+  "dan-nhac/piano/thinking": 0.472,
+  "dan-nhac/piano/working": 0.422,
+  "dan-nhac/piano/success": 0.466,
+  "dan-nhac/piano/error": 0.472,
+  "dan-nhac/piano/sleeping": 0.466,
+  "dan-nhac/ken-trumpet/thinking": 0.447,
+  "dan-nhac/ken-trumpet/working": 0.386,
+  "dan-nhac/ken-trumpet/success": 0.454,
+  "dan-nhac/ken-trumpet/error": 0.413,
+  "dan-nhac/ken-trumpet/sleeping": 0.43,
+  "dan-nhac/saxophone/thinking": 0.42,
+  "dan-nhac/saxophone/working": 0.366,
+  "dan-nhac/saxophone/success": 0.428,
+  "dan-nhac/saxophone/error": 0.393,
+  "dan-nhac/saxophone/sleeping": 0.44,
+  "dan-nhac/harp/thinking": 0.42,
+  "dan-nhac/harp/working": 0.373,
+  "dan-nhac/harp/success": 0.397,
+  "dan-nhac/harp/error": 0.369,
+  "dan-nhac/harp/sleeping": 0.4,
+  "dan-nhac/dan-bau/thinking": 0.423,
+  "dan-nhac/dan-bau/working": 0.38,
+  "dan-nhac/dan-bau/success": 0.407,
+  "dan-nhac/dan-bau/error": 0.424,
+  "dan-nhac/dan-bau/sleeping": 0.433,
+  "dan-nhac/sao/thinking": 0.431,
+  "dan-nhac/sao/working": 0.366,
+  "dan-nhac/sao/success": 0.409,
+  "dan-nhac/sao/error": 0.367,
+  "dan-nhac/sao/sleeping": 0.419,
+  "dan-nhac/micro/thinking": 0.454,
+  "dan-nhac/micro/working": 0.387,
+  "dan-nhac/micro/success": 0.433,
+  "dan-nhac/micro/error": 0.397,
+  "dan-nhac/micro/sleeping": 0.435,
+  "phim/ghe-dao-dien/thinking": 0.429,
+  "phim/ghe-dao-dien/working": 0.381,
+  "phim/ghe-dao-dien/success": 0.413,
+  "phim/ghe-dao-dien/error": 0.392,
+  "phim/ghe-dao-dien/sleeping": 0.403,
+  "phim/bang-clapper/thinking": 0.371,
+  "phim/bang-clapper/working": 0.333,
+  "phim/bang-clapper/success": 0.331,
+  "phim/bang-clapper/error": 0.353,
+  "phim/bang-clapper/sleeping": 0.357,
+  "phim/may-quay/thinking": 0.447,
+  "phim/may-quay/working": 0.391,
+  "phim/may-quay/success": 0.485,
+  "phim/may-quay/error": 0.444,
+  "phim/may-quay/sleeping": 0.444,
+  "phim/spotlight/thinking": 0.447,
+  "phim/spotlight/working": 0.419,
+  "phim/spotlight/success": 0.489,
+  "phim/spotlight/error": 0.448,
+  "phim/spotlight/sleeping": 0.48,
+  "phim/micro-boom/thinking": 0.423,
+  "phim/micro-boom/working": 0.36,
+  "phim/micro-boom/success": 0.441,
+  "phim/micro-boom/error": 0.38,
+  "phim/micro-boom/sleeping": 0.39,
+  "phim/cuon-phim/thinking": 0.319,
+  "phim/cuon-phim/working": 0.254,
+  "phim/cuon-phim/success": 0.276,
+  "phim/cuon-phim/error": 0.293,
+  "phim/cuon-phim/sleeping": 0.26,
+  "phim/loa-cam-tay/thinking": 0.439,
+  "phim/loa-cam-tay/working": 0.392,
+  "phim/loa-cam-tay/success": 0.413,
+  "phim/loa-cam-tay/error": 0.406,
+  "phim/loa-cam-tay/sleeping": 0.413,
+  "phim/may-chieu/thinking": 0.435,
+  "phim/may-chieu/working": 0.386,
+  "phim/may-chieu/success": 0.393,
+  "phim/may-chieu/error": 0.399,
+  "phim/may-chieu/sleeping": 0.419,
+  "phim/keo-dung-phim/thinking": 0.321,
+  "phim/keo-dung-phim/working": 0.255,
+  "phim/keo-dung-phim/success": 0.332,
+  "phim/keo-dung-phim/error": 0.273,
+  "phim/keo-dung-phim/sleeping": 0.261,
+  "phim/kich-ban/thinking": 0.467,
+  "phim/kich-ban/working": 0.39,
+  "phim/kich-ban/success": 0.407,
+  "phim/kich-ban/error": 0.419,
+  "phim/kich-ban/sleeping": 0.414,
+  "cong-truong/can-cau/thinking": 0.475,
+  "cong-truong/can-cau/working": 0.412,
+  "cong-truong/can-cau/success": 0.481,
+  "cong-truong/can-cau/error": 0.419,
+  "cong-truong/can-cau/sleeping": 0.454,
+  "cong-truong/may-xuc/thinking": 0.482,
+  "cong-truong/may-xuc/working": 0.43,
+  "cong-truong/may-xuc/success": 0.492,
+  "cong-truong/may-xuc/error": 0.423,
+  "cong-truong/may-xuc/sleeping": 0.465,
+  "cong-truong/xe-ui/thinking": 0.333,
+  "cong-truong/xe-ui/working": 0.298,
+  "cong-truong/xe-ui/success": 0.438,
+  "cong-truong/xe-ui/error": 0.317,
+  "cong-truong/xe-ui/sleeping": 0.325,
+  "cong-truong/xe-lu/thinking": 0.457,
+  "cong-truong/xe-lu/working": 0.401,
+  "cong-truong/xe-lu/success": 0.477,
+  "cong-truong/xe-lu/error": 0.396,
+  "cong-truong/xe-lu/sleeping": 0.413,
+  "cong-truong/xe-tron/thinking": 0.488,
+  "cong-truong/xe-tron/working": 0.422,
+  "cong-truong/xe-tron/success": 0.447,
+  "cong-truong/xe-tron/error": 0.443,
+  "cong-truong/xe-tron/sleeping": 0.457,
+  "cong-truong/xe-ben/thinking": 0.488,
+  "cong-truong/xe-ben/working": 0.433,
+  "cong-truong/xe-ben/success": 0.473,
+  "cong-truong/xe-ben/error": 0.447,
+  "cong-truong/xe-ben/sleeping": 0.482,
+  "cong-truong/non-bao-ho/thinking": 0.33,
+  "cong-truong/non-bao-ho/working": 0.28,
+  "cong-truong/non-bao-ho/success": 0.36,
+  "cong-truong/non-bao-ho/error": 0.319,
+  "cong-truong/non-bao-ho/sleeping": 0.293,
+  "cong-truong/coc-tieu/thinking": 0.453,
+  "cong-truong/coc-tieu/working": 0.376,
+  "cong-truong/coc-tieu/success": 0.413,
+  "cong-truong/coc-tieu/error": 0.414,
+  "cong-truong/coc-tieu/sleeping": 0.414,
+  "cong-truong/gian-giao/thinking": 0.462,
+  "cong-truong/gian-giao/working": 0.406,
+  "cong-truong/gian-giao/success": 0.492,
+  "cong-truong/gian-giao/error": 0.448,
+  "cong-truong/gian-giao/sleeping": 0.465,
+  "cong-truong/may-khoan/thinking": 0.314,
+  "cong-truong/may-khoan/working": 0.259,
+  "cong-truong/may-khoan/success": 0.352,
+  "cong-truong/may-khoan/error": 0.323,
+  "cong-truong/may-khoan/sleeping": 0.297,
+  "tau-ngam/tau-ngam/thinking": 0.462,
+  "tau-ngam/tau-ngam/working": 0.42,
+  "tau-ngam/tau-ngam/success": 0.49,
+  "tau-ngam/tau-ngam/error": 0.449,
+  "tau-ngam/tau-ngam/sleeping": 0.479,
+  "tau-ngam/mu-lan/thinking": 0.47,
+  "tau-ngam/mu-lan/working": 0.416,
+  "tau-ngam/mu-lan/success": 0.423,
+  "tau-ngam/mu-lan/error": 0.397,
+  "tau-ngam/mu-lan/sleeping": 0.405,
+  "tau-ngam/chuong-lan/thinking": 0.381,
+  "tau-ngam/chuong-lan/working": 0.327,
+  "tau-ngam/chuong-lan/success": 0.373,
+  "tau-ngam/chuong-lan/error": 0.303,
+  "tau-ngam/chuong-lan/sleeping": 0.327,
+  "tau-ngam/kinh-tiem-vong/thinking": 0.451,
+  "tau-ngam/kinh-tiem-vong/working": 0.374,
+  "tau-ngam/kinh-tiem-vong/success": 0.433,
+  "tau-ngam/kinh-tiem-vong/error": 0.423,
+  "tau-ngam/kinh-tiem-vong/sleeping": 0.429,
+  "tau-ngam/sonar/thinking": 0.462,
+  "tau-ngam/sonar/working": 0.417,
+  "tau-ngam/sonar/success": 0.451,
+  "tau-ngam/sonar/error": 0.436,
+  "tau-ngam/sonar/sleeping": 0.447,
+  "tau-ngam/la-ban/thinking": 0.397,
+  "tau-ngam/la-ban/working": 0.334,
+  "tau-ngam/la-ban/success": 0.407,
+  "tau-ngam/la-ban/error": 0.358,
+  "tau-ngam/la-ban/sleeping": 0.381,
+  "tau-ngam/neo/thinking": 0.29,
+  "tau-ngam/neo/working": 0.246,
+  "tau-ngam/neo/success": 0.319,
+  "tau-ngam/neo/error": 0.31,
+  "tau-ngam/neo/sleeping": 0.275,
+  "tau-ngam/den-bien-sau/thinking": 0.445,
+  "tau-ngam/den-bien-sau/working": 0.385,
+  "tau-ngam/den-bien-sau/success": 0.405,
+  "tau-ngam/den-bien-sau/error": 0.434,
+  "tau-ngam/den-bien-sau/sleeping": 0.409,
+  "tau-ngam/banh-lai/thinking": 0.399,
+  "tau-ngam/banh-lai/working": 0.336,
+  "tau-ngam/banh-lai/success": 0.402,
+  "tau-ngam/banh-lai/error": 0.356,
+  "tau-ngam/banh-lai/sleeping": 0.372,
+  "tau-ngam/binh-duong-khi/thinking": 0.286,
+  "tau-ngam/binh-duong-khi/working": 0.24,
+  "tau-ngam/binh-duong-khi/success": 0.357,
+  "tau-ngam/binh-duong-khi/error": 0.287,
+  "tau-ngam/binh-duong-khi/sleeping": 0.277,
+  "hang-khong/thap-dieu-khien/thinking": 0.441,
+  "hang-khong/thap-dieu-khien/working": 0.375,
+  "hang-khong/thap-dieu-khien/success": 0.425,
+  "hang-khong/thap-dieu-khien/error": 0.411,
+  "hang-khong/thap-dieu-khien/sleeping": 0.404,
+  "hang-khong/may-bay-cho-khach/thinking": 0.36,
+  "hang-khong/may-bay-cho-khach/working": 0.296,
+  "hang-khong/may-bay-cho-khach/success": 0.376,
+  "hang-khong/may-bay-cho-khach/error": 0.339,
+  "hang-khong/may-bay-cho-khach/sleeping": 0.324,
+  "hang-khong/may-bay-canh-quat/thinking": 0.484,
+  "hang-khong/may-bay-canh-quat/working": 0.432,
+  "hang-khong/may-bay-canh-quat/success": 0.515,
+  "hang-khong/may-bay-canh-quat/error": 0.455,
+  "hang-khong/may-bay-canh-quat/sleeping": 0.488,
+  "hang-khong/truc-thang/thinking": 0.474,
+  "hang-khong/truc-thang/working": 0.4,
+  "hang-khong/truc-thang/success": 0.437,
+  "hang-khong/truc-thang/error": 0.444,
+  "hang-khong/truc-thang/sleeping": 0.414,
+  "hang-khong/khinh-khi-cau/thinking": 0.527,
+  "hang-khong/khinh-khi-cau/working": 0.48,
+  "hang-khong/khinh-khi-cau/success": 0.519,
+  "hang-khong/khinh-khi-cau/error": 0.507,
+  "hang-khong/khinh-khi-cau/sleeping": 0.518,
+  "hang-khong/tau-luon/thinking": 0.384,
+  "hang-khong/tau-luon/working": 0.34,
+  "hang-khong/tau-luon/success": 0.414,
+  "hang-khong/tau-luon/error": 0.386,
+  "hang-khong/tau-luon/sleeping": 0.39,
+  "hang-khong/ong-gio/thinking": 0.469,
+  "hang-khong/ong-gio/working": 0.421,
+  "hang-khong/ong-gio/success": 0.452,
+  "hang-khong/ong-gio/error": 0.445,
+  "hang-khong/ong-gio/sleeping": 0.478,
+  "hang-khong/den-duong-bang/thinking": 0.467,
+  "hang-khong/den-duong-bang/working": 0.406,
+  "hang-khong/den-duong-bang/success": 0.489,
+  "hang-khong/den-duong-bang/error": 0.447,
+  "hang-khong/den-duong-bang/sleeping": 0.461,
+  "hang-khong/xe-hanh-ly/thinking": 0.386,
+  "hang-khong/xe-hanh-ly/working": 0.307,
+  "hang-khong/xe-hanh-ly/success": 0.405,
+  "hang-khong/xe-hanh-ly/error": 0.338,
+  "hang-khong/xe-hanh-ly/sleeping": 0.335,
+  "hang-khong/khi-cau-zeppelin/thinking": 0.479,
+  "hang-khong/khi-cau-zeppelin/working": 0.401,
+  "hang-khong/khi-cau-zeppelin/success": 0.511,
+  "hang-khong/khi-cau-zeppelin/error": 0.422,
+  "hang-khong/khi-cau-zeppelin/sleeping": 0.472,
+  "tham-tu/kinh-lup/thinking": 0.348,
+  "tham-tu/kinh-lup/working": 0.286,
+  "tham-tu/kinh-lup/success": 0.291,
+  "tham-tu/kinh-lup/error": 0.291,
+  "tham-tu/kinh-lup/sleeping": 0.303,
+  "tham-tu/mu-phot/thinking": 0.293,
+  "tham-tu/mu-phot/working": 0.22,
+  "tham-tu/mu-phot/success": 0.354,
+  "tham-tu/mu-phot/error": 0.284,
+  "tham-tu/mu-phot/sleeping": 0.261,
+  "tham-tu/bong-ao-khoac/thinking": 0.33,
+  "tham-tu/bong-ao-khoac/working": 0.293,
+  "tham-tu/bong-ao-khoac/success": 0.311,
+  "tham-tu/bong-ao-khoac/error": 0.321,
+  "tham-tu/bong-ao-khoac/sleeping": 0.33,
+  "tham-tu/den-ban/thinking": 0.38,
+  "tham-tu/den-ban/working": 0.322,
+  "tham-tu/den-ban/success": 0.353,
+  "tham-tu/den-ban/error": 0.353,
+  "tham-tu/den-ban/sleeping": 0.372,
+  "tham-tu/may-chu/thinking": 0.378,
+  "tham-tu/may-chu/working": 0.303,
+  "tham-tu/may-chu/success": 0.315,
+  "tham-tu/may-chu/error": 0.306,
+  "tham-tu/may-chu/sleeping": 0.322,
+  "tham-tu/van-tay/thinking": 0.272,
+  "tham-tu/van-tay/working": 0.226,
+  "tham-tu/van-tay/success": 0.278,
+  "tham-tu/van-tay/error": 0.284,
+  "tham-tu/van-tay/sleeping": 0.238,
+  "tham-tu/o-khoa/thinking": 0.338,
+  "tham-tu/o-khoa/working": 0.282,
+  "tham-tu/o-khoa/success": 0.343,
+  "tham-tu/o-khoa/error": 0.313,
+  "tham-tu/o-khoa/sleeping": 0.324,
+  "tham-tu/bang-manh-moi/thinking": 0.359,
+  "tham-tu/bang-manh-moi/working": 0.315,
+  "tham-tu/bang-manh-moi/success": 0.31,
+  "tham-tu/bang-manh-moi/error": 0.338,
+  "tham-tu/bang-manh-moi/sleeping": 0.343,
+  "tham-tu/den-pin/thinking": 0.282,
+  "tham-tu/den-pin/working": 0.224,
+  "tham-tu/den-pin/success": 0.325,
+  "tham-tu/den-pin/error": 0.291,
+  "tham-tu/den-pin/sleeping": 0.237,
+  "tham-tu/phong-bi/thinking": 0.357,
+  "tham-tu/phong-bi/working": 0.299,
+  "tham-tu/phong-bi/success": 0.309,
+  "tham-tu/phong-bi/error": 0.305,
+  "tham-tu/phong-bi/sleeping": 0.342,
+  "tarot/ngoi-sao/thinking": 0.389,
+  "tarot/ngoi-sao/working": 0.323,
+  "tarot/ngoi-sao/success": 0.337,
+  "tarot/ngoi-sao/error": 0.322,
+  "tarot/ngoi-sao/sleeping": 0.343,
+  "tarot/thap/thinking": 0.41,
+  "tarot/thap/working": 0.345,
+  "tarot/thap/success": 0.397,
+  "tarot/thap/error": 0.361,
+  "tarot/thap/sleeping": 0.386,
+  "tarot/mat-trang/thinking": 0.392,
+  "tarot/mat-trang/working": 0.338,
+  "tarot/mat-trang/success": 0.313,
+  "tarot/mat-trang/error": 0.361,
+  "tarot/mat-trang/sleeping": 0.336,
+  "tarot/mat-troi/thinking": 0.425,
+  "tarot/mat-troi/working": 0.369,
+  "tarot/mat-troi/success": 0.383,
+  "tarot/mat-troi/error": 0.399,
+  "tarot/mat-troi/sleeping": 0.409,
+  "tarot/dua-phep/thinking": 0.401,
+  "tarot/dua-phep/working": 0.329,
+  "tarot/dua-phep/success": 0.357,
+  "tarot/dua-phep/error": 0.335,
+  "tarot/dua-phep/sleeping": 0.349,
+  "tarot/chen/thinking": 0.387,
+  "tarot/chen/working": 0.325,
+  "tarot/chen/success": 0.361,
+  "tarot/chen/error": 0.335,
+  "tarot/chen/sleeping": 0.369,
+  "tarot/banh-xe/thinking": 0.407,
+  "tarot/banh-xe/working": 0.348,
+  "tarot/banh-xe/success": 0.352,
+  "tarot/banh-xe/error": 0.355,
+  "tarot/banh-xe/sleeping": 0.357,
+  "tarot/den-long/thinking": 0.394,
+  "tarot/den-long/working": 0.332,
+  "tarot/den-long/success": 0.425,
+  "tarot/den-long/error": 0.382,
+  "tarot/den-long/sleeping": 0.376,
+  "tarot/chia-khoa/thinking": 0.397,
+  "tarot/chia-khoa/working": 0.351,
+  "tarot/chia-khoa/success": 0.368,
+  "tarot/chia-khoa/error": 0.359,
+  "tarot/chia-khoa/sleeping": 0.395,
+  "tarot/cuon-giay/thinking": 0.404,
+  "tarot/cuon-giay/working": 0.339,
+  "tarot/cuon-giay/success": 0.358,
+  "tarot/cuon-giay/error": 0.371,
+  "tarot/cuon-giay/sleeping": 0.351,
+  "than-thoai/thanh-giong/thinking": 0.42,
+  "than-thoai/thanh-giong/working": 0.374,
+  "than-thoai/thanh-giong/success": 0.415,
+  "than-thoai/thanh-giong/error": 0.383,
+  "than-thoai/thanh-giong/sleeping": 0.4,
+  "than-thoai/son-tinh/thinking": 0.413,
+  "than-thoai/son-tinh/working": 0.345,
+  "than-thoai/son-tinh/success": 0.37,
+  "than-thoai/son-tinh/error": 0.369,
+  "than-thoai/son-tinh/sleeping": 0.386,
+  "than-thoai/thuy-tinh/thinking": 0.378,
+  "than-thoai/thuy-tinh/working": 0.324,
+  "than-thoai/thuy-tinh/success": 0.4,
+  "than-thoai/thuy-tinh/error": 0.336,
+  "than-thoai/thuy-tinh/sleeping": 0.371,
+  "than-thoai/chu-cuoi/thinking": 0.453,
+  "than-thoai/chu-cuoi/working": 0.42,
+  "than-thoai/chu-cuoi/success": 0.47,
+  "than-thoai/chu-cuoi/error": 0.451,
+  "than-thoai/chu-cuoi/sleeping": 0.465,
+  "than-thoai/mai-an-tiem/thinking": 0.43,
+  "than-thoai/mai-an-tiem/working": 0.366,
+  "than-thoai/mai-an-tiem/success": 0.418,
+  "than-thoai/mai-an-tiem/error": 0.378,
+  "than-thoai/mai-an-tiem/sleeping": 0.394,
+  "than-thoai/thach-sanh/thinking": 0.446,
+  "than-thoai/thach-sanh/working": 0.377,
+  "than-thoai/thach-sanh/success": 0.435,
+  "than-thoai/thach-sanh/error": 0.407,
+  "than-thoai/thach-sanh/sleeping": 0.427,
+  "than-thoai/co-tam/thinking": 0.425,
+  "than-thoai/co-tam/working": 0.352,
+  "than-thoai/co-tam/success": 0.412,
+  "than-thoai/co-tam/error": 0.366,
+  "than-thoai/co-tam/sleeping": 0.406,
+  "than-thoai/nu-tuong/thinking": 0.427,
+  "than-thoai/nu-tuong/working": 0.381,
+  "than-thoai/nu-tuong/success": 0.374,
+  "than-thoai/nu-tuong/error": 0.394,
+  "than-thoai/nu-tuong/sleeping": 0.396,
+  "than-thoai/ong-do/thinking": 0.457,
+  "than-thoai/ong-do/working": 0.379,
+  "than-thoai/ong-do/success": 0.426,
+  "than-thoai/ong-do/error": 0.394,
+  "than-thoai/ong-do/sleeping": 0.431,
+  "than-thoai/tao-quan/thinking": 0.397,
+  "than-thoai/tao-quan/working": 0.339,
+  "than-thoai/tao-quan/success": 0.366,
+  "than-thoai/tao-quan/error": 0.353,
+  "than-thoai/tao-quan/sleeping": 0.397,
+  "roi-nuoc/chu-teu/thinking": 0.446,
+  "roi-nuoc/chu-teu/working": 0.401,
+  "roi-nuoc/chu-teu/success": 0.417,
+  "roi-nuoc/chu-teu/error": 0.399,
+  "roi-nuoc/chu-teu/sleeping": 0.427,
+  "roi-nuoc/co-tien/thinking": 0.46,
+  "roi-nuoc/co-tien/working": 0.379,
+  "roi-nuoc/co-tien/success": 0.425,
+  "roi-nuoc/co-tien/error": 0.403,
+  "roi-nuoc/co-tien/sleeping": 0.42,
+  "roi-nuoc/nguoi-cay/thinking": 0.46,
+  "roi-nuoc/nguoi-cay/working": 0.388,
+  "roi-nuoc/nguoi-cay/success": 0.43,
+  "roi-nuoc/nguoi-cay/error": 0.437,
+  "roi-nuoc/nguoi-cay/sleeping": 0.414,
+  "roi-nuoc/ong-lai-do/thinking": 0.43,
+  "roi-nuoc/ong-lai-do/working": 0.386,
+  "roi-nuoc/ong-lai-do/success": 0.482,
+  "roi-nuoc/ong-lai-do/error": 0.402,
+  "roi-nuoc/ong-lai-do/sleeping": 0.414,
+  "roi-nuoc/nguoi-cau/thinking": 0.426,
+  "roi-nuoc/nguoi-cau/working": 0.359,
+  "roi-nuoc/nguoi-cau/success": 0.45,
+  "roi-nuoc/nguoi-cau/error": 0.371,
+  "roi-nuoc/nguoi-cau/sleeping": 0.397,
+  "roi-nuoc/linh-kieu/thinking": 0.401,
+  "roi-nuoc/linh-kieu/working": 0.342,
+  "roi-nuoc/linh-kieu/success": 0.412,
+  "roi-nuoc/linh-kieu/error": 0.375,
+  "roi-nuoc/linh-kieu/sleeping": 0.378,
+  "roi-nuoc/nhac-cong/thinking": 0.403,
+  "roi-nuoc/nhac-cong/working": 0.353,
+  "roi-nuoc/nhac-cong/success": 0.418,
+  "roi-nuoc/nhac-cong/error": 0.392,
+  "roi-nuoc/nhac-cong/sleeping": 0.401,
+  "roi-nuoc/co-hai-sen/thinking": 0.446,
+  "roi-nuoc/co-hai-sen/working": 0.399,
+  "roi-nuoc/co-hai-sen/success": 0.424,
+  "roi-nuoc/co-hai-sen/error": 0.418,
+  "roi-nuoc/co-hai-sen/sleeping": 0.427,
+  "roi-nuoc/thay-do/thinking": 0.453,
+  "roi-nuoc/thay-do/working": 0.372,
+  "roi-nuoc/thay-do/success": 0.448,
+  "roi-nuoc/thay-do/error": 0.397,
+  "roi-nuoc/thay-do/sleeping": 0.428,
+  "roi-nuoc/cau-be-tha-dieu/thinking": 0.443,
+  "roi-nuoc/cau-be-tha-dieu/working": 0.376,
+  "roi-nuoc/cau-be-tha-dieu/success": 0.414,
+  "roi-nuoc/cau-be-tha-dieu/error": 0.418,
+  "roi-nuoc/cau-be-tha-dieu/sleeping": 0.413,
+  "rap-xiec/mu-quan-tro/thinking": 0.5,
+  "rap-xiec/mu-quan-tro/working": 0.421,
+  "rap-xiec/mu-quan-tro/success": 0.47,
+  "rap-xiec/mu-quan-tro/error": 0.419,
+  "rap-xiec/mu-quan-tro/sleeping": 0.486,
+  "rap-xiec/leu-xiec/thinking": 0.511,
+  "rap-xiec/leu-xiec/working": 0.436,
+  "rap-xiec/leu-xiec/success": 0.492,
+  "rap-xiec/leu-xiec/error": 0.463,
+  "rap-xiec/leu-xiec/sleeping": 0.511,
+  "rap-xiec/chuy-tung-hung/thinking": 0.477,
+  "rap-xiec/chuy-tung-hung/working": 0.398,
+  "rap-xiec/chuy-tung-hung/success": 0.462,
+  "rap-xiec/chuy-tung-hung/error": 0.43,
+  "rap-xiec/chuy-tung-hung/sleeping": 0.455,
+  "rap-xiec/xe-mot-banh/thinking": 0.464,
+  "rap-xiec/xe-mot-banh/working": 0.403,
+  "rap-xiec/xe-mot-banh/success": 0.496,
+  "rap-xiec/xe-mot-banh/error": 0.428,
+  "rap-xiec/xe-mot-banh/sleeping": 0.453,
+  "rap-xiec/vong-nhay/thinking": 0.481,
+  "rap-xiec/vong-nhay/working": 0.428,
+  "rap-xiec/vong-nhay/success": 0.47,
+  "rap-xiec/vong-nhay/error": 0.436,
+  "rap-xiec/vong-nhay/sleeping": 0.479,
+  "rap-xiec/bong-thang-bang/thinking": 0.484,
+  "rap-xiec/bong-thang-bang/working": 0.411,
+  "rap-xiec/bong-thang-bang/success": 0.5,
+  "rap-xiec/bong-thang-bang/error": 0.448,
+  "rap-xiec/bong-thang-bang/sleeping": 0.463,
+  "rap-xiec/mat-na-hai/thinking": 0.502,
+  "rap-xiec/mat-na-hai/working": 0.422,
+  "rap-xiec/mat-na-hai/success": 0.47,
+  "rap-xiec/mat-na-hai/error": 0.466,
+  "rap-xiec/mat-na-hai/sleeping": 0.481,
+  "rap-xiec/mat-na-bi/thinking": 0.504,
+  "rap-xiec/mat-na-bi/working": 0.432,
+  "rap-xiec/mat-na-bi/success": 0.492,
+  "rap-xiec/mat-na-bi/error": 0.456,
+  "rap-xiec/mat-na-bi/sleeping": 0.496,
+  "rap-xiec/du-day/thinking": 0.495,
+  "rap-xiec/du-day/working": 0.43,
+  "rap-xiec/du-day/success": 0.492,
+  "rap-xiec/du-day/error": 0.441,
+  "rap-xiec/du-day/sleeping": 0.473,
+  "rap-xiec/dai-bac/thinking": 0.484,
+  "rap-xiec/dai-bac/working": 0.407,
+  "rap-xiec/dai-bac/success": 0.481,
+  "rap-xiec/dai-bac/error": 0.448,
+  "rap-xiec/dai-bac/sleeping": 0.461,
+  "vuon/bonsai/thinking": 0.426,
+  "vuon/bonsai/working": 0.353,
+  "vuon/bonsai/success": 0.37,
+  "vuon/bonsai/error": 0.373,
+  "vuon/bonsai/sleeping": 0.379,
+  "vuon/xuong-rong/thinking": 0.405,
+  "vuon/xuong-rong/working": 0.311,
+  "vuon/xuong-rong/success": 0.352,
+  "vuon/xuong-rong/error": 0.333,
+  "vuon/xuong-rong/sleeping": 0.33,
+  "vuon/trau-ba/thinking": 0.43,
+  "vuon/trau-ba/working": 0.35,
+  "vuon/trau-ba/success": 0.407,
+  "vuon/trau-ba/error": 0.391,
+  "vuon/trau-ba/sleeping": 0.404,
+  "vuon/sen/thinking": 0.415,
+  "vuon/sen/working": 0.349,
+  "vuon/sen/success": 0.332,
+  "vuon/sen/error": 0.359,
+  "vuon/sen/sleeping": 0.367,
+  "vuon/duong-xi/thinking": 0.439,
+  "vuon/duong-xi/working": 0.37,
+  "vuon/duong-xi/success": 0.416,
+  "vuon/duong-xi/error": 0.381,
+  "vuon/duong-xi/sleeping": 0.391,
+  "vuon/reu-cau/thinking": 0.401,
+  "vuon/reu-cau/working": 0.327,
+  "vuon/reu-cau/success": 0.363,
+  "vuon/reu-cau/error": 0.333,
+  "vuon/reu-cau/sleeping": 0.342,
+  "vuon/tre/thinking": 0.422,
+  "vuon/tre/working": 0.377,
+  "vuon/tre/success": 0.374,
+  "vuon/tre/error": 0.41,
+  "vuon/tre/sleeping": 0.406,
+  "vuon/huong-duong/thinking": 0.415,
+  "vuon/huong-duong/working": 0.337,
+  "vuon/huong-duong/success": 0.327,
+  "vuon/huong-duong/error": 0.355,
+  "vuon/huong-duong/sleeping": 0.352,
+  "vuon/nap-am/thinking": 0.359,
+  "vuon/nap-am/working": 0.285,
+  "vuon/nap-am/success": 0.35,
+  "vuon/nap-am/error": 0.29,
+  "vuon/nap-am/sleeping": 0.322,
+  "vuon/sen-da/thinking": 0.44,
+  "vuon/sen-da/working": 0.366,
+  "vuon/sen-da/success": 0.45,
+  "vuon/sen-da/error": 0.392,
+  "vuon/sen-da/sleeping": 0.421,
+  "kien-truc/toa-choc-troi/thinking": 0.37,
+  "kien-truc/toa-choc-troi/working": 0.324,
+  "kien-truc/toa-choc-troi/success": 0.399,
+  "kien-truc/toa-choc-troi/error": 0.321,
+  "kien-truc/toa-choc-troi/sleeping": 0.347,
+  "kien-truc/nha-ong/thinking": 0.286,
+  "kien-truc/nha-ong/working": 0.231,
+  "kien-truc/nha-ong/success": 0.354,
+  "kien-truc/nha-ong/error": 0.291,
+  "kien-truc/nha-ong/sleeping": 0.251,
+  "kien-truc/nha-san/thinking": 0.436,
+  "kien-truc/nha-san/working": 0.369,
+  "kien-truc/nha-san/success": 0.4,
+  "kien-truc/nha-san/error": 0.401,
+  "kien-truc/nha-san/sleeping": 0.404,
+  "kien-truc/hai-dang/thinking": 0.378,
+  "kien-truc/hai-dang/working": 0.306,
+  "kien-truc/hai-dang/success": 0.311,
+  "kien-truc/hai-dang/error": 0.31,
+  "kien-truc/hai-dang/sleeping": 0.318,
+  "kien-truc/thap-dong-ho/thinking": 0.331,
+  "kien-truc/thap-dong-ho/working": 0.278,
+  "kien-truc/thap-dong-ho/success": 0.383,
+  "kien-truc/thap-dong-ho/error": 0.312,
+  "kien-truc/thap-dong-ho/sleeping": 0.32,
+  "kien-truc/mai-vom/thinking": 0.288,
+  "kien-truc/mai-vom/working": 0.237,
+  "kien-truc/mai-vom/success": 0.312,
+  "kien-truc/mai-vom/error": 0.287,
+  "kien-truc/mai-vom/sleeping": 0.245,
+  "kien-truc/cau-vom/thinking": 0.42,
+  "kien-truc/cau-vom/working": 0.371,
+  "kien-truc/cau-vom/success": 0.403,
+  "kien-truc/cau-vom/error": 0.366,
+  "kien-truc/cau-vom/sleeping": 0.376,
+  "kien-truc/chua-tang/thinking": 0.366,
+  "kien-truc/chua-tang/working": 0.294,
+  "kien-truc/chua-tang/success": 0.328,
+  "kien-truc/chua-tang/error": 0.295,
+  "kien-truc/chua-tang/sleeping": 0.307,
+  "kien-truc/dai-quan-sat/thinking": 0.316,
+  "kien-truc/dai-quan-sat/working": 0.268,
+  "kien-truc/dai-quan-sat/success": 0.315,
+  "kien-truc/dai-quan-sat/error": 0.336,
+  "kien-truc/dai-quan-sat/sleeping": 0.281,
+  "kien-truc/coi-xay-gio/thinking": 0.401,
+  "kien-truc/coi-xay-gio/working": 0.359,
+  "kien-truc/coi-xay-gio/success": 0.356,
+  "kien-truc/coi-xay-gio/error": 0.367,
+  "kien-truc/coi-xay-gio/sleeping": 0.37,
+  "thoi-tiet/mat-troi/thinking": 0.505,
+  "thoi-tiet/mat-troi/working": 0.433,
+  "thoi-tiet/mat-troi/success": 0.485,
+  "thoi-tiet/mat-troi/error": 0.469,
+  "thoi-tiet/mat-troi/sleeping": 0.495,
+  "thoi-tiet/may/thinking": 0.473,
+  "thoi-tiet/may/working": 0.41,
+  "thoi-tiet/may/success": 0.452,
+  "thoi-tiet/may/error": 0.452,
+  "thoi-tiet/may/sleeping": 0.488,
+  "thoi-tiet/set/thinking": 0.342,
+  "thoi-tiet/set/working": 0.274,
+  "thoi-tiet/set/success": 0.399,
+  "thoi-tiet/set/error": 0.336,
+  "thoi-tiet/set/sleeping": 0.31,
+  "thoi-tiet/giot-mua/thinking": 0.504,
+  "thoi-tiet/giot-mua/working": 0.423,
+  "thoi-tiet/giot-mua/success": 0.5,
+  "thoi-tiet/giot-mua/error": 0.454,
+  "thoi-tiet/giot-mua/sleeping": 0.48,
+  "thoi-tiet/bong-tuyet/thinking": 0.484,
+  "thoi-tiet/bong-tuyet/working": 0.432,
+  "thoi-tiet/bong-tuyet/success": 0.439,
+  "thoi-tiet/bong-tuyet/error": 0.487,
+  "thoi-tiet/bong-tuyet/sleeping": 0.462,
+  "thoi-tiet/loc-xoay/thinking": 0.491,
+  "thoi-tiet/loc-xoay/working": 0.418,
+  "thoi-tiet/loc-xoay/success": 0.492,
+  "thoi-tiet/loc-xoay/error": 0.462,
+  "thoi-tiet/loc-xoay/sleeping": 0.48,
+  "thoi-tiet/cau-vong/thinking": 0.352,
+  "thoi-tiet/cau-vong/working": 0.28,
+  "thoi-tiet/cau-vong/success": 0.383,
+  "thoi-tiet/cau-vong/error": 0.333,
+  "thoi-tiet/cau-vong/sleeping": 0.338,
+  "thoi-tiet/trang/thinking": 0.463,
+  "thoi-tiet/trang/working": 0.406,
+  "thoi-tiet/trang/success": 0.45,
+  "thoi-tiet/trang/error": 0.446,
+  "thoi-tiet/trang/sleeping": 0.437,
+  "thoi-tiet/gio/thinking": 0.498,
+  "thoi-tiet/gio/working": 0.422,
+  "thoi-tiet/gio/success": 0.502,
+  "thoi-tiet/gio/error": 0.466,
+  "thoi-tiet/gio/sleeping": 0.478,
+  "thoi-tiet/nhiet-ke/thinking": 0.335,
+  "thoi-tiet/nhiet-ke/working": 0.269,
+  "thoi-tiet/nhiet-ke/success": 0.385,
+  "thoi-tiet/nhiet-ke/error": 0.325,
+  "thoi-tiet/nhiet-ke/sleeping": 0.307,
+  "thi-nghiem/binh-cau/thinking": 0.527,
+  "thi-nghiem/binh-cau/working": 0.487,
+  "thi-nghiem/binh-cau/success": 0.53,
+  "thi-nghiem/binh-cau/error": 0.519,
+  "thi-nghiem/binh-cau/sleeping": 0.496,
+  "thi-nghiem/ong-nghiem/thinking": 0.43,
+  "thi-nghiem/ong-nghiem/working": 0.361,
+  "thi-nghiem/ong-nghiem/success": 0.41,
+  "thi-nghiem/ong-nghiem/error": 0.379,
+  "thi-nghiem/ong-nghiem/sleeping": 0.406,
+  "thi-nghiem/noi-phu-thuy/thinking": 0.468,
+  "thi-nghiem/noi-phu-thuy/working": 0.389,
+  "thi-nghiem/noi-phu-thuy/success": 0.436,
+  "thi-nghiem/noi-phu-thuy/error": 0.401,
+  "thi-nghiem/noi-phu-thuy/sleeping": 0.428,
+  "thi-nghiem/den-con/thinking": 0.453,
+  "thi-nghiem/den-con/working": 0.406,
+  "thi-nghiem/den-con/success": 0.492,
+  "thi-nghiem/den-con/error": 0.455,
+  "thi-nghiem/den-con/sleeping": 0.443,
+  "thi-nghiem/kinh-hien-vi/thinking": 0.479,
+  "thi-nghiem/kinh-hien-vi/working": 0.425,
+  "thi-nghiem/kinh-hien-vi/success": 0.477,
+  "thi-nghiem/kinh-hien-vi/error": 0.463,
+  "thi-nghiem/kinh-hien-vi/sleeping": 0.464,
+  "thi-nghiem/nam-cham/thinking": 0.443,
+  "thi-nghiem/nam-cham/working": 0.367,
+  "thi-nghiem/nam-cham/success": 0.411,
+  "thi-nghiem/nam-cham/error": 0.387,
+  "thi-nghiem/nam-cham/sleeping": 0.404,
+  "thi-nghiem/da-triet-gia/thinking": 0.443,
+  "thi-nghiem/da-triet-gia/working": 0.386,
+  "thi-nghiem/da-triet-gia/success": 0.433,
+  "thi-nghiem/da-triet-gia/error": 0.386,
+  "thi-nghiem/da-triet-gia/sleeping": 0.406,
+  "thi-nghiem/ong-chung-cat/thinking": 0.482,
+  "thi-nghiem/ong-chung-cat/working": 0.429,
+  "thi-nghiem/ong-chung-cat/success": 0.481,
+  "thi-nghiem/ong-chung-cat/error": 0.471,
+  "thi-nghiem/ong-chung-cat/sleeping": 0.475,
+  "thi-nghiem/sach-cong-thuc/thinking": 0.443,
+  "thi-nghiem/sach-cong-thuc/working": 0.372,
+  "thi-nghiem/sach-cong-thuc/success": 0.426,
+  "thi-nghiem/sach-cong-thuc/error": 0.375,
+  "thi-nghiem/sach-cong-thuc/sleeping": 0.41,
+  "thi-nghiem/binh-tam-giac/thinking": 0.537,
+  "thi-nghiem/binh-tam-giac/working": 0.473,
+  "thi-nghiem/binh-tam-giac/success": 0.5,
+  "thi-nghiem/binh-tam-giac/error": 0.478,
+  "thi-nghiem/binh-tam-giac/sleeping": 0.493,
+  "ban-ve/but-chi/thinking": 0.443,
+  "ban-ve/but-chi/working": 0.392,
+  "ban-ve/but-chi/success": 0.461,
+  "ban-ve/but-chi/error": 0.424,
+  "ban-ve/but-chi/sleeping": 0.431,
+  "ban-ve/thuoc/thinking": 0.521,
+  "ban-ve/thuoc/working": 0.457,
+  "ban-ve/thuoc/success": 0.481,
+  "ban-ve/thuoc/error": 0.489,
+  "ban-ve/thuoc/sleeping": 0.498,
+  "ban-ve/compa/thinking": 0.354,
+  "ban-ve/compa/working": 0.291,
+  "ban-ve/compa/success": 0.394,
+  "ban-ve/compa/error": 0.332,
+  "ban-ve/compa/sleeping": 0.304,
+  "ban-ve/dap-ghim/thinking": 0.484,
+  "ban-ve/dap-ghim/working": 0.413,
+  "ban-ve/dap-ghim/success": 0.463,
+  "ban-ve/dap-ghim/error": 0.436,
+  "ban-ve/dap-ghim/sleeping": 0.456,
+  "ban-ve/kep-giay/thinking": 0.505,
+  "ban-ve/kep-giay/working": 0.453,
+  "ban-ve/kep-giay/success": 0.447,
+  "ban-ve/kep-giay/error": 0.511,
+  "ban-ve/kep-giay/sleeping": 0.489,
+  "ban-ve/tay/thinking": 0.498,
+  "ban-ve/tay/working": 0.433,
+  "ban-ve/tay/success": 0.485,
+  "ban-ve/tay/error": 0.451,
+  "ban-ve/tay/sleeping": 0.479,
+  "ban-ve/giay-note/thinking": 0.317,
+  "ban-ve/giay-note/working": 0.274,
+  "ban-ve/giay-note/success": 0.387,
+  "ban-ve/giay-note/error": 0.288,
+  "ban-ve/giay-note/sleeping": 0.286,
+  "ban-ve/keo/thinking": 0.457,
+  "ban-ve/keo/working": 0.393,
+  "ban-ve/keo/success": 0.462,
+  "ban-ve/keo/error": 0.467,
+  "ban-ve/keo/sleeping": 0.44,
+  "ban-ve/da-quang/thinking": 0.489,
+  "ban-ve/da-quang/working": 0.41,
+  "ban-ve/da-quang/success": 0.515,
+  "ban-ve/da-quang/error": 0.45,
+  "ban-ve/da-quang/sleeping": 0.467,
+  "ban-ve/kep-buom/thinking": 0.296,
+  "ban-ve/kep-buom/working": 0.24,
+  "ban-ve/kep-buom/success": 0.327,
+  "ban-ve/kep-buom/error": 0.283,
+  "ban-ve/kep-buom/sleeping": 0.255,
+  "xuc-xac/phu-thuy-d20/thinking": 0.479,
+  "xuc-xac/phu-thuy-d20/working": 0.404,
+  "xuc-xac/phu-thuy-d20/success": 0.451,
+  "xuc-xac/phu-thuy-d20/error": 0.445,
+  "xuc-xac/phu-thuy-d20/sleeping": 0.457,
+  "xuc-xac/hiep-si-khien-d12/thinking": 0.434,
+  "xuc-xac/hiep-si-khien-d12/working": 0.381,
+  "xuc-xac/hiep-si-khien-d12/success": 0.43,
+  "xuc-xac/hiep-si-khien-d12/error": 0.401,
+  "xuc-xac/hiep-si-khien-d12/sleeping": 0.421,
+  "xuc-xac/thi-si-lute-d10/thinking": 0.43,
+  "xuc-xac/thi-si-lute-d10/working": 0.361,
+  "xuc-xac/thi-si-lute-d10/success": 0.42,
+  "xuc-xac/thi-si-lute-d10/error": 0.38,
+  "xuc-xac/thi-si-lute-d10/sleeping": 0.404,
+  "xuc-xac/cung-thu-d8/thinking": 0.484,
+  "xuc-xac/cung-thu-d8/working": 0.424,
+  "xuc-xac/cung-thu-d8/success": 0.481,
+  "xuc-xac/cung-thu-d8/error": 0.48,
+  "xuc-xac/cung-thu-d8/sleeping": 0.468,
+  "xuc-xac/hoc-gia-cuon-d6/thinking": 0.464,
+  "xuc-xac/hoc-gia-cuon-d6/working": 0.393,
+  "xuc-xac/hoc-gia-cuon-d6/success": 0.444,
+  "xuc-xac/hoc-gia-cuon-d6/error": 0.426,
+  "xuc-xac/hoc-gia-cuon-d6/sleeping": 0.417,
+  "xuc-xac/dao-tac-chia-d4/thinking": 0.446,
+  "xuc-xac/dao-tac-chia-d4/working": 0.399,
+  "xuc-xac/dao-tac-chia-d4/success": 0.436,
+  "xuc-xac/dao-tac-chia-d4/error": 0.407,
+  "xuc-xac/dao-tac-chia-d4/sleeping": 0.429,
+  "xuc-xac/tu-si-chen/thinking": 0.425,
+  "xuc-xac/tu-si-chen/working": 0.355,
+  "xuc-xac/tu-si-chen/success": 0.408,
+  "xuc-xac/tu-si-chen/error": 0.37,
+  "xuc-xac/tu-si-chen/sleeping": 0.388,
+  "xuc-xac/nguoi-dan-duong-ban-do/thinking": 0.475,
+  "xuc-xac/nguoi-dan-duong-ban-do/working": 0.411,
+  "xuc-xac/nguoi-dan-duong-ban-do/success": 0.451,
+  "xuc-xac/nguoi-dan-duong-ban-do/error": 0.452,
+  "xuc-xac/nguoi-dan-duong-ban-do/sleeping": 0.45,
+  "xuc-xac/den-dau/thinking": 0.449,
+  "xuc-xac/den-dau/working": 0.396,
+  "xuc-xac/den-dau/success": 0.447,
+  "xuc-xac/den-dau/error": 0.393,
+  "xuc-xac/den-dau/sleeping": 0.433,
+  "xuc-xac/la-ban/thinking": 0.441,
+  "xuc-xac/la-ban/working": 0.359,
+  "xuc-xac/la-ban/success": 0.448,
+  "xuc-xac/la-ban/error": 0.36,
+  "xuc-xac/la-ban/sleeping": 0.391,
+  "via-he/xe-banh-mi/thinking": 0.477,
+  "via-he/xe-banh-mi/working": 0.417,
+  "via-he/xe-banh-mi/success": 0.471,
+  "via-he/xe-banh-mi/error": 0.434,
+  "via-he/xe-banh-mi/sleeping": 0.455,
+  "via-he/ganh-pho/thinking": 0.453,
+  "via-he/ganh-pho/working": 0.39,
+  "via-he/ganh-pho/success": 0.475,
+  "via-he/ganh-pho/error": 0.409,
+  "via-he/ganh-pho/sleeping": 0.452,
+  "via-he/xe-nuoc-mia/thinking": 0.482,
+  "via-he/xe-nuoc-mia/working": 0.397,
+  "via-he/xe-nuoc-mia/success": 0.485,
+  "via-he/xe-nuoc-mia/error": 0.402,
+  "via-he/xe-nuoc-mia/sleeping": 0.453,
+  "via-he/xe-ca-phe/thinking": 0.491,
+  "via-he/xe-ca-phe/working": 0.448,
+  "via-he/xe-ca-phe/success": 0.458,
+  "via-he/xe-ca-phe/error": 0.415,
+  "via-he/xe-ca-phe/sleeping": 0.448,
+  "via-he/noi-bun/thinking": 0.482,
+  "via-he/noi-bun/working": 0.429,
+  "via-he/noi-bun/success": 0.485,
+  "via-he/noi-bun/error": 0.444,
+  "via-he/noi-bun/sleeping": 0.466,
+  "via-he/xe-xoi/thinking": 0.495,
+  "via-he/xe-xoi/working": 0.436,
+  "via-he/xe-xoi/success": 0.477,
+  "via-he/xe-xoi/error": 0.432,
+  "via-he/xe-xoi/sleeping": 0.463,
+  "via-he/xe-kem/thinking": 0.433,
+  "via-he/xe-kem/working": 0.353,
+  "via-he/xe-kem/success": 0.443,
+  "via-he/xe-kem/error": 0.367,
+  "via-he/xe-kem/sleeping": 0.394,
+  "via-he/tra-da/thinking": 0.444,
+  "via-he/tra-da/working": 0.383,
+  "via-he/tra-da/success": 0.483,
+  "via-he/tra-da/error": 0.395,
+  "via-he/tra-da/sleeping": 0.412,
+  "via-he/bap-nuong/thinking": 0.514,
+  "via-he/bap-nuong/working": 0.444,
+  "via-he/bap-nuong/success": 0.489,
+  "via-he/bap-nuong/error": 0.435,
+  "via-he/bap-nuong/sleeping": 0.489,
+  "via-he/noi-che/thinking": 0.431,
+  "via-he/noi-che/working": 0.372,
+  "via-he/noi-che/success": 0.409,
+  "via-he/noi-che/error": 0.375,
+  "via-he/noi-che/sleeping": 0.409,
+  "mecha/mecha-chi-huy/thinking": 0.314,
+  "mecha/mecha-chi-huy/working": 0.283,
+  "mecha/mecha-chi-huy/success": 0.388,
+  "mecha/mecha-chi-huy/error": 0.32,
+  "mecha/mecha-chi-huy/sleeping": 0.305,
+  "mecha/mecha-ky-thuat/thinking": 0.484,
+  "mecha/mecha-ky-thuat/working": 0.449,
+  "mecha/mecha-ky-thuat/success": 0.493,
+  "mecha/mecha-ky-thuat/error": 0.467,
+  "mecha/mecha-ky-thuat/sleeping": 0.502,
+  "mecha/mecha-trinh-sat/thinking": 0.516,
+  "mecha/mecha-trinh-sat/working": 0.469,
+  "mecha/mecha-trinh-sat/success": 0.477,
+  "mecha/mecha-trinh-sat/error": 0.507,
+  "mecha/mecha-trinh-sat/sleeping": 0.496,
+  "mecha/mecha-hacker/thinking": 0.353,
+  "mecha/mecha-hacker/working": 0.307,
+  "mecha/mecha-hacker/success": 0.454,
+  "mecha/mecha-hacker/error": 0.362,
+  "mecha/mecha-hacker/sleeping": 0.363,
+  "mecha/mecha-khien/thinking": 0.318,
+  "mecha/mecha-khien/working": 0.279,
+  "mecha/mecha-khien/success": 0.432,
+  "mecha/mecha-khien/error": 0.33,
+  "mecha/mecha-khien/sleeping": 0.325,
+  "mecha/mecha-toc-do/thinking": 0.435,
+  "mecha/mecha-toc-do/working": 0.403,
+  "mecha/mecha-toc-do/success": 0.493,
+  "mecha/mecha-toc-do/error": 0.44,
+  "mecha/mecha-toc-do/sleeping": 0.467,
+  "mecha/mecha-van-tai/thinking": 0.421,
+  "mecha/mecha-van-tai/working": 0.372,
+  "mecha/mecha-van-tai/success": 0.421,
+  "mecha/mecha-van-tai/error": 0.408,
+  "mecha/mecha-van-tai/sleeping": 0.422,
+  "mecha/mecha-y-te/thinking": 0.292,
+  "mecha/mecha-y-te/working": 0.244,
+  "mecha/mecha-y-te/success": 0.365,
+  "mecha/mecha-y-te/error": 0.309,
+  "mecha/mecha-y-te/sleeping": 0.28,
+  "mecha/mecha-radar/thinking": 0.458,
+  "mecha/mecha-radar/working": 0.413,
+  "mecha/mecha-radar/success": 0.459,
+  "mecha/mecha-radar/error": 0.433,
+  "mecha/mecha-radar/sleeping": 0.45,
+  "mecha/mecha-hang-nang/thinking": 0.406,
+  "mecha/mecha-hang-nang/working": 0.353,
+  "mecha/mecha-hang-nang/success": 0.414,
+  "mecha/mecha-hang-nang/error": 0.4,
+  "mecha/mecha-hang-nang/sleeping": 0.387,
+  "h-ascii/con-tro-nhap-nhay/thinking": 0.432,
+  "h-ascii/con-tro-nhap-nhay/working": 0.358,
+  "h-ascii/con-tro-nhap-nhay/success": 0.375,
+  "h-ascii/con-tro-nhap-nhay/error": 0.396,
+  "h-ascii/con-tro-nhap-nhay/sleeping": 0.382,
+  "h-ascii/dau-root/thinking": 0.426,
+  "h-ascii/dau-root/working": 0.357,
+  "h-ascii/dau-root/success": 0.356,
+  "h-ascii/dau-root/error": 0.387,
+  "h-ascii/dau-root/sleeping": 0.337,
+  "h-ascii/ke-grep/thinking": 0.41,
+  "h-ascii/ke-grep/working": 0.36,
+  "h-ascii/ke-grep/success": 0.355,
+  "h-ascii/ke-grep/error": 0.403,
+  "h-ascii/ke-grep/sleeping": 0.397,
+  "h-ascii/tho-pipe/thinking": 0.425,
+  "h-ascii/tho-pipe/working": 0.342,
+  "h-ascii/tho-pipe/success": 0.371,
+  "h-ascii/tho-pipe/error": 0.384,
+  "h-ascii/tho-pipe/sleeping": 0.342,
+  "h-ascii/bong-cron/thinking": 0.42,
+  "h-ascii/bong-cron/working": 0.367,
+  "h-ascii/bong-cron/success": 0.321,
+  "h-ascii/bong-cron/error": 0.396,
+  "h-ascii/bong-cron/sleeping": 0.367,
+  "h-ascii/daemon/thinking": 0.495,
+  "h-ascii/daemon/working": 0.412,
+  "h-ascii/daemon/success": 0.383,
+  "h-ascii/daemon/error": 0.437,
+  "h-ascii/daemon/sleeping": 0.424,
+  "h-ascii/ke-diff/thinking": 0.425,
+  "h-ascii/ke-diff/working": 0.376,
+  "h-ascii/ke-diff/success": 0.383,
+  "h-ascii/ke-diff/error": 0.414,
+  "h-ascii/ke-diff/sleeping": 0.4,
+  "h-ascii/tho-go-roi/thinking": 0.439,
+  "h-ascii/tho-go-roi/working": 0.358,
+  "h-ascii/tho-go-roi/success": 0.375,
+  "h-ascii/tho-go-roi/error": 0.399,
+  "h-ascii/tho-go-roi/sleeping": 0.35,
+  "h-ascii/nguoi-gac-firewall/thinking": 0.423,
+  "h-ascii/nguoi-gac-firewall/working": 0.34,
+  "h-ascii/nguoi-gac-firewall/success": 0.345,
+  "h-ascii/nguoi-gac-firewall/error": 0.383,
+  "h-ascii/nguoi-gac-firewall/sleeping": 0.343,
+  "h-ascii/ke-ping/thinking": 0.41,
+  "h-ascii/ke-ping/working": 0.353,
+  "h-ascii/ke-ping/success": 0.417,
+  "h-ascii/ke-ping/error": 0.416,
+  "h-ascii/ke-ping/sleeping": 0.406,
+  "h-mask/mat-na-luc-giac/thinking": 0.3,
+  "h-mask/mat-na-luc-giac/working": 0.26,
+  "h-mask/mat-na-luc-giac/success": 0.34,
+  "h-mask/mat-na-luc-giac/error": 0.267,
+  "h-mask/mat-na-luc-giac/sleeping": 0.25,
+  "h-mask/mat-na-khe/thinking": 0.425,
+  "h-mask/mat-na-khe/working": 0.352,
+  "h-mask/mat-na-khe/success": 0.42,
+  "h-mask/mat-na-khe/error": 0.348,
+  "h-mask/mat-na-khe/sleeping": 0.373,
+  "h-mask/mat-na-vong/thinking": 0.415,
+  "h-mask/mat-na-vong/working": 0.36,
+  "h-mask/mat-na-vong/success": 0.333,
+  "h-mask/mat-na-vong/error": 0.325,
+  "h-mask/mat-na-vong/sleeping": 0.365,
+  "h-mask/mat-na-chu-thap/thinking": 0.292,
+  "h-mask/mat-na-chu-thap/working": 0.242,
+  "h-mask/mat-na-chu-thap/success": 0.352,
+  "h-mask/mat-na-chu-thap/error": 0.292,
+  "h-mask/mat-na-chu-thap/sleeping": 0.275,
+  "h-mask/mat-na-mach/thinking": 0.309,
+  "h-mask/mat-na-mach/working": 0.259,
+  "h-mask/mat-na-mach/success": 0.303,
+  "h-mask/mat-na-mach/error": 0.267,
+  "h-mask/mat-na-mach/sleeping": 0.246,
+  "h-mask/mat-na-khoa/thinking": 0.432,
+  "h-mask/mat-na-khoa/working": 0.362,
+  "h-mask/mat-na-khoa/success": 0.386,
+  "h-mask/mat-na-khoa/error": 0.356,
+  "h-mask/mat-na-khoa/sleeping": 0.37,
+  "h-mask/mat-na-khien/thinking": 0.392,
+  "h-mask/mat-na-khien/working": 0.331,
+  "h-mask/mat-na-khien/success": 0.385,
+  "h-mask/mat-na-khien/error": 0.318,
+  "h-mask/mat-na-khien/sleeping": 0.35,
+  "h-mask/mat-na-mat/thinking": 0.282,
+  "h-mask/mat-na-mat/working": 0.232,
+  "h-mask/mat-na-mat/success": 0.356,
+  "h-mask/mat-na-mat/error": 0.283,
+  "h-mask/mat-na-mat/sleeping": 0.261,
+  "h-mask/mat-na-trang/thinking": 0.445,
+  "h-mask/mat-na-trang/working": 0.392,
+  "h-mask/mat-na-trang/success": 0.401,
+  "h-mask/mat-na-trang/error": 0.379,
+  "h-mask/mat-na-trang/sleeping": 0.394,
+  "h-mask/mat-na-song/thinking": 0.39,
+  "h-mask/mat-na-song/working": 0.319,
+  "h-mask/mat-na-song/success": 0.37,
+  "h-mask/mat-na-song/error": 0.318,
+  "h-mask/mat-na-song/sleeping": 0.331,
+  "h-glitch/lang-tru/thinking": 0.472,
+  "h-glitch/lang-tru/working": 0.416,
+  "h-glitch/lang-tru/success": 0.489,
+  "h-glitch/lang-tru/error": 0.449,
+  "h-glitch/lang-tru/sleeping": 0.482,
+  "h-glitch/cau-luoi/thinking": 0.45,
+  "h-glitch/cau-luoi/working": 0.385,
+  "h-glitch/cau-luoi/success": 0.438,
+  "h-glitch/cau-luoi/error": 0.387,
+  "h-glitch/cau-luoi/sleeping": 0.426,
+  "h-glitch/khoi-lap-phuong/thinking": 0.444,
+  "h-glitch/khoi-lap-phuong/working": 0.38,
+  "h-glitch/khoi-lap-phuong/success": 0.447,
+  "h-glitch/khoi-lap-phuong/error": 0.415,
+  "h-glitch/khoi-lap-phuong/sleeping": 0.415,
+  "h-glitch/vong-xuyen/thinking": 0.483,
+  "h-glitch/vong-xuyen/working": 0.434,
+  "h-glitch/vong-xuyen/success": 0.489,
+  "h-glitch/vong-xuyen/error": 0.445,
+  "h-glitch/vong-xuyen/sleeping": 0.488,
+  "h-glitch/kim-tu-thap/thinking": 0.502,
+  "h-glitch/kim-tu-thap/working": 0.434,
+  "h-glitch/kim-tu-thap/success": 0.492,
+  "h-glitch/kim-tu-thap/error": 0.459,
+  "h-glitch/kim-tu-thap/sleeping": 0.484,
+  "h-glitch/xoan-kep/thinking": 0.448,
+  "h-glitch/xoan-kep/working": 0.383,
+  "h-glitch/xoan-kep/success": 0.441,
+  "h-glitch/xoan-kep/error": 0.407,
+  "h-glitch/xoan-kep/sleeping": 0.431,
+  "h-glitch/manh-vo/thinking": 0.464,
+  "h-glitch/manh-vo/working": 0.397,
+  "h-glitch/manh-vo/success": 0.5,
+  "h-glitch/manh-vo/error": 0.458,
+  "h-glitch/manh-vo/sleeping": 0.457,
+  "h-glitch/tia-quet/thinking": 0.498,
+  "h-glitch/tia-quet/working": 0.438,
+  "h-glitch/tia-quet/success": 0.502,
+  "h-glitch/tia-quet/error": 0.434,
+  "h-glitch/tia-quet/sleeping": 0.5,
+  "h-glitch/cong/thinking": 0.456,
+  "h-glitch/cong/working": 0.382,
+  "h-glitch/cong/success": 0.45,
+  "h-glitch/cong/error": 0.404,
+  "h-glitch/cong/sleeping": 0.423,
+  "h-glitch/hat-nhan/thinking": 0.462,
+  "h-glitch/hat-nhan/working": 0.386,
+  "h-glitch/hat-nhan/success": 0.445,
+  "h-glitch/hat-nhan/error": 0.416,
+  "h-glitch/hat-nhan/sleeping": 0.412,
+  "h-heist/ong-ban-ve/thinking": 0.347,
+  "h-heist/ong-ban-ve/working": 0.327,
+  "h-heist/ong-ban-ve/success": 0.318,
+  "h-heist/ong-ban-ve/error": 0.309,
+  "h-heist/ong-ban-ve/sleeping": 0.297,
+  "h-heist/bo-mo-khoa/thinking": 0.307,
+  "h-heist/bo-mo-khoa/working": 0.255,
+  "h-heist/bo-mo-khoa/success": 0.356,
+  "h-heist/bo-mo-khoa/error": 0.33,
+  "h-heist/bo-mo-khoa/sleeping": 0.266,
+  "h-heist/the-tu/thinking": 0.495,
+  "h-heist/the-tu/working": 0.444,
+  "h-heist/the-tu/success": 0.447,
+  "h-heist/the-tu/error": 0.448,
+  "h-heist/the-tu/sleeping": 0.46,
+  "h-heist/mat-so-ket/thinking": 0.343,
+  "h-heist/mat-so-ket/working": 0.292,
+  "h-heist/mat-so-ket/success": 0.363,
+  "h-heist/mat-so-ket/error": 0.342,
+  "h-heist/mat-so-ket/sleeping": 0.312,
+  "h-heist/moc-day/thinking": 0.303,
+  "h-heist/moc-day/working": 0.247,
+  "h-heist/moc-day/success": 0.366,
+  "h-heist/moc-day/error": 0.273,
+  "h-heist/moc-day/sleeping": 0.257,
+  "h-heist/usb/thinking": 0.309,
+  "h-heist/usb/working": 0.262,
+  "h-heist/usb/success": 0.295,
+  "h-heist/usb/error": 0.333,
+  "h-heist/usb/sleeping": 0.268,
+  "h-heist/tai-nghe/thinking": 0.42,
+  "h-heist/tai-nghe/working": 0.356,
+  "h-heist/tai-nghe/success": 0.414,
+  "h-heist/tai-nghe/error": 0.397,
+  "h-heist/tai-nghe/sleeping": 0.38,
+  "h-heist/den-pin/thinking": 0.282,
+  "h-heist/den-pin/working": 0.23,
+  "h-heist/den-pin/success": 0.365,
+  "h-heist/den-pin/error": 0.313,
+  "h-heist/den-pin/sleeping": 0.27,
+  "h-heist/gang-tay/thinking": 0.402,
+  "h-heist/gang-tay/working": 0.343,
+  "h-heist/gang-tay/success": 0.36,
+  "h-heist/gang-tay/error": 0.396,
+  "h-heist/gang-tay/sleeping": 0.341,
+  "h-heist/tui-do/thinking": 0.448,
+  "h-heist/tui-do/working": 0.391,
+  "h-heist/tui-do/success": 0.417,
+  "h-heist/tui-do/error": 0.376,
+  "h-heist/tui-do/sleeping": 0.412,
+  "h-bbs/modem/thinking": 0.396,
+  "h-bbs/modem/working": 0.326,
+  "h-bbs/modem/success": 0.345,
+  "h-bbs/modem/error": 0.341,
+  "h-bbs/modem/sleeping": 0.339,
+  "h-bbs/dia-mem/thinking": 0.406,
+  "h-bbs/dia-mem/working": 0.35,
+  "h-bbs/dia-mem/success": 0.361,
+  "h-bbs/dia-mem/error": 0.349,
+  "h-bbs/dia-mem/sleeping": 0.365,
+  "h-bbs/bot-dien-thoai/thinking": 0.384,
+  "h-bbs/bot-dien-thoai/working": 0.337,
+  "h-bbs/bot-dien-thoai/success": 0.352,
+  "h-bbs/bot-dien-thoai/error": 0.39,
+  "h-bbs/bot-dien-thoai/sleeping": 0.36,
+  "h-bbs/cassette/thinking": 0.407,
+  "h-bbs/cassette/working": 0.343,
+  "h-bbs/cassette/success": 0.333,
+  "h-bbs/cassette/error": 0.348,
+  "h-bbs/cassette/sleeping": 0.329,
+  "h-bbs/can-dieu-khien/thinking": 0.368,
+  "h-bbs/can-dieu-khien/working": 0.306,
+  "h-bbs/can-dieu-khien/success": 0.322,
+  "h-bbs/can-dieu-khien/error": 0.332,
+  "h-bbs/can-dieu-khien/sleeping": 0.321,
+  "h-bbs/bo-ghep-am/thinking": 0.407,
+  "h-bbs/bo-ghep-am/working": 0.336,
+  "h-bbs/bo-ghep-am/success": 0.371,
+  "h-bbs/bo-ghep-am/error": 0.373,
+  "h-bbs/bo-ghep-am/sleeping": 0.378,
+  "h-bbs/may-nhan-tin/thinking": 0.354,
+  "h-bbs/may-nhan-tin/working": 0.297,
+  "h-bbs/may-nhan-tin/success": 0.356,
+  "h-bbs/may-nhan-tin/error": 0.345,
+  "h-bbs/may-nhan-tin/sleeping": 0.329,
+  "h-bbs/dia-cd/thinking": 0.382,
+  "h-bbs/dia-cd/working": 0.318,
+  "h-bbs/dia-cd/success": 0.305,
+  "h-bbs/dia-cd/error": 0.316,
+  "h-bbs/dia-cd/sleeping": 0.291,
+  "h-bbs/laptop-doi-dau/thinking": 0.414,
+  "h-bbs/laptop-doi-dau/working": 0.35,
+  "h-bbs/laptop-doi-dau/success": 0.407,
+  "h-bbs/laptop-doi-dau/error": 0.376,
+  "h-bbs/laptop-doi-dau/sleeping": 0.38,
+  "h-bbs/ang-ten/thinking": 0.333,
+  "h-bbs/ang-ten/working": 0.279,
+  "h-bbs/ang-ten/success": 0.372,
+  "h-bbs/ang-ten/error": 0.331,
+  "h-bbs/ang-ten/sleeping": 0.309,
+  "h-keycap/phim-esc/thinking": 0.462,
+  "h-keycap/phim-esc/working": 0.392,
+  "h-keycap/phim-esc/success": 0.444,
+  "h-keycap/phim-esc/error": 0.425,
+  "h-keycap/phim-esc/sleeping": 0.434,
+  "h-keycap/phim-enter/thinking": 0.497,
+  "h-keycap/phim-enter/working": 0.442,
+  "h-keycap/phim-enter/success": 0.485,
+  "h-keycap/phim-enter/error": 0.469,
+  "h-keycap/phim-enter/sleeping": 0.495,
+  "h-keycap/phim-tab/thinking": 0.465,
+  "h-keycap/phim-tab/working": 0.396,
+  "h-keycap/phim-tab/success": 0.44,
+  "h-keycap/phim-tab/error": 0.44,
+  "h-keycap/phim-tab/sleeping": 0.445,
+  "h-keycap/phim-space/thinking": 0.486,
+  "h-keycap/phim-space/working": 0.428,
+  "h-keycap/phim-space/success": 0.455,
+  "h-keycap/phim-space/error": 0.465,
+  "h-keycap/phim-space/sleeping": 0.463,
+  "h-keycap/phim-mui-ten/thinking": 0.449,
+  "h-keycap/phim-mui-ten/working": 0.376,
+  "h-keycap/phim-mui-ten/success": 0.447,
+  "h-keycap/phim-mui-ten/error": 0.421,
+  "h-keycap/phim-mui-ten/sleeping": 0.421,
+  "h-keycap/phim-khien/thinking": 0.462,
+  "h-keycap/phim-khien/working": 0.406,
+  "h-keycap/phim-khien/success": 0.481,
+  "h-keycap/phim-khien/error": 0.427,
+  "h-keycap/phim-khien/sleeping": 0.471,
+  "h-keycap/phim-kinh-lup/thinking": 0.472,
+  "h-keycap/phim-kinh-lup/working": 0.411,
+  "h-keycap/phim-kinh-lup/success": 0.504,
+  "h-keycap/phim-kinh-lup/error": 0.439,
+  "h-keycap/phim-kinh-lup/sleeping": 0.458,
+  "h-keycap/phim-tia-set/thinking": 0.463,
+  "h-keycap/phim-tia-set/working": 0.394,
+  "h-keycap/phim-tia-set/success": 0.475,
+  "h-keycap/phim-tia-set/error": 0.451,
+  "h-keycap/phim-tia-set/sleeping": 0.438,
+  "h-keycap/phim-banh-rang/thinking": 0.505,
+  "h-keycap/phim-banh-rang/working": 0.46,
+  "h-keycap/phim-banh-rang/success": 0.47,
+  "h-keycap/phim-banh-rang/error": 0.464,
+  "h-keycap/phim-banh-rang/sleeping": 0.495,
+  "h-keycap/phim-bo/thinking": 0.481,
+  "h-keycap/phim-bo/working": 0.401,
+  "h-keycap/phim-bo/success": 0.462,
+  "h-keycap/phim-bo/error": 0.421,
+  "h-keycap/phim-bo/sleeping": 0.443,
+  "a-poster/trung-si/thinking": 0.397,
+  "a-poster/trung-si/working": 0.348,
+  "a-poster/trung-si/success": 0.398,
+  "a-poster/trung-si/error": 0.338,
+  "a-poster/trung-si/sleeping": 0.375,
+  "a-poster/quan-y/thinking": 0.426,
+  "a-poster/quan-y/working": 0.337,
+  "a-poster/quan-y/success": 0.386,
+  "a-poster/quan-y/error": 0.323,
+  "a-poster/quan-y/sleeping": 0.342,
+  "a-poster/cong-binh/thinking": 0.42,
+  "a-poster/cong-binh/working": 0.358,
+  "a-poster/cong-binh/success": 0.36,
+  "a-poster/cong-binh/error": 0.362,
+  "a-poster/cong-binh/sleeping": 0.38,
+  "a-poster/linh-thong-tin/thinking": 0.427,
+  "a-poster/linh-thong-tin/working": 0.38,
+  "a-poster/linh-thong-tin/success": 0.403,
+  "a-poster/linh-thong-tin/error": 0.393,
+  "a-poster/linh-thong-tin/sleeping": 0.417,
+  "a-poster/trinh-sat/thinking": 0.456,
+  "a-poster/trinh-sat/working": 0.388,
+  "a-poster/trinh-sat/success": 0.413,
+  "a-poster/trinh-sat/error": 0.378,
+  "a-poster/trinh-sat/sleeping": 0.428,
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom/thinking": 0.371,
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom/working": 0.274,
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom/success": 0.261,
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom/error": 0.304,
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom/sleeping": 0.296,
+  "a-poster/ra-pha-bom-eod/thinking": 0.387,
+  "a-poster/ra-pha-bom-eod/working": 0.333,
+  "a-poster/ra-pha-bom-eod/success": 0.343,
+  "a-poster/ra-pha-bom-eod/error": 0.362,
+  "a-poster/ra-pha-bom-eod/sleeping": 0.37,
+  "a-poster/hau-can/thinking": 0.415,
+  "a-poster/hau-can/working": 0.348,
+  "a-poster/hau-can/success": 0.378,
+  "a-poster/hau-can/error": 0.361,
+  "a-poster/hau-can/sleeping": 0.393,
+  "a-poster/linh-du/thinking": 0.376,
+  "a-poster/linh-du/working": 0.285,
+  "a-poster/linh-du/success": 0.328,
+  "a-poster/linh-du/error": 0.306,
+  "a-poster/linh-du/sleeping": 0.3,
+  "a-poster/tho-may/thinking": 0.422,
+  "a-poster/tho-may/working": 0.373,
+  "a-poster/tho-may/success": 0.373,
+  "a-poster/tho-may/error": 0.395,
+  "a-poster/tho-may/sleeping": 0.403,
+  "a-dogtag/the-mui-ten/thinking": 0.343,
+  "a-dogtag/the-mui-ten/working": 0.285,
+  "a-dogtag/the-mui-ten/success": 0.313,
+  "a-dogtag/the-mui-ten/error": 0.316,
+  "a-dogtag/the-mui-ten/sleeping": 0.298,
+  "a-dogtag/the-chu-thap/thinking": 0.308,
+  "a-dogtag/the-chu-thap/working": 0.266,
+  "a-dogtag/the-chu-thap/success": 0.386,
+  "a-dogtag/the-chu-thap/error": 0.294,
+  "a-dogtag/the-chu-thap/sleeping": 0.27,
+  "a-dogtag/the-co-le/thinking": 0.379,
+  "a-dogtag/the-co-le/working": 0.327,
+  "a-dogtag/the-co-le/success": 0.385,
+  "a-dogtag/the-co-le/error": 0.342,
+  "a-dogtag/the-co-le/sleeping": 0.364,
+  "a-dogtag/the-song/thinking": 0.281,
+  "a-dogtag/the-song/working": 0.234,
+  "a-dogtag/the-song/success": 0.25,
+  "a-dogtag/the-song/error": 0.289,
+  "a-dogtag/the-song/sleeping": 0.236,
+  "a-dogtag/the-kinh-lup/thinking": 0.317,
+  "a-dogtag/the-kinh-lup/working": 0.261,
+  "a-dogtag/the-kinh-lup/success": 0.388,
+  "a-dogtag/the-kinh-lup/error": 0.327,
+  "a-dogtag/the-kinh-lup/sleeping": 0.292,
+  "a-dogtag/the-hong-tam/thinking": 0.265,
+  "a-dogtag/the-hong-tam/working": 0.217,
+  "a-dogtag/the-hong-tam/success": 0.288,
+  "a-dogtag/the-hong-tam/error": 0.288,
+  "a-dogtag/the-hong-tam/sleeping": 0.223,
+  "a-dogtag/the-tia-lua/thinking": 0.401,
+  "a-dogtag/the-tia-lua/working": 0.337,
+  "a-dogtag/the-tia-lua/success": 0.369,
+  "a-dogtag/the-tia-lua/error": 0.339,
+  "a-dogtag/the-tia-lua/sleeping": 0.38,
+  "a-dogtag/the-hop/thinking": 0.243,
+  "a-dogtag/the-hop/working": 0.186,
+  "a-dogtag/the-hop/success": 0.257,
+  "a-dogtag/the-hop/error": 0.252,
+  "a-dogtag/the-hop/sleeping": 0.194,
+  "a-dogtag/the-khien/thinking": 0.253,
+  "a-dogtag/the-khien/working": 0.214,
+  "a-dogtag/the-khien/success": 0.289,
+  "a-dogtag/the-khien/error": 0.277,
+  "a-dogtag/the-khien/sleeping": 0.221,
+  "a-dogtag/the-la-ban/thinking": 0.414,
+  "a-dogtag/the-la-ban/working": 0.358,
+  "a-dogtag/the-la-ban/success": 0.386,
+  "a-dogtag/the-la-ban/error": 0.355,
+  "a-dogtag/the-la-ban/sleeping": 0.386,
+  "a-patch/patch-mui-ten-vang/thinking": 0.329,
+  "a-patch/patch-mui-ten-vang/working": 0.259,
+  "a-patch/patch-mui-ten-vang/success": 0.363,
+  "a-patch/patch-mui-ten-vang/error": 0.308,
+  "a-patch/patch-mui-ten-vang/sleeping": 0.298,
+  "a-patch/patch-chu-thap/thinking": 0.411,
+  "a-patch/patch-chu-thap/working": 0.36,
+  "a-patch/patch-chu-thap/success": 0.421,
+  "a-patch/patch-chu-thap/error": 0.353,
+  "a-patch/patch-chu-thap/sleeping": 0.385,
+  "a-patch/patch-banh-rang/thinking": 0.329,
+  "a-patch/patch-banh-rang/working": 0.274,
+  "a-patch/patch-banh-rang/success": 0.313,
+  "a-patch/patch-banh-rang/error": 0.337,
+  "a-patch/patch-banh-rang/sleeping": 0.3,
+  "a-patch/patch-tia-chop/thinking": 0.331,
+  "a-patch/patch-tia-chop/working": 0.278,
+  "a-patch/patch-tia-chop/success": 0.312,
+  "a-patch/patch-tia-chop/error": 0.317,
+  "a-patch/patch-tia-chop/sleeping": 0.318,
+  "a-patch/patch-ong-nhom/thinking": 0.28,
+  "a-patch/patch-ong-nhom/working": 0.225,
+  "a-patch/patch-ong-nhom/success": 0.292,
+  "a-patch/patch-ong-nhom/error": 0.309,
+  "a-patch/patch-ong-nhom/sleeping": 0.24,
+  "a-patch/patch-hong-tam/thinking": 0.406,
+  "a-patch/patch-hong-tam/working": 0.341,
+  "a-patch/patch-hong-tam/success": 0.356,
+  "a-patch/patch-hong-tam/error": 0.348,
+  "a-patch/patch-hong-tam/sleeping": 0.383,
+  "a-patch/patch-ngoi-no/thinking": 0.321,
+  "a-patch/patch-ngoi-no/working": 0.259,
+  "a-patch/patch-ngoi-no/success": 0.355,
+  "a-patch/patch-ngoi-no/error": 0.312,
+  "a-patch/patch-ngoi-no/sleeping": 0.298,
+  "a-patch/patch-thung-hang/thinking": 0.347,
+  "a-patch/patch-thung-hang/working": 0.301,
+  "a-patch/patch-thung-hang/success": 0.318,
+  "a-patch/patch-thung-hang/error": 0.341,
+  "a-patch/patch-thung-hang/sleeping": 0.336,
+  "a-patch/patch-du/thinking": 0.429,
+  "a-patch/patch-du/working": 0.361,
+  "a-patch/patch-du/success": 0.364,
+  "a-patch/patch-du/error": 0.373,
+  "a-patch/patch-du/sleeping": 0.402,
+  "a-patch/patch-nui/thinking": 0.315,
+  "a-patch/patch-nui/working": 0.255,
+  "a-patch/patch-nui/success": 0.325,
+  "a-patch/patch-nui/error": 0.316,
+  "a-patch/patch-nui/sleeping": 0.27,
+  "a-convoy/xe-boc-thep/thinking": 0.325,
+  "a-convoy/xe-boc-thep/working": 0.269,
+  "a-convoy/xe-boc-thep/success": 0.364,
+  "a-convoy/xe-boc-thep/error": 0.316,
+  "a-convoy/xe-boc-thep/sleeping": 0.277,
+  "a-convoy/jeep/thinking": 0.385,
+  "a-convoy/jeep/working": 0.318,
+  "a-convoy/jeep/success": 0.35,
+  "a-convoy/jeep/error": 0.324,
+  "a-convoy/jeep/sleeping": 0.365,
+  "a-convoy/truc-thang/thinking": 0.37,
+  "a-convoy/truc-thang/working": 0.305,
+  "a-convoy/truc-thang/success": 0.325,
+  "a-convoy/truc-thang/error": 0.321,
+  "a-convoy/truc-thang/sleeping": 0.326,
+  "a-convoy/xe-tang-tron/thinking": 0.336,
+  "a-convoy/xe-tang-tron/working": 0.29,
+  "a-convoy/xe-tang-tron/success": 0.343,
+  "a-convoy/xe-tang-tron/error": 0.323,
+  "a-convoy/xe-tang-tron/sleeping": 0.329,
+  "a-convoy/xe-tai/thinking": 0.302,
+  "a-convoy/xe-tai/working": 0.245,
+  "a-convoy/xe-tai/success": 0.295,
+  "a-convoy/xe-tai/error": 0.319,
+  "a-convoy/xe-tai/sleeping": 0.268,
+  "a-convoy/may-bay-canh-quay/thinking": 0.391,
+  "a-convoy/may-bay-canh-quay/working": 0.333,
+  "a-convoy/may-bay-canh-quay/success": 0.366,
+  "a-convoy/may-bay-canh-quay/error": 0.332,
+  "a-convoy/may-bay-canh-quay/sleeping": 0.365,
+  "a-convoy/xe-cuu-thuong/thinking": 0.366,
+  "a-convoy/xe-cuu-thuong/working": 0.29,
+  "a-convoy/xe-cuu-thuong/success": 0.35,
+  "a-convoy/xe-cuu-thuong/error": 0.312,
+  "a-convoy/xe-cuu-thuong/sleeping": 0.308,
+  "a-convoy/thung-tiep-te/thinking": 0.324,
+  "a-convoy/thung-tiep-te/working": 0.287,
+  "a-convoy/thung-tiep-te/success": 0.356,
+  "a-convoy/thung-tiep-te/error": 0.341,
+  "a-convoy/thung-tiep-te/sleeping": 0.325,
+  "a-convoy/xuong/thinking": 0.397,
+  "a-convoy/xuong/working": 0.328,
+  "a-convoy/xuong/success": 0.411,
+  "a-convoy/xuong/error": 0.351,
+  "a-convoy/xuong/sleeping": 0.374,
+  "a-convoy/xe-cau/thinking": 0.372,
+  "a-convoy/xe-cau/working": 0.307,
+  "a-convoy/xe-cau/success": 0.375,
+  "a-convoy/xe-cau/error": 0.32,
+  "a-convoy/xe-cau/sleeping": 0.338,
+  "a-nvg/truong-nhom/thinking": 0.289,
+  "a-nvg/truong-nhom/working": 0.24,
+  "a-nvg/truong-nhom/success": 0.291,
+  "a-nvg/truong-nhom/error": 0.305,
+  "a-nvg/truong-nhom/sleeping": 0.266,
+  "a-nvg/nguoi-dan-duong/thinking": 0.332,
+  "a-nvg/nguoi-dan-duong/working": 0.262,
+  "a-nvg/nguoi-dan-duong/success": 0.332,
+  "a-nvg/nguoi-dan-duong/error": 0.301,
+  "a-nvg/nguoi-dan-duong/sleeping": 0.284,
+  "a-nvg/trinh-sat/thinking": 0.381,
+  "a-nvg/trinh-sat/working": 0.325,
+  "a-nvg/trinh-sat/success": 0.352,
+  "a-nvg/trinh-sat/error": 0.363,
+  "a-nvg/trinh-sat/sleeping": 0.341,
+  "a-nvg/linh-thong-tin/thinking": 0.329,
+  "a-nvg/linh-thong-tin/working": 0.281,
+  "a-nvg/linh-thong-tin/success": 0.303,
+  "a-nvg/linh-thong-tin/error": 0.342,
+  "a-nvg/linh-thong-tin/sleeping": 0.303,
+  "a-nvg/quan-y/thinking": 0.292,
+  "a-nvg/quan-y/working": 0.245,
+  "a-nvg/quan-y/success": 0.328,
+  "a-nvg/quan-y/error": 0.305,
+  "a-nvg/quan-y/sleeping": 0.268,
+  "a-nvg/cong-binh/thinking": 0.348,
+  "a-nvg/cong-binh/working": 0.327,
+  "a-nvg/cong-binh/success": 0.345,
+  "a-nvg/cong-binh/error": 0.317,
+  "a-nvg/cong-binh/sleeping": 0.325,
+  "a-nvg/eod/thinking": 0.291,
+  "a-nvg/eod/working": 0.238,
+  "a-nvg/eod/success": 0.325,
+  "a-nvg/eod/error": 0.301,
+  "a-nvg/eod/sleeping": 0.26,
+  "a-nvg/quan-sat-vien/thinking": 0.267,
+  "a-nvg/quan-sat-vien/working": 0.217,
+  "a-nvg/quan-sat-vien/success": 0.286,
+  "a-nvg/quan-sat-vien/error": 0.298,
+  "a-nvg/quan-sat-vien/sleeping": 0.246,
+  "a-nvg/nguoi-dieu-khien-drone/thinking": 0.356,
+  "a-nvg/nguoi-dieu-khien-drone/working": 0.298,
+  "a-nvg/nguoi-dieu-khien-drone/success": 0.328,
+  "a-nvg/nguoi-dieu-khien-drone/error": 0.325,
+  "a-nvg/nguoi-dieu-khien-drone/sleeping": 0.316,
+  "a-nvg/hau-can/thinking": 0.303,
+  "a-nvg/hau-can/working": 0.237,
+  "a-nvg/hau-can/success": 0.309,
+  "a-nvg/hau-can/error": 0.312,
+  "a-nvg/hau-can/sleeping": 0.279,
+  "a-kit/mu-sat/thinking": 0.312,
+  "a-kit/mu-sat/working": 0.259,
+  "a-kit/mu-sat/success": 0.371,
+  "a-kit/mu-sat/error": 0.298,
+  "a-kit/mu-sat/sleeping": 0.27,
+  "a-kit/radio/thinking": 0.375,
+  "a-kit/radio/working": 0.311,
+  "a-kit/radio/success": 0.357,
+  "a-kit/radio/error": 0.331,
+  "a-kit/radio/sleeping": 0.358,
+  "a-kit/la-ban/thinking": 0.431,
+  "a-kit/la-ban/working": 0.379,
+  "a-kit/la-ban/success": 0.348,
+  "a-kit/la-ban/error": 0.367,
+  "a-kit/la-ban/sleeping": 0.409,
+  "a-kit/ban-do/thinking": 0.321,
+  "a-kit/ban-do/working": 0.259,
+  "a-kit/ban-do/success": 0.297,
+  "a-kit/ban-do/error": 0.301,
+  "a-kit/ban-do/sleeping": 0.279,
+  "a-kit/ong-nhom/thinking": 0.275,
+  "a-kit/ong-nhom/working": 0.223,
+  "a-kit/ong-nhom/success": 0.278,
+  "a-kit/ong-nhom/error": 0.291,
+  "a-kit/ong-nhom/sleeping": 0.238,
+  "a-kit/hop-cuu-thuong/thinking": 0.407,
+  "a-kit/hop-cuu-thuong/working": 0.343,
+  "a-kit/hop-cuu-thuong/success": 0.439,
+  "a-kit/hop-cuu-thuong/error": 0.347,
+  "a-kit/hop-cuu-thuong/sleeping": 0.402,
+  "a-kit/dao-da-nang/thinking": 0.356,
+  "a-kit/dao-da-nang/working": 0.276,
+  "a-kit/dao-da-nang/success": 0.354,
+  "a-kit/dao-da-nang/error": 0.309,
+  "a-kit/dao-da-nang/sleeping": 0.294,
+  "a-kit/den-pin/thinking": 0.279,
+  "a-kit/den-pin/working": 0.226,
+  "a-kit/den-pin/success": 0.308,
+  "a-kit/den-pin/error": 0.309,
+  "a-kit/den-pin/sleeping": 0.259,
+  "a-kit/bi-dong/thinking": 0.463,
+  "a-kit/bi-dong/working": 0.401,
+  "a-kit/bi-dong/success": 0.386,
+  "a-kit/bi-dong/error": 0.389,
+  "a-kit/bi-dong/sleeping": 0.438,
+  "a-kit/mre/thinking": 0.372,
+  "a-kit/mre/working": 0.299,
+  "a-kit/mre/success": 0.32,
+  "a-kit/mre/error": 0.32,
+  "a-kit/mre/sleeping": 0.331,
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/thinking": 0.424,
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/working": 0.359,
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/success": 0.422,
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/error": 0.365,
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/sleeping": 0.393,
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/thinking": 0.473,
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/working": 0.399,
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/success": 0.454,
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/error": 0.435,
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/sleeping": 0.455,
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac/thinking": 0.476,
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac/working": 0.417,
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac/success": 0.489,
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac/error": 0.441,
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac/sleeping": 0.457,
+  "s-vinyl/cung-thu-ho-phach-cung-cam/thinking": 0.429,
+  "s-vinyl/cung-thu-ho-phach-cung-cam/working": 0.359,
+  "s-vinyl/cung-thu-ho-phach-cung-cam/success": 0.36,
+  "s-vinyl/cung-thu-ho-phach-cung-cam/error": 0.37,
+  "s-vinyl/cung-thu-ho-phach-cung-cam/sleeping": 0.366,
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal/thinking": 0.523,
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal/working": 0.462,
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal/success": 0.485,
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal/error": 0.448,
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal/sleeping": 0.496,
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/thinking": 0.456,
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/working": 0.39,
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/success": 0.451,
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/error": 0.421,
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/sleeping": 0.439,
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/thinking": 0.465,
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/working": 0.402,
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/success": 0.485,
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/error": 0.449,
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/sleeping": 0.482,
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham/thinking": 0.484,
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham/working": 0.419,
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham/success": 0.398,
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham/error": 0.43,
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham/sleeping": 0.442,
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/thinking": 0.44,
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/working": 0.386,
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/success": 0.455,
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/error": 0.441,
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/sleeping": 0.463,
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/thinking": 0.488,
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/working": 0.432,
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/success": 0.489,
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/error": 0.468,
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/sleeping": 0.491,
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/thinking": 0.441,
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/working": 0.37,
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/success": 0.444,
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/error": 0.401,
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac/sleeping": 0.429,
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/thinking": 0.477,
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/working": 0.424,
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/success": 0.477,
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/error": 0.442,
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang/sleeping": 0.462,
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac/thinking": 0.439,
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac/working": 0.354,
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac/success": 0.427,
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac/error": 0.379,
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac/sleeping": 0.391,
+  "s-comic/cung-thu-ho-phach-cung-cam/thinking": 0.484,
+  "s-comic/cung-thu-ho-phach-cung-cam/working": 0.415,
+  "s-comic/cung-thu-ho-phach-cung-cam/success": 0.492,
+  "s-comic/cung-thu-ho-phach-cung-cam/error": 0.464,
+  "s-comic/cung-thu-ho-phach-cung-cam/sleeping": 0.461,
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal/thinking": 0.541,
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal/working": 0.473,
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal/success": 0.504,
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal/error": 0.507,
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal/sleeping": 0.504,
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/thinking": 0.484,
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/working": 0.416,
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/success": 0.481,
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/error": 0.426,
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach/sleeping": 0.466,
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/thinking": 0.427,
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/working": 0.352,
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/success": 0.404,
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/error": 0.372,
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong/sleeping": 0.386,
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham/thinking": 0.459,
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham/working": 0.383,
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham/success": 0.43,
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham/error": 0.431,
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham/sleeping": 0.412,
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/thinking": 0.456,
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/working": 0.403,
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/success": 0.479,
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/error": 0.434,
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe/sleeping": 0.46,
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/thinking": 0.438,
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/working": 0.371,
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/success": 0.424,
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/error": 0.39,
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach/sleeping": 0.404,
+  "s-emblem/giap-loi/thinking": 0.438,
+  "s-emblem/giap-loi/working": 0.384,
+  "s-emblem/giap-loi/success": 0.419,
+  "s-emblem/giap-loi/error": 0.409,
+  "s-emblem/giap-loi/sleeping": 0.411,
+  "s-emblem/khien-luc-giac/thinking": 0.389,
+  "s-emblem/khien-luc-giac/working": 0.338,
+  "s-emblem/khien-luc-giac/success": 0.411,
+  "s-emblem/khien-luc-giac/error": 0.336,
+  "s-emblem/khien-luc-giac/sleeping": 0.418,
+  "s-emblem/bua-bao/thinking": 0.432,
+  "s-emblem/bua-bao/working": 0.362,
+  "s-emblem/bua-bao/success": 0.468,
+  "s-emblem/bua-bao/error": 0.408,
+  "s-emblem/bua-bao/sleeping": 0.422,
+  "s-emblem/cung-thu-ho-phach/thinking": 0.474,
+  "s-emblem/cung-thu-ho-phach/working": 0.426,
+  "s-emblem/cung-thu-ho-phach/success": 0.466,
+  "s-emblem/cung-thu-ho-phach/error": 0.486,
+  "s-emblem/cung-thu-ho-phach/sleeping": 0.465,
+  "s-emblem/bong-dem-lam/thinking": 0.438,
+  "s-emblem/bong-dem-lam/working": 0.388,
+  "s-emblem/bong-dem-lam/success": 0.443,
+  "s-emblem/bong-dem-lam/error": 0.442,
+  "s-emblem/bong-dem-lam/sleeping": 0.437,
+  "s-emblem/nguoi-khong-lo-da/thinking": 0.435,
+  "s-emblem/nguoi-khong-lo-da/working": 0.366,
+  "s-emblem/nguoi-khong-lo-da/success": 0.413,
+  "s-emblem/nguoi-khong-lo-da/error": 0.37,
+  "s-emblem/nguoi-khong-lo-da/sleeping": 0.426,
+  "s-emblem/luoi-luc-giac/thinking": 0.431,
+  "s-emblem/luoi-luc-giac/working": 0.37,
+  "s-emblem/luoi-luc-giac/success": 0.407,
+  "s-emblem/luoi-luc-giac/error": 0.376,
+  "s-emblem/luoi-luc-giac/sleeping": 0.4,
+  "s-emblem/phap-su-rune/thinking": 0.47,
+  "s-emblem/phap-su-rune/working": 0.417,
+  "s-emblem/phap-su-rune/success": 0.474,
+  "s-emblem/phap-su-rune/error": 0.484,
+  "s-emblem/phap-su-rune/sleeping": 0.493,
+  "s-emblem/chi-huy-truong/thinking": 0.436,
+  "s-emblem/chi-huy-truong/working": 0.399,
+  "s-emblem/chi-huy-truong/success": 0.437,
+  "s-emblem/chi-huy-truong/error": 0.393,
+  "s-emblem/chi-huy-truong/sleeping": 0.457,
+  "s-emblem/android-ngoc-trai/thinking": 0.446,
+  "s-emblem/android-ngoc-trai/working": 0.379,
+  "s-emblem/android-ngoc-trai/success": 0.45,
+  "s-emblem/android-ngoc-trai/error": 0.39,
+  "s-emblem/android-ngoc-trai/sleeping": 0.43,
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao/thinking": 0.408,
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao/working": 0.332,
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao/success": 0.346,
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao/error": 0.327,
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao/sleeping": 0.338,
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut/thinking": 0.433,
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut/working": 0.365,
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut/success": 0.393,
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut/error": 0.347,
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut/sleeping": 0.375,
+  "w-chibi/co-thao-duoc-chau-cay-phep/thinking": 0.412,
+  "w-chibi/co-thao-duoc-chau-cay-phep/working": 0.346,
+  "w-chibi/co-thao-duoc-chau-cay-phep/success": 0.367,
+  "w-chibi/co-thao-duoc-chau-cay-phep/error": 0.366,
+  "w-chibi/co-thao-duoc-chau-cay-phep/sleeping": 0.372,
+  "w-chibi/thay-phong-ve-khien-phep/thinking": 0.399,
+  "w-chibi/thay-phong-ve-khien-phep/working": 0.349,
+  "w-chibi/thay-phong-ve-khien-phep/success": 0.411,
+  "w-chibi/thay-phong-ve-khien-phep/error": 0.387,
+  "w-chibi/thay-phong-ve-khien-phep/sleeping": 0.389,
+  "w-chibi/thu-thu-chong-sach-bay/thinking": 0.415,
+  "w-chibi/thu-thu-chong-sach-bay/working": 0.326,
+  "w-chibi/thu-thu-chong-sach-bay/success": 0.37,
+  "w-chibi/thu-thu-chong-sach-bay/error": 0.325,
+  "w-chibi/thu-thu-chong-sach-bay/sleeping": 0.343,
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho/thinking": 0.463,
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho/working": 0.415,
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho/success": 0.386,
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho/error": 0.389,
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho/sleeping": 0.431,
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay/thinking": 0.391,
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay/working": 0.33,
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay/success": 0.363,
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay/error": 0.339,
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay/sleeping": 0.35,
+  "w-chibi/thay-thien-van-kinh-vien-vong/thinking": 0.394,
+  "w-chibi/thay-thien-van-kinh-vien-vong/working": 0.331,
+  "w-chibi/thay-thien-van-kinh-vien-vong/success": 0.338,
+  "w-chibi/thay-thien-van-kinh-vien-vong/error": 0.367,
+  "w-chibi/thay-thien-van-kinh-vien-vong/sleeping": 0.37,
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho/thinking": 0.423,
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho/working": 0.361,
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho/success": 0.372,
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho/error": 0.36,
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho/sleeping": 0.371,
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep/thinking": 0.401,
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep/working": 0.346,
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep/success": 0.388,
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep/error": 0.36,
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep/sleeping": 0.383,
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao/thinking": 0.384,
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao/working": 0.304,
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao/success": 0.372,
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao/error": 0.327,
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao/sleeping": 0.331,
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut/thinking": 0.426,
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut/working": 0.347,
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut/success": 0.385,
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut/error": 0.354,
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut/sleeping": 0.367,
+  "w-grimoire/co-thao-duoc-chau-cay-phep/thinking": 0.405,
+  "w-grimoire/co-thao-duoc-chau-cay-phep/working": 0.329,
+  "w-grimoire/co-thao-duoc-chau-cay-phep/success": 0.348,
+  "w-grimoire/co-thao-duoc-chau-cay-phep/error": 0.362,
+  "w-grimoire/co-thao-duoc-chau-cay-phep/sleeping": 0.379,
+  "w-grimoire/thay-phong-ve-khien-phep/thinking": 0.389,
+  "w-grimoire/thay-phong-ve-khien-phep/working": 0.335,
+  "w-grimoire/thay-phong-ve-khien-phep/success": 0.393,
+  "w-grimoire/thay-phong-ve-khien-phep/error": 0.35,
+  "w-grimoire/thay-phong-ve-khien-phep/sleeping": 0.368,
+  "w-grimoire/thu-thu-chong-sach-bay/thinking": 0.391,
+  "w-grimoire/thu-thu-chong-sach-bay/working": 0.305,
+  "w-grimoire/thu-thu-chong-sach-bay/success": 0.378,
+  "w-grimoire/thu-thu-chong-sach-bay/error": 0.321,
+  "w-grimoire/thu-thu-chong-sach-bay/sleeping": 0.336,
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho/thinking": 0.441,
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho/working": 0.383,
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho/success": 0.39,
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho/error": 0.381,
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho/sleeping": 0.402,
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay/thinking": 0.384,
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay/working": 0.323,
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay/success": 0.393,
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay/error": 0.339,
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay/sleeping": 0.367,
+  "w-grimoire/thay-thien-van-kinh-vien-vong/thinking": 0.38,
+  "w-grimoire/thay-thien-van-kinh-vien-vong/working": 0.317,
+  "w-grimoire/thay-thien-van-kinh-vien-vong/success": 0.338,
+  "w-grimoire/thay-thien-van-kinh-vien-vong/error": 0.338,
+  "w-grimoire/thay-thien-van-kinh-vien-vong/sleeping": 0.349,
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho/thinking": 0.43,
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho/working": 0.35,
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho/success": 0.353,
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho/error": 0.364,
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho/sleeping": 0.374,
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep/thinking": 0.397,
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep/working": 0.336,
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep/success": 0.377,
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep/error": 0.356,
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep/sleeping": 0.394,
+  "w-objects/mu-phan-loai/thinking": 0.401,
+  "w-objects/mu-phan-loai/working": 0.332,
+  "w-objects/mu-phan-loai/success": 0.357,
+  "w-objects/mu-phan-loai/error": 0.335,
+  "w-objects/mu-phan-loai/sleeping": 0.349,
+  "w-objects/dua/thinking": 0.411,
+  "w-objects/dua/working": 0.343,
+  "w-objects/dua/success": 0.351,
+  "w-objects/dua/error": 0.378,
+  "w-objects/dua/sleeping": 0.379,
+  "w-objects/binh-doc-duoc/thinking": 0.397,
+  "w-objects/binh-doc-duoc/working": 0.339,
+  "w-objects/binh-doc-duoc/success": 0.38,
+  "w-objects/binh-doc-duoc/error": 0.342,
+  "w-objects/binh-doc-duoc/sleeping": 0.379,
+  "w-objects/sach-phep/thinking": 0.436,
+  "w-objects/sach-phep/working": 0.382,
+  "w-objects/sach-phep/success": 0.448,
+  "w-objects/sach-phep/error": 0.415,
+  "w-objects/sach-phep/sleeping": 0.417,
+  "w-objects/cau-pha-le/thinking": 0.385,
+  "w-objects/cau-pha-le/working": 0.32,
+  "w-objects/cau-pha-le/success": 0.34,
+  "w-objects/cau-pha-le/error": 0.327,
+  "w-objects/cau-pha-le/sleeping": 0.35,
+  "w-objects/choi-bay/thinking": 0.426,
+  "w-objects/choi-bay/working": 0.361,
+  "w-objects/choi-bay/success": 0.377,
+  "w-objects/choi-bay/error": 0.39,
+  "w-objects/choi-bay/sleeping": 0.382,
+  "w-objects/qua-cau-vang/thinking": 0.423,
+  "w-objects/qua-cau-vang/working": 0.357,
+  "w-objects/qua-cau-vang/success": 0.398,
+  "w-objects/qua-cau-vang/error": 0.357,
+  "w-objects/qua-cau-vang/sleeping": 0.399,
+  "w-objects/la-thu-phep/thinking": 0.415,
+  "w-objects/la-thu-phep/working": 0.35,
+  "w-objects/la-thu-phep/success": 0.354,
+  "w-objects/la-thu-phep/error": 0.385,
+  "w-objects/la-thu-phep/sleeping": 0.397,
+  "w-objects/thap-lau-dai/thinking": 0.408,
+  "w-objects/thap-lau-dai/working": 0.346,
+  "w-objects/thap-lau-dai/success": 0.402,
+  "w-objects/thap-lau-dai/error": 0.371,
+  "w-objects/thap-lau-dai/sleeping": 0.369,
+  "w-objects/ban-do-phep/thinking": 0.399,
+  "w-objects/ban-do-phep/working": 0.348,
+  "w-objects/ban-do-phep/success": 0.386,
+  "w-objects/ban-do-phep/error": 0.352,
+  "w-objects/ban-do-phep/sleeping": 0.39,
+  "mu-quy-do/thu-mon/thinking": 0.475,
+  "mu-quy-do/thu-mon/working": 0.43,
+  "mu-quy-do/thu-mon/success": 0.477,
+  "mu-quy-do/thu-mon/error": 0.448,
+  "mu-quy-do/thu-mon/sleeping": 0.458,
+  "mu-quy-do/hau-ve-phai/thinking": 0.432,
+  "mu-quy-do/hau-ve-phai/working": 0.376,
+  "mu-quy-do/hau-ve-phai/success": 0.436,
+  "mu-quy-do/hau-ve-phai/error": 0.39,
+  "mu-quy-do/hau-ve-phai/sleeping": 0.408,
+  "mu-quy-do/hau-ve-trai/thinking": 0.461,
+  "mu-quy-do/hau-ve-trai/working": 0.404,
+  "mu-quy-do/hau-ve-trai/success": 0.47,
+  "mu-quy-do/hau-ve-trai/error": 0.417,
+  "mu-quy-do/hau-ve-trai/sleeping": 0.46,
+  "mu-quy-do/tien-ve-phong-ngu/thinking": 0.453,
+  "mu-quy-do/tien-ve-phong-ngu/working": 0.394,
+  "mu-quy-do/tien-ve-phong-ngu/success": 0.413,
+  "mu-quy-do/tien-ve-phong-ngu/error": 0.403,
+  "mu-quy-do/tien-ve-phong-ngu/sleeping": 0.425,
+  "mu-quy-do/trung-ve/thinking": 0.473,
+  "mu-quy-do/trung-ve/working": 0.405,
+  "mu-quy-do/trung-ve/success": 0.456,
+  "mu-quy-do/trung-ve/error": 0.376,
+  "mu-quy-do/trung-ve/sleeping": 0.438,
+  "mu-quy-do/trung-ve-doi-truong/thinking": 0.453,
+  "mu-quy-do/trung-ve-doi-truong/working": 0.399,
+  "mu-quy-do/trung-ve-doi-truong/success": 0.407,
+  "mu-quy-do/trung-ve-doi-truong/error": 0.407,
+  "mu-quy-do/trung-ve-doi-truong/sleeping": 0.436,
+  "mu-quy-do/tien-ve-kien-thiet/thinking": 0.495,
+  "mu-quy-do/tien-ve-kien-thiet/working": 0.445,
+  "mu-quy-do/tien-ve-kien-thiet/success": 0.443,
+  "mu-quy-do/tien-ve-kien-thiet/error": 0.408,
+  "mu-quy-do/tien-ve-kien-thiet/sleeping": 0.444,
+  "mu-quy-do/canh-phai/thinking": 0.43,
+  "mu-quy-do/canh-phai/working": 0.377,
+  "mu-quy-do/canh-phai/success": 0.414,
+  "mu-quy-do/canh-phai/error": 0.39,
+  "mu-quy-do/canh-phai/sleeping": 0.408,
+  "mu-quy-do/tien-ve-tan-cong/thinking": 0.442,
+  "mu-quy-do/tien-ve-tan-cong/working": 0.387,
+  "mu-quy-do/tien-ve-tan-cong/success": 0.413,
+  "mu-quy-do/tien-ve-tan-cong/error": 0.389,
+  "mu-quy-do/tien-ve-tan-cong/sleeping": 0.426,
+  "mu-quy-do/tien-dao/thinking": 0.45,
+  "mu-quy-do/tien-dao/working": 0.386,
+  "mu-quy-do/tien-dao/success": 0.403,
+  "mu-quy-do/tien-dao/error": 0.401,
+  "mu-quy-do/tien-dao/sleeping": 0.423,
+  "mu-quy-do/du-bi/thinking": 0.445,
+  "mu-quy-do/du-bi/working": 0.395,
+  "mu-quy-do/du-bi/success": 0.436,
+  "mu-quy-do/du-bi/error": 0.416,
+  "mu-quy-do/du-bi/sleeping": 0.427,
+  "mu-quy-do/hlv/thinking": 0.44,
+  "mu-quy-do/hlv/working": 0.38,
+  "mu-quy-do/hlv/success": 0.421,
+  "mu-quy-do/hlv/error": 0.4,
+  "mu-quy-do/hlv/sleeping": 0.413,
+  "mu-huy-hieu/dinh-ba/thinking": 0.443,
+  "mu-huy-hieu/dinh-ba/working": 0.382,
+  "mu-huy-hieu/dinh-ba/success": 0.424,
+  "mu-huy-hieu/dinh-ba/error": 0.404,
+  "mu-huy-hieu/dinh-ba/sleeping": 0.419,
+  "mu-huy-hieu/mu-sung-quy/thinking": 0.296,
+  "mu-huy-hieu/mu-sung-quy/working": 0.218,
+  "mu-huy-hieu/mu-sung-quy/success": 0.282,
+  "mu-huy-hieu/mu-sung-quy/error": 0.289,
+  "mu-huy-hieu/mu-sung-quy/sleeping": 0.246,
+  "mu-huy-hieu/ao-so-7/thinking": 0.469,
+  "mu-huy-hieu/ao-so-7/working": 0.42,
+  "mu-huy-hieu/ao-so-7/success": 0.444,
+  "mu-huy-hieu/ao-so-7/error": 0.41,
+  "mu-huy-hieu/ao-so-7/sleeping": 0.434,
+  "mu-huy-hieu/cup-bac/thinking": 0.456,
+  "mu-huy-hieu/cup-bac/working": 0.413,
+  "mu-huy-hieu/cup-bac/success": 0.429,
+  "mu-huy-hieu/cup-bac/error": 0.429,
+  "mu-huy-hieu/cup-bac/sleeping": 0.461,
+  "mu-huy-hieu/dong-ho-bam-gio/thinking": 0.425,
+  "mu-huy-hieu/dong-ho-bam-gio/working": 0.366,
+  "mu-huy-hieu/dong-ho-bam-gio/success": 0.437,
+  "mu-huy-hieu/dong-ho-bam-gio/error": 0.377,
+  "mu-huy-hieu/dong-ho-bam-gio/sleeping": 0.401,
+  "mu-huy-hieu/giay-do/thinking": 0.286,
+  "mu-huy-hieu/giay-do/working": 0.211,
+  "mu-huy-hieu/giay-do/success": 0.265,
+  "mu-huy-hieu/giay-do/error": 0.278,
+  "mu-huy-hieu/giay-do/sleeping": 0.235,
+  "mu-huy-hieu/gang-tay/thinking": 0.446,
+  "mu-huy-hieu/gang-tay/working": 0.396,
+  "mu-huy-hieu/gang-tay/success": 0.431,
+  "mu-huy-hieu/gang-tay/error": 0.422,
+  "mu-huy-hieu/gang-tay/sleeping": 0.426,
+  "mu-huy-hieu/coi/thinking": 0.449,
+  "mu-huy-hieu/coi/working": 0.386,
+  "mu-huy-hieu/coi/success": 0.431,
+  "mu-huy-hieu/coi/error": 0.401,
+  "mu-huy-hieu/coi/sleeping": 0.419,
+  "mu-huy-hieu/cot-den/thinking": 0.279,
+  "mu-huy-hieu/cot-den/working": 0.208,
+  "mu-huy-hieu/cot-den/success": 0.278,
+  "mu-huy-hieu/cot-den/error": 0.265,
+  "mu-huy-hieu/cot-den/sleeping": 0.238,
+  "mu-huy-hieu/khan-soc/thinking": 0.475,
+  "mu-huy-hieu/khan-soc/working": 0.404,
+  "mu-huy-hieu/khan-soc/success": 0.481,
+  "mu-huy-hieu/khan-soc/error": 0.428,
+  "mu-huy-hieu/khan-soc/sleeping": 0.442,
+  "mu-huy-hieu/phao-khoi/thinking": 0.45,
+  "mu-huy-hieu/phao-khoi/working": 0.386,
+  "mu-huy-hieu/phao-khoi/success": 0.403,
+  "mu-huy-hieu/phao-khoi/error": 0.401,
+  "mu-huy-hieu/phao-khoi/sleeping": 0.423,
+  "mu-chuong-trinh/cau-thu-1/thinking": 0.465,
+  "mu-chuong-trinh/cau-thu-1/working": 0.432,
+  "mu-chuong-trinh/cau-thu-1/success": 0.473,
+  "mu-chuong-trinh/cau-thu-1/error": 0.448,
+  "mu-chuong-trinh/cau-thu-1/sleeping": 0.451,
+  "mu-chuong-trinh/cau-thu-2/thinking": 0.425,
+  "mu-chuong-trinh/cau-thu-2/working": 0.371,
+  "mu-chuong-trinh/cau-thu-2/success": 0.432,
+  "mu-chuong-trinh/cau-thu-2/error": 0.39,
+  "mu-chuong-trinh/cau-thu-2/sleeping": 0.415,
+  "mu-chuong-trinh/cau-thu-3/thinking": 0.457,
+  "mu-chuong-trinh/cau-thu-3/working": 0.399,
+  "mu-chuong-trinh/cau-thu-3/success": 0.458,
+  "mu-chuong-trinh/cau-thu-3/error": 0.424,
+  "mu-chuong-trinh/cau-thu-3/sleeping": 0.46,
+  "mu-chuong-trinh/cau-thu-4/thinking": 0.439,
+  "mu-chuong-trinh/cau-thu-4/working": 0.387,
+  "mu-chuong-trinh/cau-thu-4/success": 0.405,
+  "mu-chuong-trinh/cau-thu-4/error": 0.407,
+  "mu-chuong-trinh/cau-thu-4/sleeping": 0.421,
+  "mu-chuong-trinh/cau-thu-5/thinking": 0.462,
+  "mu-chuong-trinh/cau-thu-5/working": 0.402,
+  "mu-chuong-trinh/cau-thu-5/success": 0.452,
+  "mu-chuong-trinh/cau-thu-5/error": 0.387,
+  "mu-chuong-trinh/cau-thu-5/sleeping": 0.438,
+  "mu-chuong-trinh/cau-thu-6/thinking": 0.446,
+  "mu-chuong-trinh/cau-thu-6/working": 0.386,
+  "mu-chuong-trinh/cau-thu-6/success": 0.399,
+  "mu-chuong-trinh/cau-thu-6/error": 0.411,
+  "mu-chuong-trinh/cau-thu-6/sleeping": 0.447,
+  "mu-chuong-trinh/cau-thu-7/thinking": 0.481,
+  "mu-chuong-trinh/cau-thu-7/working": 0.442,
+  "mu-chuong-trinh/cau-thu-7/success": 0.436,
+  "mu-chuong-trinh/cau-thu-7/error": 0.415,
+  "mu-chuong-trinh/cau-thu-7/sleeping": 0.441,
+  "mu-chuong-trinh/cau-thu-8/thinking": 0.427,
+  "mu-chuong-trinh/cau-thu-8/working": 0.368,
+  "mu-chuong-trinh/cau-thu-8/success": 0.401,
+  "mu-chuong-trinh/cau-thu-8/error": 0.401,
+  "mu-chuong-trinh/cau-thu-8/sleeping": 0.408,
+  "mu-chuong-trinh/cau-thu-9/thinking": 0.435,
+  "mu-chuong-trinh/cau-thu-9/working": 0.374,
+  "mu-chuong-trinh/cau-thu-9/success": 0.405,
+  "mu-chuong-trinh/cau-thu-9/error": 0.393,
+  "mu-chuong-trinh/cau-thu-9/sleeping": 0.426,
+  "mu-chuong-trinh/cau-thu-10/thinking": 0.439,
+  "mu-chuong-trinh/cau-thu-10/working": 0.376,
+  "mu-chuong-trinh/cau-thu-10/success": 0.399,
+  "mu-chuong-trinh/cau-thu-10/error": 0.404,
+  "mu-chuong-trinh/cau-thu-10/sleeping": 0.419,
+  "mu-chuong-trinh/hlv/thinking": 0.438,
+  "mu-chuong-trinh/hlv/working": 0.382,
+  "mu-chuong-trinh/hlv/success": 0.428,
+  "mu-chuong-trinh/hlv/error": 0.416,
+  "mu-chuong-trinh/hlv/sleeping": 0.427
+ },
+ "contrast": {
+  "gom-lam/am-tra": [
+   6.13,
+   2.93
+  ],
+  "gom-lam/chum": [
+   4.08,
+   4.4
+  ],
+  "gom-lam/lo-la": [
+   3.24,
+   5.53
+  ],
+  "gom-lam/nghien-muc": [
+   3.48,
+   5.17
+  ],
+  "gom-lam/bat-nap": [
+   6.13,
+   2.93
+  ],
+  "gom-lam/ho-lo": [
+   4.08,
+   4.4
+  ],
+  "gom-lam/lu-huong": [
+   3.24,
+   5.53
+  ],
+  "gom-lam/ca-cham": [
+   3.48,
+   5.17
+  ],
+  "gom-lam/chuong": [
+   4.08,
+   4.4
+  ],
+  "gom-lam/chen-doi": [
+   3.24,
+   5.53
+  ],
+  "giay-xep/hac-ngoac": [
+   2.62,
+   6.84
+  ],
+  "giay-xep/cao-lambda": [
+   2.33,
+   7.71
+  ],
+  "giay-xep/chim-mui-ten": [
+   2.13,
+   8.44
+  ],
+  "giay-xep/oc": [
+   4.4,
+   4.08
+  ],
+  "giay-xep/ech-cham-phay": [
+   2.62,
+   6.84
+  ],
+  "giay-xep/ca-voi-tilde": [
+   2.33,
+   7.71
+  ],
+  "giay-xep/tho-thang": [
+   2.13,
+   8.44
+  ],
+  "giay-xep/buom-gach": [
+   4.4,
+   4.08
+  ],
+  "giay-xep/rua-ngoac": [
+   2.33,
+   7.71
+  ],
+  "giay-xep/ca-chep-vo-cuc": [
+   2.13,
+   8.44
+  ],
+  "den-long/den-tron": [
+   4.05,
+   4.43
+  ],
+  "den-long/den-tru": [
+   2.14,
+   8.37
+  ],
+  "den-long/den-thoi": [
+   5.73,
+   3.13
+  ],
+  "den-long/den-sen": [
+   2.46,
+   7.31
+  ],
+  "den-long/den-sao": [
+   4.05,
+   4.43
+  ],
+  "den-long/den-trong": [
+   2.14,
+   8.37
+  ],
+  "den-long/den-cu-toi": [
+   5.73,
+   3.13
+  ],
+  "den-long/den-luc-giac": [
+   2.46,
+   7.31
+  ],
+  "den-long/den-ca": [
+   2.14,
+   8.37
+  ],
+  "den-long/den-trang": [
+   5.73,
+   3.13
+  ],
+  "son-mai/meo": [
+   7.53,
+   2.39
+  ],
+  "son-mai/ca-chep": [
+   7.88,
+   2.28
+  ],
+  "son-mai/rua": [
+   3.05,
+   5.89
+  ],
+  "son-mai/hac": [
+   4.41,
+   4.07
+  ],
+  "son-mai/rong-nho": [
+   7.53,
+   2.39
+  ],
+  "son-mai/cu": [
+   7.88,
+   2.28
+  ],
+  "son-mai/trau": [
+   3.05,
+   5.89
+  ],
+  "son-mai/tho": [
+   4.41,
+   4.07
+  ],
+  "son-mai/cao": [
+   7.88,
+   2.28
+  ],
+  "son-mai/phuong": [
+   3.05,
+   5.89
+  ],
+  "len-soi/sau-commit": [
+   2.8,
+   6.41
+  ],
+  "len-soi/muc-nhanh": [
+   3.04,
+   5.91
+  ],
+  "len-soi/nhim-gai": [
+   2.45,
+   7.34
+  ],
+  "len-soi/ngai-ngu": [
+   4.55,
+   3.95
+  ],
+  "len-soi/bo-bug": [
+   2.8,
+   6.41
+  ],
+  "len-soi/nam-sprite": [
+   3.04,
+   5.91
+  ],
+  "len-soi/cuu-bong": [
+   2.45,
+   7.34
+  ],
+  "len-soi/giun-khan": [
+   4.55,
+   3.95
+  ],
+  "len-soi/oc-len": [
+   3.04,
+   5.91
+  ],
+  "len-soi/doi-dem": [
+   2.45,
+   7.34
+  ],
+  "khoi-voxel/tac-ke": [
+   2.64,
+   6.8
+  ],
+  "khoi-voxel/te-te": [
+   2.14,
+   8.37
+  ],
+  "khoi-voxel/nghe": [
+   2.23,
+   8.04
+  ],
+  "khoi-voxel/chim-se": [
+   5.27,
+   3.41
+  ],
+  "khoi-voxel/sua": [
+   2.64,
+   6.8
+  ],
+  "khoi-voxel/cua": [
+   2.14,
+   8.37
+  ],
+  "khoi-voxel/tac-ke-hoa": [
+   2.23,
+   8.04
+  ],
+  "khoi-voxel/oc-sen": [
+   5.27,
+   3.41
+  ],
+  "khoi-voxel/ech-dam-sen": [
+   2.14,
+   8.37
+  ],
+  "khoi-voxel/voi-con": [
+   2.23,
+   8.04
+  ],
+  "tem-thu/diec": [
+   3.22,
+   5.58
+  ],
+  "tem-thu/tac-ke": [
+   3.53,
+   5.08
+  ],
+  "tem-thu/meo": [
+   2.99,
+   6.01
+  ],
+  "tem-thu/trau": [
+   5.46,
+   3.29
+  ],
+  "tem-thu/rai-ca": [
+   3.22,
+   5.58
+  ],
+  "tem-thu/te-te": [
+   3.53,
+   5.08
+  ],
+  "tem-thu/gau-cho": [
+   2.99,
+   6.01
+  ],
+  "tem-thu/hong-hoang": [
+   5.46,
+   3.29
+  ],
+  "tem-thu/ca-chep": [
+   3.53,
+   5.08
+  ],
+  "tem-thu/vooc-cha-va": [
+   2.99,
+   6.01
+  ],
+  "mach-sang/meo-mach": [
+   3.06,
+   5.87
+  ],
+  "mach-sang/chuon-chuon": [
+   5.07,
+   3.54
+  ],
+  "mach-sang/ca-ngua": [
+   4.57,
+   3.93
+  ],
+  "mach-sang/tac-ke": [
+   7.19,
+   2.5
+  ],
+  "mach-sang/cu": [
+   3.06,
+   5.87
+  ],
+  "mach-sang/sua": [
+   5.07,
+   3.54
+  ],
+  "mach-sang/cao": [
+   4.57,
+   3.93
+  ],
+  "mach-sang/oc": [
+   7.19,
+   2.5
+  ],
+  "mach-sang/chim-ruoi": [
+   5.07,
+   3.54
+  ],
+  "mach-sang/tinh-linh-sen": [
+   4.57,
+   3.93
+  ],
+  "quan-su/chi-huy": [
+   5.45,
+   3.29
+  ],
+  "quan-su/cong-binh": [
+   3.77,
+   4.76
+  ],
+  "quan-su/trinh-sat": [
+   5.05,
+   3.55
+  ],
+  "quan-su/linh-thong-tin": [
+   2.98,
+   6.03
+  ],
+  "quan-su/quan-y": [
+   5.45,
+   3.29
+  ],
+  "quan-su/canh-ve": [
+   3.77,
+   4.76
+  ],
+  "quan-su/hau-can": [
+   5.05,
+   3.55
+  ],
+  "quan-su/tang-mini": [
+   2.98,
+   6.03
+  ],
+  "quan-su/drone": [
+   3.77,
+   4.76
+  ],
+  "quan-su/xe-jeep": [
+   5.05,
+   3.55
+  ],
+  "the-thao/dong-ho": [
+   2.33,
+   7.71
+  ],
+  "the-thao/bia-cung": [
+   4.57,
+   3.93
+  ],
+  "the-thao/vot": [
+   3.24,
+   5.55
+  ],
+  "the-thao/giay-chay": [
+   4.02,
+   4.46
+  ],
+  "the-thao/qua-ta": [
+   2.33,
+   7.71
+  ],
+  "the-thao/cau-long": [
+   4.57,
+   3.93
+  ],
+  "the-thao/kinh-boi": [
+   3.24,
+   5.55
+  ],
+  "the-thao/van-truot": [
+   4.02,
+   4.46
+  ],
+  "the-thao/bong-chuyen": [
+   4.57,
+   3.93
+  ],
+  "the-thao/coi": [
+   3.24,
+   5.55
+  ],
+  "doi-hinh/thu-mon": [
+   3.24,
+   5.55
+  ],
+  "doi-hinh/trung-ve": [
+   3.06,
+   5.87
+  ],
+  "doi-hinh/hau-ve-canh": [
+   2.23,
+   8.04
+  ],
+  "doi-hinh/tien-ve-kien-thiet": [
+   7.37,
+   2.44
+  ],
+  "doi-hinh/tien-ve-canh": [
+   2.69,
+   6.68
+  ],
+  "doi-hinh/tien-dao": [
+   2.33,
+   7.71
+  ],
+  "doi-hinh/doi-truong": [
+   2.34,
+   7.67
+  ],
+  "doi-hinh/du-bi": [
+   4.45,
+   4.03
+  ],
+  "doi-hinh/trong-tai": [
+   7.83,
+   2.29
+  ],
+  "doi-hinh/huan-luyen-vien": [
+   7.72,
+   2.32
+  ],
+  "dua-xe/tay-dua": [
+   4.71,
+   3.81
+  ],
+  "dua-xe/ky-su-duong-dua": [
+   4.57,
+   3.93
+  ],
+  "dua-xe/thay-lop": [
+   2.14,
+   8.38
+  ],
+  "dua-xe/bang-pit": [
+   2.99,
+   6.01
+  ],
+  "dua-xe/vo-lang": [
+   4.71,
+   3.81
+  ],
+  "dua-xe/tiep-nhien-lieu": [
+   4.57,
+   3.93
+  ],
+  "dua-xe/den-xuat-phat": [
+   2.14,
+   8.38
+  ],
+  "dua-xe/co-le": [
+   2.99,
+   6.01
+  ],
+  "dua-xe/bam-gio": [
+   4.57,
+   3.93
+  ],
+  "dua-xe/tai-nghe-radio": [
+   2.14,
+   8.38
+  ],
+  "vu-tru/ten-lua": [
+   6.4,
+   2.8
+  ],
+  "vu-tru/xe-tu-hanh": [
+   2.33,
+   7.71
+  ],
+  "vu-tru/kinh-thien-van": [
+   3.26,
+   5.5
+  ],
+  "vu-tru/ve-tinh": [
+   3.58,
+   5.02
+  ],
+  "vu-tru/tram-khong-gian": [
+   6.4,
+   2.8
+  ],
+  "vu-tru/tau-do-bo": [
+   2.33,
+   7.71
+  ],
+  "vu-tru/khoang-tau": [
+   3.26,
+   5.5
+  ],
+  "vu-tru/mu-phi-hanh-gia": [
+   3.58,
+   5.02
+  ],
+  "vu-tru/tau-tham-do": [
+   2.33,
+   7.71
+  ],
+  "vu-tru/chao-ang-ten": [
+   3.26,
+   5.5
+  ],
+  "vo-thuat/chao-vo": [
+   5.16,
+   3.48
+  ],
+  "vo-thuat/da-bay": [
+   7.95,
+   2.26
+  ],
+  "vo-thuat/the-tan": [
+   2.15,
+   8.33
+  ],
+  "vo-thuat/do-don": [
+   3.11,
+   5.77
+  ],
+  "vo-thuat/con": [
+   5.16,
+   3.48
+  ],
+  "vo-thuat/thien": [
+   7.95,
+   2.26
+  ],
+  "vo-thuat/doi-luyen": [
+   2.15,
+   8.33
+  ],
+  "vo-thuat/hac-lap": [
+   3.11,
+   5.77
+  ],
+  "vo-thuat/quat": [
+   7.95,
+   2.26
+  ],
+  "vo-thuat/chat-gach": [
+   2.15,
+   8.33
+  ],
+  "co/vua": [
+   7.95,
+   2.26
+  ],
+  "co/hau": [
+   2.21,
+   8.11
+  ],
+  "co/xe": [
+   7.54,
+   2.38
+  ],
+  "co/tuong": [
+   4.35,
+   4.12
+  ],
+  "co/ma-khoi-l": [
+   7.95,
+   2.26
+  ],
+  "co/tot": [
+   2.21,
+   8.11
+  ],
+  "co/phao": [
+   7.54,
+   2.38
+  ],
+  "co/khien": [
+   4.35,
+   4.12
+  ],
+  "co/quan-su": [
+   2.21,
+   8.11
+  ],
+  "co/tot-trinh-sat": [
+   7.54,
+   2.38
+  ],
+  "cuu-ho/xe-thang": [
+   4.71,
+   3.81
+  ],
+  "cuu-ho/voi-rong": [
+   2.14,
+   8.38
+  ],
+  "cuu-ho/tru-nuoc": [
+   4.57,
+   3.93
+  ],
+  "cuu-ho/mu-doi-truong": [
+   2.99,
+   6.01
+  ],
+  "cuu-ho/coi-hu": [
+   4.71,
+   3.81
+  ],
+  "cuu-ho/binh-chua-chay": [
+   2.14,
+   8.38
+  ],
+  "cuu-ho/phao": [
+   4.57,
+   3.93
+  ],
+  "cuu-ho/cang": [
+   2.99,
+   6.01
+  ],
+  "cuu-ho/riu-cuu-ho": [
+   2.14,
+   8.38
+  ],
+  "cuu-ho/bo-dam": [
+   4.57,
+   3.93
+  ],
+  "bep/mu-bep-truong": [
+   3.56,
+   5.04
+  ],
+  "bep/chao-wok": [
+   2.15,
+   8.33
+  ],
+  "bep/noi-ham": [
+   3.24,
+   5.55
+  ],
+  "bep/phoi": [
+   5.97,
+   3.01
+  ],
+  "bep/thot": [
+   3.56,
+   5.04
+  ],
+  "bep/muoi-nem": [
+   2.15,
+   8.33
+  ],
+  "bep/coi-chay": [
+   3.24,
+   5.55
+  ],
+  "bep/xung-hap": [
+   5.97,
+   3.01
+  ],
+  "bep/bep-lo": [
+   2.15,
+   8.33
+  ],
+  "bep/chuong-goi-mon": [
+   3.24,
+   5.55
+  ],
+  "dan-nhac/dua-nhac-truong": [
+   5.07,
+   3.54
+  ],
+  "dan-nhac/violon": [
+   3.05,
+   5.89
+  ],
+  "dan-nhac/trong": [
+   3.06,
+   5.87
+  ],
+  "dan-nhac/piano": [
+   2.5,
+   7.17
+  ],
+  "dan-nhac/ken-trumpet": [
+   5.07,
+   3.54
+  ],
+  "dan-nhac/saxophone": [
+   3.05,
+   5.89
+  ],
+  "dan-nhac/harp": [
+   3.06,
+   5.87
+  ],
+  "dan-nhac/dan-bau": [
+   2.5,
+   7.17
+  ],
+  "dan-nhac/sao": [
+   3.05,
+   5.89
+  ],
+  "dan-nhac/micro": [
+   3.06,
+   5.87
+  ],
+  "phim/ghe-dao-dien": [
+   5.16,
+   3.48
+  ],
+  "phim/bang-clapper": [
+   7.47,
+   2.4
+  ],
+  "phim/may-quay": [
+   2.15,
+   8.33
+  ],
+  "phim/spotlight": [
+   3.11,
+   5.77
+  ],
+  "phim/micro-boom": [
+   5.16,
+   3.48
+  ],
+  "phim/cuon-phim": [
+   7.47,
+   2.4
+  ],
+  "phim/loa-cam-tay": [
+   2.15,
+   8.33
+  ],
+  "phim/may-chieu": [
+   3.11,
+   5.77
+  ],
+  "phim/keo-dung-phim": [
+   7.47,
+   2.4
+  ],
+  "phim/kich-ban": [
+   2.15,
+   8.33
+  ],
+  "cong-truong/can-cau": [
+   2.14,
+   8.38
+  ],
+  "cong-truong/may-xuc": [
+   2.33,
+   7.71
+  ],
+  "cong-truong/xe-ui": [
+   5.19,
+   3.46
+  ],
+  "cong-truong/xe-lu": [
+   4.42,
+   4.06
+  ],
+  "cong-truong/xe-tron": [
+   2.14,
+   8.38
+  ],
+  "cong-truong/xe-ben": [
+   2.33,
+   7.71
+  ],
+  "cong-truong/non-bao-ho": [
+   5.19,
+   3.46
+  ],
+  "cong-truong/coc-tieu": [
+   4.42,
+   4.06
+  ],
+  "cong-truong/gian-giao": [
+   2.33,
+   7.71
+  ],
+  "cong-truong/may-khoan": [
+   5.19,
+   3.46
+  ],
+  "tau-ngam/tau-ngam": [
+   2.14,
+   8.38
+  ],
+  "tau-ngam/mu-lan": [
+   5.38,
+   3.34
+  ],
+  "tau-ngam/chuong-lan": [
+   5.19,
+   3.46
+  ],
+  "tau-ngam/kinh-tiem-vong": [
+   4.42,
+   4.06
+  ],
+  "tau-ngam/sonar": [
+   2.14,
+   8.38
+  ],
+  "tau-ngam/la-ban": [
+   5.38,
+   3.34
+  ],
+  "tau-ngam/neo": [
+   5.19,
+   3.46
+  ],
+  "tau-ngam/den-bien-sau": [
+   4.42,
+   4.06
+  ],
+  "tau-ngam/banh-lai": [
+   5.38,
+   3.34
+  ],
+  "tau-ngam/binh-duong-khi": [
+   5.19,
+   3.46
+  ],
+  "hang-khong/thap-dieu-khien": [
+   4.57,
+   3.93
+  ],
+  "hang-khong/may-bay-cho-khach": [
+   3.26,
+   5.5
+  ],
+  "hang-khong/may-bay-canh-quat": [
+   2.33,
+   7.71
+  ],
+  "hang-khong/truc-thang": [
+   2.58,
+   6.96
+  ],
+  "hang-khong/khinh-khi-cau": [
+   4.57,
+   3.93
+  ],
+  "hang-khong/tau-luon": [
+   3.26,
+   5.5
+  ],
+  "hang-khong/ong-gio": [
+   2.33,
+   7.71
+  ],
+  "hang-khong/den-duong-bang": [
+   2.58,
+   6.96
+  ],
+  "hang-khong/xe-hanh-ly": [
+   3.26,
+   5.5
+  ],
+  "hang-khong/khi-cau-zeppelin": [
+   2.33,
+   7.71
+  ],
+  "tham-tu/kinh-lup": [
+   5.3,
+   3.39
+  ],
+  "tham-tu/mu-phot": [
+   5.19,
+   3.46
+  ],
+  "tham-tu/bong-ao-khoac": [
+   2.93,
+   6.12
+  ],
+  "tham-tu/den-ban": [
+   2.99,
+   6.0
+  ],
+  "tham-tu/may-chu": [
+   5.3,
+   3.39
+  ],
+  "tham-tu/van-tay": [
+   5.19,
+   3.46
+  ],
+  "tham-tu/o-khoa": [
+   2.93,
+   6.12
+  ],
+  "tham-tu/bang-manh-moi": [
+   2.99,
+   6.0
+  ],
+  "tham-tu/den-pin": [
+   5.19,
+   3.46
+  ],
+  "tham-tu/phong-bi": [
+   2.93,
+   6.12
+  ],
+  "tarot/ngoi-sao": [
+   7.37,
+   2.44
+  ],
+  "tarot/thap": [
+   3.05,
+   5.89
+  ],
+  "tarot/mat-trang": [
+   7.8,
+   2.3
+  ],
+  "tarot/mat-troi": [
+   3.91,
+   4.59
+  ],
+  "tarot/dua-phep": [
+   7.37,
+   2.44
+  ],
+  "tarot/chen": [
+   3.05,
+   5.89
+  ],
+  "tarot/banh-xe": [
+   7.8,
+   2.3
+  ],
+  "tarot/den-long": [
+   3.91,
+   4.59
+  ],
+  "tarot/chia-khoa": [
+   3.05,
+   5.89
+  ],
+  "tarot/cuon-giay": [
+   7.8,
+   2.3
+  ],
+  "than-thoai/thanh-giong": [
+   5.16,
+   3.48
+  ],
+  "than-thoai/son-tinh": [
+   3.9,
+   4.61
+  ],
+  "than-thoai/thuy-tinh": [
+   3.05,
+   5.89
+  ],
+  "than-thoai/chu-cuoi": [
+   3.11,
+   5.77
+  ],
+  "than-thoai/mai-an-tiem": [
+   5.16,
+   3.48
+  ],
+  "than-thoai/thach-sanh": [
+   3.9,
+   4.61
+  ],
+  "than-thoai/co-tam": [
+   3.05,
+   5.89
+  ],
+  "than-thoai/nu-tuong": [
+   3.11,
+   5.77
+  ],
+  "than-thoai/ong-do": [
+   3.9,
+   4.61
+  ],
+  "than-thoai/tao-quan": [
+   3.05,
+   5.89
+  ],
+  "roi-nuoc/chu-teu": [
+   4.13,
+   4.34
+  ],
+  "roi-nuoc/co-tien": [
+   3.9,
+   4.61
+  ],
+  "roi-nuoc/nguoi-cay": [
+   2.15,
+   8.33
+  ],
+  "roi-nuoc/ong-lai-do": [
+   2.46,
+   7.28
+  ],
+  "roi-nuoc/nguoi-cau": [
+   4.13,
+   4.34
+  ],
+  "roi-nuoc/linh-kieu": [
+   3.9,
+   4.61
+  ],
+  "roi-nuoc/nhac-cong": [
+   2.15,
+   8.33
+  ],
+  "roi-nuoc/co-hai-sen": [
+   2.46,
+   7.28
+  ],
+  "roi-nuoc/thay-do": [
+   3.9,
+   4.61
+  ],
+  "roi-nuoc/cau-be-tha-dieu": [
+   2.15,
+   8.33
+  ],
+  "rap-xiec/mu-quan-tro": [
+   4.71,
+   3.81
+  ],
+  "rap-xiec/leu-xiec": [
+   2.14,
+   8.38
+  ],
+  "rap-xiec/chuy-tung-hung": [
+   4.57,
+   3.93
+  ],
+  "rap-xiec/xe-mot-banh": [
+   2.99,
+   6.01
+  ],
+  "rap-xiec/vong-nhay": [
+   4.71,
+   3.81
+  ],
+  "rap-xiec/bong-thang-bang": [
+   2.14,
+   8.38
+  ],
+  "rap-xiec/mat-na-hai": [
+   4.57,
+   3.93
+  ],
+  "rap-xiec/mat-na-bi": [
+   2.99,
+   6.01
+  ],
+  "rap-xiec/du-day": [
+   2.14,
+   8.38
+  ],
+  "rap-xiec/dai-bac": [
+   4.57,
+   3.93
+  ],
+  "vuon/bonsai": [
+   3.24,
+   5.55
+  ],
+  "vuon/xuong-rong": [
+   5.3,
+   3.39
+  ],
+  "vuon/trau-ba": [
+   2.45,
+   7.34
+  ],
+  "vuon/sen": [
+   7.27,
+   2.47
+  ],
+  "vuon/duong-xi": [
+   3.24,
+   5.55
+  ],
+  "vuon/reu-cau": [
+   5.3,
+   3.39
+  ],
+  "vuon/tre": [
+   2.45,
+   7.34
+  ],
+  "vuon/huong-duong": [
+   7.27,
+   2.47
+  ],
+  "vuon/nap-am": [
+   5.3,
+   3.39
+  ],
+  "vuon/sen-da": [
+   2.45,
+   7.34
+  ],
+  "kien-truc/toa-choc-troi": [
+   2.93,
+   6.12
+  ],
+  "kien-truc/nha-ong": [
+   5.19,
+   3.46
+  ],
+  "kien-truc/nha-san": [
+   5.16,
+   3.48
+  ],
+  "kien-truc/hai-dang": [
+   5.46,
+   3.29
+  ],
+  "kien-truc/thap-dong-ho": [
+   2.93,
+   6.12
+  ],
+  "kien-truc/mai-vom": [
+   5.19,
+   3.46
+  ],
+  "kien-truc/cau-vom": [
+   5.16,
+   3.48
+  ],
+  "kien-truc/chua-tang": [
+   5.46,
+   3.29
+  ],
+  "kien-truc/dai-quan-sat": [
+   5.19,
+   3.46
+  ],
+  "kien-truc/coi-xay-gio": [
+   5.16,
+   3.48
+  ],
+  "thoi-tiet/mat-troi": [
+   2.23,
+   8.04
+  ],
+  "thoi-tiet/may": [
+   2.14,
+   8.37
+  ],
+  "thoi-tiet/set": [
+   3.26,
+   5.5
+  ],
+  "thoi-tiet/giot-mua": [
+   3.39,
+   5.3
+  ],
+  "thoi-tiet/bong-tuyet": [
+   2.23,
+   8.04
+  ],
+  "thoi-tiet/loc-xoay": [
+   2.14,
+   8.37
+  ],
+  "thoi-tiet/cau-vong": [
+   3.26,
+   5.5
+  ],
+  "thoi-tiet/trang": [
+   3.39,
+   5.3
+  ],
+  "thoi-tiet/gio": [
+   2.14,
+   8.37
+  ],
+  "thoi-tiet/nhiet-ke": [
+   3.26,
+   5.5
+  ],
+  "thi-nghiem/binh-cau": [
+   4.61,
+   3.89
+  ],
+  "thi-nghiem/ong-nghiem": [
+   3.24,
+   5.55
+  ],
+  "thi-nghiem/noi-phu-thuy": [
+   3.06,
+   5.87
+  ],
+  "thi-nghiem/den-con": [
+   2.15,
+   8.34
+  ],
+  "thi-nghiem/kinh-hien-vi": [
+   4.61,
+   3.89
+  ],
+  "thi-nghiem/nam-cham": [
+   3.24,
+   5.55
+  ],
+  "thi-nghiem/da-triet-gia": [
+   3.06,
+   5.87
+  ],
+  "thi-nghiem/ong-chung-cat": [
+   2.15,
+   8.34
+  ],
+  "thi-nghiem/sach-cong-thuc": [
+   3.24,
+   5.55
+  ],
+  "thi-nghiem/binh-tam-giac": [
+   3.06,
+   5.87
+  ],
+  "ban-ve/but-chi": [
+   4.57,
+   3.93
+  ],
+  "ban-ve/thuoc": [
+   2.14,
+   8.37
+  ],
+  "ban-ve/compa": [
+   5.19,
+   3.46
+  ],
+  "ban-ve/dap-ghim": [
+   2.58,
+   6.96
+  ],
+  "ban-ve/kep-giay": [
+   4.57,
+   3.93
+  ],
+  "ban-ve/tay": [
+   2.14,
+   8.37
+  ],
+  "ban-ve/giay-note": [
+   5.19,
+   3.46
+  ],
+  "ban-ve/keo": [
+   2.58,
+   6.96
+  ],
+  "ban-ve/da-quang": [
+   2.14,
+   8.37
+  ],
+  "ban-ve/kep-buom": [
+   5.19,
+   3.46
+  ],
+  "xuc-xac/phu-thuy-d20": [
+   5.07,
+   3.54
+  ],
+  "xuc-xac/hiep-si-khien-d12": [
+   5.16,
+   3.48
+  ],
+  "xuc-xac/thi-si-lute-d10": [
+   3.24,
+   5.55
+  ],
+  "xuc-xac/cung-thu-d8": [
+   2.5,
+   7.17
+  ],
+  "xuc-xac/hoc-gia-cuon-d6": [
+   5.07,
+   3.54
+  ],
+  "xuc-xac/dao-tac-chia-d4": [
+   5.16,
+   3.48
+  ],
+  "xuc-xac/tu-si-chen": [
+   3.24,
+   5.55
+  ],
+  "xuc-xac/nguoi-dan-duong-ban-do": [
+   2.5,
+   7.17
+  ],
+  "xuc-xac/den-dau": [
+   5.16,
+   3.48
+  ],
+  "xuc-xac/la-ban": [
+   3.24,
+   5.55
+  ],
+  "via-he/xe-banh-mi": [
+   2.14,
+   8.37
+  ],
+  "via-he/ganh-pho": [
+   3.56,
+   5.04
+  ],
+  "via-he/xe-nuoc-mia": [
+   3.24,
+   5.55
+  ],
+  "via-he/xe-ca-phe": [
+   4.49,
+   4.0
+  ],
+  "via-he/noi-bun": [
+   2.14,
+   8.37
+  ],
+  "via-he/xe-xoi": [
+   3.56,
+   5.04
+  ],
+  "via-he/xe-kem": [
+   3.24,
+   5.55
+  ],
+  "via-he/tra-da": [
+   4.49,
+   4.0
+  ],
+  "via-he/bap-nuong": [
+   3.56,
+   5.04
+  ],
+  "via-he/noi-che": [
+   3.24,
+   5.55
+  ],
+  "mecha/mecha-chi-huy": [
+   5.19,
+   3.46
+  ],
+  "mecha/mecha-ky-thuat": [
+   2.33,
+   7.71
+  ],
+  "mecha/mecha-trinh-sat": [
+   4.57,
+   3.93
+  ],
+  "mecha/mecha-hacker": [
+   2.95,
+   6.09
+  ],
+  "mecha/mecha-khien": [
+   5.19,
+   3.46
+  ],
+  "mecha/mecha-toc-do": [
+   2.33,
+   7.71
+  ],
+  "mecha/mecha-van-tai": [
+   4.57,
+   3.93
+  ],
+  "mecha/mecha-y-te": [
+   2.95,
+   6.09
+  ],
+  "mecha/mecha-radar": [
+   2.33,
+   7.71
+  ],
+  "mecha/mecha-hang-nang": [
+   4.57,
+   3.93
+  ],
+  "h-ascii/con-tro-nhap-nhay": [
+   2.93,
+   6.13
+  ],
+  "h-ascii/dau-root": [
+   5.11,
+   3.51
+  ],
+  "h-ascii/ke-grep": [
+   2.13,
+   8.44
+  ],
+  "h-ascii/tho-pipe": [
+   6.6,
+   2.72
+  ],
+  "h-ascii/bong-cron": [
+   2.93,
+   6.13
+  ],
+  "h-ascii/daemon": [
+   5.11,
+   3.51
+  ],
+  "h-ascii/ke-diff": [
+   2.13,
+   8.44
+  ],
+  "h-ascii/tho-go-roi": [
+   6.6,
+   2.72
+  ],
+  "h-ascii/nguoi-gac-firewall": [
+   5.11,
+   3.51
+  ],
+  "h-ascii/ke-ping": [
+   2.13,
+   8.44
+  ],
+  "h-mask/mat-na-luc-giac": [
+   7.47,
+   2.4
+  ],
+  "h-mask/mat-na-khe": [
+   3.06,
+   5.87
+  ],
+  "h-mask/mat-na-vong": [
+   7.54,
+   2.38
+  ],
+  "h-mask/mat-na-chu-thap": [
+   4.16,
+   4.31
+  ],
+  "h-mask/mat-na-mach": [
+   7.47,
+   2.4
+  ],
+  "h-mask/mat-na-khoa": [
+   3.06,
+   5.87
+  ],
+  "h-mask/mat-na-khien": [
+   7.54,
+   2.38
+  ],
+  "h-mask/mat-na-mat": [
+   4.16,
+   4.31
+  ],
+  "h-mask/mat-na-trang": [
+   3.06,
+   5.87
+  ],
+  "h-mask/mat-na-song": [
+   7.54,
+   2.38
+  ],
+  "h-glitch/lang-tru": [
+   2.69,
+   6.68
+  ],
+  "h-glitch/cau-luoi": [
+   3.06,
+   5.87
+  ],
+  "h-glitch/khoi-lap-phuong": [
+   5.07,
+   3.54
+  ],
+  "h-glitch/vong-xuyen": [
+   4.03,
+   4.46
+  ],
+  "h-glitch/kim-tu-thap": [
+   2.69,
+   6.68
+  ],
+  "h-glitch/xoan-kep": [
+   3.06,
+   5.87
+  ],
+  "h-glitch/manh-vo": [
+   5.07,
+   3.54
+  ],
+  "h-glitch/tia-quet": [
+   4.03,
+   4.46
+  ],
+  "h-glitch/cong": [
+   3.06,
+   5.87
+  ],
+  "h-glitch/hat-nhan": [
+   5.07,
+   3.54
+  ],
+  "h-heist/ong-ban-ve": [
+   7.47,
+   2.4
+  ],
+  "h-heist/bo-mo-khoa": [
+   5.19,
+   3.46
+  ],
+  "h-heist/the-tu": [
+   5.16,
+   3.48
+  ],
+  "h-heist/mat-so-ket": [
+   4.16,
+   4.31
+  ],
+  "h-heist/moc-day": [
+   7.47,
+   2.4
+  ],
+  "h-heist/usb": [
+   5.19,
+   3.46
+  ],
+  "h-heist/tai-nghe": [
+   5.16,
+   3.48
+  ],
+  "h-heist/den-pin": [
+   4.16,
+   4.31
+  ],
+  "h-heist/gang-tay": [
+   5.19,
+   3.46
+  ],
+  "h-heist/tui-do": [
+   5.16,
+   3.48
+  ],
+  "h-bbs/modem": [
+   3.71,
+   4.84
+  ],
+  "h-bbs/dia-mem": [
+   3.05,
+   5.89
+  ],
+  "h-bbs/bot-dien-thoai": [
+   3.26,
+   5.5
+  ],
+  "h-bbs/cassette": [
+   7.58,
+   2.37
+  ],
+  "h-bbs/can-dieu-khien": [
+   3.71,
+   4.84
+  ],
+  "h-bbs/bo-ghep-am": [
+   3.05,
+   5.89
+  ],
+  "h-bbs/may-nhan-tin": [
+   3.26,
+   5.5
+  ],
+  "h-bbs/dia-cd": [
+   7.58,
+   2.37
+  ],
+  "h-bbs/laptop-doi-dau": [
+   3.05,
+   5.89
+  ],
+  "h-bbs/ang-ten": [
+   3.26,
+   5.5
+  ],
+  "h-keycap/phim-esc": [
+   5.07,
+   3.54
+  ],
+  "h-keycap/phim-enter": [
+   2.69,
+   6.68
+  ],
+  "h-keycap/phim-tab": [
+   4.57,
+   3.93
+  ],
+  "h-keycap/phim-space": [
+   2.5,
+   7.17
+  ],
+  "h-keycap/phim-mui-ten": [
+   5.07,
+   3.54
+  ],
+  "h-keycap/phim-khien": [
+   2.69,
+   6.68
+  ],
+  "h-keycap/phim-kinh-lup": [
+   4.57,
+   3.93
+  ],
+  "h-keycap/phim-tia-set": [
+   2.5,
+   7.17
+  ],
+  "h-keycap/phim-banh-rang": [
+   2.69,
+   6.68
+  ],
+  "h-keycap/phim-bo": [
+   4.57,
+   3.93
+  ],
+  "a-poster/trung-si": [
+   4.67,
+   3.84
+  ],
+  "a-poster/quan-y": [
+   6.85,
+   2.62
+  ],
+  "a-poster/cong-binh": [
+   2.3,
+   7.8
+  ],
+  "a-poster/linh-thong-tin": [
+   2.76,
+   6.51
+  ],
+  "a-poster/trinh-sat": [
+   4.67,
+   3.84
+  ],
+  "a-poster/xa-thu-chinh-xac-khong-sung-ong-nhom": [
+   6.85,
+   2.62
+  ],
+  "a-poster/ra-pha-bom-eod": [
+   2.3,
+   7.8
+  ],
+  "a-poster/hau-can": [
+   2.76,
+   6.51
+  ],
+  "a-poster/linh-du": [
+   6.85,
+   2.62
+  ],
+  "a-poster/tho-may": [
+   2.3,
+   7.8
+  ],
+  "a-dogtag/the-mui-ten": [
+   3.47,
+   5.18
+  ],
+  "a-dogtag/the-chu-thap": [
+   5.45,
+   3.29
+  ],
+  "a-dogtag/the-co-le": [
+   3.05,
+   5.89
+  ],
+  "a-dogtag/the-song": [
+   6.24,
+   2.88
+  ],
+  "a-dogtag/the-kinh-lup": [
+   3.47,
+   5.18
+  ],
+  "a-dogtag/the-hong-tam": [
+   5.45,
+   3.29
+  ],
+  "a-dogtag/the-tia-lua": [
+   3.05,
+   5.89
+  ],
+  "a-dogtag/the-hop": [
+   6.24,
+   2.88
+  ],
+  "a-dogtag/the-khien": [
+   5.45,
+   3.29
+  ],
+  "a-dogtag/the-la-ban": [
+   3.05,
+   5.89
+  ],
+  "a-patch/patch-mui-ten-vang": [
+   4.18,
+   4.3
+  ],
+  "a-patch/patch-chu-thap": [
+   3.18,
+   5.65
+  ],
+  "a-patch/patch-banh-rang": [
+   5.05,
+   3.55
+  ],
+  "a-patch/patch-tia-chop": [
+   2.41,
+   7.45
+  ],
+  "a-patch/patch-ong-nhom": [
+   4.18,
+   4.3
+  ],
+  "a-patch/patch-hong-tam": [
+   3.18,
+   5.65
+  ],
+  "a-patch/patch-ngoi-no": [
+   5.05,
+   3.55
+  ],
+  "a-patch/patch-thung-hang": [
+   2.41,
+   7.45
+  ],
+  "a-patch/patch-du": [
+   3.18,
+   5.65
+  ],
+  "a-patch/patch-nui": [
+   5.05,
+   3.55
+  ],
+  "a-convoy/xe-boc-thep": [
+   4.18,
+   4.3
+  ],
+  "a-convoy/jeep": [
+   3.74,
+   4.8
+  ],
+  "a-convoy/truc-thang": [
+   5.19,
+   3.46
+  ],
+  "a-convoy/xe-tang-tron": [
+   2.41,
+   7.45
+  ],
+  "a-convoy/xe-tai": [
+   4.18,
+   4.3
+  ],
+  "a-convoy/may-bay-canh-quay": [
+   3.74,
+   4.8
+  ],
+  "a-convoy/xe-cuu-thuong": [
+   5.19,
+   3.46
+  ],
+  "a-convoy/thung-tiep-te": [
+   2.41,
+   7.45
+  ],
+  "a-convoy/xuong": [
+   3.74,
+   4.8
+  ],
+  "a-convoy/xe-cau": [
+   5.19,
+   3.46
+  ],
+  "a-nvg/truong-nhom": [
+   5.45,
+   3.29
+  ],
+  "a-nvg/nguoi-dan-duong": [
+   4.49,
+   4.0
+  ],
+  "a-nvg/trinh-sat": [
+   5.05,
+   3.55
+  ],
+  "a-nvg/linh-thong-tin": [
+   2.98,
+   6.03
+  ],
+  "a-nvg/quan-y": [
+   5.45,
+   3.29
+  ],
+  "a-nvg/cong-binh": [
+   4.49,
+   4.0
+  ],
+  "a-nvg/eod": [
+   5.05,
+   3.55
+  ],
+  "a-nvg/quan-sat-vien": [
+   2.98,
+   6.03
+  ],
+  "a-nvg/nguoi-dieu-khien-drone": [
+   4.49,
+   4.0
+  ],
+  "a-nvg/hau-can": [
+   5.05,
+   3.55
+  ],
+  "a-kit/mu-sat": [
+   5.45,
+   3.29
+  ],
+  "a-kit/radio": [
+   3.05,
+   5.89
+  ],
+  "a-kit/la-ban": [
+   5.19,
+   3.46
+  ],
+  "a-kit/ban-do": [
+   2.98,
+   6.03
+  ],
+  "a-kit/ong-nhom": [
+   5.45,
+   3.29
+  ],
+  "a-kit/hop-cuu-thuong": [
+   3.05,
+   5.89
+  ],
+  "a-kit/dao-da-nang": [
+   5.19,
+   3.46
+  ],
+  "a-kit/den-pin": [
+   2.98,
+   6.03
+  ],
+  "a-kit/bi-dong": [
+   3.05,
+   5.89
+  ],
+  "a-kit/mre": [
+   5.19,
+   3.46
+  ],
+  "s-vinyl/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac": [
+   3.06,
+   5.87
+  ],
+  "s-vinyl/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang": [
+   5.07,
+   3.54
+  ],
+  "s-vinyl/bua-bao-than-sam-chuy-da-sam-tim-bac": [
+   2.14,
+   8.38
+  ],
+  "s-vinyl/cung-thu-ho-phach-cung-cam": [
+   7.19,
+   2.5
+  ],
+  "s-vinyl/bong-dem-lam-diep-vien-kinh-visor-teal": [
+   3.06,
+   5.87
+  ],
+  "s-vinyl/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach": [
+   5.07,
+   3.54
+  ],
+  "s-vinyl/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong": [
+   2.14,
+   8.38
+  ],
+  "s-vinyl/phap-su-rune-phap-su-vong-rune-vang-ao-cham": [
+   7.19,
+   2.5
+  ],
+  "s-vinyl/chi-huy-truong-ao-khoac-trang-dai-tai-nghe": [
+   5.07,
+   3.54
+  ],
+  "s-vinyl/android-ngoc-trai-nguoi-may-trang-loi-ho-phach": [
+   2.14,
+   8.38
+  ],
+  "s-comic/giap-loi-bo-giap-cong-nghe-teal-bac-loi-luc-giac": [
+   4.57,
+   3.93
+  ],
+  "s-comic/khien-luc-giac-linh-sieu-cap-khien-luc-giac-xanh-reu-trang": [
+   4.71,
+   3.81
+  ],
+  "s-comic/bua-bao-than-sam-chuy-da-sam-tim-bac": [
+   3.24,
+   5.55
+  ],
+  "s-comic/cung-thu-ho-phach-cung-cam": [
+   2.58,
+   6.96
+  ],
+  "s-comic/bong-dem-lam-diep-vien-kinh-visor-teal": [
+   4.57,
+   3.93
+  ],
+  "s-comic/nguoi-khong-lo-da-khong-lo-da-cam-nham-thach": [
+   4.71,
+   3.81
+  ],
+  "s-comic/luoi-luc-giac-hiep-si-nhao-lon-trang-cyan-day-luoi-nang-luong": [
+   3.24,
+   5.55
+  ],
+  "s-comic/phap-su-rune-phap-su-vong-rune-vang-ao-cham": [
+   2.58,
+   6.96
+  ],
+  "s-comic/chi-huy-truong-ao-khoac-trang-dai-tai-nghe": [
+   4.71,
+   3.81
+  ],
+  "s-comic/android-ngoc-trai-nguoi-may-trang-loi-ho-phach": [
+   3.24,
+   5.55
+  ],
+  "s-emblem/giap-loi": [
+   5.07,
+   3.54
+  ],
+  "s-emblem/khien-luc-giac": [
+   3.05,
+   5.89
+  ],
+  "s-emblem/bua-bao": [
+   3.06,
+   5.87
+  ],
+  "s-emblem/cung-thu-ho-phach": [
+   2.5,
+   7.17
+  ],
+  "s-emblem/bong-dem-lam": [
+   5.07,
+   3.54
+  ],
+  "s-emblem/nguoi-khong-lo-da": [
+   3.05,
+   5.89
+  ],
+  "s-emblem/luoi-luc-giac": [
+   3.06,
+   5.87
+  ],
+  "s-emblem/phap-su-rune": [
+   2.5,
+   7.17
+  ],
+  "s-emblem/chi-huy-truong": [
+   3.05,
+   5.89
+  ],
+  "s-emblem/android-ngoc-trai": [
+   3.06,
+   5.87
+  ],
+  "w-chibi/hieu-truong-rau-bac-ao-choang-sao": [
+   7.37,
+   2.44
+  ],
+  "w-chibi/thay-doc-duoc-binh-nghi-ngut": [
+   7.54,
+   2.38
+  ],
+  "w-chibi/co-thao-duoc-chau-cay-phep": [
+   3.05,
+   5.89
+  ],
+  "w-chibi/thay-phong-ve-khien-phep": [
+   3.91,
+   4.59
+  ],
+  "w-chibi/thu-thu-chong-sach-bay": [
+   7.37,
+   2.44
+  ],
+  "w-chibi/tam-thu-choi-bay-kinh-bao-ho": [
+   7.54,
+   2.38
+  ],
+  "w-chibi/huynh-truong-huy-hieu-ngoi-sao-so-tay": [
+   3.05,
+   5.89
+  ],
+  "w-chibi/thay-thien-van-kinh-vien-vong": [
+   3.91,
+   4.59
+  ],
+  "w-chibi/hoc-sinh-nam-nhat-mu-qua-kho": [
+   7.54,
+   2.38
+  ],
+  "w-chibi/nguoi-giu-ban-do-ban-do-phep": [
+   3.05,
+   5.89
+  ],
+  "w-grimoire/hieu-truong-rau-bac-ao-choang-sao": [
+   7.84,
+   2.29
+  ],
+  "w-grimoire/thay-doc-duoc-binh-nghi-ngut": [
+   7.54,
+   2.38
+  ],
+  "w-grimoire/co-thao-duoc-chau-cay-phep": [
+   3.05,
+   5.89
+  ],
+  "w-grimoire/thay-phong-ve-khien-phep": [
+   4.33,
+   4.14
+  ],
+  "w-grimoire/thu-thu-chong-sach-bay": [
+   7.84,
+   2.29
+  ],
+  "w-grimoire/tam-thu-choi-bay-kinh-bao-ho": [
+   7.54,
+   2.38
+  ],
+  "w-grimoire/huynh-truong-huy-hieu-ngoi-sao-so-tay": [
+   3.05,
+   5.89
+  ],
+  "w-grimoire/thay-thien-van-kinh-vien-vong": [
+   4.33,
+   4.14
+  ],
+  "w-grimoire/hoc-sinh-nam-nhat-mu-qua-kho": [
+   7.54,
+   2.38
+  ],
+  "w-grimoire/nguoi-giu-ban-do-ban-do-phep": [
+   3.05,
+   5.89
+  ],
+  "w-objects/mu-phan-loai": [
+   7.37,
+   2.44
+  ],
+  "w-objects/dua": [
+   3.9,
+   4.61
+  ],
+  "w-objects/binh-doc-duoc": [
+   3.05,
+   5.89
+  ],
+  "w-objects/sach-phep": [
+   3.91,
+   4.59
+  ],
+  "w-objects/cau-pha-le": [
+   7.37,
+   2.44
+  ],
+  "w-objects/choi-bay": [
+   3.9,
+   4.61
+  ],
+  "w-objects/qua-cau-vang": [
+   3.05,
+   5.89
+  ],
+  "w-objects/la-thu-phep": [
+   3.91,
+   4.59
+  ],
+  "w-objects/thap-lau-dai": [
+   3.9,
+   4.61
+  ],
+  "w-objects/ban-do-phep": [
+   3.05,
+   5.89
+  ],
+  "mu-quy-do/thu-mon": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/hau-ve-phai": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/hau-ve-trai": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/tien-ve-phong-ngu": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/trung-ve": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/trung-ve-doi-truong": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/tien-ve-kien-thiet": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/canh-phai": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/tien-ve-tan-cong": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/tien-dao": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/du-bi": [
+   5.34,
+   3.36
+  ],
+  "mu-quy-do/hlv": [
+   5.34,
+   3.36
+  ],
+  "mu-huy-hieu/dinh-ba": [
+   5.34,
+   3.36
+  ],
+  "mu-huy-hieu/mu-sung-quy": [
+   7.78,
+   2.31
+  ],
+  "mu-huy-hieu/ao-so-7": [
+   2.15,
+   8.33
+  ],
+  "mu-huy-hieu/cup-bac": [
+   3.31,
+   5.42
+  ],
+  "mu-huy-hieu/dong-ho-bam-gio": [
+   5.34,
+   3.36
+  ],
+  "mu-huy-hieu/giay-do": [
+   7.78,
+   2.31
+  ],
+  "mu-huy-hieu/gang-tay": [
+   2.15,
+   8.33
+  ],
+  "mu-huy-hieu/coi": [
+   3.31,
+   5.42
+  ],
+  "mu-huy-hieu/cot-den": [
+   7.78,
+   2.31
+  ],
+  "mu-huy-hieu/khan-soc": [
+   2.15,
+   8.33
+  ],
+  "mu-huy-hieu/phao-khoi": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-1": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-2": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-3": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-4": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-5": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-6": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-7": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-8": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-9": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/cau-thu-10": [
+   5.34,
+   3.36
+  ],
+  "mu-chuong-trinh/hlv": [
+   5.34,
+   3.36
+  ]
+ },
+ "counts": {
+  "gom-lam": 490,
+  "giay-xep": 490,
+  "den-long": 490,
+  "son-mai": 490,
+  "len-soi": 490,
+  "khoi-voxel": 490,
+  "tem-thu": 490,
+  "mach-sang": 490,
+  "quan-su": 490,
+  "the-thao": 490,
+  "doi-hinh": 490,
+  "dua-xe": 490,
+  "vu-tru": 490,
+  "vo-thuat": 490,
+  "co": 490,
+  "cuu-ho": 490,
+  "bep": 490,
+  "dan-nhac": 490,
+  "phim": 490,
+  "cong-truong": 490,
+  "tau-ngam": 490,
+  "hang-khong": 490,
+  "tham-tu": 490,
+  "tarot": 490,
+  "than-thoai": 490,
+  "roi-nuoc": 490,
+  "rap-xiec": 490,
+  "vuon": 490,
+  "kien-truc": 490,
+  "thoi-tiet": 490,
+  "thi-nghiem": 490,
+  "ban-ve": 490,
+  "xuc-xac": 490,
+  "via-he": 490,
+  "mecha": 490,
+  "h-ascii": 490,
+  "h-mask": 490,
+  "h-glitch": 490,
+  "h-heist": 490,
+  "h-bbs": 490,
+  "h-keycap": 490,
+  "a-poster": 490,
+  "a-dogtag": 490,
+  "a-patch": 490,
+  "a-convoy": 490,
+  "a-nvg": 490,
+  "a-kit": 490,
+  "s-vinyl": 490,
+  "s-comic": 490,
+  "s-emblem": 490,
+  "w-chibi": 490,
+  "w-grimoire": 490,
+  "w-objects": 490,
+  "mu-quy-do": 588,
+  "mu-huy-hieu": 539,
+  "mu-chuong-trinh": 539
+ },
+ "summary": {
+  "members": 564,
+  "sets": 56,
+  "fails": 0,
+  "state_diff_24_min": 0.186,
+  "state_diff_24_mean": 0.392
+ }
+}

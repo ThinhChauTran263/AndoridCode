@@ -76,3 +76,10 @@
 2. **Đường dẫn số áo (`number`):** Toàn bộ chữ số `0–9` được thiết kế thành bộ `<path>` nét dày hình học (tỉ lệ cao ≥ 40% chiều cao áo, có viền tương phản tự động theo độ sáng nền áo) dùng chung cho cả SVG tĩnh và `AvatarRenderer.kt` trên Jetpack Compose Canvas — không phụ thuộc font hệ thống hay font ngoài.
 3. **Điều kiện tiến hoá `computeEvolution`:** Kiểm tra từng cấp từ 5 xuống 0 với điều kiện **đồng thời** đạt XP và mốc thành tích của cấp đó (đúng mục 4.1 "Cấp chỉ tăng khi đạt cả XP lẫn điều kiện"), nhờ đó bot chuyên biệt (ví dụ Planner không trực tiếp sửa bug) vẫn có thể tiến lên cấp 4–5 khi đạt XP và streak mà không bị kẹt ở cấp 2.
 4. **An toàn Git:** Mọi commit chỉ stage `avatars/` và `avatar-manifest.csv` với format `avatars: <set> <giai đoạn>`, tuyệt đối không động tới các thay đổi đang dở trong `android/`, `rust/`, `web-ui/`.
+
+
+## v2 — khung xương chung (12/2026)
+- Thay minh hoạ riêng từng bộ bằng 1 khung xương bot bi lắc cho cả 56 bộ; skin = màu/chất liệu/mũ/hoạ tiết.
+- Đã xong: master thường + optical-sm, 7 trạng thái (có disabled), 8 cổng QA tự động (`tools/v2/qa_v2.py`), Compose `BotV2Avatar`
+  (thở/chớp/liếc/chạm, Reduce Motion), actor sprites tạo khi cần, đặc tả Rive v2 cho mọi bộ.
+- Còn lại: chạy `gradlew testDebugUnitTest` + xem trên máy thật; làm file .riv thật từ đặc tả nếu muốn dùng Rive.
