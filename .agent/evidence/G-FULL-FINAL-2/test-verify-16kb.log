@@ -1,0 +1,15 @@
+﻿ok     - SearchDir: valid 16KB ELF passes
+ok     - SearchDir: one 4096-aligned .so fails and is named
+ok     - SearchDir: one bad LOAD segment among good ones fails
+ok     - SearchDir: non-ELF .so fails
+ok     - SearchDir: ELF32 with 0x4000 passes
+ok     - SearchDir: ELF32 with 0x1000 fails
+ok     - ApkPath: valid APK (deflated + zip-aligned stored .so) passes
+ok     - ApkPath: 4096-aligned third-party .so inside APK fails and is named
+ok     - ApkPath: stored .so not 16KB zip-aligned fails
+ok     - ApkPath: APK without any .so fails (nothing was verified)
+ok     - ApkPath: missing APK file fails
+ok     - ApkPath: corrupt APK fails
+ok     - ApkPath: two APKs given, one bad, fails
+ok     - ApkPath: two valid APKs pass
+14 case(s), 0 failure(s).

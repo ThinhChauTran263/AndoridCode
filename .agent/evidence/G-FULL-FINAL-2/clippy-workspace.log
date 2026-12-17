@@ -1,0 +1,268 @@
+﻿cargo :    Compiling ac-android-jni v0.1.0 
+(D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+At D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\.agent\tmp\gfull-final2.ps1:36 char:27
++ ... orkspace' { cargo clippy -j 2 --manifest-path "$wt\rust\Cargo.toml" - ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling ac...ac-android-jni):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:827:19
+    |
+827 |         let tmp = TempDir::new().expect("tempdir");
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+    = note: `-D clippy::expect-used` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:845:9
+    |
+845 | /         handle
+846 | |             .start_core(
+847 | |                 tmp.path().join("files"),
+848 | |                 tmp.path().join("cache"),
+...   |
+853 | |             .expect("start_core");
+    | |_________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-android-jni\src\lib.rs:885:17
+    |
+885 |         assert!(handle.daemon().expect("daemon").has_secret("cred_1"));
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-android-jni\src\lib.rs:889:18
+    |
+889 |         assert!(!handle.daemon().expect("daemon").has_secret("cred_1"));
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-android-jni\src\lib.rs:895:18
+    |
+895 |           let ev = handle
+    |  __________________^
+896 | |             .notify_system_state(2, true, 450)
+897 | |             .expect("health event");
+    | |___________________________________^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:903:22
+    |
+903 |               let rt = tokio::runtime::Builder::new_current_thread()
+    |  ______________________^
+904 | |                 .enable_all()
+905 | |                 .build()
+906 | |                 .expect("test rt");
+    | |__________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:908:34
+    |
+908 |                 let mut stream = tokio::net::TcpStream::connect(addr).await.expect("connect");
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:909:17
+    |
+909 | /                 write_frame(
+910 | |                     &mut stream,
+911 | |                     &ClientEnvelope {
+912 | |                         request_id: 1,
+...   |
+919 | |                 .await
+920 | |                 .expect("write hello");
+    | |______________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:921:43
+    |
+921 |                 let ack: ServerEnvelope = read_frame(&mut stream).await.expect("read ack");
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:927:17
+    |
+927 | /                 write_frame(
+928 | |                     &mut stream,
+929 | |                     &ClientEnvelope {
+930 | |                         request_id: 2,
+...   |
+936 | |                 .await
+937 | |                 .expect("write catalog");
+    | |________________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:938:43
+    |
+938 |                 let cat: ServerEnvelope = read_frame(&mut stream).await.expect("read catalog");
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-android-jni\src\lib.rs:952:9
+    |
+952 | /         handle
+953 | |             .start_core(
+954 | |                 tmp.path().join("files"),
+955 | |                 tmp.path().join("cache"),
+...   |
+960 | |             .expect("restart start_core");
+    | |_________________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-android-jni` (lib test) due to 12 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:16:15
+   |
+16 |     let dir = TempDir::new().expect("tempdir");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:23:18
+   |
+23 |     let daemon = CoreDaemon::new(paths).expect("daemon");
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:25:18
+   |
+25 |     let bridge = daemon.start_zcode_bridge().await.expect("start ws_bridge");
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:26:19
+   |
+26 |       let preview = daemon
+   |  ___________________^
+27 | |         .ensure_preview_host("ws-sec")
+28 | |         .await
+29 | |         .expect("start PreviewHost");
+   | |____________________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:40:16
+   |
+40 |       let resp = client
+   |  ________________^
+41 | |         .get(format!("{}/", preview.origin()))
+42 | |         .send()
+43 | |         .await
+44 | |         .expect("GET preview /");
+   | |________________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:45:15
+   |
+45 |       let csp = resp
+   |  _______________^
+46 | |         .headers()
+47 | |         .get("content-security-policy")
+48 | |         .expect("csp header")
+49 | |         .to_str()
+50 | |         .expect("str");
+   | |______________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:45:15
+   |
+45 |       let csp = resp
+   |  _______________^
+46 | |         .headers()
+47 | |         .get("content-security-policy")
+48 | |         .expect("csp header")
+   | |_____________________________^
+   |
+   = note: if this value is `None`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:64:16
+   |
+64 |       let sock = TcpStream::connect(format!("127.0.0.1:{}", bridge.port))
+   |  ________________^
+65 | |         .await
+66 | |         .expect("tcp");
+   | |______________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:67:19
+   |
+67 |       let mut req = format!("ws://127.0.0.1:{}/?token={}", bridge.port, bridge.token)
+   |  ___________________^
+68 | |         .into_client_request()
+69 | |         .expect("req");
+   | |______________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:71:25
+   |
+71 |         .insert(ORIGIN, preview.origin().parse().expect("origin hdr"));
+   |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-daemon` (test "p1_11_preview_security_tests") due to 10 previous errors

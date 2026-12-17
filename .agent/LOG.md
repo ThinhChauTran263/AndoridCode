@@ -372,3 +372,6 @@
 
 ### 2026-12-17T22:29:21 - [P4-05] nghiem thu Dot 4: PARTIAL, NEEDS_DEVICE
 - Lap ma tran tieu chi vs bang chung. Khong co pack that nen khong co so do T1 (>=3x so voi T2A). Tu choi pack gia va rollback theo pha PASS o muc host; canh bao user phu phia Kotlin chua co. Khong danh dau DONE.
+
+### 2026-12-17T22:53:46 - [G-FULL-FINAL-2] cong cuoi
+- G-FULL-FINAL-2 (HEAD 6c88213e): moi buoc exit 0 tru cargo-fmt-all (exit 1, drift B-02) va clippy --all-targets -D warnings (exit 101, baseline BUG-S3 ACCEPTED_BASELINE). Set-diff vs be7c09da: new_distinct=0 (plain va -D), fmt-regressions 0 drift moi. Da sua 1 dead_code (relay_port) o goc, khong them #[allow]. Chi tiet: .agent/evidence/G-FULL-FINAL-2/REPORT.md.

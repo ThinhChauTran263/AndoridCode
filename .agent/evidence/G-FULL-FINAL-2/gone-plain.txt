@@ -1,0 +1,3 @@
+ac-backend|clippy::expect_used|crates/ac-backend/tests/pack_installer_tests.rs|used `expect_err()` on a `Result` value
+ac-backend|deprecated|crates/ac-backend/tests/kiri_router_e2e_tests.rs|use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+ac-backend|unused_attributes|crates/ac-backend/tests/kiri_router_e2e_tests.rs|unused attribute `allow`

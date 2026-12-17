@@ -132,3 +132,6 @@
 
 ## Cap nhat 2026-12-17T22:29
 - P4-05 NEEDS_DEVICE (PARTIAL_ACCEPTANCE, NO_T1_BENCHMARK): chua co pack that nen khong co so do T1 de so voi T2A 5988 ms; P4-02 cho workflow_dispatch tren GitHub; P4-03 cho thiet bi. Chi tiet: .agent/evidence/P4-05/ACCEPTANCE.md. Khong con task TODO da mo khoa; viec con lai deu can con nguoi/thiet bi/CI.
+
+## Cap nhat 2026-12-17T22:53
+- G-FULL-FINAL-2 (HEAD 6c88213e): moi buoc exit 0 tru cargo-fmt-all (exit 1, drift B-02) va clippy --all-targets -D warnings (exit 101, baseline BUG-S3 ACCEPTED_BASELINE). Set-diff vs be7c09da: new_distinct=0 (plain va -D), fmt-regressions 0 drift moi. Da sua 1 dead_code (relay_port) o goc, khong them #[allow]. Chi tiet: .agent/evidence/G-FULL-FINAL-2/REPORT.md.
