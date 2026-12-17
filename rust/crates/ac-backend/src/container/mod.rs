@@ -1,4 +1,4 @@
-//! P3-01: `ContainerRuntime` (None / Docker / Podman / Kiri) and `ContainerSpec`.
+//! P3-01: `ContainerRuntime` (None / Docker / Podman) and `ContainerSpec`.
 //!
 //! Container commands run on the *remote host* through `SshCore::exec`; nothing here ever starts
 //! a container on the local machine.
@@ -8,11 +8,8 @@
 //!   re-checked on the host (symlink escape, missing source) before anything is created. Images
 //!   follow the I-7 digest policy (`ImageRef`, `ImagePolicy`); a digest pull is verified against
 //!   `RepoDigests`.
-//! * Kiri: UNVERIFIED. Upstream (`libracoder/kiri`, Apache-2.0) was read from source/README only;
-//!   no `kiri` binary could be run to check `--help`, and it is a local desktop daemon, not
-//!   something verified on an SSH host. So there is no adapter: `ContainerRuntime::Kiri` returns
-//!   `ContainerError::KiriUnverified` (`container.kiri_unverified`) and is never preferred or
-//!   reported ready. `BackendKind::LocalKiri` stays deprecated and unroutable (I-10).
+//! * Only Docker and Podman exist (D-021 C8: kiri is out of v1, it cannot run on Android and its
+//!   CLI was never verified). There is no kiri runtime, adapter or error code.
 
 mod command;
 mod docker;
@@ -36,8 +33,6 @@ pub enum ContainerRuntime {
     None,
     Docker,
     Podman,
-    /// Declared for the type system only; always refused (see module docs).
-    Kiri,
 }
 
 impl ContainerRuntime {
@@ -46,7 +41,6 @@ impl ContainerRuntime {
             Self::None => "none",
             Self::Docker => "docker",
             Self::Podman => "podman",
-            Self::Kiri => "kiri",
         }
     }
 
@@ -69,16 +63,15 @@ pub enum RuntimeAvailability {
     },
 }
 
-/// What the host offers. `kiri_cli_present` is informational only.
+/// What the host offers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RuntimeProbe {
     pub docker: RuntimeAvailability,
     pub podman: RuntimeAvailability,
-    pub kiri_cli_present: bool,
 }
 
 impl RuntimeProbe {
-    /// Docker first, then Podman, otherwise `None`. Never `Kiri` (unverified).
+    /// Docker first, then Podman, otherwise `None`.
     pub fn preferred(&self) -> ContainerRuntime {
         if matches!(self.docker, RuntimeAvailability::Ready { .. }) {
             ContainerRuntime::Docker
@@ -98,10 +91,6 @@ pub enum ContainerError {
     ImageDigestRequired(String),
     #[error("no container runtime selected")]
     NoRuntime,
-    #[error(
-        "kiri runtime is UNVERIFIED: no adapter (CLI/--help not verified on a real binary), see .agent/evidence/P3-01/REPORT.md"
-    )]
-    KiriUnverified,
     #[error("{runtime:?} runtime unavailable on host: {detail}")]
     RuntimeUnavailable {
         runtime: ContainerRuntime,
@@ -135,7 +124,6 @@ impl ContainerError {
             Self::InvalidSpec(_) => "container.invalid_spec",
             Self::ImageDigestRequired(_) => "container.image_digest_required",
             Self::NoRuntime => "container.no_runtime",
-            Self::KiriUnverified => "container.kiri_unverified",
             Self::RuntimeUnavailable { .. } => "container.runtime_unavailable",
             Self::MountOutsideWorkspace(_) => "container.mount_outside_workspace",
             Self::MountSourceMissing(_) => "container.mount_source_missing",
@@ -151,9 +139,7 @@ impl From<ContainerError> for BackendError {
     fn from(err: ContainerError) -> Self {
         let message = format!("{}: {err}", err.code());
         match err {
-            ContainerError::NoRuntime
-            | ContainerError::KiriUnverified
-            | ContainerError::RuntimeUnavailable { .. } => {
+            ContainerError::NoRuntime | ContainerError::RuntimeUnavailable { .. } => {
                 Self::coded(BackendErrorCode::SetupRequired, message)
             }
             ContainerError::DigestMismatch { .. } | ContainerError::ImageDigestRequired(_) => {

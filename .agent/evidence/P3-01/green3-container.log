@@ -1,0 +1,16 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.77s
+     Running tests\p3_01_container_runtime_tests.rs (C:/Users/User/AppData/Local/ac-p3-01-target\debug\build\ac-backend/e1375f87330cd159\out\p3_01_container_runtime_tests-e1375f87330cd159.exe)
+
+running 8 tests
+test kiri_is_not_a_v1_runtime_c8 ... ok
+test none_is_refused_and_never_preferred ... ok
+test image_digest_policy_i7 ... ok
+test pull_exec_remove_commands_are_escaped ... ok
+test run_command_is_built_from_spec_and_shell_escaped ... ok
+test spec_validation_rejects_unsafe_fields ... ok
+test live_container_commands_are_refused_with_codes_never_faked ... ok
+test live_probe_reports_no_container_runtime_on_harness_host ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
