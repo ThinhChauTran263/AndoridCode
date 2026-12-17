@@ -1071,16 +1071,8 @@ impl ToolDispatcher {
 
             let (program, args) = if hook.hook_type == "process" {
                 (hook.command.clone(), hook.args.clone())
-            } else if cfg!(windows) {
-                (
-                    "cmd".to_string(),
-                    vec!["/C".to_string(), hook.command.clone()],
-                )
             } else {
-                (
-                    "sh".to_string(),
-                    vec!["-c".to_string(), hook.command.clone()],
-                )
+                self.shell_invocation(&hook.command, false)
             };
 
             let spec = CommandSpec {
@@ -1564,6 +1556,17 @@ impl ToolDispatcher {
             .backend
             .capabilities()
             .contains(ac_backend::Capabilities::LOCAL_FS)
+    }
+
+    /// BUG-4: the shell is chosen from where the command RUNS, not from the device OS. A remote
+    /// workspace (no `LOCAL_FS`) always runs on a POSIX host, so it gets `sh -c` even on Windows.
+    fn shell_invocation(&self, script: &str, login: bool) -> (String, Vec<String>) {
+        if cfg!(windows) && !self.uses_remote_workspace_fs() {
+            ("cmd".to_string(), vec!["/C".to_string(), script.to_string()])
+        } else {
+            let flag = if login { "-lc" } else { "-c" };
+            ("sh".to_string(), vec![flag.to_string(), script.to_string()])
+        }
     }
 
     fn active_workspace_fs(&self) -> Arc<dyn ac_backend::WorkspaceFs> {
@@ -2215,6 +2218,33 @@ impl ToolDispatcher {
                         &parsed_args,
                         &repaired_args_json,
                         e,
+                        true,
+                        1,
+                        Vec::new(),
+                    );
+                }
+            }
+        }
+
+        // BUG-4 (I-6): same fast-fail for `shell_exec` `workdir` on a remote workspace, so a `..`
+        // escape is rejected immediately instead of parking on a meaningless approval.
+        if self.uses_remote_workspace_fs() && eff_name == "shell_exec" {
+            if let Some(raw) = parsed_args
+                .get("workdir")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
+                    return self.finish_tool(
+                        turn_id,
+                        call_id,
+                        &eff_name,
+                        &target_summary,
+                        None,
+                        &parsed_args,
+                        &repaired_args_json,
+                        format!("shell_exec workdir {e}"),
                         true,
                         1,
                         Vec::new(),
@@ -5180,12 +5210,55 @@ impl ToolDispatcher {
                     .get("run_in_background")
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
-                let effective_cwd = if let Some(wd) = args
+                let remote_ws = self.uses_remote_workspace_fs();
+                let workdir_arg = args
                     .get("workdir")
                     .and_then(Value::as_str)
                     .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
+                    .filter(|s| !s.is_empty());
+                // BUG-4 (I-5/I-6): on a remote workspace the command runs on the remote host, so the
+                // workdir is resolved through WsPath and checked on the REMOTE tree (never the local
+                // placeholder), and background jobs (local JobRegistry processes) fail closed.
+                let mut remote_cd: Option<String> = None;
+                if remote_ws {
+                    if run_in_background {
+                        return (
+                            "UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground".to_string(),
+                            true,
+                            126,
+                        );
+                    }
+                    if let Some(wd) = workdir_arg {
+                        let ws_path = match self.resolve_ws_path_from_cwd(wd) {
+                            Ok(p) => p,
+                            Err(e) => return (format!("shell_exec workdir {e}"), true, 1),
+                        };
+                        match self.active_workspace_fs().stat(&ws_path).await {
+                            Ok(entry) if entry.is_dir => {}
+                            Ok(_) => {
+                                return (
+                                    format!("shell_exec workdir '{wd}' is not a directory on the remote workspace"),
+                                    true,
+                                    1,
+                                );
+                            }
+                            Err(e) => {
+                                return (
+                                    format!("shell_exec workdir '{wd}' is not available on the remote workspace: {e}"),
+                                    true,
+                                    1,
+                                );
+                            }
+                        }
+                        if !ws_path.as_str().is_empty() {
+                            remote_cd = Some(ws_path.as_str().to_string());
+                        }
+                    }
+                }
+                let effective_cwd = if remote_ws {
+                    // Remote: the workdir is applied with `cd` inside the remote shell (below).
+                    self.current_cwd.clone()
+                } else if let Some(wd) = workdir_arg {
                     match self.resolve_path_from_cwd(wd) {
                         Ok((p, _)) if p.is_dir() => p,
                         Ok((p, _)) => {
@@ -5227,17 +5300,15 @@ impl ToolDispatcher {
                     };
                 }
 
-                let (program, shell_args) = if cfg!(windows) {
-                    (
-                        "cmd".to_string(),
-                        vec!["/C".to_string(), command.to_string()],
-                    )
-                } else {
-                    (
-                        "sh".to_string(),
-                        vec!["-c".to_string(), command.to_string()],
-                    )
+                let script = match remote_cd.as_deref() {
+                    Some(rel) => format!(
+                        "cd {} && {}",
+                        ac_backend::ssh::shell_escape(&format!("./{rel}")),
+                        command
+                    ),
+                    None => command.to_string(),
                 };
+                let (program, shell_args) = self.shell_invocation(&script, false);
 
                 let spec = CommandSpec {
                     program: program.clone(),
@@ -6848,11 +6919,7 @@ judgement, and ask again only if it is essential."
                         }));
                         break;
                     }
-                    let (prog, prog_args) = if cfg!(windows) {
-                        ("cmd".to_string(), vec!["/C".to_string(), cmd.clone()])
-                    } else {
-                        ("sh".to_string(), vec!["-lc".to_string(), cmd.clone()])
-                    };
+                    let (prog, prog_args) = self.shell_invocation(cmd, true);
                     let spec = CommandSpec {
                         program: prog,
                         args: prog_args,

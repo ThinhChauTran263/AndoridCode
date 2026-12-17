@@ -191,13 +191,13 @@ tasks:
   - id: BUG-4
     type: bug
     severity: S0
-    root_cause: "NGHI NGỜ (đọc code, chưa có red log): shell_exec (ac-agent/src/tools_dispatch.rs ~5170) chọn tiến trình và cwd theo MÁY CỤC BỘ, không theo backend: (1) run_in_background gọi JobRegistry::spawn_background (ac-tools/src/jobs.rs:197, Command::new sh/cmd) -> trên workspace SSH (không LOCAL_FS) chạy tiến trình CỤC BỘ trong thư mục placeholder (I-5); (2) workdir đi qua resolve_path_from_cwd + is_dir() trên ổ đĩa cục bộ, còn RemoteSshBackend::exec_command luôn cd remote_workspace_root (bỏ qua spec.cwd) -> workdir remote vô hiệu; (3) shell chọn bằng cfg!(windows) -> host Windows gửi cmd /C sang host Linux. Phát hiện khi chuẩn bị P2-03 lát 2 (jobs.rs)."
+    root_cause: "XÁC NHẬN bằng before.log (0/3, exit 101) trên Docker sshd :22229: shell_exec (ac-agent/src/tools_dispatch.rs ~5170) chọn tiến trình và cwd theo MÁY CỤC BỘ, không theo backend: (1) run_in_background gọi JobRegistry::spawn_background (ac-tools/src/jobs.rs:197, Command::new sh/cmd) -> trên workspace SSH (không LOCAL_FS) chạy tiến trình CỤC BỘ trong thư mục placeholder (I-5); (2) workdir đi qua resolve_path_from_cwd + is_dir() trên ổ đĩa cục bộ, còn RemoteSshBackend::exec_command luôn cd remote_workspace_root (bỏ qua spec.cwd) -> workdir remote vô hiệu; (3) shell chọn bằng cfg!(windows) -> host Windows gửi cmd /C sang host Linux. Phát hiện khi chuẩn bị P2-03 lát 2 (jobs.rs)."
     title: "Workspace SSH: shell_exec chạy nền / workdir / shell chạm máy cục bộ thay vì host remote — vi phạm I-5"
     phase: 2
     depends: [P2-02]
     gate: null
-    status: OPEN
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Prompt-Trien-khai 1 (I-5, I-6), 2B (S0)"
       - "Thiết kế 0.2, 0.3 (ExecutionBackend::spawn, WorkspaceFs)"
@@ -205,7 +205,18 @@ tasks:
       - "before.log: test tích hợp Docker sshd FAIL (tiến trình nền chạy cục bộ / workdir kiểm trên ổ cục bộ)"
       - "Sửa tối thiểu, không đổi chữ ký trait ExecutionBackend (I-9); không sửa test cũ"
       - "after.log: test PASS; cargo test --workspace PASS; G-FULL; tập lỗi clippy workspace trùng baseline"
-    evidence: []
+    fix: "Remote (không LOCAL_FS): run_in_background -> UnsupportedOnRemoteWorkspace; workdir -> WsPath + WorkspaceFs::stat + cd trong shell remote; shell chọn theo nơi chạy (shell_invocation) -> remote luôn sh -c (cả hook/verify); fast-fail WsPath cho workdir trước phê duyệt."
+    evidence:
+      - ".agent/evidence/BUG-4/before.log"
+      - ".agent/evidence/BUG-4/after.log"
+      - ".agent/evidence/BUG-4/gfast-ac-agent-tests.log"
+      - ".agent/evidence/BUG-4/gfast-fmt-regressions.log"
+      - ".agent/evidence/BUG-4/gfull-summary-raw.txt"
+      - ".agent/evidence/BUG-4/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-4/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/BUG-4/gfull-secret-scan.log"
+      - ".agent/evidence/BUG-4/invariant-scope-checks.log"
+      - ".agent/evidence/BUG-4/invariant-review.md"
     commits: []
     flags: []
 

@@ -225,3 +225,9 @@
 - Lỗi loại A đã sửa trong lát: `list_dir ../etc` treo chờ phê duyệt → mở rộng fast-fail WsPath (BUG-3) cho `list_dir`/`grep`/`glob`/`git_diff`; test bọc timeout 30s và panic khi quá hạn. TEST_CHANGED P1-05 (D-007).
 - G-FULL: `cargo test --workspace` 633 pass / 0 fail / 1 ignored (có sẵn); clippy workspace 101 nhưng tập lỗi trùng BUG-3 (445=445, diff rỗng; B-03); fmt-regressions 0; NDK 16KB + verify-16kb 0; web-ui; Gradle; compliance; anti-fake — xem `gfull-summary-raw.txt`.
 - Phát hiện mới: **BUG-4 (S0, I-5)** — `shell_exec` chạy nền/workdir/chọn shell theo máy cục bộ trên workspace SSH. Làm NGAY sau commit này (2B: S0 trước feature). Ghi chú S3: `RemoteSshBackend::build_ssh_args` còn `StrictHostKeyChecking=accept-new` nhưng chỉ test gọi (không có đường production) → DISCREPANCIES.
+
+### 2026-12-17T15:38:00+07:00 — [BUG-4] (S0, I-5) shell_exec trên workspace SSH — DONE
+- Red→green trên Docker openssh-server :22229 (REQUIRED=1): `before.log` 0/3 exit 101 → `after.log` 3/3 exit 0.
+- Sửa trong `ac-agent/src/tools_dispatch.rs`, chỉ nhánh workspace không `LOCAL_FS`: `run_in_background` fail-closed `UnsupportedOnRemoteWorkspace`; `workdir` qua `WsPath` + `WorkspaceFs::stat` trên cây remote, áp bằng `cd` trong shell remote; shell chọn theo nơi chạy (`shell_invocation`), remote luôn `sh -c`, áp dụng cả cho hook/verify; fast-fail `..` cho `workdir` trước bước phê duyệt. Không đổi trait (I-9), không sửa test cũ.
+- G-FULL: `cargo test --workspace` 636/0/1 ignored (có sẵn); clippy 101 + fmt-check 1 là có sẵn (tập clippy 445=445, diff rỗng; fmt-regressions 0); NDK 16KB + verify-16kb 0; web-ui; Gradle + sideloadRelease không `libproot*`; compliance; anti-fake; stub-grep; secret scan sạch.
+- Song song: swarm 5 agent con (P2-04, P3-03, P3-04, P4-01, P4-03) trong worktree riêng (D-008). Kế tiếp của supervisor: P2-03 lát 2 (jobs.rs).
