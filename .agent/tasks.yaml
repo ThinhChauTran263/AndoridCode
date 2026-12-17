@@ -1667,12 +1667,19 @@ tasks:
     phase: 4
     depends: [P2-01, P2-02]
     gate: null
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs: ["Thiết kế 2.5, Phụ lục C.6", "Kế hoạch 4.2, Đợt 4"]
     dod:
       - "Viết lại ExternalTermuxBackend qua SshCore 127.0.0.1:8022 + phụ trợ RUN_COMMAND; quyền Termux chỉ ở src/sideload/AndroidManifest.xml (I-2)"
     evidence:
+      - ".agent/evidence/P4-03/live/LIVE-REPORT.md"
+      - ".agent/evidence/P4-03/live/live-run4.log"
+      - ".agent/evidence/P4-03/live/live-run3.log"
+      - ".agent/evidence/P4-03/live/termux-apk-sha256.log"
+      - ".agent/evidence/P4-03/live/termux-install.log"
+      - ".agent/evidence/P4-03/live/termux-uninstall.log"
+      - ".agent/evidence/P4-03/live/termux-openssh-postinst.log"
       - ".agent/evidence/P4-03/REPORT.md"
       - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
       - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
@@ -1694,7 +1701,8 @@ tasks:
       - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
       - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
     commits: ["671957a8", "977db019"]
-    flags: [NEEDS_DEVICE]
+    flags: []
+    notes: "DONE 2026-12-17: ExternalTermux qua SshCore + RUN_COMMAND. Docker sshd that (P4-03 tests) + Termux THAT v0.119.0-beta.3 x86_64 (SHA-256 khop) tren emulator-5554: am instrument OK (3 tests), banner SSH-2.0-OpenSSH_10.6, cong 8022 LISTEN. Da go Termux va app khoi emulator (termux-uninstall.log). RF8M718CK6F khong ket noi (chua thu tren may that, khong chan DONE). Xem .agent/evidence/P4-03/live/LIVE-REPORT.md."
 
   - id: P4-04
     type: feature

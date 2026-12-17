@@ -5,8 +5,10 @@
 
 ## 0. HIEN TRANG HIEN TAI (uu tien hon cac muc 1-7 ben duoi, la lich su)
 
+- CAP NHAT 2026-12-17T23:29:38+07:00: P3-01, P3-03, P4-03 DONE (xem D-032 va .agent/evidence/P4-03/live/LIVE-REPORT.md). P4-03 co Termux THAT tren emulator-5554 (da go sach). Con NEEDS_DEVICE: P0-06, P2-10, P3-05, P4-02, P4-05. RF8M718CK6F khong ket noi.
+
 - Quyet dinh: D-031 - DROPPED P0-05, P2-08, P3-02; T2A = GO co dieu kien (EMULATOR_ACCEPTED); P0-04 va P0-08 DONE; bo php-wasm/kiri; baseline clippy+fmt duoc duyet.
-- Task: ACCEPTED_BASELINE 1, DONE 45, DROPPED 3, NEEDS_DEVICE 8, OPEN 1, TODO 0. Khong con TODO da mo khoa; P4-05 NEEDS_DEVICE (PARTIAL_ACCEPTANCE, NO_T1_BENCHMARK): xem .agent/evidence/P4-05/ACCEPTANCE.md.
+- Task: ACCEPTED_BASELINE 1, DONE 48, DROPPED 3, NEEDS_DEVICE 5, OPEN 1, TODO 0. Khong con TODO da mo khoa; P4-05 NEEDS_DEVICE (PARTIAL_ACCEPTANCE, NO_T1_BENCHMARK): xem .agent/evidence/P4-05/ACCEPTANCE.md.
 - BUG/FIX chua DONE: BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE). BUG-9 CHUA SUA, can con nguoi chap nhan.
 - Con nguoi can lam: xem `.agent/HUMAN_REQUEST.md`.
 - **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.

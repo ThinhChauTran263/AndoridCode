@@ -375,3 +375,6 @@
 
 ### 2026-12-17T22:53:46 - [G-FULL-FINAL-2] cong cuoi
 - G-FULL-FINAL-2 (HEAD 6c88213e): moi buoc exit 0 tru cargo-fmt-all (exit 1, drift B-02) va clippy --all-targets -D warnings (exit 101, baseline BUG-S3 ACCEPTED_BASELINE). Set-diff vs be7c09da: new_distinct=0 (plain va -D), fmt-regressions 0 drift moi. Da sua 1 dead_code (relay_port) o goc, khong them #[allow]. Chi tiet: .agent/evidence/G-FULL-FINAL-2/REPORT.md.
+
+### 2026-12-17T23:29:38+07:00 - [P3-01/P3-03/P4-03] dong 3 task
+- P3-01 DONE (Docker 6/6), P3-03 DONE (wasm-runtime 20/20, WasmReplUiTest 1/1 tren emulator-5554), P4-03 DONE: Termux that v0.119.0-beta.3 x86_64 (SHA-256 khop) tren emulator-5554, am instrument OK (3 tests), banner SSH-2.0-OpenSSH_10.6, 8022 LISTEN. Loi moi truong (libcrypto.so.4, host key, grant mat sau gradle uninstall) da ghi trong LIVE-REPORT.md, khong mo FIX. Da go Termux va app khoi emulator. check-play-compliance exit 0, check-anti-fake exit 0.
