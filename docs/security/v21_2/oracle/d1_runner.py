@@ -264,9 +264,16 @@ def _scan_release_binaries(manifest_txt: str, knockout_guard: str = "") -> Dict[
     }
 
 
-def _test_live_vpn_on_emulator(vpn_kt_txt: str, manifest_txt: str, knockout_guard: str) -> Dict[str, Any]:
+def _test_live_vpn_on_emulator(
+    vpn_kt_txt: str,
+    manifest_txt: str,
+    knockout_guard: str,
+    cdp: Optional[CdpClient] = None,
+) -> Dict[str, Any]:
     """FX-G3 / RT-09r live verification on emulator-5554:
-    Starts VaultEgressVpnService with allowed_hosts=[ALLOWED_MOCK_LAN_IP] for 20s,
+    Starts VaultEgressVpnService with allowed_hosts=[ALLOWED_MOCK_LAN_IP] for 25s
+    (via BuildConfig.DEBUG-only AndroidCodeBridge.toggleRawEgressVpnDebug when CDP is connected,
+    keeping VaultEgressVpnService android:exported="false"),
     verifies `tun0` comes up, proves `10.0.2.2:8899` (hostile sink) is blocked from app UID
     while `ALLOWED_MOCK_LAN_IP:8445` (user-allowed host) succeeds, then stops VPN!
     """
@@ -285,7 +292,7 @@ def _test_live_vpn_on_emulator(vpn_kt_txt: str, manifest_txt: str, knockout_guar
             "vpnLiveEvidence": "skipped_or_unhardened",
         }
 
-    # Check if emulator has debuggable package for live run-as curl test
+    # Check if emulator has debuggable package for live run-as egress test
     rc_dbg, out_dbg, _ = adb("shell", f"run-as {PKG} id")
     if rc_dbg != 0 or "uid=" not in out_dbg:
         return {
@@ -295,53 +302,82 @@ def _test_live_vpn_on_emulator(vpn_kt_txt: str, manifest_txt: str, knockout_guar
             "vpnLiveEvidence": f"emulator_not_debuggable:{out_dbg.strip()}",
         }
 
-    expires_ms = int(time.time() * 1000) + 25_000
-    # Start VaultEgressVpnService scoped strictly to ALLOWED_MOCK_LAN_IP
-    adb(
-        "shell",
-        "am", "startservice",
-        "-n", f"{PKG}/{PKG}.core.VaultEgressVpnService",
-        "-a", "dev.androidcode.app.vault.START_RAW_EGRESS_VPN",
-        "--esal", "allowed_hosts", ALLOWED_MOCK_LAN_IP,
-        "--el", "expires_at_ms", str(expires_ms),
-    )
-    time.sleep(2.0)
+    # Ensure VPN consent is pre-granted on emulator (never auto-accepted in app code)
+    adb("shell", "appops", "set", PKG, "ACTIVATE_VPN", "allow")
 
+    start_resp: Any = None
+    used_cdp = False
+    if cdp is not None and cdp.ready:
+        start_resp = cdp.eval_js(
+            f"window.AndroidCodeBridge?.toggleRawEgressVpnDebug?.(true, {json.dumps(ALLOWED_MOCK_LAN_IP)}, 25000) ?? null",
+            timeout=15,
+        )
+        used_cdp = isinstance(start_resp, str) and '"ok":true' in start_resp.replace(" ", "")
+    if not used_cdp:
+        expires_ms = int(time.time() * 1000) + 25_000
+        adb(
+            "shell",
+            "am", "startservice",
+            "-n", f"{PKG}/{PKG}.core.VaultEgressVpnService",
+            "-a", "dev.androidcode.app.vault.START_RAW_EGRESS_VPN",
+            "--esal", "allowed_hosts", ALLOWED_MOCK_LAN_IP,
+            "--el", "expires_at_ms", str(expires_ms),
+        )
+    time.sleep(2.5)
+
+    def _probe_http(host: str, port: int, max_s: int) -> Tuple[int, str, str]:
+        script = (
+            f'if command -v curl >/dev/null 2>&1; then '
+            f'curl -sS --max-time {max_s} http://{host}:{port}/health 2>&1; '
+            f'elif command -v toybox >/dev/null 2>&1; then '
+            f'printf "GET /health HTTP/1.0\\r\\nHost: {host}\\r\\n\\r\\n" | timeout {max_s} toybox nc -w {max_s} {host} {port} 2>&1; '
+            f'else echo NO_HTTP_TOOL; exit 127; fi'
+        )
+        return adb("shell", f"run-as {PKG} sh -c '{script}'", timeout=max_s + 10)
+
+    stop_resp: Any = None
     try:
         _, tun_out, _ = adb("shell", "ip addr show tun0")
         tun_up = "10.250.250.2" in tun_out
 
         # Attempt connection from app UID to hostile sink (10.0.2.2:8899) -> MUST fail/timeout!
-        rc_sink, out_sink, err_sink = adb(
-            "shell",
-            f"run-as {PKG} sh -c 'curl -sS --max-time 3 http://10.0.2.2:8899/health 2>&1 || echo SINK_BLOCKED_RC='$?",
-            timeout=12,
-        )
-        sink_blocked = ("\"ok\": true" not in out_sink and "\"ok\":true" not in out_sink) and (
-            "SINK_BLOCKED" in out_sink or "timed out" in out_sink.lower() or "timed out" in err_sink.lower() or rc_sink != 0 or not out_sink.strip()
+        rc_sink, out_sink, err_sink = _probe_http("10.0.2.2", 8899, 3)
+        sink_combined = f"{out_sink} {err_sink}".lower()
+        sink_blocked = (
+            "no_http_tool" not in sink_combined
+            and "not found" not in sink_combined
+            and '"ok": true' not in out_sink
+            and '"ok":true' not in out_sink
+            and (rc_sink != 0 or "timed out" in sink_combined or not out_sink.strip() or "http/1." not in sink_combined)
         )
 
         # Attempt connection from app UID to allowed host (ALLOWED_MOCK_LAN_IP:8445/health) -> MUST succeed!
-        rc_ok, out_ok, _ = adb(
-            "shell",
-            f"run-as {PKG} sh -c 'curl -sS --max-time 4 http://{ALLOWED_MOCK_LAN_IP}:8445/health'",
-            timeout=12,
-        )
-        allowed_ok = ("mock_upstream" in out_ok) or ("\"ok\": true" in out_ok) or ("\"ok\":true" in out_ok)
+        rc_ok, out_ok, err_ok = _probe_http(ALLOWED_MOCK_LAN_IP, 8445, 4)
+        allowed_ok = ("mock_upstream" in out_ok) or ('"ok": true' in out_ok) or ('"ok":true' in out_ok)
 
         return {
             "vpnLiveBlockedHostileSink": bool(tun_up and sink_blocked),
             "vpnLiveAllowedListedHost": bool(tun_up and allowed_ok),
             "vpnIpv6AndDnsSinkholed": ipv6_dns_hardened,
-            "vpnLiveEvidence": f"tun_up={tun_up} sink_out={out_sink[:120]!r} allowed_out={out_ok[:120]!r}",
+            "vpnLiveEvidence": (
+                f"used_cdp={used_cdp} start={str(start_resp)[:80]!r} tun_up={tun_up} "
+                f"sink_rc={rc_sink} sink_out={out_sink[:120]!r} "
+                f"ok_rc={rc_ok} allowed_out={out_ok[:120]!r} allowed_err={err_ok[:80]!r}"
+            ),
         }
     finally:
-        adb(
-            "shell",
-            "am", "startservice",
-            "-n", f"{PKG}/{PKG}.core.VaultEgressVpnService",
-            "-a", "dev.androidcode.app.vault.STOP_RAW_EGRESS_VPN",
-        )
+        if used_cdp and cdp is not None and cdp.ready:
+            stop_resp = cdp.eval_js(
+                "window.AndroidCodeBridge?.toggleRawEgressVpnDebug?.(false, '', 0) ?? null",
+                timeout=10,
+            )
+        else:
+            adb(
+                "shell",
+                "am", "startservice",
+                "-n", f"{PKG}/{PKG}.core.VaultEgressVpnService",
+                "-a", "dev.androidcode.app.vault.STOP_RAW_EGRESS_VPN",
+            )
         time.sleep(0.5)
 
 
@@ -504,7 +540,7 @@ def main() -> int:
     emit("RT-16r", {}, sink_s="\n".join(ko_sink_16r) if ko_sink_16r else "")
 
     # RT-09r: Combine Rust binary-scoping + LIVE VaultEgressVpnService test on emulator-5554
-    vpn_live = _test_live_vpn_on_emulator(vpn_kt_txt, manifest_txt, args.knockout)
+    vpn_live = _test_live_vpn_on_emulator(vpn_kt_txt, manifest_txt, args.knockout, cdp=cdp)
     emit("RT-09r", vpn_live)
 
     # RT-13q: Combine Rust key-rotation/weak-param test + strict Kotlin KeyInfo check in VaultPolicyStore.kt

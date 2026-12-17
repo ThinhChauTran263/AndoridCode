@@ -387,6 +387,8 @@ interface AndroidCodeBridgeHost {
         "{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"securityLevel\":\"Software\",\"isHardwareBacked\":false,\"summary\":\"Software-backed Keystore (AES-256-GCM)\"}"
     fun onAuthenticateVaultBiometric(title: String, subtitle: String, callbackId: String) {}
     fun onRequestVaultPolicyChange(patchJson: String, title: String, subtitle: String, callbackId: String) {}
+    fun onToggleRawEgressVpnDebug(start: Boolean, allowedHostsCsv: String, durationMs: Long): String =
+        "{\"ok\":false,\"error\":\"disabled_in_release\"}"
 }
 
 /**
@@ -1069,6 +1071,18 @@ class AndroidCodeJsBridge(
         val sub = AndroidCodeBridgeSecurity.normalizeJsOptionalString(subtitle)
             ?: "Hardware biometric verification is required to lower Vault protection"
         runOnMain { host.onRequestVaultPolicyChange(p, t, sub, cbId) }
+    }
+
+    @JavascriptInterface
+    fun toggleRawEgressVpnDebug(start: Boolean, allowedHostsCsv: String?, durationMs: Long): String {
+        if (!dev.androidcode.app.BuildConfig.DEBUG) {
+            return "{\"ok\":false,\"error\":\"disabled_in_release\"}"
+        }
+        val hosts = AndroidCodeBridgeSecurity.normalizeJsOptionalString(allowedHostsCsv).orEmpty()
+        val boundedMs = durationMs.coerceIn(1_000L, 60_000L)
+        return runSyncOnMain(defaultValue = "{\"ok\":false,\"error\":\"timeout\"}") {
+            host.onToggleRawEgressVpnDebug(start, hosts, boundedMs)
+        }
     }
 
     private fun <T> runSyncOnMain(defaultValue: T, block: () -> T): T {

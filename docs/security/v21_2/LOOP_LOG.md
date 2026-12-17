@@ -22,3 +22,11 @@
   - Enforced unconditional startup taint on process restart, untrusted pre-restart file provenance (`clean_files_this_boot`), and unconditional raw-grant revocation on startup.
   - Verified: `cargo test -p ac-daemon` 100% PASS (0 warnings); `fx_g1_verify` D1: `RT-13`..`RT-13s` 13/13 PASS, `RT-29a` PASS, 0 regressions (`PASS=38, FAIL=8, RAW_MODE_KNOWN_RISK=1, NEEDS_HUMAN=1`).
   - **Next**: Commit FX-G1, then implement **FX-G3** (`VaultEgressVpnService` IPv6 + DNS sinkhole + live `/32` separation test on `emulator-5554`).
+
+- **2026-12-17 16:12 (+07:00) | Phase D — FX-G3 | Attempt 2 (PASS)**:
+  - Hardened `VaultEgressVpnService.kt` with IPv6 `fd00:ac::2/128` + `::/0` sinkhole (excluding allowed IPv6 `/128`s), DNS sinkhole `addDnsServer("10.250.250.1")`, IPv6/DNS packet drop logging, CSV fallback for `EXTRA_ALLOWED_HOSTS`, and proper `[ipv6]:port` host normalization.
+  - **Real API 33+ bug caught & fixed during live test**: Android's `VpnService.check()` threw `IllegalArgumentException: Bad address` on `excludeRoute(127.0.0.0/8)` (and `::1/128`), because Linux `local` routing table (pref 0) already keeps loopback off `tun0`. Removed loopback `excludeRoute` calls and filtered loopback/any-local/multicast resolved IPs.
+  - Added `BuildConfig.DEBUG`-only `toggleRawEgressVpnDebug` bridge method (`AndroidCodeJsBridge.kt` + `MainActivity.kt`, no-op returning `disabled_in_release` in release builds) so `VaultEgressVpnService` remains `android:exported="false"`.
+  - Logged Change #2 in `PROBE_CHANGES.md` (CDP debug trigger + `toybox nc` fallback when `curl` is absent on emulator, rejecting `not found`/`NO_HTTP_TOOL`), re-ran `self_test.py` (PASS), regenerated `harness.lock` (52 files).
+  - Verified live on `emulator-5554` (`fx_g3_verify`): `tun_up=True`, `10.0.2.2:8899` dropped (`sink_rc=124`), `192.168.1.19:8445` allowed (`ok_rc=0`, HTTP 200 OK). `PASS=39, FAIL=7 (RT-29b..h only), RAW_MODE_KNOWN_RISK=1 (RT-16r), NEEDS_HUMAN=1 (RT-25)`. `assembleSideloadDebug` PASS, `verify-16kb.ps1` 4/4 PASS, 0 logcat crashes.
+  - **Next**: Commit FX-G3, then implement **FX-G6** (`BotBrowserActionGate`, OTP/3DS isolation, 10-min notification freeze + taint, remove OTP prompt line).

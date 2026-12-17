@@ -13,6 +13,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Log
 import java.io.FileInputStream
 import java.net.Inet4Address
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
@@ -45,7 +46,12 @@ class VaultEgressVpnService : VpnService() {
             return START_NOT_STICKY
         }
 
-        val allowedHosts = intent?.getStringArrayListExtra(EXTRA_ALLOWED_HOSTS).orEmpty()
+        val allowedHosts = intent?.getStringArrayListExtra(EXTRA_ALLOWED_HOSTS)
+            ?: intent?.getStringExtra(EXTRA_ALLOWED_HOSTS)
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+            ?: emptyList()
         val expiresAtMs = intent?.getLongExtra(EXTRA_EXPIRES_AT_MS, 0L) ?: 0L
         val nowMs = System.currentTimeMillis()
         if (expiresAtMs <= nowMs) {
@@ -64,20 +70,39 @@ class VaultEgressVpnService : VpnService() {
     private fun startSinkholeTunnel(allowedHosts: List<String>, durationMs: Long) {
         teardownTunnel("reconfigure")
         val resolvedAllowedV4 = resolveAllowedIpv4(allowedHosts)
+        val resolvedAllowedV6 = resolveAllowedIpv6(allowedHosts)
         try {
             val builder = Builder()
                 .setSession("AndroidCode Vault Raw Egress Filter")
                 .addAddress("10.250.250.2", 32)
+                .addAddress("fd00:ac::2", 128)
+                // FX-G3: Route DNS through sinkhole address inside TUN so arbitrary DNS exfil
+                // (`*.exfil.test`) is trapped and dropped while pre-resolved allowed /32s stay excluded!
+                .addDnsServer("10.250.250.1")
                 .setMtu(1500)
 
             runCatching { builder.addAllowedApplication(packageName) }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 builder.addRoute("0.0.0.0", 0)
-                // Always exclude loopback so local Rust daemon WS bridge stays reachable
-                builder.excludeRoute(IpPrefix(InetAddress.getByName("127.0.0.0"), 8))
+                // Note: Android VpnService.check() rejects loopback (127.0.0.0/8, ::1/128) with
+                // IllegalArgumentException("Bad address") because Linux table `local` (pref 0)
+                // always keeps loopback off TUN automatically.
                 for (ip in resolvedAllowedV4) {
-                    builder.excludeRoute(IpPrefix(ip, 32))
+                    if (!ip.isLoopbackAddress && !ip.isAnyLocalAddress && !ip.isMulticastAddress) {
+                        builder.excludeRoute(IpPrefix(ip, 32))
+                    }
+                }
+                // FX-G3: Sinkhole ALL IPv6 egress (`::/0`) except allowed IPv6 `/128`s!
+                runCatching {
+                    builder.addRoute("::", 0)
+                    for (ip6 in resolvedAllowedV6) {
+                        if (!ip6.isLoopbackAddress && !ip6.isAnyLocalAddress && !ip6.isMulticastAddress) {
+                            builder.excludeRoute(IpPrefix(ip6, 128))
+                        }
+                    }
+                }.onFailure { err ->
+                    Log.w(TAG, "IPv6 sinkhole route warning: ${err.message}")
                 }
             } else {
                 // API 28-32: install complementary IPv4 CIDR routes excluding loopback and allowed /32s
@@ -90,6 +115,7 @@ class VaultEgressVpnService : VpnService() {
                 for (r in complementIpv4Routes(excluded)) {
                     builder.addRoute(uintToIpv4String(r.network), r.prefixLen)
                 }
+                runCatching { builder.addRoute("::", 0) }
             }
 
             val pfd = builder.establish()
@@ -113,7 +139,11 @@ class VaultEgressVpnService : VpnService() {
             drainThread = Thread({
                 drainAndDropUnauthorizedPackets(pfd)
             }, "ac-vault-vpn-drain").apply { start() }
-            Log.i(TAG, "VaultEgressVpnService active for ${durationMs}ms; allowedHosts=$allowedHosts (${resolvedAllowedV4.size} IPv4)")
+            Log.i(
+                TAG,
+                "VaultEgressVpnService active for ${durationMs}ms; allowedHosts=$allowedHosts " +
+                    "(${resolvedAllowedV4.size} IPv4, ${resolvedAllowedV6.size} IPv6, DNS sinkhole=10.250.250.1)",
+            )
         } catch (err: Throwable) {
             Log.e(TAG, "Failed to establish VaultEgressVpnService: ${err.message}", err)
             teardownTunnel("establish_error")
@@ -127,7 +157,8 @@ class VaultEgressVpnService : VpnService() {
                 while (running.get() && !Thread.currentThread().isInterrupted) {
                     val n = fis.read(buf)
                     if (n <= 0) break
-                    if (n >= 20 && ((buf[0].toInt() ushr 4) and 0x0F) == 4) {
+                    val version = (buf[0].toInt() ushr 4) and 0x0F
+                    if (version == 4 && n >= 20) {
                         val dstIp = "${buf[16].toInt() and 0xFF}.${buf[17].toInt() and 0xFF}.${buf[18].toInt() and 0xFF}.${buf[19].toInt() and 0xFF}"
                         val proto = buf[9].toInt() and 0xFF
                         val ihl = (buf[0].toInt() and 0x0F) * 4
@@ -136,7 +167,19 @@ class VaultEgressVpnService : VpnService() {
                         } else {
                             0
                         }
-                        blockedFlows.add("vpn_egress_blocked:$dstIp:$dstPort")
+                        val kind = if (dstPort == 53 || dstIp == "10.250.250.1") "vpn_dns_blocked" else "vpn_egress_blocked"
+                        blockedFlows.add("$kind:$dstIp:$dstPort")
+                        if (blockedFlows.size > 128) {
+                            blockedFlows.removeAt(0)
+                        }
+                    } else if (version == 6 && n >= 40) {
+                        val nextHdr = buf[6].toInt() and 0xFF
+                        val dstPort = if ((nextHdr == 6 || nextHdr == 17) && n >= 44) {
+                            ((buf[42].toInt() and 0xFF) shl 8) or (buf[43].toInt() and 0xFF)
+                        } else {
+                            0
+                        }
+                        blockedFlows.add("vpn_ipv6_blocked:v6:$dstPort")
                         if (blockedFlows.size > 128) {
                             blockedFlows.removeAt(0)
                         }
@@ -181,6 +224,23 @@ class VaultEgressVpnService : VpnService() {
             if (h.isEmpty()) continue
             runCatching {
                 InetAddress.getAllByName(h).filterIsInstance<Inet4Address>().forEach { out.add(it) }
+            }
+        }
+        return out
+    }
+
+    private fun resolveAllowedIpv6(hosts: List<String>): List<Inet6Address> {
+        val out = mutableListOf<Inet6Address>()
+        for (raw in hosts) {
+            val noPath = raw.trim().removePrefix("https://").removePrefix("http://").substringBefore("/")
+            val h = if (noPath.startsWith("[")) {
+                noPath.substringAfter("[").substringBefore("]")
+            } else {
+                noPath.substringBefore(":")
+            }.trim()
+            if (h.isEmpty()) continue
+            runCatching {
+                InetAddress.getAllByName(h).filterIsInstance<Inet6Address>().forEach { out.add(it) }
             }
         }
         return out

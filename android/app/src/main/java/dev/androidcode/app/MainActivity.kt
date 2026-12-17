@@ -1505,6 +1505,33 @@ class MainActivity : AppCompatActivity() {
                     },
                 )
             }
+
+            override fun onToggleRawEgressVpnDebug(
+                start: Boolean,
+                allowedHostsCsv: String,
+                durationMs: Long,
+            ): String {
+                if (!BuildConfig.DEBUG) {
+                    return "{\"ok\":false,\"error\":\"disabled_in_release\"}"
+                }
+                val ok = if (start) {
+                    val hosts = allowedHostsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    dev.androidcode.app.core.VaultEgressVpnService.startForRawWindow(
+                        context = this@MainActivity,
+                        allowedHosts = hosts,
+                        expiresAtMs = System.currentTimeMillis() + durationMs.coerceIn(1_000L, 60_000L),
+                    )
+                } else {
+                    dev.androidcode.app.core.VaultEgressVpnService.stopRawWindow(this@MainActivity)
+                    true
+                }
+                val flows = org.json.JSONArray(dev.androidcode.app.core.VaultEgressVpnService.recentBlockedFlows())
+                return org.json.JSONObject()
+                    .put("ok", ok)
+                    .put("running", dev.androidcode.app.core.VaultEgressVpnService.isRunning())
+                    .put("blockedFlows", flows)
+                    .toString()
+            }
         }
         return AndroidCodeJsBridge(host)
     }
