@@ -1,0 +1,2 @@
+warning: in the working copy of 'rust/crates/ac-backend/tests/kiri_router_e2e_tests.rs', LF will be replaced by CRLF the next time Git touches it
+PASS: check-fmt-regressions.ps1 -- 0 new rustfmt drift vs e164df20 (109 checked, 6 with pre-existing drift only).

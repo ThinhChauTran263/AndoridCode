@@ -1,0 +1,5 @@
+after_distinct_ac_backend=11 baseline_distinct_ac_backend=13
+NEW_vs_baseline=0
+GONE_vs_baseline=2
+  GONE crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: unused attribute `allow`
+  GONE crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted

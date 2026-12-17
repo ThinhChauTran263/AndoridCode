@@ -111,8 +111,8 @@ tasks:
     phase: 2
     depends: []
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Prompt-Trien-khai 2B (luồng D)"
     dod:
@@ -121,8 +121,22 @@ tasks:
       - "after.log: clippy -p ac-backend --all-targets -D warnings PASS; test ac-backend PASS"
     evidence:
       - ".agent/evidence/FIX-1/cargo-check-workspace.log"
-    commits: []
-    flags: []
+      - ".agent/evidence/BUG-1/after-check-kiri-test.exit"
+      - ".agent/evidence/BUG-1/after-check-kiri-test.log"
+      - ".agent/evidence/BUG-1/after-clippy-keepgoing.exit"
+      - ".agent/evidence/BUG-1/after-clippy-keepgoing.log"
+      - ".agent/evidence/BUG-1/after-clippy-kiri-breakdown.txt"
+      - ".agent/evidence/BUG-1/after-test-kiri.exit"
+      - ".agent/evidence/BUG-1/after-test-kiri.log"
+      - ".agent/evidence/BUG-1/before-check-kiri-test.exit"
+      - ".agent/evidence/BUG-1/before-check-kiri-test.log"
+      - ".agent/evidence/BUG-1/before.exit"
+      - ".agent/evidence/BUG-1/before.log"
+      - ".agent/evidence/BUG-1/clippy-set-diff-ac-backend.txt"
+      - ".agent/evidence/BUG-1/fmt-regressions.log"
+    commits: ["26302aeaf8bc9a236a91421f5162d03d1fa94e4c"]
+    flags: ["DOD_PARTIAL"]
+      # DOD_PARTIAL: dong 1-2 dat (2 warning het, sua toi thieu, test 5/5). Dong 3 (clippy --all-targets -D warnings PASS) KHONG dat: con 30 loi expect_used co san trong chinh file nay (baseline B-03, khong phai BUG-1), xem clippy-set-diff-ac-backend.txt
 
   - id: BUG-2
     type: bug

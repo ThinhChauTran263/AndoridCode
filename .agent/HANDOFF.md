@@ -199,3 +199,5 @@
 > **CẬP NHẬT 2026-12-17T18:00+07:00:** đã gộp P2-09 (D-016). Còn hai việc: (1) P4-01: worktree `.worktrees/swarm-p4-01` chưa commit (`pack_installer.rs` sửa + thư mục `pack_installer/`, `tests/p4_01_*`, `.agent/evidence/P4-01/`); xem trạng thái thật rồi làm tiếp hoặc hoàn thiện ngay trong `runtime-4-tier`; (2) P2-03 lát 7 (`enter_worktree`/`exit_worktree`) rồi G-FULL đóng P2-03. Cần con người: xem màn Runtime Environments/Storage/Hosts trên `emulator-5554`, quyết định php-wasm, cấp quyền Termux `RUN_COMMAND`, host có Docker cho P3-01.
 
 > **CẬP NHẬT 2026-12-17T18:40+07:00:** P2-03 đã DONE (D-017, D-018). Container `ac-test-sshd` cần `PerSourcePenalties no` và `MaxStartups 100:30:200` trong `/config/sshd/sshd_config` (rồi HUP) trước khi chạy test SSH. Việc kế tiếp: BUG-1 (S2), rồi báo cáo cuối; các task còn lại bị khóa hoặc NEEDS_DEVICE.
+
+> **CAP NHAT 2026-12-17T18:55+07:00:** BUG-1 DONE (D-019, DOD_PARTIAL do B-03). Task con lai bi khoa/NEEDS_DEVICE; viec tiep theo: dieu tra sshd-session ton dong (S3) roi bao cao cuoi.

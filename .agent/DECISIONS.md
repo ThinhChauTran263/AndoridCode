@@ -250,3 +250,7 @@ CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo c�
 - **Quyết định:** thêm vào `/config/sshd/sshd_config` của `ac-test-sshd` (cấu hình gốc đã sao lưu `.orig`): `PerSourcePenalties no` và `MaxStartups 100:30:200`, rồi HUP. Chỉ áp cho container test loopback, không đổi test, không đổi mã sản phẩm, không hạ ngưỡng. Kết quả: p2_05 6/6, workspace 704 pass / 0 fail.
 - **Mức chắc chắn:** nguyên nhân là suy luận (log sshd không ghi dòng phạt; xem FINAL/closing-note.md). Nếu test SSH vẫn chập chờn sau này, điều tra thêm (xem phiên sshd-session tồn đọng trong DISCREPANCIES).
 - **Cho agent sau:** khi dựng lại container, thêm hai dòng trên vào sshd_config rồi HUP trước khi chạy test SSH; việc này không nằm trong lệnh `docker run` ở HANDOFF.
+
+## D-019 (2026-12-17) - Dong BUG-1 voi co DOD_PARTIAL
+- Root cause da sua (allow(deprecated) dat tren macro -> chuyen sang let). Hai warning unused-attribute va deprecated het (0 trong log). Test kiri_router_e2e_tests 5/5.
+- DoD dong 3 (clippy --all-targets -D warnings exit 0) chua dat vi lint expect_used co san (baseline B-03, 445 loi workspace). Khong them allow, khong ha nguong. Bang chung: .agent/evidence/BUG-1/clippy-set-diff-ac-backend.txt.

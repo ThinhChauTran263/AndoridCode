@@ -290,3 +290,6 @@
 
 ### 2026-12-17T18:40:00+07:00 — [P2-03] ĐÓNG, G-FULL FINAL
 - HEAD f4d4efb5. Mọi bước exit 0 trừ clippy 101 (445 = baseline) và cargo fmt --check 1 (lệch có sẵn). Test workspace lần 1: 703 pass / 1 fail (sshd Disconnected); sau D-018: 704 pass / 0 fail / 1 ignored. Chi tiết: .agent/evidence/FINAL/closing-note.md.
+
+### 2026-12-17T18:55:00+07:00 - [BUG-1] DONE (DOD_PARTIAL), commit 26302aea
+- 2 warning hat; clippy ac-backend --all-targets van 101 do loi expect_used co san (B-03). Xem D-019.

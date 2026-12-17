@@ -1,0 +1,13 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.91s
+     Running tests\kiri_router_e2e_tests.rs (target\debug\build\ac-backend/98a14e50c22a6e45\out\kiri_router_e2e_tests-98a14e50c22a6e45.exe)
+
+running 5 tests
+test backend_router_routes_each_kind_and_fails_closed_when_unconfigured ... ok
+test local_kiri_e2e_cancellation_and_timeout ... ok
+test local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code ... ok
+test local_kiri_missing_binary_fails_closed_as_unavailable ... ok
+test probe_backends_detects_real_mock_kiri_live_avf_loopback_termux_and_local_pack ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
