@@ -1,6 +1,7 @@
 pub mod backends;
 pub mod container;
 pub mod detect;
+pub mod escalation;
 pub mod fs;
 pub mod hosts;
 pub mod local_pack;

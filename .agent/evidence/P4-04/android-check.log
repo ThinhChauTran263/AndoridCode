@@ -1,0 +1,16 @@
+   Compiling ring v0.17.14
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling rustix v1.1.6
+   Compiling rustls v0.23.48
+    Checking xattr v1.7.0
+    Checking tar v0.4.46
+   Compiling zstd-safe v7.4.2
+    Checking rustls-webpki v0.103.17
+    Checking russh v0.66.2
+    Checking zstd v0.13.6
+    Checking tokio-rustls v0.26.6
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\rust\crates\ac-backend)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.76s
+android_check_exit=0
