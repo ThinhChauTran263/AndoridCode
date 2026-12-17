@@ -1,0 +1,152 @@
+12-17 19:34:19.059 F/libc    ( 1491): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 1535 (RegionSampling), pid 1491 (surfaceflinger)
+12-17 19:34:20.278 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:34:20.278 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:34:28.247 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:34:44.147 F/libc    ( 2386): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 2443 (RegionSampling), pid 2386 (surfaceflinger)
+12-17 19:34:44.860 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:34:44.860 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:34:54.282 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:35:17.797 F/libc    ( 3138): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 3184 (RegionSampling), pid 3138 (surfaceflinger)
+12-17 19:35:19.195 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:35:19.195 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:35:31.305 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:35:46.493 F/libc    ( 4013): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 4065 (RegionSampling), pid 4013 (surfaceflinger)
+12-17 19:35:48.149 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:35:48.150 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:35:57.242 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:36:12.345 F/libc    ( 4831): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 4845 (RegionSampling), pid 4831 (surfaceflinger)
+12-17 19:36:13.517 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:36:13.517 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:36:21.010 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:36:36.694 F/libc    ( 5601): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 5654 (RegionSampling), pid 5601 (surfaceflinger)
+12-17 19:36:37.564 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:36:37.564 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:36:44.125 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:36:57.350 F/libc    ( 6395): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 6442 (RegionSampling), pid 6395 (surfaceflinger)
+12-17 19:36:58.399 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:36:58.399 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:37:05.221 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:37:17.977 F/libc    ( 7192): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 7243 (RegionSampling), pid 7192 (surfaceflinger)
+12-17 19:37:18.791 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:37:18.791 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:37:24.731 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:37:37.435 F/libc    ( 7952): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8004 (RegionSampling), pid 7952 (surfaceflinger)
+12-17 19:37:38.304 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:37:38.304 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:37:45.292 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:38:00.142 F/libc    ( 8725): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 8770 (RegionSampling), pid 8725 (surfaceflinger)
+12-17 19:38:01.211 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:38:01.211 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:38:09.526 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:38:24.061 F/libc    ( 9568): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 9630 (RegionSampling), pid 9568 (surfaceflinger)
+12-17 19:38:25.329 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:38:25.329 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:38:32.585 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:38:45.010 F/libc    (10461): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 10504 (RegionSampling), pid 10461 (surfaceflinger)
+12-17 19:38:45.901 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:38:45.902 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:38:52.849 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:39:07.228 F/libc    (11278): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 11333 (RegionSampling), pid 11278 (surfaceflinger)
+12-17 19:39:08.127 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:39:08.127 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:39:15.256 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:39:28.864 F/libc    (12116): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 12159 (RegionSampling), pid 12116 (surfaceflinger)
+12-17 19:39:29.667 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:39:29.667 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:39:35.822 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:39:47.880 F/libc    (12957): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 13004 (RegionSampling), pid 12957 (surfaceflinger)
+12-17 19:39:48.638 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:39:48.639 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:39:54.936 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:40:08.952 F/libc    (13788): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 13839 (RegionSampling), pid 13788 (surfaceflinger)
+12-17 19:40:10.339 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:40:10.339 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:40:17.114 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:40:28.869 F/libc    (14729): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 14779 (RegionSampling), pid 14729 (surfaceflinger)
+12-17 19:40:29.833 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:40:29.833 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:40:36.471 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:40:47.800 F/libc    (15530): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 15579 (RegionSampling), pid 15530 (surfaceflinger)
+12-17 19:40:49.104 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:40:49.104 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:40:55.814 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:41:05.243 F/libc    (16329): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 16379 (RegionSampling), pid 16329 (surfaceflinger)
+12-17 19:41:05.879 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:41:05.880 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:41:09.568 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:41:17.136 F/libc    (17104): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 17154 (RegionSampling), pid 17104 (surfaceflinger)
+12-17 19:41:17.707 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:41:17.707 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:41:21.441 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:41:28.329 F/libc    (17880): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 17932 (RegionSampling), pid 17880 (surfaceflinger)
+12-17 19:41:28.852 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:41:28.853 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:41:32.370 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:41:38.040 F/libc    (18649): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 18706 (RegionSampling), pid 18649 (surfaceflinger)
+12-17 19:41:38.748 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:41:38.748 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:41:41.380 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:41:50.144 F/libc    (19453): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 19495 (RegionSampling), pid 19453 (surfaceflinger)
+12-17 19:41:51.459 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:41:51.459 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:41:55.482 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:01.879 F/libc    (20398): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 20446 (RegionSampling), pid 20398 (surfaceflinger)
+12-17 19:42:02.279 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:02.279 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:04.900 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:10.849 F/libc    (21215): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 21267 (RegionSampling), pid 21215 (surfaceflinger)
+12-17 19:42:11.374 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:11.374 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:13.925 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:19.493 F/libc    (21998): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 22053 (RegionSampling), pid 21998 (surfaceflinger)
+12-17 19:42:19.781 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:19.781 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:23.195 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:29.221 F/libc    (22807): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 22868 (RegionSampling), pid 22807 (surfaceflinger)
+12-17 19:42:29.622 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:29.623 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:31.758 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:37.605 F/libc    (23616): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 23672 (RegionSampling), pid 23616 (surfaceflinger)
+12-17 19:42:38.169 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:38.169 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:41.449 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:47.953 F/libc    (24382): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 24444 (RegionSampling), pid 24382 (surfaceflinger)
+12-17 19:42:48.342 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:48.342 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:42:51.043 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:42:57.993 F/libc    (25167): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 25220 (RegionSampling), pid 25167 (surfaceflinger)
+12-17 19:42:58.434 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:42:58.434 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:01.556 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:09.251 F/libc    (25988): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 26036 (RegionSampling), pid 25988 (surfaceflinger)
+12-17 19:43:10.077 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:10.077 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:14.223 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:19.887 F/libc    (26773): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 26823 (RegionSampling), pid 26773 (surfaceflinger)
+12-17 19:43:20.280 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:20.281 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:23.393 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:29.037 F/libc    (27563): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 27606 (RegionSampling), pid 27563 (surfaceflinger)
+12-17 19:43:29.619 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:29.619 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:31.969 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:36.648 F/libc    (28335): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 28380 (RegionSampling), pid 28335 (surfaceflinger)
+12-17 19:43:37.042 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:37.042 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:39.513 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:44.721 F/libc    (29111): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 29168 (RegionSampling), pid 29111 (surfaceflinger)
+12-17 19:43:45.056 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:45.056 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:47.679 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:43:53.855 F/libc    (29909): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 29962 (RegionSampling), pid 29909 (surfaceflinger)
+12-17 19:43:54.497 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:43:54.497 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:43:57.913 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:44:03.670 F/libc    (30719): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 30765 (RegionSampling), pid 30719 (surfaceflinger)
+12-17 19:44:04.144 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:44:04.144 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:44:07.266 I/lowmemorykiller(  319): lmkd data connection established
+12-17 19:44:13.008 F/libc    (31523): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 31570 (RegionSampling), pid 31523 (surfaceflinger)
+12-17 19:44:13.387 I/lowmemorykiller(  319): lmkd data connection dropped
+12-17 19:44:13.387 I/lowmemorykiller(  319): closing lmkd data connection
+12-17 19:44:16.604 I/lowmemorykiller(  319): lmkd data connection established

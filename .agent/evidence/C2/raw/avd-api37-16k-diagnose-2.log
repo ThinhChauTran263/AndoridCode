@@ -1,0 +1,36 @@
+--- ram/swap/cores in AVD configs
+[androidcode_api37]
+disk.dataPartition.size=4096M
+hw.cpu.ncore=4
+hw.ramSize=1536M
+vm.heapSize=228M
+[androidcode_api37_16k]
+disk.dataPartition.size=4096M
+hw.cpu.ncore=4
+hw.ramSize=1536M
+vm.heapSize=228M
+--- guest meminfo (16k AVD)
+MemTotal:        1495084 kB
+MemFree:           43028 kB
+MemAvailable:     577920 kB
+SwapTotal:        280320 kB
+SwapFree:           4032 kB
+Filename				Type		Size		Used		Priority
+/dev/block/zram0                        partition	280320		276284		-2
+--- lmkd/spike process kills in 16k logcat
+12-17 20:03:18.487 I/lowmemorykiller(  315): Kill 'com.google.android.settings.intelligence' (8583), uid 10161, oom_score_adj 905 to free 131228kB rss, 43160kB anon rss, 34408kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (16kB < 28032kB)
+12-17 20:03:18.523 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (8842), uid 10162, oom_score_adj 905 to free 123024kB rss, 40524kB anon rss, 34356kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached and swap is low (16kB < 28032kB)
+12-17 20:03:18.869 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (8753), uid 10152, oom_score_adj 100 to free 166660kB rss, 62720kB anon rss, 27232kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (112kB < 28032kB)
+12-17 20:03:19.411 I/lowmemorykiller(  315): Kill 'android.process.acore' (8834), uid 10111, oom_score_adj 905 to free 101212kB rss, 30656kB anon rss, 33944kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached and swap is low (224kB < 28032kB)
+12-17 20:03:19.512 I/lowmemorykiller(  315): Kill 'com.google.android.permissioncontroller' (8634), uid 10208, oom_score_adj 100 to free 98684kB rss, 30540kB anon rss, 34584kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached even after kill
+12-17 20:03:19.610 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (8964), uid 10218, oom_score_adj 100 to free 85208kB rss, 25516kB anon rss, 34740kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached even after kill
+12-17 20:03:19.702 I/lowmemorykiller(  315): Kill 'com.google.android.gms' (8737), uid 10206, oom_score_adj 0 to free 286644kB rss, 58976kB anon rss, 26904kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (288kB < 28032kB)
+12-17 20:03:20.029 I/lowmemorykiller(  315): Kill 'com.google.android.gms.persistent' (8645), uid 10206, oom_score_adj 100 to free 242836kB rss, 70452kB anon rss, 33820kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (336kB < 28032kB)
+12-17 20:03:20.459 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (9038), uid 10162, oom_score_adj 905 to free 100728kB rss, 28404kB anon rss, 34692kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (848kB < 28032kB)
+12-17 20:03:20.492 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (9017), uid 10152, oom_score_adj 100 to free 126280kB rss, 33928kB anon rss, 34320kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached even after kill
+lmk kill lines=53
+--- host memory (MB)
+TotalMB=24280 FreeMB=4075
+--- qemu procs
+16428 WS_MB=1748
+32736 WS_MB=2687

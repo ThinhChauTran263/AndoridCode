@@ -1,0 +1,30 @@
+--- wait for stable pm
+pm_ok=0
+1
+running
+11719
+package:/system/framework/framework-res.apk
+1
+--- device df
+Filesystem      Size Used Avail Use% Mounted on
+/dev/block/dm-6 3.8G 920M  2.8G  24% /data/user/0
+--- install app (attempt A)
+Performing Streamed Install
+Success
+install app exit=0
+--- logcat PackageManager/installd errors
+12-17 19:29:26.185 12399 12399 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-17 19:29:26.544   613   613 D installd: Applied hard quotas for 10234
+12-17 19:29:26.663 11719 11733 I PackageManager: getInstalledPackages: callingUid=1001 flags=644 updatedFlags=524932 userId=0
+12-17 19:29:26.716 11719 11931 W BestClock: java.time.DateTimeException: No network time available
+12-17 19:29:26.719 11719 11931 W BestClock: java.time.DateTimeException: No network time available
+12-17 19:29:26.742 11719 11931 W BestClock: java.time.DateTimeException: No network time available
+12-17 19:29:26.743 11719 11931 W BestClock: java.time.DateTimeException: No network time available
+12-17 19:29:26.827 11719 11844 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-17 19:29:26.827 11719 11844 D PackageManager: Clear ephemeral installer activity
+12-17 19:29:26.829 11719 11844 W PackageManager: User 0 is not ready. Restore at install didn't take place.
+12-17 19:29:26.837 11719 11844 I PackageManager: installation completed for package:dev.androidcode.app.sideload. Final code path: /data/app/~~oFQO58Lz8S8cGMullZHqFA==/dev.androidcode.app.sideload-QL-s4V6Y52WMkPjkYY1G1Q==
+12-17 19:29:26.945 11719 11844 D PackageInstallerSession: Marking session 16002884 as applied
+12-17 19:29:26.966 11719 12228 W libbinder.Binder: Binder transaction to android.content.pm.IPackageManager, function: UNKNOWN_FUNCTION_NAME, code: 1598246212, took 4489ms. Data bytes: 212 Reply bytes: 4 Flags: 16
+12-17 19:29:27.038 11719 11814 W PackageManager: Failed registering loading progress callback. Package is fully loaded.
+12-17 19:29:27.221 11719 11931 W BestClock: java.time.DateTimeException: No network time available

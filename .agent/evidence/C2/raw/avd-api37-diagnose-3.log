@@ -1,0 +1,15 @@
+--- diag before retry
+List of devices attached
+emulator-5554	device
+emulator-5560	device
+emulator-5580	offline
+
+14764
+1
+Service activity: found
+Service package: found
+--- wait for activity manager (am) to answer, up to 150s
+am ok after ~3s user=0
+am_ok=1
+Service activity: found
+14764

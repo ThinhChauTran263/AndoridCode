@@ -1,0 +1,135 @@
+--- devices
+List of devices attached
+emulator-5554	device
+emulator-5560	device
+emulator-5580	offline
+
+--- system_server pid now
+16128
+1
+Service activity: found
+Service package: found
+--- logcat run2 size
+-rw-r--r-- 1 User 197609 1748010 Dec 17 19:31 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/evidence/C2/raw/avd-api37-logcat-run2.log
+--- crash markers in logcat run2
+12-17 19:31:00.180 W/Looper  (14764): Slow dispatch took 136ms android.fg app=system_server main=false group=FOREGROUND h=com.android.server.adb.AdbDebuggingManager$AdbDebuggingHandler c=null m=29
+12-17 19:31:00.208 I/servicemanager(    0): Caller(pid=14764,uid=1000,sid=u:r:system_server:s0) Since 'apexservice' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+12-17 19:31:00.354 W/Looper  (14764): Slow dispatch took 131ms main app=system_server main=true group=FOREGROUND h=android.os.Handler c=com.android.internal.infra.ServiceConnector$Impl$$ExternalSyntheticLambda2@26be27 m=0
+12-17 19:31:00.422 D/ApplicationLoaders(15634): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:00.422 D/ApplicationLoaders(15634): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:00.854 I/apexd   (    0): Found pre-installed APEX /system/apex/com.google.android.crashrecovery.apex
+12-17 19:31:01.094 I/keystore2(  336): system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+12-17 19:31:01.234 I/servicemanager(    0): Caller(pid=14764,uid=1000,sid=u:r:system_server:s0) Since 'apexservice' could not be found trying to start it as a lazy AIDL service. (if it's not configured to be a lazy service, it may be stuck starting or still starting).
+12-17 19:31:01.564 I/apexd   (    0): Found "/apex/com.android.crashrecovery@370546200" backed by file /system/apex/com.google.android.crashrecovery.apex
+12-17 19:31:01.889 D/ActivityManagerTiming(14764): OnBootPhase_1000_com.android.server.crashrecovery.CrashRecoveryModule$Lifecycle
+12-17 19:31:01.889 V/ActivityManagerTiming(14764): OnBootPhase_1000_com.android.server.crashrecovery.CrashRecoveryModule$Lifecycle took to complete: 0ms
+12-17 19:31:02.267 D/SystemServerInitThreadPool(14764): Shutdown requested
+12-17 19:31:02.267 D/SystemServerTiming(14764): WaitInitThreadPoolShutdown
+12-17 19:31:02.312 D/SystemServerInitThreadPool(14764): Shutdown successful
+12-17 19:31:02.312 V/SystemServerTiming(14764): WaitInitThreadPoolShutdown took to complete: 45ms
+12-17 19:31:02.359 D/SystemServerTiming(14764): broadcastIntent-0-android.intent.action.LOCKED_BOOT_COMPLETED
+12-17 19:31:02.371 V/SystemServerTiming(14764): broadcastIntent-0-android.intent.action.LOCKED_BOOT_COMPLETED took to complete: 11ms
+12-17 19:31:02.371 D/SystemServerTiming(14764): finishUserUnlocking-0
+12-17 19:31:02.375 V/SystemServerTiming(14764): finishUserUnlocking-0 took to complete: 4ms
+12-17 19:31:02.376 D/SystemServerTiming(14764): UM.onBeforeUnlockUser-0
+12-17 19:31:02.376 D/SystemServerTiming(14764): prepareUserData-0
+12-17 19:31:02.471 W/ActivityManager(14764): Slow operation: 78ms so far, now at startProcess: returned from zygote!
+12-17 19:31:02.565 D/vold_prepare_subdirs(15762): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_system_server_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.appsearch
+12-17 19:31:02.566 D/vold_prepare_subdirs(15762): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_module_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.crashrecovery
+12-17 19:31:02.594 D/vold_prepare_subdirs(15762): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_system_server_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.permission
+12-17 19:31:02.595 D/vold_prepare_subdirs(15762): Setting up mode 771 uid 0 gid 1000 context u:object_r:apex_system_server_data_file:s0 on path: /data/misc_ce/0/apexdata/com.android.uwb
+12-17 19:31:02.644 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.651 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.652 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.652 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.653 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.681 V/SystemServerTiming(14764): prepareUserData-0 took to complete: 305ms
+12-17 19:31:02.682 D/SystemServerTiming(14764): reconcileAppsData-0
+12-17 19:31:02.688 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.689 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.689 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.660 I/init    (    0): processing action (sys.boot_completed=1) from (/system/etc/init/lmkd.rc:13)
+12-17 19:31:02.663 I/init    (    0): starting service 'exec 67 (/system/bin/lmkd --boot_completed)'...
+12-17 19:31:02.692 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.693 I/DropBoxManagerService(14764): add tag=system_server_strictmode isTagEnabled=true flags=0x2
+12-17 19:31:02.686 I/init    (    0): ... started service 'exec 67 (/system/bin/lmkd --boot_completed)' has pid 15772
+12-17 19:31:02.752 I/lowmemorykiller(  310): lmkd data connection established
+12-17 19:31:02.752 W/lowmemorykiller(15772): lmkd already handled boot-completed operations
+12-17 19:31:02.752 I/lowmemorykiller(  310): lmkd data connection dropped
+12-17 19:31:02.752 I/lowmemorykiller(  310): closing lmkd data connection
+12-17 19:31:02.747 I/init    (    0): Service 'exec 67 (/system/bin/lmkd --boot_completed)' (pid 15772) exited with status 255 oneshot service took 0.074000 seconds in background
+12-17 19:31:02.759 I/init    (    0): Sending SIGKILL to service 'exec 67 (/system/bin/lmkd --boot_completed)' (pid 15772) process group...
+12-17 19:31:02.839 W/Looper  (14764): Slow dispatch took 124ms android.ui app=system_server main=false group=TOP_APP h=com.android.server.am.ActivityManagerService$UiHandler c=com.android.server.am.UidObserverController$$ExternalSyntheticLambda0@ce6c3f7 m=0
+12-17 19:31:02.866 W/PackageManager(14764): Skipping preparing app data for com.google.android.crashrecovery
+12-17 19:31:03.112 D/ApplicationLoaders(15760): Returning zygote-cached class loader: /system/framework/org.apache.http.legacy.jar
+12-17 19:31:03.112 D/ApplicationLoaders(15760): Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 19:31:03.112 D/ApplicationLoaders(15760): Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+12-17 19:31:03.122 W/system_server(14764): Long monitor contention with owner AlarmManager (14922) at int com.android.server.am.BroadcastController.broadcastIntentInPackage(java.lang.String, java.lang.String, int, int, int, android.content.Intent, java.lang.String, com.android.server.am.ProcessRecord, android.content.I
+12-17 19:31:03.163 W/system_server(14764): Long monitor contention with owner AlarmManager (14922) at void com.android.server.alarm.AlarmManagerService$AlarmThread.run()(AlarmManagerService.java:4738) waiters=0 in void com.android.server.alarm.AlarmManagerService$7.updateAlarmsForUid(int) for 728ms
+12-17 19:31:03.167 W/system_server(14764): Long monitor contention with owner AlarmManager (14922) at void com.android.server.alarm.AlarmManagerService$AlarmThread.run()(AlarmManagerService.java:4738) waiters=1 in void com.android.server.alarm.AlarmManagerService.setImpl(int, long, long, long, android.app.PendingIntent
+12-17 19:31:03.256 W/Looper  (14764): Slow dispatch took 769ms main app=system_server main=true group=FOREGROUND h=com.android.server.notification.NotificationManagerService$WorkerHandler c=com.android.server.notification.NotificationManagerService$EnqueueNotificationRunnable@f93ac94 m=0
+12-17 19:31:03.256 W/Looper  (14764): Slow delivery took 565ms main app=system_server main=true group=FOREGROUND h=android.os.Handler c=android.hardware.display.DisplayManagerGlobal$DisplayListenerDelegate$$ExternalSyntheticLambda0@eedc33d m=0
+12-17 19:31:03.568 W/ActivityManager(14764): Slow operation: 58ms so far, now at startProcess: returned from zygote!
+12-17 19:31:03.848 V/SystemServerTiming(14764): reconcileAppsData-0 took to complete: 1165ms
+12-17 19:31:03.848 V/SystemServerTiming(14764): UM.onBeforeUnlockUser-0 took to complete: 1472ms
+--- last 40 lines of logcat run2
+12-17 19:31:29.143 W/BatteryControllerGoogle(16430): 	at android.os.Handler.dispatchMessage(Handler.java:125)
+12-17 19:31:29.143 W/BatteryControllerGoogle(16430): 	at android.os.Looper.loopOnce(Looper.java:296)
+12-17 19:31:29.143 W/BatteryControllerGoogle(16430): 	at android.os.Looper.loop(Looper.java:397)
+12-17 19:31:29.143 W/BatteryControllerGoogle(16430): 	at android.app.ActivityThread.main(ActivityThread.java:9523)
+12-17 19:31:29.151 W/ActivityManager(16128): Skipping manifest association check for null package. SourceUid: -1, SourcePkg: null, TargetUid: 10189, TargetPkg: com.android.systemui
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at java.lang.reflect.Method.invoke(Native Method)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): Caused by: android.os.RemoteException: Remote stack trace:
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at com.android.server.wm.Session$$ExternalSyntheticBUOutline1.m(R8$$SyntheticClass:0)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at com.android.server.content.ContentService.registerContentObserver(ContentService.java:383)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at android.content.IContentService$Stub.onTransact(IContentService.java:493)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at android.os.Binder.execTransactInternal(Binder.java:1364)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 	at android.os.Binder.execTransact(Binder.java:1323)
+12-17 19:31:29.156 W/BatteryControllerGoogle(16430): 
+12-17 19:31:29.156 I/ExplicitHealthCheckController(16128): Explicit health check service is bound
+12-17 19:31:29.159 W/skia    (16043): AGTM parsing failed flags.readFromStream(s) at 159
+12-17 19:31:29.187 W/system_server(16128): Suspending all threads took: 5.786ms
+12-17 19:31:29.196 I/ServiceWatcher(16128): [network] chose new implementation null
+12-17 19:31:29.199 I/InputManager(16128): Enabling motion classifier because user switched: feature enabled, long press timeout = 400 ms
+12-17 19:31:29.199 I/InputProcessor(16128): Enabling motion classifier
+12-17 19:31:29.206 I/ConnectivityModuleConnector(16128): Networking module service connected
+12-17 19:31:29.206 I/NetworkStackClient(16128): Network stack service connected
+12-17 19:31:29.207 D/ConnectivityService(16128): requestNetwork for uid/pid:1001/16528 activeRequest: null callbackRequest: 30 [NetworkRequest [ TRACK_SYSTEM_DEFAULT id=30, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED RequestorUid: 1001 RequestorP
+12-17 19:31:29.211 D/ConnectivityService(16128): Got NetworkProvider Messenger for VpnNetworkProvider:0
+12-17 19:31:29.212 D/ConnectivityService(16128): NetReassign [no changes] [c 0] [a 0] [i 0]
+12-17 19:31:29.212 I/ServiceWatcher(16128): [GnssAssistanceProxy] chose new implementation null
+12-17 19:31:29.213 W/AS.AudioService(16128): ACTION_USER_SWITCHED CurrentUserId: 0
+12-17 19:31:29.213 I/ServiceWatcher(16128): [GeocoderProxy] chose new implementation null
+12-17 19:31:29.215 I/ServiceWatcher(16128): [HardwareActivityRecognitionProxy] chose new implementation null
+12-17 19:31:29.215 I/ServiceWatcher(16128): [GeofenceProxy] chose new implementation null
+12-17 19:31:29.215 I/ServiceWatcher(16128): [TrustManagerService] chose new implementation null
+12-17 19:31:29.216 I/ServiceWatcher(16128): [RealLocationTimeZoneProviderProxy] chose new implementation null
+12-17 19:31:29.217 I/InputProcessor(16128): HAL android.hardware.input.processor.IInputProcessor/default is not declared
+12-17 19:31:29.176 I/servicemanager(    0): Caller(pid=16128,uid=1000,sid=u:r:system_server:s0) Could not find android.hardware.input.processor.IInputProcessor/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-17 19:31:29.220 D/NetworkStackClient(16128): Network stack service registered
+12-17 19:31:29.223 D/AccessibilityManagerService(16128): switchUser, userId to switch: 0
+12-17 19:31:29.226 D/SpaEnvironment(16589): reset
+12-17 19:31:29.232 D/nativeloader(16430): Load libstats_jni.so using APEX ns com_android_os_statsd for caller /apex/com.android.os.statsd/javalib/framework-statsd.jar: ok
+12-17 19:31:29.267 D/ConnectivityService(16128): requestNetwork for uid/pid:1001/16528 activeRequest: null callbackRequest: 31 [NetworkRequest [ TRACK_SYSTEM_DEFAULT id=31, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED RequestorUid: 1001 RequestorP
+--- device df
+/dev/block/dm-6 3.8G 1.2G  2.5G  34% /data/user/0
+--- emulator proc / host df
+D:              932G  917G   15G  99% /d
+--- emulator log run2 tail
+INFO         | IPv4 server found: 116.97.90.124
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | IPv4 server found: 116.97.90.124
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: d893:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | Ignore IPv6 address: 70ad:6d4a:dc01:0:4090:6d4a:dc01:0
+INFO         | IPv4 server found: 116.97.90.124

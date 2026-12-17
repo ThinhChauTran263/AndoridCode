@@ -1,0 +1,38 @@
+--- push staging
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libproot.so: 1 file pushed, 0 skipped. 40.9 MB/s (313816 bytes in 0.007s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libproot-loader.so: 1 file pushed, 0 skipped. 10.4 MB/s (18368 bytes in 0.002s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libtalloc.so: 1 file pushed, 0 skipped. 12.4 MB/s (32536 bytes in 0.003s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libtalloc.so.2: 1 file pushed, 0 skipped. 25.4 MB/s (32536 bytes in 0.001s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/libs-x86_64/libandroid-shmem.so: 1 file pushed, 0 skipped. 11.6 MB/s (14368 bytes in 0.001s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/debian-bookworm-slim-amd64-rootfs.tar: 1 file pushed, 0 skipped. 49.6 MB/s (77940224 bytes in 1.500s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/debian-amd64-rootfs.sha256: 1 file pushed, 0 skipped. 0.0 MB/s (64 bytes in 0.002s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/node-v22.14.0-linux-x64.tar.xz: 1 file pushed, 0 skipped. 18.0 MB/s (29893360 bytes in 1.586s)
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/c2-device-stage.sh: 1 file pushed, 0 skipped. 0.7 MB/s (561 bytes in 0.001s)
+--- on-device sha256 (inside app sandbox)
+092926060298acd3778e6239033d7aef1280dcb59aebe021a3719612e6a3465f  libs/libandroid-shmem.so
+a836b0569c84b1661333d16bacf6b396ff08fea816a5c936a82e08ddeeca8341  libs/libproot-loader.so
+bc4c680b50eb67b304bcd0f7325b06dc236d2745da8e47b8e061eba4f2f3efd6  libs/libproot.so
+7fa6722a4320495b1b85832fc7fd02de0cb367b45f116c1921b2830a6936da90  libs/libtalloc.so
+7fa6722a4320495b1b85832fc7fd02de0cb367b45f116c1921b2830a6936da90  libs/libtalloc.so.2
+ab0bc27ab2cde2c062e496292f80a094a4bb62d6381b9f0db86f32fa559ab8ce  stage/debian-amd64-rootfs.sha256
+587ad5ffa0b8d0e07f9f3169f33ded56bd20326a54040824290df95c218607d2  stage/debian-amd64-rootfs.tar
+69b09dba5c8dcb05c4e4273a4340db1005abeafe3927efda2bc5b249e80437ec  stage/node-v22.14.0-linux-x64.tar.xz
+libs:
+total 444
+drwxrwxrwx 2 u0_a234 u0_a234   4096 2026-12-17 19:29 .
+drwxrwxrwx 4 u0_a234 u0_a234   4096 2026-12-17 19:29 ..
+-rwxr-xr-x 1 u0_a234 u0_a234  14368 2026-12-17 19:29 libandroid-shmem.so
+-rwxr-xr-x 1 u0_a234 u0_a234  18368 2026-12-17 19:29 libproot-loader.so
+-rwxr-xr-x 1 u0_a234 u0_a234 313816 2026-12-17 19:29 libproot.so
+-rwxr-xr-x 1 u0_a234 u0_a234  32536 2026-12-17 19:29 libtalloc.so
+-rwxr-xr-x 1 u0_a234 u0_a234  32536 2026-12-17 19:29 libtalloc.so.2
+
+stage:
+total 105344
+drwxrwxrwx 2 u0_a234 u0_a234     4096 2026-12-17 19:29 .
+drwxrwxrwx 4 u0_a234 u0_a234     4096 2026-12-17 19:29 ..
+-rw-rw-rw- 1 u0_a234 u0_a234       64 2026-12-17 19:29 debian-amd64-rootfs.sha256
+-rw-rw-rw- 1 u0_a234 u0_a234 77940224 2026-12-17 19:29 debian-amd64-rootfs.tar
+-rw-rw-rw- 1 u0_a234 u0_a234 29893360 2026-12-17 19:29 node-v22.14.0-linux-x64.tar.xz
+/dev/block/dm-6   4054752 1428816   2525668  37% /data/user/0
+stage exit=0

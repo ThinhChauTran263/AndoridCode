@@ -1,0 +1,98 @@
+12-17 20:06:16.577 I/TestRunner( 2778): run started: 2 tests
+12-17 20:06:16.580 I/TestRunner( 2778): started: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |  __ \  __ \_____  _____|   |_
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |   __/     /  _  \/  _  \    _|
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): 
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-17 20:06:16.711 I/S10_PROOT_SPIKE( 2778): Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-17 20:06:35.273 I/S10_PROOT_SPIKE( 2778): P004_DEBIAN_BASIC exit=135 out=proot info: vpid 1: terminated with signal 7
+12-17 20:06:35.273 E/TestRunner( 2778): failed: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:35.277 E/TestRunner( 2778): ----- begin exception -----
+12-17 20:06:35.277 E/TestRunner( 2778): java.lang.AssertionError: Basic PRoot Debian check failed: proot info: vpid 1: terminated with signal 7
+12-17 20:06:35.277 E/TestRunner( 2778):  expected:<0> but was:<135>
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.Assert.fail(Assert.java:89)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.Assert.failNotEquals(Assert.java:835)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.Assert.assertEquals(Assert.java:120)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at dev.androidcode.app.spike.S10ProotPhantomSpikeTest.p004ProotDebianNodePnpmSmokeInAppSandbox(S10ProotPhantomSpikeTest.kt:114)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at java.lang.reflect.Method.invoke(Native Method)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:463)
+12-17 20:06:35.277 E/TestRunner( 2778): 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+12-17 20:06:35.277 E/TestRunner( 2778): ----- end exception -----
+12-17 20:06:35.278 I/TestRunner( 2778): finished: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:35.289 I/TestRunner( 2778): started: p006PhantomProcessKillerBenchmarkInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:35.290 E/TestRunner( 2778): failed: p006PhantomProcessKillerBenchmarkInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:35.290 E/TestRunner( 2778): ----- begin exception -----
+12-17 20:06:35.290 E/TestRunner( 2778): java.lang.AssertionError: Expected extracted Node at /data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/opt/node/bin/node (run P0-04 first)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.Assert.fail(Assert.java:89)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.Assert.assertTrue(Assert.java:42)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at dev.androidcode.app.spike.S10ProotPhantomSpikeTest.p006PhantomProcessKillerBenchmarkInAppSandbox(S10ProotPhantomSpikeTest.kt:223)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at java.lang.reflect.Method.invoke(Native Method)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at androidx.test.ext.junit.runners.AndroidJUnit4.run(AndroidJUnit4.java:162)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.Suite.runChild(Suite.java:128)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.Suite.runChild(Suite.java:27)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runner.JUnitCore.run(JUnitCore.java:137)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at org.junit.runner.JUnitCore.run(JUnitCore.java:115)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:68)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at androidx.test.internal.runner.TestExecutor.execute(TestExecutor.java:59)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at androidx.test.runner.AndroidJUnitRunner.onStart(AndroidJUnitRunner.java:463)
+12-17 20:06:35.290 E/TestRunner( 2778): 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2637)
+12-17 20:06:35.290 E/TestRunner( 2778): ----- end exception -----
+12-17 20:06:35.291 I/TestRunner( 2778): finished: p006PhantomProcessKillerBenchmarkInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 20:06:35.293 I/TestRunner( 2778): run finished: 2 tests, 2 failed, 0 ignored

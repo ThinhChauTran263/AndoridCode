@@ -1,0 +1,8 @@
+serial=emulator-5560
+ro.build.version.sdk=37
+PAGESIZE=4096
+ro.product.cpu.abi=x86_64
+uname=Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+--- device df
+Filesystem      Size Used Avail Use% Mounted on
+/dev/block/dm-6 3.8G 759M  3.0G  20% /data/user/0

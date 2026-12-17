@@ -1,0 +1,22 @@
+--- adb devices
+List of devices attached
+emulator-5554	device
+emulator-5562	device
+emulator-5580	offline
+
+--- pull rootfs ELF files from 16k AVD sandbox (read-only)
+-rw-r--r-- 1 User 197609 43888 Dec 17 20:07 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-uname.bin
+-rw-r--r-- 1 User 197609 125640 Dec 17 20:07 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-dash.bin
+-rw-r--r-- 1 User 197609 1926232 Dec 17 20:07 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-libc.so.6.bin
+-rw-r--r-- 1 User 197609 215000 Dec 17 20:07 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-ld-linux-x86-64.so.2.bin
+--- PT_LOAD p_align of rootfs binaries
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-uname.bin PT_LOAD align: ['0x1000', '0x1000', '0x1000', '0x1000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-dash.bin PT_LOAD align: ['0x1000', '0x1000', '0x1000', '0x1000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-libc.so.6.bin PT_LOAD align: ['0x1000', '0x1000', '0x1000', '0x1000']
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/rootfs-ld-linux-x86-64.so.2.bin PT_LOAD align: ['0x1000', '0x1000', '0x1000', '0x1000']
+--- rootfs libc/ld symlink layout
+-rwx------ 1 u0_a231 u0_a231  215000 2026-04-28 03:14 files/spike_proot/rootfs/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2
+-rwx------ 1 u0_a231 u0_a231 1926232 2026-04-28 03:14 files/spike_proot/rootfs/lib/x86_64-linux-gnu/libc.so.6
+lrwxrwxrwx 1 u0_a231 u0_a231       9 2026-11-23 07:00 files/spike_proot/rootfs/lib64 -> usr/lib64
+--- host df
+D:              932G  924G  8.0G 100% /d
