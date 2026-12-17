@@ -1192,12 +1192,30 @@ tasks:
     phase: 2
     depends: [P2-01, P2-04]
     gate: null
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs: ["Thiết kế 4.2, 5.1, Phụ lục C.8"]
     dod:
       - "hosts.toml (không secret), probe 1 lệnh ra Capabilities, màn hình Settings -> Hosts (TOFU fingerprint, test connection, copy public key)"
     evidence:
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-added.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-empty.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-key-mismatch-blocked.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-pinned.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-public-key.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-setup-required.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-test-connection.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-tofu-prompt.png"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/TEST-androidcode_api35(AVD) - 15-_app-sideload.xml"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/androidcode_api35(AVD) - 15/testlog/test-results.log"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/androidcode_api35(AVD) - 15/utp.0.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run1.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run2.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run3.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher-run1.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher-run2.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher.log"
+      - ".agent/evidence/P2-05/raw/ui-sshd-run.log"
       - ".agent/evidence/P2-05/REPORT.md"
       - ".agent/evidence/MERGE-2/gfull-cargo-clippy-workspace-keepgoing.log"
       - ".agent/evidence/MERGE-2/gfull-clippy-set-diff.txt"
@@ -1217,8 +1235,8 @@ tasks:
       - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
       - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
       - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
-    commits: ["d086fff9", "c5066aab"]
-    flags: [NEEDS_DEVICE]
+    commits: ["d086fff9", "c5066aab", "9c68bdc5"]
+    flags: ["EMULATOR_UI_VERIFIED", "WIRING_PENDING"]
 
   - id: P2-06
     type: feature
@@ -1335,12 +1353,24 @@ tasks:
     phase: 2
     depends: [P1-06, P2-05]
     gate: null
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs: ["Thiết kế 5.1", "Kế hoạch 5.4, Đợt 2"]
     dod:
       - "Settings -> Runtime Environments (ẩn T1/T2A ở play), Settings -> Storage (dung lượng theo nhóm + dọn), banner Phantom Killer / StorageLow / đề xuất chuyển tầng"
     evidence:
+      - ".agent/evidence/P2-09/screens/p2-09-play-runtime-environments.png"
+      - ".agent/evidence/P2-09/screens/p2-09-sideload-runtime-environments.png"
+      - ".agent/evidence/P2-09/raw/jni-rebuild-x86_64.log"
+      - ".agent/evidence/P2-09/raw/rust-green.log"
+      - ".agent/evidence/P2-09/raw/rust-red.log"
+      - ".agent/evidence/P2-09/raw/shot-watcher-sideload.log"
+      - ".agent/evidence/P2-09/raw/ui-play-result.xml"
+      - ".agent/evidence/P2-09/raw/ui-play.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload-green-result.xml"
+      - ".agent/evidence/P2-09/raw/ui-sideload-green.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload-red.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload.log"
       - ".agent/evidence/P2-09/REPORT.md"
       - ".agent/evidence/MERGE-3/gfull-cargo-test-workspace.log"
       - ".agent/evidence/MERGE-3/attempt1-workspace-sshd-penalty.log"
@@ -1359,8 +1389,8 @@ tasks:
       - ".agent/evidence/MERGE-3/gfull-check-play-compliance.log"
       - ".agent/evidence/MERGE-3/gfull-stub-grep.log"
       - ".agent/evidence/MERGE-3/gfull-secret-scan-body.log"
-    commits: ["20e8980d", "a40c0a20"]
-    flags: [NEEDS_DEVICE]
+    commits: ["20e8980d", "a40c0a20", "9c68bdc5"]
+    flags: ["EMULATOR_UI_VERIFIED", "UI_PARTIAL"]
 
   - id: P2-10
     type: feature

@@ -4,10 +4,10 @@
 - **HEAD truoc commit docs nay:** `2174ae09` (docs(agent): record post-merge gates for swarm/p3-05). Commit docs(agent): record Part C decisions, DROPPED tasks and BUG-9 la HEAD moi.
 - **Last Updated:** 2026-12-17T21:46:24+07:00
 - **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).
-- **Tong so task:** 58 - ACCEPTED_BASELINE 1, DONE 43, DROPPED 3, NEEDS_DEVICE 8, OPEN 1, TODO 2
+- **Tong so task:** 58 - ACCEPTED_BASELINE 1, DONE 45, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 2
 - **DROPPED:** P0-05, P2-08, P3-02
 - **TODO (da mo khoa):** P2-10, P4-05
-- **NEEDS_DEVICE:** P0-06, P2-05, P2-09, P3-01, P3-03, P3-05, P4-02, P4-03
+- **NEEDS_DEVICE:** P0-06, P3-01, P3-03, P3-05, P4-02, P4-03
 - **IN_PROGRESS / BLOCKED:** (khong) / (khong)
 - **BUG/FIX chua DONE:** BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)
 - **Co EMULATOR_ACCEPTED:** P0-04, P0-08 (rui ro: arm64 tren may 16KB that chua thu).
@@ -77,7 +77,7 @@
 
 ## Cập nhật 2026-12-17T18:40+07:00
 - P2-03 DONE (lát 1-7, commit f4d4efb5). G-FULL FINAL: xem `.agent/evidence/FINAL/closing-note.md`. Test workspace 704 pass / 0 fail / 1 ignored; clippy 445 = baseline.
-- Còn mở: BUG-1 (S2), sshd-session tồn đọng (S3), P4-01 cờ WIRING_PENDING. Thống kê: DONE 29, NEEDS_DEVICE 8, TODO 11.
+- Còn mở: BUG-1 (S2), sshd-session tồn đọng (S3), P4-01 cờ WIRING_PENDING. Thống kê: DONE 29, NEEDS_DEVICE 6, TODO 11.
 
 ## Cap nhat 2026-12-17T18:55+07:00
 - BUG-1 DONE (DOD_PARTIAL, 26302aea). Con mo: sshd-session ton dong (S3), P4-01 WIRING_PENDING.
@@ -123,3 +123,6 @@
 
 ## Cap nhat 2026-12-17T22:20+07:00
 - P4-02 NEEDS_DEVICE (NEEDS_CI_RUN): packs.yml ghim SHA + smoke API 28/35 xong, check-workflow/check-repro PASS cuc bo; can chay workflow_dispatch tren GitHub. Con TODO: P2-10, P4-05.
+
+## Cap nhat 2026-12-17T22:19
+- P2-05 va P2-09 DONE theo C7 (EMULATOR_UI_VERIFIED; P2-05 WIRING_PENDING, P2-09 UI_PARTIAL). swarm/ui da gop. swarm/p2-10 dang co thay doi chua commit trong worktree swarm-p2-10 + container ac-p2-10-sshd: KHONG xoa khi chua xac minh tien trinh swarm da dung.

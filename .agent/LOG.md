@@ -359,3 +359,6 @@
 
 ### 2026-12-17T22:20:00+07:00 - [P4-02] packs.yml (NEEDS_CI_RUN)
 - Doi ten workflow, ghim SHA termux-packages, them smoke-test API 28/35, sua prefix .sideload, them check-workflow.py/check-repro.sh/smoke-pack.sh. Lan repro dau cho ket qua gia (zstd thieu, hash rong) da bi loai; chay lai co chan hash rong -> PASS. Evidence: P4-02.
+
+### 2026-12-17T22:19:41 - [P2-05][P2-09] NEEDS_DEVICE -> DONE (C7)
+- Kiem lai log tho UTF-16: EXIT_CODE=0, BUILD SUCCESSFUL, XML failures=0 (P2-05 run3, P2-09 sideload+play). Secret scan sach. Cac co: EMULATOR_UI_VERIFIED, WIRING_PENDING (P2-05), UI_PARTIAL (P2-09).
