@@ -1731,4 +1731,4 @@ tasks:
       - ".agent/evidence/FIX-2/anti-fake.exit"
       - ".agent/evidence/FIX-2/check-invariants.exit"
       - ".agent/evidence/FIX-2/grep-plan-present.log"
-    commits: []
+    commits: ["ce111371"]
