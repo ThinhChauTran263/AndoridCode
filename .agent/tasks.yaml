@@ -1424,7 +1424,7 @@ tasks:
     phase: 3
     depends: [P2-05]
     gate: null
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3"]
     dod:
@@ -1461,8 +1461,8 @@ tasks:
       - ".agent/evidence/MERGE-5/play-compliance.log"
       - ".agent/evidence/MERGE-5/anti-fake.log"
     commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4"]
-    flags: [NEEDS_HOST, PODMAN_UNVERIFIED]
-    notes: "Docker DA XAC MINH tren engine that (Docker Desktop 29.10.1, image pin digest): 6/6 test live exit 0, kiem lai doc lap 2 lan + tren cay gop. Kiri BO KHOI v1 (D-021 C8, D-024): ContainerRuntime chi None/Docker/Podman. Podman CHUA thu that (khong co tren host). Con lai: noi ContainerHost vao ExecutionBackend::spawn() (I-5 tron ven, task khac); go LocalKiri o router/backends (task rieng)."
+    flags: []
+    notes: "DONE 2026-12-17: Docker engine THAT 6/6 PASS (docker-live.log, exit 0, docker client 29.10.1). Host KHONG co Podman: chi Docker duoc kiem chung, Podman chua thu (khong con la blocker, xem D-032). kiri bo khoi v1 (D-021 C8)."
 
   - id: P3-02
     type: feature
@@ -1490,12 +1490,16 @@ tasks:
     phase: 3
     depends: [P1-13]
     gate: null
-    status: NEEDS_DEVICE
+    status: DONE
     attempts: 1
     doc_refs: ["Thiết kế 1.9", "Kế hoạch 4.1, Đợt 3"]
     dod:
       - "Web Worker runtime cho Pyodide, PGlite, sql.js (+ php-wasm), tool run_wasm, timeout 60s, output cap 1MB, REPL trong Terminal"
     evidence:
+      - ".agent/evidence/P3-03/final/ui-wasm-green.log"
+      - ".agent/evidence/P3-03/final/ui-wasm-result.xml"
+      - ".agent/evidence/P3-03/final/wasm-runtime-test.log"
+      - ".agent/evidence/P3-03/final/web-build.log"
       - ".agent/evidence/P3-03/REPORT.md"
       - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
       - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
@@ -1516,8 +1520,9 @@ tasks:
       - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
       - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
       - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
-    commits: ["7af9c845", "977db019"]
-    flags: [NEEDS_DEVICE, LICENSE_DECISION_PHP]
+    commits: ["7af9c845", "977db019", "a023470b"]
+    flags: []
+    notes: "DONE 2026-12-17: Worker Pyodide/sql.js/PGlite + run_wasm + timeout 60s/output 1MB + REPL tab; wasm-runtime 20/20 test, WasmReplUiTest 1/1 tren emulator-5554 (khoa PIN da tat), web build exit 0. php-wasm BO KHOI v1 theo D-021 C8 (gui D-032). Bang chung: .agent/evidence/P3-03/final/."
 
   - id: P3-04
     type: feature

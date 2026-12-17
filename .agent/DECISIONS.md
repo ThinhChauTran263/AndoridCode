@@ -378,3 +378,10 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 
 ### 2026-12-17T22:24:55+0700 - [P2-10] chap nhan #[allow(dead_code)] tren khai bao mod harness dung chung
 - rust/crates/ac-daemon/tests/p2_10_wiring_tests.rs nap harness ac-backend/tests/p2_04_support qua #[path]; allow(dead_code) (lint rustc, khong phai clippy) chi dat tren khai bao mod vi test chi dung 1 phan harness, cung kieu voi p4_01_common/mod.rs da co. Khong tao allow(clippy::...) moi. Cac loi clippy ac-agent trong log swarm la B-03 (3 type_complexity) da duoc chap nhan o C11.
+
+## D-032 (2026-12-17T23:22:28+07:00) - Dong P3-01 va P3-03 theo D-021 C7/C8; xac nhan 5 khop secret-scan la fixture
+- **php-wasm (C8):** BO KHOI v1 (giay phep GPL chua ro; PHP chay qua SSH/PRoot). Go co LICENSE_DECISION_PHP khoi P3-03. Khong bundle @php-wasm/*.
+- **kiri (C8):** BO KHOI v1; chi giu Docker/Podman. Go co KIRI_UNVERIFIED.
+- **P3-01 DONE:** Docker engine that 6/6 PASS (.agent/evidence/P3-01/docker-live.log, exit 0). Host khong co Podman (where podman: khong tim thay) nen Podman chua kiem chung tren may that; adapter Podman giu nhu duong tuy chon, khong chan DONE. Go NEEDS_HOST, PODMAN_UNVERIFIED.
+- **P3-03 DONE:** wasm-runtime 20/20, WasmReplUiTest 1/1 tren emulator-5554 (PIN da tat), web build exit 0. Bang chung: .agent/evidence/P3-03/final/.
+- **Secret scan (quyet dinh cua con nguoi):** 5 file evidence cu (BUG-2/3/4, BUG-S3) khop pattern A5 la fixture/chuoi vi du, 0 than khoa that. GIU NGUYEN log tho, khong redact lich su.
