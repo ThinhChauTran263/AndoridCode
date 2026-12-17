@@ -31,3 +31,8 @@
 ## Cập nhật 2026-12-17T14:50+07:00
 - BUG-3 (S0, I-5: workspace SSH đọc/ghi ổ cục bộ) DONE — tool `read_file`/`write_file` + daemon FileRead/FileWrite qua `WorkspaceFs` (SftpFs); legacy I/O của `RemoteSshBackend` fail-closed.
 - Task kế tiếp: **P2-03**. Open BUG/FIX: `BUG-1` (S2, trước P2-10).
+
+## Cập nhật 2026-12-17T15:25+07:00 (P2-03 lát 1)
+- P2-03 `IN_PROGRESS`: lát 1 (search.rs + git.rs) DONE. `list_dir`/`glob`/`grep`/`git_status`/`git_diff` có `remote_safe = true`, đã kiểm bằng test live SftpFs và grep sạch (D-007). 15 tool còn lại `false` (D-007 mục 5).
+- **Open S0: BUG-4** — `shell_exec` (chạy nền / workdir / chọn shell) chạm máy cục bộ trên workspace SSH. Làm NGAY, trước P2-03 lát 2 (jobs.rs). Test tái hiện soạn sẵn ở `.agent/tmp/bug_4_remote_shell_exec_tests.rs` → chép vào `rust/crates/ac-agent/tests/` rồi chạy với env SSH (port 22229).
+- Open khác: `BUG-1` (S2, trước P2-10); B-07 (S3, builder `accept-new` chỉ test gọi).

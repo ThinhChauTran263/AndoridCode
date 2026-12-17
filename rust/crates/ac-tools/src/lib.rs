@@ -76,7 +76,10 @@ pub use patch::{
 };
 pub use preview::{PreviewConsoleEntry, PreviewFeedbackStore};
 pub use repo_map::{build_repo_map, FileSymbolSummary, RepoMapReport, SymbolEntry};
-pub use search::{glob_files, grep_workspace, list_workspace_tree, FileTreeEntry, GrepMatch};
+pub use git::{git_diff_args, git_status_args, parse_git_status_porcelain_v2};
+pub use search::{
+    glob_files, glob_match_paths, grep_workspace, list_workspace_tree, FileTreeEntry, GrepMatch,
+};
 pub use spill::{
     prune_historical_tool_result, retain_or_spill, SpillOutcome, DEFAULT_MAX_INLINE_CHARS,
 };
@@ -182,7 +185,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "repo_map".into(),
@@ -209,7 +212,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["pattern"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "grep".into(),
@@ -224,7 +227,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["pattern"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "shell_exec".into(),
@@ -247,7 +250,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
             description: "Inspect Git branch and modified/untracked files in the active workspace.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "git_diff".into(),
@@ -260,7 +263,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "preview".into(),
@@ -982,17 +985,14 @@ you can answer by reading the workspace."
 ///
 /// Built-in tools that still touch local disk (`std::fs`/`WalkBuilder`/`Command::new`) stay
 /// `false` until migrated to `WorkspaceFs` / `ExecutionBackend::spawn()` (Đợt 2 `P2-03`).
+/// Migrated in P2-03 (remote path verified against a real SSH host): `list_dir`, `glob`, `grep`
+/// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
         "apply_patch"
             | "multi_edit"
-            | "list_dir"
             | "repo_map"
-            | "glob"
-            | "grep"
-            | "git_status"
-            | "git_diff"
             | "job_output"
             | "job_list"
             | "job_kill"

@@ -51,18 +51,23 @@ pub async fn probe_git_available(backend: &dyn ExecutionBackend, workspace_root:
     )
 }
 
+/// `git` arguments used by [`git_status`]; shared with the remote path (`WorkspaceFs::git_exec`).
+pub fn git_status_args() -> Vec<String> {
+    vec![
+        "status".into(),
+        "--porcelain=v2".into(),
+        "--branch".into(),
+        "-z".into(),
+    ]
+}
+
 pub async fn git_status(
     backend: &dyn ExecutionBackend,
     workspace_root: &Path,
 ) -> Result<GitStatusSummary, String> {
     let spec = CommandSpec {
         program: "git".into(),
-        args: vec![
-            "status".into(),
-            "--porcelain=v2".into(),
-            "--branch".into(),
-            "-z".into(),
-        ],
+        args: git_status_args(),
         cwd: workspace_root.to_path_buf(),
         extra_env: BTreeMap::new(),
         timeout: Duration::from_secs(15),
@@ -80,10 +85,15 @@ pub async fn git_status(
             changes: Vec::new(),
         });
     }
+    Ok(parse_git_status_porcelain_v2(&out.stdout))
+}
 
+/// Pure parser for `git status --porcelain=v2 --branch -z` output of a successful run (P2-03:
+/// shared by the local backend path and the remote `WorkspaceFs::git_exec` path).
+pub fn parse_git_status_porcelain_v2(stdout: &str) -> GitStatusSummary {
     let mut branch = String::from("HEAD");
     let mut changes = Vec::new();
-    for entry in out.stdout.split('\0') {
+    for entry in stdout.split('\0') {
         if entry.is_empty() {
             continue;
         }
@@ -110,20 +120,16 @@ pub async fn git_status(
         }
     }
 
-    Ok(GitStatusSummary {
+    GitStatusSummary {
         is_git_repo: true,
         branch,
         changes,
-    })
+    }
 }
 
-pub async fn git_diff(
-    backend: &dyn ExecutionBackend,
-    workspace_root: &Path,
-    relative_path: Option<&str>,
-    staged: bool,
-) -> Result<String, String> {
-    let mut args = vec!["diff".into()];
+/// `git` arguments used by [`git_diff`]; shared with the remote path (`WorkspaceFs::git_exec`).
+pub fn git_diff_args(relative_path: Option<&str>, staged: bool) -> Vec<String> {
+    let mut args = vec!["diff".to_string()];
     if staged {
         args.push("--cached".into());
     }
@@ -133,9 +139,18 @@ pub async fn git_diff(
             args.push(p.to_string());
         }
     }
+    args
+}
+
+pub async fn git_diff(
+    backend: &dyn ExecutionBackend,
+    workspace_root: &Path,
+    relative_path: Option<&str>,
+    staged: bool,
+) -> Result<String, String> {
     let spec = CommandSpec {
         program: "git".into(),
-        args,
+        args: git_diff_args(relative_path, staged),
         cwd: workspace_root.to_path_buf(),
         extra_env: BTreeMap::new(),
         timeout: Duration::from_secs(15),

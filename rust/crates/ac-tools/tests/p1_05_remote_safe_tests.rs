@@ -24,13 +24,10 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     let remote_names: HashSet<&str> = visible_remote.iter().map(|t| t.name.as_str()).collect();
 
     // Local-FS-dependent tools MUST be hidden when Capabilities::LOCAL_FS is absent.
+    // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status/git_diff were migrated to WorkspaceFs
+    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md.)
     for local_only in [
-        "grep",
-        "glob",
-        "list_dir",
         "repo_map",
-        "git_status",
-        "git_diff",
         "lsp",
         "open_document",
         "search_document",
@@ -56,6 +53,11 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     for safe in [
         "read_file",
         "write_file",
+        "grep",
+        "glob",
+        "list_dir",
+        "git_status",
+        "git_diff",
         "shell_exec",
         "web_fetch",
         "ask_user",
@@ -76,13 +78,14 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
 #[test]
 fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace() {
     let remote_caps = Capabilities::NODE | Capabilities::GLIBC;
-    let err = check_tool_remote_safety("grep", remote_caps)
+    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map` (not yet).
+    let err = check_tool_remote_safety("repo_map", remote_caps)
         .expect_err("calling local-only tool on remote workspace must fail");
     match err {
         ac_backend::BackendError::Coded { code, message } => {
             assert_eq!(code, BackendErrorCode::UnsupportedOnRemoteWorkspace);
             assert!(
-                message.contains("grep"),
+                message.contains("repo_map"),
                 "error message must mention tool name: {message}"
             );
         }
@@ -90,7 +93,7 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
     }
 
     // Same tool succeeds gate on local workspace.
-    assert!(check_tool_remote_safety("grep", Capabilities::LOCAL_FS).is_ok());
+    assert!(check_tool_remote_safety("repo_map", Capabilities::LOCAL_FS).is_ok());
 
     // Remote-safe tool succeeds gate on remote workspace.
     assert!(check_tool_remote_safety("read_file", remote_caps).is_ok());

@@ -114,14 +114,9 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
     let names: std::collections::HashSet<&str> = schemas.iter().map(|s| s.name.as_str()).collect();
 
     // Non-remote-safe tools must be hidden from LLM schemas on remote workspaces.
-    for hidden in [
-        "grep",
-        "glob",
-        "list_dir",
-        "git_status",
-        "lsp",
-        "open_document",
-    ] {
+    // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status migrated to WorkspaceFs → now visible;
+    // examples switched to tools still pending migration. See DECISIONS.md.)
+    for hidden in ["repo_map", "apply_patch", "lsp", "open_document"] {
         assert!(
             !names.contains(hidden),
             "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"
@@ -129,7 +124,17 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
     }
 
     // Remote-safe tools stay exposed.
-    for visible in ["read_file", "write_file", "shell_exec", "web_fetch"] {
+    for visible in [
+        "read_file",
+        "write_file",
+        "shell_exec",
+        "web_fetch",
+        "grep",
+        "glob",
+        "list_dir",
+        "git_status",
+        "git_diff",
+    ] {
         assert!(
             names.contains(visible),
             "expected '{visible}' to remain visible on remote workspace"
@@ -138,17 +143,11 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
 
     // Direct execute_tool invocation returns UnsupportedOnRemoteWorkspace naming the tool.
     let res = disp
-        .execute_tool(
-            "t1",
-            "c1",
-            "grep",
-            r#"{"pattern":"hello"}"#,
-            CancellationToken::new(),
-        )
+        .execute_tool("t1", "c1", "repo_map", "{}", CancellationToken::new())
         .await;
     assert!(res.is_error, "direct local-only tool call must error");
     assert!(
-        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("grep"),
+        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("repo_map"),
         "unexpected error output: {}",
         res.content
     );
@@ -158,15 +157,11 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         .execute_tool_batch(
             "t2",
             vec![
-                (
-                    "c2".to_string(),
-                    "grep".to_string(),
-                    r#"{"pattern":"foo"}"#.to_string(),
-                ),
+                ("c2".to_string(), "repo_map".to_string(), "{}".to_string()),
                 (
                     "c3".to_string(),
-                    "glob".to_string(),
-                    r#"{"pattern":"*.rs"}"#.to_string(),
+                    "lsp".to_string(),
+                    r#"{"operation":"diagnostics","path":"a.rs"}"#.to_string(),
                 ),
             ],
             4,

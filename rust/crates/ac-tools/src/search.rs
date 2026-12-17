@@ -105,6 +105,26 @@ pub fn glob_files(
     Ok(matches)
 }
 
+/// Pure glob filter over already-listed workspace-relative file paths (P2-03: used for remote
+/// workspaces whose file list comes from `WorkspaceFs::list`, so no local traversal happens).
+pub fn glob_match_paths(
+    paths: &[String],
+    pattern: &str,
+    max_results: usize,
+) -> Result<Vec<String>, String> {
+    let matcher = Glob::new(pattern)
+        .map_err(|e| format!("invalid glob pattern '{pattern}': {e}"))?
+        .compile_matcher();
+    let mut matches: Vec<String> = paths
+        .iter()
+        .filter(|p| matcher.is_match(p.as_str()))
+        .take(max_results)
+        .cloned()
+        .collect();
+    matches.sort();
+    Ok(matches)
+}
+
 pub fn grep_workspace(
     workspace_root: &Path,
     query_regex: &str,

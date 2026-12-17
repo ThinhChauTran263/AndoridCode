@@ -51,3 +51,6 @@
 
 ## Cập nhật 2026-12-17T14:50+07:00 (BUG-3)
 - **Quét secret thô báo khớp giả:** mẫu `BEGIN ... PRIVATE KEY` khớp với header PEM của fixture test `rust/crates/ac-ported-kirocrew/src/pem_scan.rs:105` khi `cargo fmt --check` in lại file đó vào log (`BUG-2/cargo-fmt-check*.log`, `BUG-3/gfull-cargo-fmt-check.log`). Không có thân khóa (0 dòng base64 ≥40 ký tự). `BUG-2/gfull-secret-scan.txt` = 0 vì lần đó quét bằng mẫu khác. Từ BUG-3 dùng quét 2 bước (token + thân khóa PEM), xem `.agent/evidence/BUG-3/gfull-secret-scan-refined.log`.
+
+## Cập nhật 2026-12-17T15:25+07:00 (P2-03 lát 1)
+- **B-07 (S3, I-8 tiềm ẩn):** `ac-backend/src/backends.rs:721` `RemoteSshBackend::build_ssh_args` còn `-o StrictHostKeyChecking=accept-new` (đường `ssh` CLI cũ). Grep: chỉ `ac-backend/tests/phase3_backends_tests.rs:82` gọi, production không gọi (P2-01 đã bỏ `Command::new("ssh")`). Không có đường bỏ qua `HostKeyMismatch` thật. Đề xuất xóa builder + test cũ trong một FIX riêng (sẽ là TEST_CHANGED).

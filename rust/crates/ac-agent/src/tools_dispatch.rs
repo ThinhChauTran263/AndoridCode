@@ -44,9 +44,10 @@ use ac_tools::{
     classify_connector_tool_risk, connector_tool_definitions_for_enabled,
     evaluate_connector_policy, execute_google_rest_tool, execute_microsoft_graph_tool,
     execute_social_api_tool, gated_classify_artifact, gated_language_for_path,
-    gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_status, git_worktree_create,
-    git_worktree_remove, glob_files, grep_workspace, is_concurrency_safe_tool, list_workspace_tree,
-    open_document_anchor, redact_audit_args, retain_or_spill, run_lsp_operation,
+    gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_diff_args, git_status,
+    git_status_args, git_worktree_create, git_worktree_remove, glob_files, glob_match_paths,
+    grep_workspace, is_concurrency_safe_tool, list_workspace_tree, open_document_anchor,
+    parse_git_status_porcelain_v2, redact_audit_args, retain_or_spill, run_lsp_operation,
     search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
     web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore,
     ConnectorPolicyDecision, ConnectorRisk, DeviceBridge, DeviceBridgeError, JobRegistry,
@@ -2195,8 +2196,13 @@ impl ToolDispatcher {
         // BUG-3 (I-6): on a remote (WorkspaceFs) workspace a path that `WsPath` rejects can never
         // be served, even if approved, so fail fast instead of parking on an approval that is
         // meaningless (and would block the turn until a human answers).
+        // P2-03: the migrated search/git tools resolve `path` through WsPath too, so they get the
+        // same fast-fail (otherwise e.g. `list_dir {"path":"../etc"}` parks on an approval).
         if self.uses_remote_workspace_fs()
-            && matches!(eff_name.as_str(), "read_file" | "write_file")
+            && matches!(
+                eff_name.as_str(),
+                "read_file" | "write_file" | "list_dir" | "grep" | "glob" | "git_diff"
+            )
         {
             if let Some(raw) = parsed_args.get("path").and_then(Value::as_str) {
                 if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
@@ -3058,7 +3064,7 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "list_dir" => {
-                let (t, e, c) = self.exec_list_dir(args);
+                let (t, e, c) = self.run_list_dir(args).await;
                 (t, e, c, Vec::new())
             }
             "repo_map" => {
@@ -3066,19 +3072,19 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "glob" => {
-                let (t, e, c) = self.exec_glob(args);
+                let (t, e, c) = self.run_glob(args).await;
                 (t, e, c, Vec::new())
             }
             "grep" => {
-                let (t, e, c) = self.exec_grep(args);
+                let (t, e, c) = self.run_grep(args).await;
                 (t, e, c, Vec::new())
             }
             "git_status" => {
-                let (t, e, c) = self.exec_git_status().await;
+                let (t, e, c) = self.run_git_status().await;
                 (t, e, c, Vec::new())
             }
             "git_diff" => {
-                let (t, e, c) = self.exec_git_diff(args).await;
+                let (t, e, c) = self.run_git_diff(args).await;
                 (t, e, c, Vec::new())
             }
             "preview" => {
@@ -3989,6 +3995,217 @@ impl ToolDispatcher {
         ))
     }
 
+    // ── P2-03 (Thiết kế §0.3 bước 2): search.rs / git.rs tools on workspaces without LOCAL_FS go
+    // through WorkspaceFs (`list` / `search_text` / `git_exec`), never the local placeholder dir.
+
+    async fn run_list_dir(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_list_dir_remote(args).await
+        } else {
+            self.exec_list_dir(args)
+        }
+    }
+
+    async fn run_glob(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_glob_remote(args).await
+        } else {
+            self.exec_glob(args)
+        }
+    }
+
+    async fn run_grep(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_grep_remote(args).await
+        } else {
+            self.exec_grep(args)
+        }
+    }
+
+    async fn run_git_status(&self) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_git_status_remote().await
+        } else {
+            self.exec_git_status().await
+        }
+    }
+
+    async fn run_git_diff(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_git_diff_remote(args).await
+        } else {
+            self.exec_git_diff(args).await
+        }
+    }
+
+    /// P2-03: `list_dir` on a remote workspace lists through `WorkspaceFs::list` (SftpFs).
+    /// Output format matches the local tool (dirs first, `dir/` and `path (N B)`, relative to base).
+    async fn exec_list_dir_remote(&self, args: &Value) -> (String, bool, i32) {
+        let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
+        let depth = args
+            .get("max_depth")
+            .and_then(Value::as_u64)
+            .unwrap_or(3)
+            .clamp(1, 6) as u8;
+        let base = if rel.trim().is_empty() || rel.trim() == "." {
+            ac_backend::WsPath::root()
+        } else {
+            match self.resolve_ws_path_from_cwd(rel) {
+                Ok(p) => p,
+                Err(e) => return (e, true, 1),
+            }
+        };
+        let entries = match self.active_workspace_fs().list(&base, depth).await {
+            Ok(v) => v,
+            Err(e) => return (format!("list_dir failed: {e}"), true, 1),
+        };
+        let prefix = if base.as_str().is_empty() {
+            String::new()
+        } else {
+            format!("{}/", base.as_str())
+        };
+        let mut rows: Vec<(bool, String, u64)> = entries
+            .into_iter()
+            .filter_map(|e| {
+                let full = e.path.as_str();
+                let rel = full.strip_prefix(prefix.as_str()).unwrap_or(full).to_string();
+                (!is_skipped_listing_path(&rel)).then_some((e.is_dir, rel, e.size))
+            })
+            .collect();
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        rows.truncate(300);
+        if rows.is_empty() {
+            return ("Directory is empty.".into(), false, 0);
+        }
+        let lines: Vec<String> = rows
+            .into_iter()
+            .map(|(is_dir, rel, size)| {
+                if is_dir {
+                    format!("{rel}/")
+                } else {
+                    format!("{rel} ({size} B)")
+                }
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    /// Workspace-relative file paths of the remote tree (`WorkspaceFs::list`, skip dirs honoured).
+    async fn remote_file_list(&self) -> Result<Vec<String>, String> {
+        let entries = self
+            .active_workspace_fs()
+            .list(&ac_backend::WsPath::root(), REMOTE_GLOB_MAX_DEPTH)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(entries
+            .into_iter()
+            .filter(|e| !e.is_dir)
+            .map(|e| e.path.as_str().to_string())
+            .filter(|p| !is_skipped_listing_path(p))
+            .take(REMOTE_GLOB_MAX_FILES)
+            .collect())
+    }
+
+    /// P2-03: `glob` on a remote workspace matches against the `WorkspaceFs::list` file set.
+    async fn exec_glob_remote(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let max = args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(200)
+            .clamp(1, 500) as usize;
+        let files = match self.remote_file_list().await {
+            Ok(f) => f,
+            Err(e) => return (format!("glob failed: {e}"), true, 1),
+        };
+        match glob_match_paths(&files, pattern, max) {
+            Ok(found) if found.is_empty() => (glob_miss_message_from(&files, pattern), false, 0),
+            Ok(found) => (found.join("\n"), false, 0),
+            Err(e) => (format!("glob failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `grep` on a remote workspace runs `WorkspaceFs::search_text` on the host (rg/grep).
+    async fn exec_grep_remote(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let mut query = ac_backend::SearchQuery::new(pattern);
+        query.case_insensitive = args
+            .get("case_insensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        query.max_results = args
+            .get("max_matches")
+            .and_then(Value::as_u64)
+            .unwrap_or(100)
+            .clamp(1, 200) as usize;
+        match self.active_workspace_fs().search_text(&query).await {
+            Ok(hits) => {
+                let lines: Vec<String> = hits
+                    .into_iter()
+                    .filter(|h| !is_skipped_listing_path(h.path.as_str()))
+                    .map(|h| format!("{}:{}:{}", h.path.as_str(), h.line, h.text))
+                    .collect();
+                if lines.is_empty() {
+                    ("No matches found.".into(), false, 0)
+                } else {
+                    (lines.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("grep failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `git_status` on a remote workspace runs `git` on the host via `WorkspaceFs::git_exec`.
+    async fn exec_git_status_remote(&self) -> (String, bool, i32) {
+        match self
+            .active_workspace_fs()
+            .git_exec(&git_status_args())
+            .await
+        {
+            Ok(out) if out.exit_code != 0 => ("Not a git repository.".into(), false, 0),
+            Ok(out) => (
+                format_git_status(&parse_git_status_porcelain_v2(&out.stdout)),
+                false,
+                0,
+            ),
+            Err(e) => (format!("git_status failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `git_diff` on a remote workspace runs `git diff` on the host via `git_exec`;
+    /// the optional path is normalised through `WsPath` (I-6) before reaching git.
+    async fn exec_git_diff_remote(&self, args: &Value) -> (String, bool, i32) {
+        let staged = args.get("staged").and_then(Value::as_bool).unwrap_or(false);
+        let rel = match args
+            .get("path")
+            .and_then(Value::as_str)
+            .filter(|p| !p.trim().is_empty())
+        {
+            Some(p) => match self.resolve_ws_path_from_cwd(p) {
+                Ok(wp) => Some(wp.as_str().to_string()),
+                Err(e) => return (e, true, 1),
+            },
+            None => None,
+        };
+        match self
+            .active_workspace_fs()
+            .git_exec(&git_diff_args(rel.as_deref(), staged))
+            .await
+        {
+            Ok(out) if out.exit_code != 0 && out.stdout.trim().is_empty() => {
+                let msg: String = out.stderr.trim().chars().take(500).collect();
+                (format!("git_diff failed: {msg}"), true, 1)
+            }
+            Ok(out) if out.stdout.trim().is_empty() => ("No diff.".into(), false, 0),
+            Ok(out) => (out.stdout, false, 0),
+            Err(e) => (format!("git_diff failed: {e}"), true, 1),
+        }
+    }
+
     fn exec_list_dir(&self, args: &Value) -> (String, bool, i32) {
         let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
         let depth = args
@@ -4101,14 +4318,7 @@ impl ToolDispatcher {
                 if !st.is_git_repo {
                     ("Not a git repository.".into(), false, 0)
                 } else {
-                    let mut lines = vec![format!("branch: {}", st.branch)];
-                    for c in st.changes {
-                        lines.push(format!(
-                            "{}{} {}",
-                            c.index_status, c.worktree_status, c.relative_path
-                        ));
-                    }
-                    (lines.join("\n"), false, 0)
+                    (format_git_status(&st), false, 0)
                 }
             }
             Err(e) => (format!("git_status failed: {e}"), true, 1),
@@ -4953,10 +5163,10 @@ impl ToolDispatcher {
                     Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
                 }
             }
-            "list_dir" => self.exec_list_dir(args),
+            "list_dir" => self.run_list_dir(args).await,
             "repo_map" => self.exec_repo_map(args),
-            "glob" => self.exec_glob(args),
-            "grep" => self.exec_grep(args),
+            "glob" => self.run_glob(args).await,
+            "grep" => self.run_grep(args).await,
             "shell_exec" => {
                 let Some(command) = args.get("command").and_then(Value::as_str) else {
                     return ("missing required argument 'command'".into(), true, 1);
@@ -5211,8 +5421,8 @@ impl ToolDispatcher {
                     }
                 }
             }
-            "git_status" => self.exec_git_status().await,
-            "git_diff" => self.exec_git_diff(args).await,
+            "git_status" => self.run_git_status().await,
+            "git_diff" => self.run_git_diff(args).await,
             "preview" => self.exec_preview(args).await,
             "get_preview_errors" => self.exec_get_preview_errors(args),
             "runtime_status" => self.exec_runtime_status(args).await,
@@ -7851,19 +8061,53 @@ fn check_path_outside_workspace(
 
 /// On a glob miss, suggests close file names through the gated ZCode fuzzy workspace file ranker,
 /// so the agent can recover from a misspelled path instead of guessing again.
-fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
-    const NO_MATCH: &str = "No matching files found.";
+const GLOB_NO_MATCH: &str = "No matching files found.";
+/// P2-03: depth / size bounds for the remote `glob` file listing (`WorkspaceFs::list`).
+const REMOTE_GLOB_MAX_DEPTH: u8 = 32;
+const REMOTE_GLOB_MAX_FILES: usize = 5_000;
+
+/// Listing/search filter shared by remote `list_dir` / `glob` / `grep`: mirrors the local
+/// walker's `.git` / `.androidcode` exclusion.
+fn is_skipped_listing_path(rel: &str) -> bool {
+    rel.split('/').any(|s| s == ".git" || s == ".androidcode")
+}
+
+fn format_git_status(st: &ac_tools::git::GitStatusSummary) -> String {
+    let mut lines = vec![format!("branch: {}", st.branch)];
+    for c in &st.changes {
+        lines.push(format!(
+            "{}{} {}",
+            c.index_status, c.worktree_status, c.relative_path
+        ));
+    }
+    lines.join("\n")
+}
+
+fn glob_miss_query(pattern: &str) -> Option<String> {
     let last_segment = pattern.rsplit('/').next().unwrap_or(pattern);
     let query: String = last_segment
         .chars()
         .filter(|c| !matches!(c, '*' | '?' | '[' | ']' | '{' | '}' | '!'))
         .collect();
     let query = query.trim_matches('.');
-    if query.is_empty() {
-        return NO_MATCH.into();
+    (!query.is_empty()).then(|| query.to_string())
+}
+
+fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
+    if glob_miss_query(pattern).is_none() {
+        return GLOB_NO_MATCH.into();
     }
     let all_files = glob_files(workspace_root, "**/*", 5_000).unwrap_or_default();
-    let ranked = gated_rank_workspace_files(&all_files, query, 10).unwrap_or_default();
+    glob_miss_message_from(&all_files, pattern)
+}
+
+/// "No match" message with closest-file suggestions ranked from an already-listed file set.
+fn glob_miss_message_from(all_files: &[String], pattern: &str) -> String {
+    const NO_MATCH: &str = GLOB_NO_MATCH;
+    let Some(query) = glob_miss_query(pattern) else {
+        return NO_MATCH.into();
+    };
+    let ranked = gated_rank_workspace_files(all_files, &query, 10).unwrap_or_default();
     let names: Vec<&str> = ranked
         .iter()
         .filter_map(|v| v["relativePath"].as_str())
