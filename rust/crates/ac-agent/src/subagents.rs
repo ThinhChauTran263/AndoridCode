@@ -1052,7 +1052,9 @@ impl SubagentRunner {
         }
 
         if !profile.read_only {
-            dispatcher.finalize_turn_checkpoint(&format!("{parent_turn_id}-{subagent_id}"));
+            dispatcher
+                .finalize_turn_checkpoint(&format!("{parent_turn_id}-{subagent_id}"))
+                .await;
         }
 
         let safe_summary = redact_secrets(&final_text);

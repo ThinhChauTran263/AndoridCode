@@ -1,0 +1,27 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.67s
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\p2_03_remote_checkpoint_tests.rs (target\debug\build\ac-agent/5812f3191d608f89\out\p2_03_remote_checkpoint_tests-5812f3191d608f89.exe)
+
+running 3 tests
+test remote_caps_expose_revert_tools ... ok
+test live_remote_restore_file_rejects_escape ... ok
+test live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests\p2_03_remote_repo_map_tests.rs (target\debug\build\ac-agent/6a2000cdbbe5d7db\out\p2_03_remote_repo_map_tests-6a2000cdbbe5d7db.exe)
+
+running 3 tests
+test remote_caps_expose_repo_map ... ok
+test repo_map_from_sources_matches_local_walk ... ok
+test live_remote_repo_map_reads_remote_tree_not_local_disk ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+

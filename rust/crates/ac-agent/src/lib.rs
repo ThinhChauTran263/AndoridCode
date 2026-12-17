@@ -1993,12 +1993,7 @@ impl SessionActor {
                 }
             }
             for cp_id in to_rollback.into_iter().rev() {
-                if self
-                    .dispatcher
-                    .checkpoint_store
-                    .rollback(&cp_id, &self.cfg.workspace_root)
-                    .is_ok()
-                {
+                if self.dispatcher.checkpoint_rollback(&cp_id).await.is_ok() {
                     let _ = self
                         .emitter
                         .storage
@@ -2403,11 +2398,8 @@ impl SessionActor {
                         }
                         _ => ported_engines::RewindScope::Both,
                     };
-                    let checkpoint_available = self
-                        .dispatcher
-                        .checkpoint_store
-                        .diff_against_workspace(&cp_id, &self.cfg.workspace_root)
-                        .is_ok();
+                    let checkpoint_available =
+                        self.dispatcher.checkpoint_diff(&cp_id).await.is_ok();
 
                     let cut_info = self.checkpoint_history_cuts.get(&cp_id).cloned();
                     let mut files_restored = 0usize;
@@ -2437,11 +2429,7 @@ impl SessionActor {
                                 );
                                 let mut file_err: Option<String> = None;
                                 if wants_files && checkpoint_available {
-                                    match self
-                                        .dispatcher
-                                        .checkpoint_store
-                                        .rollback(&cp_id, &self.cfg.workspace_root)
-                                    {
+                                    match self.dispatcher.checkpoint_rollback(&cp_id).await {
                                         Ok(n) => {
                                             files_restored = n as usize;
                                             let _ = self
@@ -2496,11 +2484,7 @@ impl SessionActor {
                                 }
                             }
                             ported_engines::RewindStrategy::FileOnly => {
-                                match self
-                                    .dispatcher
-                                    .checkpoint_store
-                                    .rollback(&cp_id, &self.cfg.workspace_root)
-                                {
+                                match self.dispatcher.checkpoint_rollback(&cp_id).await {
                                     Ok(n) => {
                                         files_restored = n as usize;
                                         let _ = self
@@ -2527,11 +2511,7 @@ impl SessionActor {
                         }
                     } else {
                         strategy_label = "file_only".to_string();
-                        match self
-                            .dispatcher
-                            .checkpoint_store
-                            .rollback(&cp_id, &self.cfg.workspace_root)
-                        {
+                        match self.dispatcher.checkpoint_rollback(&cp_id).await {
                             Ok(n) => {
                                 files_restored = n as usize;
                                 let _ = self
@@ -2927,7 +2907,11 @@ impl SessionActor {
                     return;
                 }
                 SlashCommandAction::Undo { target_id } => {
-                    let msg = match self.dispatcher.stage_revert_undo(target_id.as_deref(), true) {
+                    let msg = match self
+                        .dispatcher
+                        .stage_revert_undo(target_id.as_deref(), true)
+                        .await
+                    {
                         Ok((summary, _)) => summary,
                         Err(err) => err,
                     };
@@ -2936,7 +2920,7 @@ impl SessionActor {
                     return;
                 }
                 SlashCommandAction::Redo => {
-                    let msg = match self.dispatcher.clear_revert_redo() {
+                    let msg = match self.dispatcher.clear_revert_redo().await {
                         Ok((summary, _)) => summary,
                         Err(err) => err,
                     };
@@ -4131,7 +4115,7 @@ impl SessionActor {
         let mut step = 0usize;
         while step < max_steps {
             if cancel.is_cancelled() {
-                self.dispatcher.finalize_turn_checkpoint(turn_id);
+                self.dispatcher.finalize_turn_checkpoint(turn_id).await;
                 if manages_cancel {
                     self.emitter.emit_state(turn_id, SessionState::Cancelled);
                     self.emitter.emit_state(turn_id, SessionState::Idle);
@@ -4307,7 +4291,8 @@ impl SessionActor {
                         self.dispatcher.turn_aborted = true;
                         let _ = self.dispatcher.record_turn_envelope();
                         self.dispatcher.persist_economizer_state();
-                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await
+                        {
                             self.checkpoint_history_cuts.insert(
                                 cp_id.clone(),
                                 (
@@ -4336,7 +4321,8 @@ impl SessionActor {
                         self.dispatcher.turn_had_fatal_error = true;
                         let _ = self.dispatcher.record_turn_envelope();
                         self.dispatcher.persist_economizer_state();
-                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await
+                        {
                             self.checkpoint_history_cuts.insert(
                                 cp_id.clone(),
                                 (
@@ -4743,11 +4729,11 @@ impl SessionActor {
             id: turn_id.to_string(),
             compact_boundary_id: None,
         });
-        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await {
             let changed_files: Vec<String> = self
                 .dispatcher
-                .checkpoint_store
-                .diff_against_workspace(&cp_id, &self.cfg.workspace_root)
+                .checkpoint_diff(&cp_id)
+                .await
                 .map(|r| r.files.into_iter().map(|f| f.relative_path).collect())
                 .unwrap_or_default();
             self.dispatcher.record_revert_entry(

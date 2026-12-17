@@ -244,3 +244,10 @@
 - Lỗi loại A đã sửa trong lát: `cargo fmt -p` định dạng lại ~25 file ngoài phạm vi → hoàn tác bằng `git checkout`, chỉ rustfmt file của lát; fmt-regressions PASS.
 - G-FULL `P2-03-S3`: `cargo test --workspace` 645/0/1 ignored có sẵn; clippy 101 có sẵn (445=445, diff rỗng); fmt-check 1 có sẵn (fmt-regressions 0); NDK 16KB + verify-16kb 0; web-ui; Gradle + sideloadRelease không `libproot*`; compliance; anti-fake; stub-grep; secret scan sạch.
 - Swarm: P3-04 có báo cáo (DONE, `swarm/p3-04` @ `faa3fa91`, merge-tree sạch). Chưa gộp. Kế tiếp: P2-03 lát 4 (checkpoint.rs).
+
+### 2026-12-17T16:30:00+07:00 — [P2-03] lát 4/5 (checkpoint.rs) — checkpoint qua WorkspaceFs
+- `CheckpointStore::{create_snapshot_fs,diff_against_fs,rollback_fs,restore_file_fs}`: cây workspace đi qua `WorkspaceFs`, blob/manifest giữ ở kho nội bộ (nhóm b). Caller rewind, `/undo`, `/redo`, finalize lượt, workflow, subagents chuyển sang hàm dispatcher chọn đường theo `LOCAL_FS`.
+- `revert_stage`/`revert_redo` → `remote_safe = true`. Red→green: `red-checkpoint.log` exit 101 → lần 1 đỏ (`attempt1-checkpoint-failed.log`, assert sai, xem dưới) → `test-ac-agent-remote.log` exit 0 (checkpoint 3/3 live + gate P1-05 1/1 + repo_map 3/3). Grep `slice4-fs-fn-audit.log` sạch (chỉ blob nội bộ). TEST_CHANGED P1-05 (D-011).
+- Lỗi loại A đã sửa trong lát: (1) assert của test mới coi `.androidcode/` do `ToolDispatcher::new` tạo là bị rò → sửa assert, quét đệ quy tên file remote. (2) Phần sửa trong `ac-agent/src/lib.rs` tạo drift rustfmt mới (40 hunk so với 33) → định dạng lại đúng các dòng đã sửa, fmt-regressions PASS.
+- G-FAST `P2-03-S4`: `cargo test -p ac-agent -p ac-tools` exit 0 (107/0/1 ignored có sẵn: `live_anthropic_proxy_…`). Clippy ac-tools+ac-agent 101 có sẵn (21=21, 0 mới). fmt-regressions 0. anti-fake 0.
+- Swarm đang chạy: P4-01, P2-05, P3-01, P2-09 (worktree `swarm-*`). Kế tiếp: G-FULL lát 4 → lát 5 (formatters/document/lsp).

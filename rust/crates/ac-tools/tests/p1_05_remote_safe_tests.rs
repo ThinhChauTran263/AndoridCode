@@ -29,13 +29,14 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     // P2-03 lát 2 TEST_CHANGED: job_output/job_list/job_kill now run on the remote host
     // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.
     // P2-03 lát 3 TEST_CHANGED: repo_map now lists/reads via WorkspaceFs (live test
-    // p2_03_remote_repo_map_tests) and moved below; see D-010.)
+    // p2_03_remote_repo_map_tests) and moved below; see D-010.
+    // P2-03 lát 4 TEST_CHANGED: revert_stage/revert_redo now restore through
+    // CheckpointStore::restore_file_fs on WorkspaceFs (live test
+    // p2_03_remote_checkpoint_tests) and moved below; see D-011.)
     for local_only in [
         "lsp",
         "open_document",
         "search_document",
-        "revert_stage",
-        "revert_redo",
         "enter_worktree",
         "exit_worktree",
     ] {
@@ -63,6 +64,8 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "job_list",
         "job_kill",
         "repo_map",
+        "revert_stage",
+        "revert_redo",
         "web_fetch",
         "ask_user",
         "memory_query",

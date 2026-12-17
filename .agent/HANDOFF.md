@@ -185,3 +185,5 @@
 > **CẬP NHẬT 2026-12-17T16:00+07:00:** P2-03 lát 2 (jobs) đã commit (job nền remote, D-009). Agent sau: tiếp tục P2-03 lát 3 theo Thiết kế §0.3; đọc báo cáo `swarm-p3-03`/`swarm-p4-03` (`.agent/evidence/<ID>/REPORT.md` trong từng worktree swarm) trước khi gộp; kiểm `git merge-tree` (P3-03 và P4-03 đã thử: sạch). Khóa test SSH ở `.agent/tmp/ssh-test/`, Docker sshd cổng 22229. Không chạy G-FULL song song với build swarm (B-08).
 
 > **CẬP NHẬT 2026-12-17T16:16+07:00:** P2-03 lát 3 (repo_map, D-010) đã commit. Kế tiếp: lát 4 `checkpoint.rs`. Ghi chú: KHÔNG chạy `cargo fmt -p <crate>` (sẽ định dạng lại hàng chục file có drift sẵn, B-01/B-02); chỉ `rustfmt --edition 2021 <file>` cho file mình sửa rồi chạy `scripts/check-fmt-regressions.ps1`.
+
+> **CẬP NHẬT 2026-12-17T16:30+07:00:** P2-03 lát 4 (checkpoint, D-011) đã commit (SHA trong `tasks.yaml` → `P2-03.commits`). Kế tiếp: lát 5 (`formatters.rs`/`document.rs`/`lsp.rs`), sau đó G-FULL. Swarm: 4 agent đang chạy (P4-01, P2-05, P3-01, P2-09). Mỗi agent có `.agent/evidence/<ID>/REPORT.md` trong worktree `swarm-*` của nó. Supervisor gộp từng nhánh vào `runtime-4-tier` sau khi kiểm `git merge-tree` + chạy lại test.

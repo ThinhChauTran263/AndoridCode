@@ -4,10 +4,35 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use ac_backend::{FsError, WorkspaceFs, WsPath};
 use ignore::WalkBuilder;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
+
+/// Files larger than this are not captured in checkpoint snapshots (local and remote paths).
+const CHECKPOINT_MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
+/// Listing depth for the `WorkspaceFs` snapshot path (same as remote `glob`/`repo_map`).
+const CHECKPOINT_FS_LIST_DEPTH: u8 = 32;
+
+/// Directory names never captured in checkpoints (same set as the local walker's filter).
+fn is_checkpoint_skipped_dir(name: &str) -> bool {
+    matches!(
+        name,
+        ".git" | ".androidcode" | "node_modules" | "target" | ".venv" | "__pycache__"
+    )
+}
+
+fn fs_to_io(e: FsError) -> std::io::Error {
+    match e {
+        FsError::Io(io) => io,
+        FsError::NotFound(p) => std::io::Error::new(std::io::ErrorKind::NotFound, p),
+        FsError::InvalidPath { .. } | FsError::PathEscape(_) => {
+            std::io::Error::new(std::io::ErrorKind::InvalidInput, e.to_string())
+        }
+        other => std::io::Error::other(other.to_string()),
+    }
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FileDiffStat {
@@ -58,13 +83,9 @@ impl CheckpointStore {
             .hidden(false)
             .git_ignore(true)
             .filter_entry(|e| {
-                let name = e.file_name();
-                name != ".git"
-                    && name != ".androidcode"
-                    && name != "node_modules"
-                    && name != "target"
-                    && name != ".venv"
-                    && name != "__pycache__"
+                !e.file_name()
+                    .to_str()
+                    .is_some_and(is_checkpoint_skipped_dir)
             })
             .build();
 
@@ -75,7 +96,7 @@ impl CheckpointStore {
             }
             let meta = dent.metadata().ok();
             // Skip huge binary artifacts > 4 MiB in checkpoint snapshots
-            if meta.map(|m| m.len()).unwrap_or(0) > 4 * 1024 * 1024 {
+            if meta.map(|m| m.len()).unwrap_or(0) > CHECKPOINT_MAX_FILE_BYTES {
                 continue;
             }
             let rel = dent
@@ -92,10 +113,57 @@ impl CheckpointStore {
         Ok(map)
     }
 
+    /// P2-03 lát 4: the same file set as [`Self::collect_workspace_files`], read through
+    /// `WorkspaceFs` (remote workspaces without `LOCAL_FS`). Symlinks are skipped like the local
+    /// walker (which does not follow links); `.gitignore` is not consulted (see D-011).
+    async fn collect_workspace_files_fs(
+        fs: &dyn WorkspaceFs,
+    ) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
+        let entries = fs
+            .list(&WsPath::root(), CHECKPOINT_FS_LIST_DEPTH)
+            .await
+            .map_err(fs_to_io)?;
+        let mut map = BTreeMap::new();
+        for entry in entries {
+            let rel = entry.path.as_str();
+            if entry.is_dir
+                || entry.is_symlink
+                || entry.size > CHECKPOINT_MAX_FILE_BYTES
+                || rel.split('/').any(is_checkpoint_skipped_dir)
+            {
+                continue;
+            }
+            if let Ok(bytes) = fs.read(&entry.path).await {
+                map.insert(rel.to_string(), bytes);
+            }
+        }
+        Ok(map)
+    }
+
     /// Captures a content-addressed snapshot of the workspace before an agent turn mutates files.
     pub fn create_snapshot(
         &self,
         workspace_root: &Path,
+        turn_id: &str,
+    ) -> std::io::Result<CheckpointManifest> {
+        let files = Self::collect_workspace_files(workspace_root)?;
+        self.store_snapshot(files, turn_id)
+    }
+
+    /// P2-03 lát 4: [`Self::create_snapshot`] for a workspace reached through `WorkspaceFs`.
+    /// Blobs and manifests still live in the app-private checkpoint store (allowlist (b)).
+    pub async fn create_snapshot_fs(
+        &self,
+        fs: &dyn WorkspaceFs,
+        turn_id: &str,
+    ) -> std::io::Result<CheckpointManifest> {
+        let files = Self::collect_workspace_files_fs(fs).await?;
+        self.store_snapshot(files, turn_id)
+    }
+
+    fn store_snapshot(
+        &self,
+        files: BTreeMap<String, Vec<u8>>,
         turn_id: &str,
     ) -> std::io::Result<CheckpointManifest> {
         #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt store
@@ -104,7 +172,6 @@ impl CheckpointStore {
             std::fs::create_dir_all(self.manifests_dir())?;
         }
 
-        let files = Self::collect_workspace_files(workspace_root)?;
         let mut index = BTreeMap::new();
 
         for (rel, bytes) in files {
@@ -148,7 +215,25 @@ impl CheckpointStore {
     ) -> std::io::Result<CheckpointDiffReport> {
         let before = self.load_manifest(checkpoint_id)?;
         let current = Self::collect_workspace_files(workspace_root)?;
+        Ok(self.diff_report(&before, &current))
+    }
 
+    /// P2-03 lát 4: [`Self::diff_against_workspace`] for a workspace reached through `WorkspaceFs`.
+    pub async fn diff_against_fs(
+        &self,
+        checkpoint_id: &str,
+        fs: &dyn WorkspaceFs,
+    ) -> std::io::Result<CheckpointDiffReport> {
+        let before = self.load_manifest(checkpoint_id)?;
+        let current = Self::collect_workspace_files_fs(fs).await?;
+        Ok(self.diff_report(&before, &current))
+    }
+
+    fn diff_report(
+        &self,
+        before: &CheckpointManifest,
+        current: &BTreeMap<String, Vec<u8>>,
+    ) -> CheckpointDiffReport {
         let mut all_paths: BTreeSet<String> = before.files.keys().cloned().collect();
         for k in current.keys() {
             all_paths.insert(k.clone());
@@ -218,12 +303,72 @@ impl CheckpointStore {
             }
         }
 
-        Ok(CheckpointDiffReport {
+        CheckpointDiffReport {
             files: stats,
             total_added,
             total_removed,
             unified_diff: unified,
-        })
+        }
+    }
+
+    /// P2-03 lát 4: [`Self::rollback`] for a workspace reached through `WorkspaceFs`: files added
+    /// since the checkpoint are removed, modified/deleted ones are rewritten (`write_atomic`).
+    pub async fn rollback_fs(
+        &self,
+        checkpoint_id: &str,
+        fs: &dyn WorkspaceFs,
+    ) -> std::io::Result<u32> {
+        let before = self.load_manifest(checkpoint_id)?;
+        let current = Self::collect_workspace_files_fs(fs).await?;
+        let mut restored_count = 0u32;
+
+        for rel in current.keys() {
+            if !before.files.contains_key(rel) {
+                let p = WsPath::parse(rel).map_err(fs_to_io)?;
+                fs.remove(&p, false).await.map_err(fs_to_io)?;
+                restored_count += 1;
+            }
+        }
+
+        for (rel, oid) in &before.files {
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+            let needs_write = current.get(rel).map(|cur| cur != &blob).unwrap_or(true);
+            if needs_write {
+                let p = WsPath::parse(rel).map_err(fs_to_io)?;
+                fs.write_atomic(&p, &blob).await.map_err(fs_to_io)?;
+                restored_count += 1;
+            }
+        }
+
+        Ok(restored_count)
+    }
+
+    /// P2-03 lát 4: [`Self::restore_file`] for a workspace reached through `WorkspaceFs`.
+    /// `relative_path` must be a valid `WsPath` (no `..` escape, not absolute — I-6).
+    pub async fn restore_file_fs(
+        &self,
+        checkpoint_id: &str,
+        relative_path: &str,
+        fs: &dyn WorkspaceFs,
+    ) -> std::io::Result<bool> {
+        let normalized = relative_path.replace('\\', "/");
+        let manifest = self.load_manifest(checkpoint_id)?;
+        let target = WsPath::parse(&normalized).map_err(fs_to_io)?;
+        if let Some(oid) = manifest.files.get(&normalized) {
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+            fs.write_atomic(&target, &blob).await.map_err(fs_to_io)?;
+            return Ok(true);
+        }
+        match fs.stat(&target).await {
+            Ok(_) => {
+                fs.remove(&target, false).await.map_err(fs_to_io)?;
+                Ok(true)
+            }
+            Err(FsError::NotFound(_)) => Ok(false),
+            Err(e) => Err(fs_to_io(e)),
+        }
     }
 
     /// 1-Tap Rollback: restores the exact pre-turn file tree (reverting edits, restoring deleted

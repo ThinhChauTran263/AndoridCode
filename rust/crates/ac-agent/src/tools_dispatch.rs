@@ -2160,27 +2160,77 @@ impl ToolDispatcher {
         }
     }
 
+    // ── P2-03 lát 4 (Thiết kế §0.3: `checkpoint.rs`): checkpoint snapshot / diff / rollback /
+    // restore of a workspace without LOCAL_FS go through WorkspaceFs; blobs and manifests stay in
+    // the app-private CheckpointStore (allowlist (b)).
+
+    /// Snapshot of the ACTIVE workspace (local walk on `LOCAL_FS`, `WorkspaceFs` otherwise).
+    pub async fn checkpoint_snapshot(
+        &self,
+        turn_id: &str,
+    ) -> std::io::Result<ac_tools::CheckpointManifest> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store
+                .create_snapshot_fs(fs.as_ref(), turn_id)
+                .await
+        } else {
+            self.checkpoint_store
+                .create_snapshot(&self.workspace_root, turn_id)
+        }
+    }
+
+    /// Diff of checkpoint `cp_id` against the ACTIVE workspace.
+    pub async fn checkpoint_diff(
+        &self,
+        cp_id: &str,
+    ) -> std::io::Result<ac_tools::CheckpointDiffReport> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store.diff_against_fs(cp_id, fs.as_ref()).await
+        } else {
+            self.checkpoint_store
+                .diff_against_workspace(cp_id, &self.workspace_root)
+        }
+    }
+
+    /// Rolls the ACTIVE workspace back to checkpoint `cp_id`.
+    pub async fn checkpoint_rollback(&self, cp_id: &str) -> std::io::Result<u32> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store.rollback_fs(cp_id, fs.as_ref()).await
+        } else {
+            self.checkpoint_store.rollback(cp_id, &self.workspace_root)
+        }
+    }
+
+    async fn checkpoint_restore_file(&self, cp_id: &str, file: &str) -> std::io::Result<bool> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store
+                .restore_file_fs(cp_id, file, fs.as_ref())
+                .await
+        } else {
+            self.checkpoint_store
+                .restore_file(cp_id, file, &self.workspace_root)
+        }
+    }
+
     /// Captures a shadow checkpoint before the first mutating tool call in the active turn.
-    fn ensure_turn_checkpoint(&mut self, turn_id: &str) {
+    async fn ensure_turn_checkpoint(&mut self, turn_id: &str) {
         if self.active_turn_checkpoint.is_some() {
             return;
         }
-        if let Ok(manifest) = self
-            .checkpoint_store
-            .create_snapshot(&self.workspace_root, turn_id)
-        {
+        if let Ok(manifest) = self.checkpoint_snapshot(turn_id).await {
             self.active_turn_checkpoint = Some(manifest.checkpoint_id);
         }
     }
 
     /// Finalizes the turn checkpoint (if any mutating tool ran), stores it in SQLite,
     /// and emits `CheckpointCreated`.
-    pub fn finalize_turn_checkpoint(&mut self, turn_id: &str) -> Option<String> {
+    pub async fn finalize_turn_checkpoint(&mut self, turn_id: &str) -> Option<String> {
         let cp_id = self.active_turn_checkpoint.take()?;
-        let report = self
-            .checkpoint_store
-            .diff_against_workspace(&cp_id, &self.workspace_root)
-            .ok()?;
+        let report = self.checkpoint_diff(&cp_id).await.ok()?;
 
         let diff_summary_json =
             serde_json::to_string(&report.files).unwrap_or_else(|_| "[]".into());
@@ -2706,7 +2756,7 @@ impl ToolDispatcher {
         self.turn_step_counter = self.turn_step_counter.saturating_add(1);
 
         if Self::is_mutating_tool(&eff_name) {
-            self.ensure_turn_checkpoint(turn_id);
+            self.ensure_turn_checkpoint(turn_id).await;
         }
 
         let edited_basename = extract_edited_basename(&eff_name, &parsed_args);
@@ -4101,7 +4151,7 @@ impl ToolDispatcher {
 
     /// Stages a reversible undo back to `target_message_id` (or the previous recorded user turn)
     /// using `ac_ported_opencode::revert_plan::build_stage_restore` + `CheckpointStore::restore_file`.
-    pub fn stage_revert_undo(
+    pub async fn stage_revert_undo(
         &mut self,
         target_message_id: Option<&str>,
         include_files: bool,
@@ -4142,8 +4192,8 @@ impl ToolDispatcher {
             .collect();
 
         let captured_snap = self
-            .checkpoint_store
-            .create_snapshot(&self.workspace_root, "pre-revert")
+            .checkpoint_snapshot("pre-revert")
+            .await
             .map(|m| m.checkpoint_id)
             .map_err(|e| format!("capture pre-revert snapshot failed: {e}"))?;
 
@@ -4185,8 +4235,8 @@ impl ToolDispatcher {
                     continue;
                 };
                 if self
-                    .checkpoint_store
-                    .restore_file(snap, file, &self.workspace_root)
+                    .checkpoint_restore_file(snap, file)
+                    .await
                     .map_err(|e| format!("restore '{file}' from {snap} failed: {e}"))?
                 {
                     restored += 1;
@@ -4235,7 +4285,7 @@ impl ToolDispatcher {
 
     /// Clears the active staged undo and restores pre-undo files via
     /// `ac_ported_opencode::revert_plan::build_clear_restore`.
-    pub fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
+    pub async fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
         let current = self.active_revert.as_ref().map(|r| {
             json!({
                 "messageID": r.message_id,
@@ -4267,8 +4317,8 @@ impl ToolDispatcher {
                         continue;
                     };
                     if self
-                        .checkpoint_store
-                        .restore_file(snap, file, &self.workspace_root)
+                        .checkpoint_restore_file(snap, file)
+                        .await
                         .map_err(|e| format!("redo restore '{file}' from {snap} failed: {e}"))?
                     {
                         restored += 1;
@@ -6546,12 +6596,12 @@ judgement, and ask again only if it is essential."
             "revert_stage" => {
                 let target_id = args.get("message_id").and_then(Value::as_str);
                 let include_files = args.get("files").and_then(Value::as_bool).unwrap_or(true);
-                match self.stage_revert_undo(target_id, include_files) {
+                match self.stage_revert_undo(target_id, include_files).await {
                     Ok((msg, _)) => (msg, false, 0),
                     Err(e) => (e, true, 1),
                 }
             }
-            "revert_redo" => match self.clear_revert_redo() {
+            "revert_redo" => match self.clear_revert_redo().await {
                 Ok((msg, _)) => (msg, false, 0),
                 Err(e) => (e, true, 1),
             },

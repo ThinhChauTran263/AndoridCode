@@ -717,14 +717,16 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            // P2-03 lát 4: restore via CheckpointStore::restore_file_fs (D-011).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "revert_redo".into(),
             description: "Clear an active staged undo and restore the pre-undo workspace snapshot.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: false,
-            remote_safe: false,
+            // P2-03 lát 4: restore via CheckpointStore::restore_file_fs (D-011).
+            remote_safe: true,
         },
         // ── Wave C/D Built-In Tools (16 new tools) ─────────────────────────
         ToolDefinition {
@@ -992,7 +994,8 @@ you can answer by reading the workspace."
 /// Migrated in P2-03 (remote path verified against a real SSH host): `list_dir`, `glob`, `grep`
 /// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`),
 /// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`),
-/// `repo_map` (`WorkspaceFs::list` + `read`, pure core `build_repo_map_from_sources`).
+/// `repo_map` (`WorkspaceFs::list` + `read`, pure core `build_repo_map_from_sources`),
+/// `revert_stage`, `revert_redo` (checkpoint restore through `WorkspaceFs`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
@@ -1000,8 +1003,6 @@ pub fn is_remote_safe_tool(name: &str) -> bool {
             | "multi_edit"
             | "cd"
             | "read_image"
-            | "revert_stage"
-            | "revert_redo"
             | "lsp"
             | "open_document"
             | "search_document"
