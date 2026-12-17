@@ -74,3 +74,7 @@
 ## Cập nhật 2026-12-17T18:00+07:00
 - Đã gộp P2-04, P3-04, P3-03, P4-03, P2-05, P3-01, P2-09 vào `runtime-4-tier`; G-FULL xanh ở MERGE-1/2/3.
 - Còn: P4-01 (agent con có vẻ dừng, worktree `swarm-p4-01` dirty 5 file chưa commit), P2-03 lát 7.
+
+## Cập nhật 2026-12-17T18:40+07:00
+- P2-03 DONE (lát 1-7, commit f4d4efb5). G-FULL FINAL: xem `.agent/evidence/FINAL/closing-note.md`. Test workspace 704 pass / 0 fail / 1 ignored; clippy 445 = baseline.
+- Còn mở: BUG-1 (S2), sshd-session tồn đọng (S3), P4-01 cờ WIRING_PENDING. Thống kê: DONE 29, NEEDS_DEVICE 8, TODO 11.

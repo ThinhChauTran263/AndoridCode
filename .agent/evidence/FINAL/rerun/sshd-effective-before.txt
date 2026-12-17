@@ -1,0 +1,6 @@
+logingracetime 120
+maxsessions 10
+persourcepenaltyexemptlist none
+loglevel INFO
+maxstartups 10:30:100
+persourcepenalties crash:90.000000 authfail:5.000000 noauth:1.000000 invaliduser:5.000000 grace-exceeded:10.000000 refuseconnection:10.000000 max:600.000000 min:15.000000 max-sources4:65536 max-sources6:65536 overflow:permissive overflow6:permissive

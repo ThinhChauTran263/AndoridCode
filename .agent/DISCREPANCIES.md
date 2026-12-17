@@ -75,3 +75,8 @@
 - Hai chuỗi Termux/Local Runtime Packs trong `values/strings.xml` còn lại trong APK play (S3, xem D-016 mục 4).
 - Phantom Killer thiếu tín hiệu `ApplicationExitInfo` (xem D-016 mục 5).
 - Báo cáo P2-09 ghi "chưa đối chiếu số lượng clippy tuyệt đối với baseline"; đã bù ở `MERGE-3` (445 = 445).
+
+## 2026-12-17 (đóng P2-03)
+- sshd test: ngoài PerSourcePenalties, số tiến trình `sshd-session` trong `ac-test-sshd` tăng 28 -> 31 sau một lần chạy test workspace (phiên acdev@notty sống hàng giờ). Có thể test SSH chưa đóng phiên. Chưa điều tra (S3).
+- `cargo fmt --check` toàn workspace vẫn đỏ vì lệch có sẵn (B-01/B-02); chỉ `check-fmt-regressions.ps1` (0 lệch mới) được dùng làm cổng.
+- `cargo clippy --workspace -D warnings` vẫn exit 101 với 445 lỗi có sẵn, bằng baseline (0 lỗi mới); B-03.

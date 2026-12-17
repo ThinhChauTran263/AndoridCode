@@ -287,3 +287,6 @@
 
 ### 2026-12-17T18:20:00+07:00 — [P2-03] lát 7 enter_worktree/exit_worktree
 - Đỏ: `red.log` exit 101 (tool bị ẩn, `UnsupportedOnRemoteWorkspace`). Xanh: `green-attempt1.log` 2/2 trên Docker sshd. Hồi quy: ac-tools 33/33, ac-agent 82 pass + 1 ignored có sẵn. fmt-regressions 0, anti-fake 0, clippy 78 lỗi / 21 loại, 0 lỗi mới so với baseline. MERGE-4 (cây gộp P4-01): mọi exit 0 trừ clippy 101 = 445 lỗi có sẵn, bằng baseline.
+
+### 2026-12-17T18:40:00+07:00 — [P2-03] ĐÓNG, G-FULL FINAL
+- HEAD f4d4efb5. Mọi bước exit 0 trừ clippy 101 (445 = baseline) và cargo fmt --check 1 (lệch có sẵn). Test workspace lần 1: 703 pass / 1 fail (sshd Disconnected); sau D-018: 704 pass / 0 fail / 1 ignored. Chi tiết: .agent/evidence/FINAL/closing-note.md.

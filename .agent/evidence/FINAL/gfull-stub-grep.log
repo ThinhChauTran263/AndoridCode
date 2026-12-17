@@ -1,0 +1,2 @@
+1758:+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 git
+stub_grep_rc=1
