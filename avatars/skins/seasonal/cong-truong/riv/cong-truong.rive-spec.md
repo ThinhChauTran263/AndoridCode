@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `cong-truong.riv` (Công Trường)
+# Rive spec v2 — `cong-truong` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** 3D low-poly isometric máy công trình vàng an toàn
-- **Thành viên đại diện (đủ 6 trạng thái):** `can-cau`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `cong-truong.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `gloss` · hoạ tiết áo `hoops` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #E8A317, #F28C28, #5C6B7A
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `can-cau` | Ánh xạ vai lõi #1 |
-| 2 | `may-xuc` | Ánh xạ vai lõi #2 |
-| 3 | `xe-ui` | Ánh xạ vai lõi #3 |
-| 4 | `xe-lu` | Ánh xạ vai lõi #4 |
-| 5 | `xe-tron` | Ánh xạ vai lõi #5 |
-| 6 | `xe-ben` | Ánh xạ vai lõi #6 |
-| 7 | `non-bao-ho` | Ánh xạ vai lõi #7 |
-| 8 | `coc-tieu` | Ánh xạ vai lõi #8 |
-| 9 | `gian-giao` | Ánh xạ vai lõi #9 |
-| 10 | `may-khoan` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| can-cau | #E3A017 | #F28C28 | hardhat | wrench |
+| may-xuc | #F28C28 | #5C6B7A | hardhat | cloud |
+| xe-ui | #5C6B7A | #E3A017 | hardhat | wrench |
+| xe-lu | #996C0F | #F28C28 | hardhat | gear |
+| xe-tron | #E3A017 | #5C6B7A | antenna | wrench |
+| xe-ben | #F28C28 | #E3A017 | antenna | gear |
+| non-bao-ho | #5C6B7A | #F28C28 | antenna | wrench |
+| coc-tieu | #996C0F | #5C6B7A | antenna | gear |
+| gian-giao | #F28C28 | #996C0F | twin_antenna | wrench |
+| may-khoan | #5C6B7A | #996C0F | twin_antenna | cloud |

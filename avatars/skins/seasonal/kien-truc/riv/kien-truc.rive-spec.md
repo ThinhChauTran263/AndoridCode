@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `kien-truc.riv` (Phố Mô Hình)
+# Rive spec v2 — `kien-truc` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Mô hình kiến trúc bìa trắng + gỗ balsa tilt-shift
-- **Thành viên đại diện (đủ 6 trạng thái):** `toa-choc-troi`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `kien-truc.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `matte` · hoạ tiết áo `check` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #B08D57, #5C6B7A, #C0392B
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `toa-choc-troi` | Ánh xạ vai lõi #1 |
-| 2 | `nha-ong` | Ánh xạ vai lõi #2 |
-| 3 | `nha-san` | Ánh xạ vai lõi #3 |
-| 4 | `hai-dang` | Ánh xạ vai lõi #4 |
-| 5 | `thap-dong-ho` | Ánh xạ vai lõi #5 |
-| 6 | `mai-vom` | Ánh xạ vai lõi #6 |
-| 7 | `cau-vom` | Ánh xạ vai lõi #7 |
-| 8 | `chua-tang` | Ánh xạ vai lõi #8 |
-| 9 | `dai-quan-sat` | Ánh xạ vai lõi #9 |
-| 10 | `coi-xay-gio` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| toa-choc-troi | #B08D57 | #5C6B7A | hardhat | house |
+| nha-ong | #5C6B7A | #C0392B | beret | house |
+| nha-san | #C0392B | #B08D57 | tophat | house |
+| hai-dang | #7B623A | #5C6B7A | crest | house |
+| thap-dong-ho | #B08D57 | #C0392B | cat_ears | house |
+| mai-vom | #5C6B7A | #B08D57 | radar | ruler |
+| cau-vom | #C0392B | #5C6B7A | hardhat | house |
+| chua-tang | #7B623A | #C0392B | beret | house |
+| dai-quan-sat | #5C6B7A | #7B623A | tophat | eye |
+| coi-xay-gio | #C0392B | #7B623A | cloud | cloud |

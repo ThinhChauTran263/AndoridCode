@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `h-glitch.riv` (Hồ Ma Glitch)
+# Rive spec v2 — `h-glitch` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Hologram lệch kênh RGB cyan/magenta + scanline
-- **Thành viên đại diện (đủ 6 trạng thái):** `lang-tru`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `h-glitch.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `neon` · hoạ tiết áo `stripes` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #F06CA8, #1F9EA8, #7B4FD6
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `lang-tru` | Ánh xạ vai lõi #1 |
-| 2 | `cau-luoi` | Ánh xạ vai lõi #2 |
-| 3 | `khoi-lap-phuong` | Ánh xạ vai lõi #3 |
-| 4 | `vong-xuyen` | Ánh xạ vai lõi #4 |
-| 5 | `kim-tu-thap` | Ánh xạ vai lõi #5 |
-| 6 | `xoan-kep` | Ánh xạ vai lõi #6 |
-| 7 | `manh-vo` | Ánh xạ vai lõi #7 |
-| 8 | `tia-quet` | Ánh xạ vai lõi #8 |
-| 9 | `cong` | Ánh xạ vai lõi #9 |
-| 10 | `hat-nhan` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| lang-tru | #F06CA8 | #1F9EA8 | crest | hex |
+| cau-luoi | #1F9EA8 | #7B4FD6 | mohawk | spark |
+| khoi-lap-phuong | #7B4FD6 | #F06CA8 | wings | hex |
+| vong-xuyen | #E8227C | #1F9EA8 | halo | spark |
+| kim-tu-thap | #F06CA8 | #7B4FD6 | star | house |
+| xoan-kep | #1F9EA8 | #F06CA8 | bolt | spark |
+| manh-vo | #7B4FD6 | #1F9EA8 | headband | hex |
+| tia-quet | #E8227C | #7B4FD6 | mohawk | spark |
+| cong | #1F9EA8 | #E8227C | horns | hex |
+| hat-nhan | #7B4FD6 | #E8227C | halo | spark |

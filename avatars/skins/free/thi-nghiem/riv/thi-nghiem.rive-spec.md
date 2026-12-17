@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `thi-nghiem.riv` (Phòng Giả Kim)
+# Rive spec v2 — `thi-nghiem` (skin trên khung xương chung)
 
-- **Tầng:** `free` · **Bản quyền:** `goc` · **Phong cách:** Pixel art 16-bit sắc nét bằng lưới vector
-- **Thành viên đại diện (đủ 6 trạng thái):** `binh-cau`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `thi-nghiem.riv` (`< 300 KB`).
+- Tầng: `free` · chất liệu `gloss` · hoạ tiết áo `plain` · kính `#151A22` · mắt `#B8FFDA`
+- 3 màu chính: #6C5CE7, #2E9E5B, #1F9EA8
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Dung dịch lặng
-- **thinking (1.4s loop):** Bọt khí nhỏ
-- **working (0.75s loop):** Sôi sùng sục + hơi
-- **success (780ms one-shot → idle):** Lóe sáng sao vàng
-- **error (420ms rung 2 nhịp → giữ):** Dung dịch đỏ nứt
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `binh-cau` | Ánh xạ vai lõi #1 |
-| 2 | `ong-nghiem` | Ánh xạ vai lõi #2 |
-| 3 | `noi-phu-thuy` | Ánh xạ vai lõi #3 |
-| 4 | `den-con` | Ánh xạ vai lõi #4 |
-| 5 | `kinh-hien-vi` | Ánh xạ vai lõi #5 |
-| 6 | `nam-cham` | Ánh xạ vai lõi #6 |
-| 7 | `da-triet-gia` | Ánh xạ vai lõi #7 |
-| 8 | `ong-chung-cat` | Ánh xạ vai lõi #8 |
-| 9 | `sach-cong-thuc` | Ánh xạ vai lõi #9 |
-| 10 | `binh-tam-giac` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| binh-cau | #6C5CE7 | #2E9E5B | goggles | drop |
+| ong-nghiem | #2E9E5B | #1F9EA8 | cone | drop |
+| noi-phu-thuy | #1F9EA8 | #6C5CE7 | cone | bowl |
+| den-con | #ACA3F1 | #2E9E5B | lantern | spark |
+| kinh-hien-vi | #6C5CE7 | #1F9EA8 | cone | magnifier |
+| nam-cham | #2E9E5B | #6C5CE7 | sprout | spark |
+| da-triet-gia | #1F9EA8 | #2E9E5B | mortar | drop |
+| ong-chung-cat | #ACA3F1 | #1F9EA8 | cone | spark |
+| sach-cong-thuc | #2E9E5B | #ACA3F1 | mortar | scroll |
+| binh-tam-giac | #1F9EA8 | #ACA3F1 | goggles | drop |

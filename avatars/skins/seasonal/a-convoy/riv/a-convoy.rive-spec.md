@@ -1,43 +1,18 @@
-# Rive State Machine Spec — `a-convoy.riv` (Đoàn Xe Đúc)
+# Rive spec v2 — `a-convoy` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `luu-y-thuong-hieu` · **Phong cách:** Mô hình xe đúc die-cast bo tròn (G-ARMY)
-- **Thành viên đại diện (đủ 6 trạng thái):** `xe-boc-thep`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `a-convoy.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `matte` · hoạ tiết áo `plain` · kính `#151A22` · mắt `#FFD86B`
+- 3 màu chính: #6B7F4F, #A8763E, #3F6E8F
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-> **Lưu ý thương hiệu (`luu-y-thuong-hieu`):** Chỉ giữ thẩm mỹ chung, không ngôi sao/con dấu/phù hiệu thật, không vũ khí.
-
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `xe-boc-thep` | Ánh xạ vai lõi #1 |
-| 2 | `jeep` | Ánh xạ vai lõi #2 |
-| 3 | `truc-thang` | Ánh xạ vai lõi #3 |
-| 4 | `xe-tang-tron` | Ánh xạ vai lõi #4 |
-| 5 | `xe-tai` | Ánh xạ vai lõi #5 |
-| 6 | `may-bay-canh-quay` | Ánh xạ vai lõi #6 |
-| 7 | `xe-cuu-thuong` | Ánh xạ vai lõi #7 |
-| 8 | `thung-tiep-te` | Ánh xạ vai lõi #8 |
-| 9 | `xuong` | Ánh xạ vai lõi #9 |
-| 10 | `xe-cau` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| xe-boc-thep | #6B7F4F | #A8763E | helmet | wheel |
+| jeep | #A8763E | #3F6E8F | radar | wheel |
+| truc-thang | #3F6E8F | #6B7F4F | propeller | wheel |
+| xe-tang-tron | #94AA76 | #A8763E | helmet | box |
+| xe-tai | #6B7F4F | #3F6E8F | antenna | wheel |
+| may-bay-canh-quay | #A8763E | #6B7F4F | propeller | cloud |
+| xe-cuu-thuong | #3F6E8F | #A8763E | helmet | plus |
+| thung-tiep-te | #94AA76 | #3F6E8F | twin_antenna | box |
+| xuong | #A8763E | #94AA76 | helmet | wheel |
+| xe-cau | #3F6E8F | #94AA76 | cap | box |

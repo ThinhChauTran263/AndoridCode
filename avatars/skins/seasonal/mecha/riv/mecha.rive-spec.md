@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `mecha.riv` (Phi Công Mecha)
+# Rive spec v2 — `mecha` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Anime cel-shaded mecha chibi mũ tròn thân thiện
-- **Thành viên đại diện (đủ 6 trạng thái):** `mecha-chi-huy`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `mecha.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `metal` · hoạ tiết áo `plain` · kính `#151A22` · mắt `#9DF7FF`
+- 3 màu chính: #5C6B7A, #F28C28, #2F6FD6
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `mecha-chi-huy` | Ánh xạ vai lõi #1 |
-| 2 | `mecha-ky-thuat` | Ánh xạ vai lõi #2 |
-| 3 | `mecha-trinh-sat` | Ánh xạ vai lõi #3 |
-| 4 | `mecha-hacker` | Ánh xạ vai lõi #4 |
-| 5 | `mecha-khien` | Ánh xạ vai lõi #5 |
-| 6 | `mecha-toc-do` | Ánh xạ vai lõi #6 |
-| 7 | `mecha-van-tai` | Ánh xạ vai lõi #7 |
-| 8 | `mecha-y-te` | Ánh xạ vai lõi #8 |
-| 9 | `mecha-radar` | Ánh xạ vai lõi #9 |
-| 10 | `mecha-hang-nang` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| mecha-chi-huy | #5C6B7A | #F28C28 | crown | gear |
+| mecha-ky-thuat | #F28C28 | #2F6FD6 | gear | gear |
+| mecha-trinh-sat | #2F6FD6 | #5C6B7A | goggles | eye |
+| mecha-hacker | #8594A3 | #F28C28 | helmet | bolt |
+| mecha-khien | #5C6B7A | #2F6FD6 | helmet | shield |
+| mecha-toc-do | #F28C28 | #5C6B7A | helmet | bolt |
+| mecha-van-tai | #2F6FD6 | #F28C28 | helmet | gear |
+| mecha-y-te | #8594A3 | #2F6FD6 | radar | plus |
+| mecha-radar | #F28C28 | #8594A3 | radar | gear |
+| mecha-hang-nang | #2F6FD6 | #8594A3 | radar | bolt |

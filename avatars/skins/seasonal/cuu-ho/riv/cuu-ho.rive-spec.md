@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `cuu-ho.riv` (Đội Cứu Hộ)
+# Rive spec v2 — `cuu-ho` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Comic halftone 2D đồ nghề cứu hộ
-- **Thành viên đại diện (đủ 6 trạng thái):** `xe-thang`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `cuu-ho.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `gloss` · hoạ tiết áo `hoops` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #D7263D, #E8A317, #2F6FD6
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `xe-thang` | Ánh xạ vai lõi #1 |
-| 2 | `voi-rong` | Ánh xạ vai lõi #2 |
-| 3 | `tru-nuoc` | Ánh xạ vai lõi #3 |
-| 4 | `mu-doi-truong` | Ánh xạ vai lõi #4 |
-| 5 | `coi-hu` | Ánh xạ vai lõi #5 |
-| 6 | `binh-chua-chay` | Ánh xạ vai lõi #6 |
-| 7 | `phao` | Ánh xạ vai lõi #7 |
-| 8 | `cang` | Ánh xạ vai lõi #8 |
-| 9 | `riu-cuu-ho` | Ánh xạ vai lõi #9 |
-| 10 | `bo-dam` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| xe-thang | #D7263D | #E3A017 | helmet | drop |
+| voi-rong | #E3A017 | #2F6FD6 | drop | shield |
+| tru-nuoc | #2F6FD6 | #D7263D | drop | drop |
+| mu-doi-truong | #E56A7A | #E3A017 | helmet | shield |
+| coi-hu | #D7263D | #2F6FD6 | headphones | whistle |
+| binh-chua-chay | #E3A017 | #D7263D | antenna | flame |
+| phao | #2F6FD6 | #E3A017 | helmet | drop |
+| cang | #E56A7A | #2F6FD6 | hardhat | shield |
+| riu-cuu-ho | #E3A017 | #E56A7A | cat_ears | drop |
+| bo-dam | #2F6FD6 | #E56A7A | radar | shield |

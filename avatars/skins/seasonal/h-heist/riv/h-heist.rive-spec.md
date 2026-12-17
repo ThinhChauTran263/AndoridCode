@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `h-heist.riv` (Băng Phá Két)
+# Rive spec v2 — `h-heist` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Poster phim heist 1960 tối giản phẳng
-- **Thành viên đại diện (đủ 6 trạng thái):** `ong-ban-ve`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `h-heist.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `matte` · hoạ tiết áo `plain` · kính `#0A0C10` · mắt `#FFD86B`
+- 3 màu chính: #4A5260, #5C6B7A, #C0392B
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `ong-ban-ve` | Ánh xạ vai lõi #1 |
-| 2 | `bo-mo-khoa` | Ánh xạ vai lõi #2 |
-| 3 | `the-tu` | Ánh xạ vai lõi #3 |
-| 4 | `mat-so-ket` | Ánh xạ vai lõi #4 |
-| 5 | `moc-day` | Ánh xạ vai lõi #5 |
-| 6 | `usb` | Ánh xạ vai lõi #6 |
-| 7 | `tai-nghe` | Ánh xạ vai lõi #7 |
-| 8 | `den-pin` | Ánh xạ vai lõi #8 |
-| 9 | `gang-tay` | Ánh xạ vai lõi #9 |
-| 10 | `tui-do` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| ong-ban-ve | #4A5260 | #5C6B7A | beanie | ruler |
+| bo-mo-khoa | #5C6B7A | #C0392B | twin_antenna | key |
+| the-tu | #C0392B | #4A5260 | goggles | key |
+| mat-so-ket | #6E798E | #5C6B7A | cap | eye |
+| moc-day | #4A5260 | #C0392B | fedora | key |
+| usb | #5C6B7A | #4A5260 | antenna | chip |
+| tai-nghe | #C0392B | #5C6B7A | headphones | key |
+| den-pin | #6E798E | #C0392B | lantern | lock |
+| gang-tay | #5C6B7A | #6E798E | goggles | glove |
+| tui-do | #C0392B | #6E798E | cap | box |

@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `vo-thuat.riv` (Võ Đường)
+# Rive spec v2 — `vo-thuat` (skin trên khung xương chung)
 
-- **Tầng:** `premium` · **Bản quyền:** `goc` · **Phong cách:** 2D mực tàu sumi vòng tròn cọ + đai màu + ấn đỏ
-- **Thành viên đại diện (đủ 6 trạng thái):** `chao-vo`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `vo-thuat.riv` (`< 300 KB`).
+- Tầng: `premium` · chất liệu `matte` · hoạ tiết áo `sash` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #C0392B, #3A3F47, #D9A33A
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Cúi chào
-- **thinking (1.4s loop):** Thiền khói mực
-- **working (0.75s loop):** Đá bay văng mực
-- **success (780ms one-shot → idle):** Vòng tròn vàng kim
-- **error (420ms rung 2 nhịp → giữ):** Vòng vỡ đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `chao-vo` | Ánh xạ vai lõi #1 |
-| 2 | `da-bay` | Ánh xạ vai lõi #2 |
-| 3 | `the-tan` | Ánh xạ vai lõi #3 |
-| 4 | `do-don` | Ánh xạ vai lõi #4 |
-| 5 | `con` | Ánh xạ vai lõi #5 |
-| 6 | `thien` | Ánh xạ vai lõi #6 |
-| 7 | `doi-luyen` | Ánh xạ vai lõi #7 |
-| 8 | `hac-lap` | Ánh xạ vai lõi #8 |
-| 9 | `quat` | Ánh xạ vai lõi #9 |
-| 10 | `chat-gach` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| chao-vo | #C0392B | #484E58 | headband | bowl |
+| da-bay | #484E58 | #D9A33A | headband | shield |
+| the-tan | #D9A33A | #C0392B | headband | star |
+| do-don | #DC6D61 | #484E58 | nonla | shield |
+| con | #C0392B | #D9A33A | mohawk | star |
+| thien | #484E58 | #C0392B | halo | shield |
+| doi-luyen | #D9A33A | #484E58 | bun | star |
+| hac-lap | #DC6D61 | #D9A33A | wings | shield |
+| quat | #484E58 | #DC6D61 | crest | star |
+| chat-gach | #D9A33A | #DC6D61 | nonla | shield |

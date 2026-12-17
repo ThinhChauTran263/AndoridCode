@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `dan-nhac.riv` (Dàn Nhạc)
+# Rive spec v2 — `dan-nhac` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `goc` · **Phong cách:** Art Deco vàng–đen nhạc cụ hình học
-- **Thành viên đại diện (đủ 6 trạng thái):** `dua-nhac-truong`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `dan-nhac.riv` (`< 300 KB`).
+- Tầng: `seasonal` · chất liệu `lacquer` · hoạ tiết áo `plain` · kính `#151A22` · mắt `#FFE7A3`
+- 3 màu chính: #7B4FD6, #B08A3A, #1F9EA8
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `dua-nhac-truong` | Ánh xạ vai lõi #1 |
-| 2 | `violon` | Ánh xạ vai lõi #2 |
-| 3 | `trong` | Ánh xạ vai lõi #3 |
-| 4 | `piano` | Ánh xạ vai lõi #4 |
-| 5 | `ken-trumpet` | Ánh xạ vai lõi #5 |
-| 6 | `saxophone` | Ánh xạ vai lõi #6 |
-| 7 | `harp` | Ánh xạ vai lõi #7 |
-| 8 | `dan-bau` | Ánh xạ vai lõi #8 |
-| 9 | `sao` | Ánh xạ vai lõi #9 |
-| 10 | `micro` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| dua-nhac-truong | #7B4FD6 | #B08A3A | tophat | note |
+| violon | #B08A3A | #1F9EA8 | note | note |
+| trong | #1F9EA8 | #7B4FD6 | note | note |
+| piano | #AD91E5 | #B08A3A | note | note |
+| ken-trumpet | #7B4FD6 | #1F9EA8 | note | note |
+| saxophone | #B08A3A | #7B4FD6 | headphones | note |
+| harp | #1F9EA8 | #B08A3A | headphones | note |
+| dan-bau | #AD91E5 | #1F9EA8 | headphones | note |
+| sao | #B08A3A | #AD91E5 | star | star |
+| micro | #1F9EA8 | #AD91E5 | tophat | note |

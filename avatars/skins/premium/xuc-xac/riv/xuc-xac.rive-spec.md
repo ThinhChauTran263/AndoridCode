@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `xuc-xac.riv` (Hội Phiêu Lưu)
+# Rive spec v2 — `xuc-xac` (skin trên khung xương chung)
 
-- **Tầng:** `premium` · **Bản quyền:** `goc` · **Phong cách:** Xúc xắc đa diện đá quý resin khảm biểu tượng vàng
-- **Thành viên đại diện (đủ 6 trạng thái):** `phu-thuy-d20`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `xuc-xac.riv` (`< 300 KB`).
+- Tầng: `premium` · chất liệu `gloss` · hoạ tiết áo `dots` · kính `#151A22` · mắt `#FFE08A`
+- 3 màu chính: #7B4FD6, #C0392B, #2E9E5B
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Nằm yên
-- **thinking (1.4s loop):** Xoay chậm
-- **working (0.75s loop):** Lăn đa diện
-- **success (780ms one-shot → idle):** Mặt sáng critical
-- **error (420ms rung 2 nhịp → giữ):** Nứt đỏ critical fail
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `phu-thuy-d20` | Ánh xạ vai lõi #1 |
-| 2 | `hiep-si-khien-d12` | Ánh xạ vai lõi #2 |
-| 3 | `thi-si-lute-d10` | Ánh xạ vai lõi #3 |
-| 4 | `cung-thu-d8` | Ánh xạ vai lõi #4 |
-| 5 | `hoc-gia-cuon-d6` | Ánh xạ vai lõi #5 |
-| 6 | `dao-tac-chia-d4` | Ánh xạ vai lõi #6 |
-| 7 | `tu-si-chen` | Ánh xạ vai lõi #7 |
-| 8 | `nguoi-dan-duong-ban-do` | Ánh xạ vai lõi #8 |
-| 9 | `den-dau` | Ánh xạ vai lõi #9 |
-| 10 | `la-ban` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| phu-thuy-d20 | #7B4FD6 | #C0392B | cone | pips |
+| hiep-si-khien-d12 | #C0392B | #2E9E5B | crest | shield |
+| thi-si-lute-d10 | #2E9E5B | #7B4FD6 | note | note |
+| cung-thu-d8 | #AD91E5 | #C0392B | die | arrow |
+| hoc-gia-cuon-d6 | #7B4FD6 | #2E9E5B | mortar | pips |
+| dao-tac-chia-d4 | #C0392B | #7B4FD6 | die | shield |
+| tu-si-chen | #2E9E5B | #C0392B | halo | cup |
+| nguoi-dan-duong-ban-do | #AD91E5 | #2E9E5B | cone | compass |
+| den-dau | #C0392B | #AD91E5 | lantern | pips |
+| la-ban | #2E9E5B | #AD91E5 | fedora | compass |

@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `co.riv` (Kỳ Thủ)
+# Rive spec v2 — `co` (skin trên khung xương chung)
 
-- **Tầng:** `premium` · **Bản quyền:** `goc` · **Phong cách:** 3D thủy tinh mờ lõi phát sáng quân cờ
-- **Thành viên đại diện (đủ 6 trạng thái):** `vua`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `co.riv` (`< 300 KB`).
+- Tầng: `premium` · chất liệu `lacquer` · hoạ tiết áo `check` · kính `#151A22` · mắt `#FFFFFF`
+- 3 màu chính: #3A3F47, #C9A46A, #8E2F45
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Lõi sáng mờ
-- **thinking (1.4s loop):** Vòng sáng xoay
-- **working (0.75s loop):** Lõi rực tia sáng
-- **success (780ms one-shot → idle):** Lõi vàng lấp lánh
-- **error (420ms rung 2 nhịp → giữ):** Lõi đỏ nứt
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `vua` | Ánh xạ vai lõi #1 |
-| 2 | `hau` | Ánh xạ vai lõi #2 |
-| 3 | `xe` | Ánh xạ vai lõi #3 |
-| 4 | `tuong` | Ánh xạ vai lõi #4 |
-| 5 | `ma-khoi-l` | Ánh xạ vai lõi #5 |
-| 6 | `tot` | Ánh xạ vai lõi #6 |
-| 7 | `phao` | Ánh xạ vai lõi #7 |
-| 8 | `khien` | Ánh xạ vai lõi #8 |
-| 9 | `quan-su` | Ánh xạ vai lõi #9 |
-| 10 | `tot-trinh-sat` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| vua | #484E58 | #C9A46A | crown | crown |
+| hau | #C9A46A | #8E2F45 | halo | crown |
+| xe | #8E2F45 | #484E58 | crest | rook |
+| tuong | #6D7685 | #C9A46A | tophat | hex |
+| ma-khoi-l | #484E58 | #8E2F45 | horns | knight |
+| tot | #C9A46A | #484E58 | cap | pawn |
+| phao | #8E2F45 | #C9A46A | flame | target |
+| khien | #6D7685 | #8E2F45 | helmet | shield |
+| quan-su | #C9A46A | #6D7685 | beret | star |
+| tot-trinh-sat | #8E2F45 | #6D7685 | goggles | eye |

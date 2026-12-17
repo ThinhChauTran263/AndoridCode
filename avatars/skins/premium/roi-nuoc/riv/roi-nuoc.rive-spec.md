@@ -1,41 +1,18 @@
-# Rive State Machine Spec — `roi-nuoc.riv` (Thủy Đình)
+# Rive spec v2 — `roi-nuoc` (skin trên khung xương chung)
 
-- **Tầng:** `premium` · **Bản quyền:** `goc` · **Phong cách:** 3D gỗ sơn bóng rối nước Việt trên mặt hồ gợn sóng
-- **Thành viên đại diện (đủ 6 trạng thái):** `chu-teu`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `roi-nuoc.riv` (`< 300 KB`).
+- Tầng: `premium` · chất liệu `lacquer` · hoạ tiết áo `hoops` · kính `#151A22` · mắt `#FFF1C2`
+- 3 màu chính: #C8553D, #2E86AB, #D9A33A
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Nổi bập bềnh
-- **thinking (1.4s loop):** Gợn nước đồng tâm
-- **working (0.75s loop):** Tung nước bắn
-- **success (780ms one-shot → idle):** Pháo hoa giấy thủy đình
-- **error (420ms rung 2 nhịp → giữ):** Nghiêng chìm nửa
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `chu-teu` | Ánh xạ vai lõi #1 |
-| 2 | `co-tien` | Ánh xạ vai lõi #2 |
-| 3 | `nguoi-cay` | Ánh xạ vai lõi #3 |
-| 4 | `ong-lai-do` | Ánh xạ vai lõi #4 |
-| 5 | `nguoi-cau` | Ánh xạ vai lõi #5 |
-| 6 | `linh-kieu` | Ánh xạ vai lõi #6 |
-| 7 | `nhac-cong` | Ánh xạ vai lõi #7 |
-| 8 | `co-hai-sen` | Ánh xạ vai lõi #8 |
-| 9 | `thay-do` | Ánh xạ vai lõi #9 |
-| 10 | `cau-be-tha-dieu` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| chu-teu | #C8553D | #2E86AB | bun | wave |
+| co-tien | #2E86AB | #D9A33A | bun | flower |
+| nguoi-cay | #D9A33A | #C8553D | sprout | wave |
+| ong-lai-do | #DA8D7D | #2E86AB | nonla | flower |
+| nguoi-cau | #C8553D | #D9A33A | nonla | wave |
+| linh-kieu | #2E86AB | #C8553D | flag | flower |
+| nhac-cong | #D9A33A | #2E86AB | nonla | wave |
+| co-hai-sen | #DA8D7D | #D9A33A | flower | flower |
+| thay-do | #2E86AB | #DA8D7D | mortar | wave |
+| cau-be-tha-dieu | #D9A33A | #DA8D7D | bun | flower |

@@ -1,43 +1,18 @@
-# Rive State Machine Spec — `w-chibi.riv` (Học Viện Bốn Nhà (Nội bộ))
+# Rive spec v2 — `w-chibi` (skin trên khung xương chung)
 
-- **Tầng:** `seasonal` · **Bản quyền:** `chi-dung-noi-bo` · **Phong cách:** 3D chibi đất sét 4 nhà tự sáng tác (G-WIZ, nội bộ)
-- **Thành viên đại diện (đủ 6 trạng thái):** `hieu-truong-rau-bac-ao-choang-sao`
-- **Runtime chính hiện tại:** Jetpack Compose (`AvatarAnimations.kt` + WebP fallback 7 cỡ). File này đặc tả chi tiết để motion designer dựng `w-chibi.riv` (`< 300 KB`).
+- Tầng: `internal` · chất liệu `clay` · hoạ tiết áo `plain` · kính `#151A22` · mắt `#FFE7A3`
+- 3 màu chính: #5B3FA6, #8E2F45, #B08A3A
+- Dùng nguyên artboard + state machine của `core-doi-hinh/riv/doi-hinh.rive-spec.md`; chỉ đổi các tham số dưới.
 
-> **CẢNH BÁO BẢN QUYỀN (`chi-dung-noi-bo`):** Bộ fan-inspired CHỈ DÙNG NỘI BỘ, không đóng gói vào build phát hành công khai.
-
-## 1. Artboard & Layer Hierarchy
-- Artboard: `512 × 512 px`, safe margin `48 px` (`[48..464]`), crop circle `Ø 440 px` (`R ≤ 220`), `60 fps`.
-- Layer chuẩn đồng bộ SVG: `state-bg`, `base`, `body`, `jersey`, `pattern`, `number`, `accessory`, `detail`, `evo-placeholder`.
-
-## 2. State Machine `AvatarSM` Inputs
-- `state` (`Number`, `0..5`): `0=idle`, `1=thinking`, `2=working`, `3=success`, `4=error`, `5=sleeping`
-- `level` (`Number`, `0..5`): Cấp tiến hoá phủ lên skin không che dấu hiệu chính
-- `dust` (`Number`, `0..2`): `0=sạch`, `1=bụi`, `2=phai màu`
-- `palette` (`Number`, `0..15`): Biến thể màu từ hệ lõi ánh xạ sang màu của skin
-- `pattern` (`Number`, `0..5`): Biến thể hoạ tiết phụ
-- `captain` (`Boolean`): Dấu hiệu đội trưởng/ngôi sao nhấn
-
-## 3. Timeline 6 trạng thái (+ `disabled` 40% tĩnh)
-- **idle (3.4s loop):** Thở nhẹ / nhún nhịp êm dịu
-- **thinking (1.4s loop):** Vòng đứt nét vàng quay + tín hiệu suy nghĩ
-- **working (0.75s loop):** Chuyển động nhịp nhanh + vệt tốc độ / tiến độ xanh dương
-- **success (780ms one-shot → idle):** Nảy ăn mừng + lấp lánh vàng + dấu tick xanh lá
-- **error (420ms rung 2 nhịp → giữ):** Rung ngang 2 nhịp + dấu cảnh báo đỏ
-- **sleeping (6.0s loop, 70% opacity):** Thở chậm + đường zigzag zzz không chữ
-- **disabled:** Khung `sleeping` tĩnh `40%` opacity; tắt lặp khi `ANIMATOR_DURATION_SCALE == 0`.
-
-## 4. Ánh xạ thành viên (10 thành viên)
-
-| # | Slug thành viên | Ánh xạ hệ lõi |
-|---:|---|---|
-| 1 | `hieu-truong-rau-bac-ao-choang-sao` | Ánh xạ vai lõi #1 |
-| 2 | `thay-doc-duoc-binh-nghi-ngut` | Ánh xạ vai lõi #2 |
-| 3 | `co-thao-duoc-chau-cay-phep` | Ánh xạ vai lõi #3 |
-| 4 | `thay-phong-ve-khien-phep` | Ánh xạ vai lõi #4 |
-| 5 | `thu-thu-chong-sach-bay` | Ánh xạ vai lõi #5 |
-| 6 | `tam-thu-choi-bay-kinh-bao-ho` | Ánh xạ vai lõi #6 |
-| 7 | `huynh-truong-huy-hieu-ngoi-sao-so-tay` | Ánh xạ vai lõi #7 |
-| 8 | `thay-thien-van-kinh-vien-vong` | Ánh xạ vai lõi #8 |
-| 9 | `hoc-sinh-nam-nhat-mu-qua-kho` | Ánh xạ vai lõi #9 |
-| 10 | `nguoi-giu-ban-do-ban-do-phep` | Ánh xạ vai lõi #10 |
+| thành viên | đầu | áo | mũ | huy hiệu |
+|---|---|---|---|---|
+| hieu-truong-rau-bac-ao-choang-sao | #5B3FA6 | #8E2F45 | cone | star |
+| thay-doc-duoc-binh-nghi-ngut | #8E2F45 | #B08A3A | mortar | drop |
+| co-thao-duoc-chau-cay-phep | #B08A3A | #5B3FA6 | sprout | star |
+| thay-phong-ve-khien-phep | #876EC8 | #8E2F45 | crest | shield |
+| thu-thu-chong-sach-bay | #5B3FA6 | #B08A3A | mortar | scroll |
+| tam-thu-choi-bay-kinh-bao-ho | #8E2F45 | #5B3FA6 | goggles | moon |
+| huynh-truong-huy-hieu-ngoi-sao-so-tay | #B08A3A | #8E2F45 | mortar | star |
+| thay-thien-van-kinh-vien-vong | #876EC8 | #B08A3A | halo | planet |
+| hoc-sinh-nam-nhat-mu-qua-kho | #8E2F45 | #876EC8 | cone | star |
+| nguoi-giu-ban-do-ban-do-phep | #B08A3A | #876EC8 | crown | compass |
