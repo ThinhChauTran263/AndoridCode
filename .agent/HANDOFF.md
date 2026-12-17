@@ -6,7 +6,7 @@
 ## 0. HIEN TRANG HIEN TAI (uu tien hon cac muc 1-7 ben duoi, la lich su)
 
 - Quyet dinh: D-031 - DROPPED P0-05, P2-08, P3-02; T2A = GO co dieu kien (EMULATOR_ACCEPTED); P0-04 va P0-08 DONE; bo php-wasm/kiri; baseline clippy+fmt duoc duyet.
-- Task: ACCEPTED_BASELINE 1, DONE 41, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 6. TODO da mo khoa: P2-07, P2-10, P3-05, P4-02, P4-04, P4-05.
+- Task: ACCEPTED_BASELINE 1, DONE 43, DROPPED 3, NEEDS_DEVICE 7, OPEN 1, TODO 3. TODO da mo khoa: P2-10, P4-02, P4-05.
 - BUG/FIX chua DONE: BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE). BUG-9 CHUA SUA, can con nguoi chap nhan.
 - Con nguoi can lam: xem `.agent/HUMAN_REQUEST.md`.
 - **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
@@ -243,3 +243,6 @@
 
 
 > **CAP NHAT 2026-12-17T20:58+07:00:** G-FULL-FINAL xong. Viec con lai cho nguoi/agent sau: (1) 3 loi clippy type_complexity (B-03) o ac-agent; (2) diem 3 S3 (spill/economizer/crew dung workspace_root/.androidcode); (3) cac DoD NEEDS_DEVICE tren RF8M718CK6F.
+
+## Cap nhat 2026-12-17T22:12+07:00
+- Da gop het swarm/ui, p4-03b, p3-05, proot-chain (HEAD dc8c83dc + commit nay). P2-07 DONE, P4-04 DONE (EMULATOR_ACCEPTED, P4-04 WIRING_PENDING). P3-05 NEEDS_DEVICE (EMULATOR_BLOCKED: emulator-5554 khoa PIN). Con TODO: P2-10, P4-02, P4-05. Buoc tiep: P2-10 (BUG-1 S2 truoc), P4-02, P4-05, roi G-FULL cuoi + FINAL_REPORT.md.

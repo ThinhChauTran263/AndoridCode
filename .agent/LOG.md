@@ -353,3 +353,6 @@
 
 ### 2026-12-17T22:10:00+07:00 - [MERGE] swarm/p3-05 + swarm/proot-chain gop xong (9f4f535e)
 - Gop khong xung dot. Sau gop: invariants 0 (669 file), play-compliance PASS, anti-fake 0 (285 file), fmt-regressions 0, p2_07 12/12, p4_04 9/9, ac-backend test exit 0, clippy ac-backend --lib -D warnings exit 0, secret scan sach. Dep moi: flate2, reqwest (ac-backend). Evidence: MERGE-PROOT-CHAIN.
+
+### 2026-12-17T22:12:00+07:00 - [P2-07][P4-04][P3-05] cap nhat trang thai
+- P2-07 DONE + EMULATOR_ACCEPTED; P4-04 DONE + EMULATOR_ACCEPTED + WIRING_PENDING; P3-05 NEEDS_DEVICE + EMULATOR_BLOCKED (PIN). Evidence: P2-07, P4-04, P3-05, MERGE-PROOT-CHAIN.

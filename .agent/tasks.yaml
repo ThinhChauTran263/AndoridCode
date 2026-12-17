@@ -1275,16 +1275,38 @@ tasks:
     phase: 2
     depends: [P2-06]
     gate: HG-2
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 3.1, Phụ lục C.3", "Kế hoạch 4.3.1, 5.3"]
     dod:
       - "Chỉ mở nếu HG-2 chốt T2A=Go"
       - "OciPuller thuần Rust kiểm SHA-256 digest streaming, xử lý .wh.<name> và .wh..wh..opq, hard link, bỏ device/setuid, chặn path traversal, cache layer blobs/"
-    evidence: []
-    commits: []
-    flags: []
-    notes: "Mo khoa theo D-031: lam sau P2-06."
+    evidence:
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-anti-fake.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-invariants.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-play-compliance.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/clippy-ac-backend-lib.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/fmt-regressions.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-ac-backend.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p2_07.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p4_04.log"
+      - ".agent/evidence/P2-07/RESULT.md"
+      - ".agent/evidence/P2-07/android-check.log"
+      - ".agent/evidence/P2-07/android-x86_64-build.log"
+      - ".agent/evidence/P2-07/anti-fake.log"
+      - ".agent/evidence/P2-07/check-invariants.log"
+      - ".agent/evidence/P2-07/emulator-device-info.log"
+      - ".agent/evidence/P2-07/emulator-x86_64-run.log"
+      - ".agent/evidence/P2-07/gfast-clippy-lib.log"
+      - ".agent/evidence/P2-07/gfast-clippy-test.log"
+      - ".agent/evidence/P2-07/gfast-fmt.log"
+      - ".agent/evidence/P2-07/gfast-test-ac-backend.log"
+      - ".agent/evidence/P2-07/green-after-impl.log"
+      - ".agent/evidence/P2-07/play-compliance.log"
+      - ".agent/evidence/P2-07/red-before-impl.log"
+    commits: ["b61fb3e2", "9f4f535e"]
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-031 (C2, C5). p2_07 12/12 host + 14/14 emulator-5554 x86_64 exit 0. Rui ro: HttpRegistry chua co test live/loopback (chi compile + clippy); chua pull rootfs Debian that; arm64 may 16KB that chua thu; chua noi vao ProotLinuxBackend setup flow (ngoai DoD). Ghi vao FINAL_REPORT.md."
 
   - id: P2-08
     type: feature
@@ -1507,15 +1529,29 @@ tasks:
     phase: 3
     depends: [P3-01, P3-03, P3-04]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Kế hoạch Đợt 3"]
     dod:
       - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 3"
-    evidence: []
-    commits: []
-    flags: []
-    notes: "Mo khoa theo D-031. Da bo P3-02 khoi depends (DROPPED); bo phan Cloud. Phan Android (an Cloud, AVF Unavailable, chuyen string Termux sang flavor res) da gop f87c5702; con nghiem thu Dot 3."
+    evidence:
+      - ".agent/evidence/P3-05/EMULATOR_BLOCKED.md"
+      - ".agent/evidence/P3-05/TEST_CHANGED.md"
+      - ".agent/evidence/P3-05/cargo-p2_09.log"
+      - ".agent/evidence/P3-05/check-invariants.log"
+      - ".agent/evidence/P3-05/check-play-compliance.log"
+      - ".agent/evidence/P3-05/emulator.log"
+      - ".agent/evidence/P3-05/emulator2.log"
+      - ".agent/evidence/P3-05/emulator3.log"
+      - ".agent/evidence/P3-05/emulator4.log"
+      - ".agent/evidence/P3-05/emulator5.log"
+      - ".agent/evidence/P3-05/emulator6.log"
+      - ".agent/evidence/P3-05/emulator7.log"
+      - ".agent/evidence/P3-05/emulator8.log"
+      - ".agent/evidence/P3-05/gradle.log"
+    commits: ["cc6e7009", "f87c5702", "21542607", "f2561137"]
+    flags: ["NEEDS_DEVICE", "EMULATOR_BLOCKED"]
+    notes: "KHONG DONE: phan Android (an Cloud, AVF Unavailable, string Termux sang flavor res) da gop; test doi theo D-021 ghi TEST_CHANGED.md. Nghiem thu Dot 3 chua du: P3-01 con NEEDS_HOST/PODMAN_UNVERIFIED, P3-03 NEEDS_DEVICE/LICENSE_DECISION_PHP, P4-03 RUN_COMMAND live bi keyguard. emulator-5554 dang khoa PIN nen chua chup duoc onboarding sideload (EMULATOR_BLOCKED.md). Con nguoi can mo khoa thiet bi."
 
   # ==================== ĐỢT 4 ====================
   - id: P4-01
@@ -1611,15 +1647,34 @@ tasks:
     phase: 4
     depends: [P2-06, P4-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 0.5, 2.4", "Kế hoạch Đợt 4"]
     dod:
       - "Phát hiện bảng chữ ký lỗi mục 2.4 trên stderr, đề xuất leo thang có xác nhận sang T2A và lưu vào compat.json"
-    evidence: []
-    commits: []
-    flags: []
-    notes: "Mo khoa theo D-031: lam sau P2-06 (va P4-01 DONE)."
+    evidence:
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-anti-fake.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-invariants.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-play-compliance.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/clippy-ac-backend-lib.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/fmt-regressions.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-ac-backend.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p2_07.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p4_04.log"
+      - ".agent/evidence/P4-04/RESULT.md"
+      - ".agent/evidence/P4-04/android-check.log"
+      - ".agent/evidence/P4-04/anti-fake.log"
+      - ".agent/evidence/P4-04/check-invariants.log"
+      - ".agent/evidence/P4-04/gfast-clippy-lib.log"
+      - ".agent/evidence/P4-04/gfast-clippy-test.log"
+      - ".agent/evidence/P4-04/gfast-fmt.log"
+      - ".agent/evidence/P4-04/gfast-test-ac-backend.log"
+      - ".agent/evidence/P4-04/green-after-impl.log"
+      - ".agent/evidence/P4-04/play-compliance.log"
+      - ".agent/evidence/P4-04/red-before-impl.log"
+    commits: ["2b8de265", "9f4f535e"]
+    flags: ["EMULATOR_ACCEPTED", "WIRING_PENDING"]
+    notes: "DONE theo D-031 (C2, C5): logic propose_escalation/confirm_escalation + compat.json, p4_04 9/9 exit 0. WIRING_PENDING: chua co caller goi propose_escalation sau lenh T1 that bai va chua co UI xac nhan (ngoai DoD ghi trong task); can task tich hop. arm64 may 16KB that chua thu."
 
   - id: P4-05
     type: feature
