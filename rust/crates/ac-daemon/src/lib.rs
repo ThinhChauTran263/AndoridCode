@@ -8,6 +8,7 @@ pub mod notifications;
 pub mod plugin_marketplace;
 pub mod preview;
 pub mod resource_guard;
+pub mod runtime_settings;
 pub mod security;
 pub mod server;
 pub mod supervisor;

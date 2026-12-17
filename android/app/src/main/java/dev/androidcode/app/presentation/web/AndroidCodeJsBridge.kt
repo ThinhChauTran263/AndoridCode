@@ -331,6 +331,9 @@ interface AndroidCodeBridgeHost {
     fun onOpenExternal(url: String)
     fun onOpenNativeTerminal(workspacePath: String?, initialCommand: String?)
     fun onOpenNativePreview(url: String?)
+    /** P2-09: mo man Settings -> Runtime Environments / Storage (native). Mac dinh khong lam gi cho host khong ho tro. */
+    fun onOpenRuntimeEnvironments() {}
+    fun onOpenStorageSettings() {}
     fun onOpenFileInBrowser(filePath: String): Boolean = false
     fun onOpenLocalFile(filePath: String, mimeType: String?): Boolean = false
     fun onOpenInFileManager(path: String, callbackId: String?) {}
@@ -534,6 +537,16 @@ class AndroidCodeJsBridge(
     fun openNativePreview(url: String?) {
         val normalizedUrl = AndroidCodeBridgeSecurity.normalizeJsOptionalString(url)
         runOnMain { host.onOpenNativePreview(normalizedUrl) }
+    }
+
+    @JavascriptInterface
+    fun openRuntimeEnvironments() {
+        runOnMain { host.onOpenRuntimeEnvironments() }
+    }
+
+    @JavascriptInterface
+    fun openStorageSettings() {
+        runOnMain { host.onOpenStorageSettings() }
     }
 
     @JavascriptInterface

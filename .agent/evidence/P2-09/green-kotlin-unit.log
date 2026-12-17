@@ -1,0 +1,89 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :app:syncWebUiAssets SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:generatePlayDebugBuildConfig FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugResValues FROM-CACHE
+> Task :terminal-emulator-ext:writeDebugAarMetadata
+> Task :terminal-emulator-ext:generateDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:packageDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:extractDeepLinksDebug FROM-CACHE
+> Task :terminal-emulator-ext:processDebugManifest FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugLibraryResources FROM-CACHE
+> Task :terminal-emulator-ext:parseDebugLocalResources FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugRFile FROM-CACHE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin FROM-CACHE
+> Task :terminal-emulator-ext:javaPreCompileDebug FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:processDebugJavaRes
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug
+> Task :app:generatePlayDebugProtos
+> Task :app:generatePlayDebugResValues FROM-CACHE
+> Task :app:mapPlayDebugSourceSetPaths
+> Task :app:generatePlayDebugResources
+> Task :app:checkPlayDebugAarMetadata
+> Task :app:packagePlayDebugResources
+> Task :app:createPlayDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksPlayDebug FROM-CACHE
+> Task :app:parsePlayDebugLocalResources
+> Task :app:processPlayDebugMainManifest FROM-CACHE
+> Task :app:processPlayDebugManifest FROM-CACHE
+> Task :app:processPlayDebugManifestForPackage FROM-CACHE
+> Task :app:javaPreCompilePlayDebug FROM-CACHE
+> Task :app:prePlayDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompilePlayDebugUnitTest FROM-CACHE
+> Task :app:preSideloadDebugBuild UP-TO-DATE
+> Task :app:generateSideloadDebugBuildConfig FROM-CACHE
+> Task :app:mergePlayDebugResources
+> Task :app:generateSideloadDebugProtos
+> Task :app:generateSideloadDebugResValues FROM-CACHE
+> Task :app:checkSideloadDebugAarMetadata
+> Task :app:mapSideloadDebugSourceSetPaths
+> Task :app:generateSideloadDebugResources
+> Task :app:packageSideloadDebugResources
+> Task :app:createSideloadDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksSideloadDebug FROM-CACHE
+> Task :app:processSideloadDebugMainManifest FROM-CACHE
+> Task :app:parseSideloadDebugLocalResources
+> Task :app:processSideloadDebugManifest FROM-CACHE
+> Task :app:processSideloadDebugManifestForPackage FROM-CACHE
+> Task :app:javaPreCompileSideloadDebug FROM-CACHE
+> Task :app:preSideloadDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebugUnitTest FROM-CACHE
+> Task :app:processPlayDebugResources
+> Task :app:mergeSideloadDebugResources
+> Task :app:processSideloadDebugResources
+> Task :app:compilePlayDebugKotlin
+> Task :app:compileSideloadDebugKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:compilePlayDebugKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:compileSideloadDebugJavaWithJavac
+> Task :app:compilePlayDebugJavaWithJavac
+> Task :app:processPlayDebugJavaRes
+> Task :app:processSideloadDebugJavaRes
+> Task :app:bundlePlayDebugClassesToRuntimeJar
+> Task :app:bundlePlayDebugClassesToCompileJar
+> Task :app:bundleSideloadDebugClassesToRuntimeJar
+> Task :app:bundleSideloadDebugClassesToCompileJar
+> Task :app:compilePlayDebugUnitTestKotlin
+> Task :app:compileSideloadDebugUnitTestKotlin
+> Task :app:compilePlayDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processPlayDebugUnitTestJavaRes
+> Task :app:testPlayDebugUnitTest
+> Task :app:compileSideloadDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processSideloadDebugUnitTestJavaRes
+> Task :app:testSideloadDebugUnitTest
+
+BUILD SUCCESSFUL in 1m 59s
+64 actionable tasks: 38 executed, 26 from cache

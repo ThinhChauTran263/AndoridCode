@@ -806,6 +806,15 @@ impl CoreDaemon {
                 self.handle_session_compact(req_id, req).await
             }
             client_envelope::Payload::GoalStart(req) => self.handle_goal_start(req_id, req).await,
+            client_envelope::Payload::RuntimeStatus(req) => {
+                crate::runtime_settings::handle_runtime_status(self, req_id, req).await
+            }
+            client_envelope::Payload::StorageUsage(_) => {
+                crate::runtime_settings::handle_storage_usage(self, req_id).await
+            }
+            client_envelope::Payload::StorageClear(req) => {
+                crate::runtime_settings::handle_storage_clear(self, req_id, req)
+            }
         }
     }
 

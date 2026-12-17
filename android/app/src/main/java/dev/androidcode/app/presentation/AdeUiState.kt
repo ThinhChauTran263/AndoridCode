@@ -51,6 +51,8 @@ enum class OverlayPanel {
     MEMORY,
     LICENSES,
     ONBOARDING,
+    RUNTIME_ENVIRONMENTS,
+    STORAGE,
 }
 
 enum class WorkspaceHubTab {

@@ -7,6 +7,7 @@ import dev.androidcode.app.data.preferences.UiShellMode
 import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
+import dev.androidcode.app.domain.gateway.RuntimeSettingsGateway
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
 import dev.androidcode.app.domain.model.BuiltinPluginItem
@@ -27,6 +28,7 @@ import dev.androidcode.app.domain.model.SessionStatus
 import dev.androidcode.app.domain.model.SideChatMessage
 import dev.androidcode.app.domain.model.ToolExecutionCard
 import dev.androidcode.app.domain.security.SecretMasker
+import dev.androidcode.app.presentation.settings.RuntimeSettingsController
 import dev.androidcode.terminal.ExternalFdTerminalSession
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +65,8 @@ class AdeViewModel(
     private val onPersistUiShellMode: (UiShellMode) -> Unit = {},
     private val onPersistDisabledBuiltinPlugins: (Set<String>) -> Unit = {},
     private val onPersistPreferredRuntimeBackend: (String) -> Unit = {},
+    /** P2-09: `play` hoac `sideload` (BuildConfig.DISTRIBUTION_FLAVOR); mac dinh `play` = an PRoot/LocalPack/Termux. */
+    private val runtimeFlavor: String = "play",
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -88,6 +92,10 @@ class AdeViewModel(
         ),
     )
     val uiState: StateFlow<AdeUiState> = _uiState.asStateFlow()
+
+    /** P2-09: dieu phoi Settings -> Runtime Environments / Storage; null neu gateway khong doc duoc daemon that. */
+    val runtimeSettings: RuntimeSettingsController? = (gateway as? RuntimeSettingsGateway)
+        ?.let { RuntimeSettingsController(it, viewModelScope, runtimeFlavor) }
 
     private val _effects = MutableSharedFlow<AdeEffect>(extraBufferCapacity = 32)
     val effects: SharedFlow<AdeEffect> = _effects.asSharedFlow()

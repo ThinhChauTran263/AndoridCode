@@ -6,7 +6,9 @@ import {
   Flame,
   FolderInput,
   FolderOutput,
+  Cpu,
   Globe,
+  HardDrive,
   Mic,
   RefreshCw,
   ShieldCheck,
@@ -22,6 +24,8 @@ import {
 } from "../bridge/androidBridge.js";
 import {
   openNativePreview,
+  openNativeRuntimeEnvironments,
+  openNativeStorageSettings,
   openNativeTerminal,
   requestNativeVoiceInput,
   triggerSafExportWorkspace,
@@ -965,6 +969,48 @@ function NativeSwitcherTab({
             <div className="text-ui-sm font-medium text-foreground">Open Native Live Preview</div>
             <div className="text-ui-xs text-foreground-subtle">
               Dev-server WebView with Vision screenshot &amp; console capture
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            runAction(
+              openNativeRuntimeEnvironments(),
+              "Runtime Environments requires AndroidCode host bridge",
+            )
+          }
+          className="ac-touch-target-lg flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:bg-hover"
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-emerald-500">
+            <Cpu className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-ui-sm font-medium text-foreground">Runtime Environments</div>
+            <div className="text-ui-xs text-foreground-subtle">
+              Real backend status from the on-device daemon
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            runAction(
+              openNativeStorageSettings(),
+              "Storage requires AndroidCode host bridge",
+            )
+          }
+          className="ac-touch-target-lg flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:bg-hover"
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-amber-500">
+            <HardDrive className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-ui-sm font-medium text-foreground">Storage</div>
+            <div className="text-ui-xs text-foreground-subtle">
+              Usage per group and cache cleanup
             </div>
           </div>
         </button>

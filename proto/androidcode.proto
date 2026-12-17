@@ -53,6 +53,9 @@ message ClientEnvelope {
     GoalStartRequest goal_start = 40;
     QuestionAnswerRequest question_answer = 41;
     PromptEditRequest prompt_edit = 42;
+    RuntimeStatusRequest runtime_status = 43;
+    StorageUsageRequest storage_usage = 44;
+    StorageClearRequest storage_clear = 45;
   }
 }
 
@@ -89,6 +92,8 @@ message ServerEnvelope {
     McpServerListResponse mcp_server_list = 29;
     SystemHealthEvent system_health = 30;
     AckResponse ack = 31;
+    RuntimeStatusResponse runtime_status = 32;
+    StorageUsageResponse storage_usage = 33;
   }
 }
 
@@ -808,4 +813,54 @@ message SystemHealthEvent {
   uint32 available_memory_mb = 3;
   bool degraded_mode_active = 4;
   string warning_code = 5;
+}
+
+// ============================================================================
+// P2-09: Settings -> Runtime Environments / Storage (real BackendStatus + real directory sizes)
+// ============================================================================
+
+// `flavor` is the build flavor ("play" | "sideload"); unknown values are treated as play so the
+// daemon never lists PRoot / LocalPack / Termux entries outside the sideload build.
+message RuntimeStatusRequest {
+  string flavor = 1;
+}
+
+// `state` is the snake_case tag of ac_backend::RuntimeBackendStatus:
+// ready | needs_setup | installing | degraded | unavailable | error.
+message RuntimeBackendEntry {
+  string kind = 1;
+  string state = 2;
+  string detail = 3;
+  repeated string steps = 4;
+  string stage = 5;
+  float progress = 6;
+}
+
+message RuntimeStatusResponse {
+  repeated RuntimeBackendEntry backends = 1;
+  uint32 uid_process_count = 2;
+  uint32 process_warn_threshold = 3;
+  uint32 process_block_threshold = 4;
+  uint64 external_kill_count = 5;
+}
+
+message StorageUsageRequest {}
+
+message StorageGroupEntry {
+  string group_id = 1;
+  uint64 bytes = 2;
+  bool exists = 3;
+  bool clearable = 4;
+}
+
+// `free_known` is false when the platform cannot report free space (never fabricated).
+message StorageUsageResponse {
+  repeated StorageGroupEntry groups = 1;
+  uint64 free_bytes = 2;
+  uint64 total_bytes = 3;
+  bool free_known = 4;
+}
+
+message StorageClearRequest {
+  string group_id = 1;
 }

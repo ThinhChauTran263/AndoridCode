@@ -1889,7 +1889,11 @@ private fun WorkspaceRuntimeKiriTabContent(
             tileColor = colors.tileIndigo,
             ready = true,
         ),
-    )
+    ).filter { spec ->
+        // P2-09: ban play AN HOAN TOAN muc LocalPack/Termux (khong chi disable).
+        FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS ||
+            (spec.id != "local_pack" && spec.id != "external_termux")
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -2006,7 +2010,7 @@ private fun WorkspaceRuntimeKiriTabContent(
             }
         }
 
-        if (packs.isNotEmpty()) {
+        if (packs.isNotEmpty() && FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS) {
             item {
                 Text(
                     text = stringResource(R.string.runtime_packs_section_title),

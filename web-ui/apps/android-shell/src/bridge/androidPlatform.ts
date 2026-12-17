@@ -120,6 +120,20 @@ export function openNativePreview(url?: string): boolean {
   return true;
 }
 
+export function openNativeRuntimeEnvironments(): boolean {
+  const bridge = getNativeBridge();
+  if (!bridge?.openRuntimeEnvironments) return false;
+  bridge.openRuntimeEnvironments();
+  return true;
+}
+
+export function openNativeStorageSettings(): boolean {
+  const bridge = getNativeBridge();
+  if (!bridge?.openStorageSettings) return false;
+  bridge.openStorageSettings();
+  return true;
+}
+
 export function shareNativeFile(filePath: string, mimeType?: string): boolean {
   const bridge = getNativeBridge();
   if (!bridge?.shareFile) return false;
