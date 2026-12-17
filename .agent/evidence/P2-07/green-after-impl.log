@@ -1,0 +1,21 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.95s
+     Running tests\p2_07_oci_puller_tests.rs (D:/VibeCodeProject/AndroidCode/.worktrees/_shared-target\debug\build\ac-backend/9a2256b926e55386\out\p2_07_oci_puller_tests-9a2256b926e55386.exe)
+
+running 12 tests
+test pull_rejects_malformed_digest_in_manifest ... ok
+test devices_and_fifos_are_skipped ... ok
+test hard_link_is_materialized_as_independent_copy ... ok
+test whiteout_removes_lower_file_and_directory ... ok
+test opaque_whiteout_clears_lower_directory_contents ... ok
+test layers_may_be_plain_gzip_or_zstd ... ok
+test path_traversal_entries_are_rejected ... ok
+test pull_selects_arm64_applies_layers_in_order_and_shares_base_blob ... ok
+test gc_removes_only_blobs_no_image_references ... ok
+test pull_resumes_partial_blob_with_range_offset ... ok
+test pull_rejects_tampered_layer_with_digest_mismatch_and_leaves_no_trace ... ok
+test pull_by_digest_verifies_manifest_bytes ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+green_exit=0
