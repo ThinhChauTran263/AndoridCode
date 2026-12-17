@@ -101,6 +101,8 @@ dependencies = [
  "libc",
  "prost",
  "reqwest",
+ "ring",
+ "rusqlite",
  "serde",
  "serde_json",
  "sha2",

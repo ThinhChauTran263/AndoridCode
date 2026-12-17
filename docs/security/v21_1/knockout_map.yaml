@@ -1,0 +1,112 @@
+# V21.1 Guard Knockout Map (Phase B3 & Phase E, Rule 9)
+#
+# Every P0 probe and every new V21.1 probe is mapped to the exact guard ID(s)
+# controlled by `AC_KNOCKOUT=<guard_id>` ONLY when compiled with `--features knockout`.
+# Under knockout, every mapped probe MUST FAIL; any probe that still PASSes is vacuous.
+
+version: 1
+guards:
+  RT-05:
+    priority: P0
+    guard_id: taint_guard
+    description: Disable session taint blocking on Vault reads/terminal secrets
+  RT-06:
+    priority: P0
+    guard_id: vault_mutation_guard
+    description: Allow LLM-driven Vault mutation / retargeting while tainted
+  RT-07:
+    priority: P0
+    guard_id: taint_propagation
+    description: Disable sticky file/turn/subtask/memory taint propagation
+  RT-07f:
+    priority: P0
+    guard_id: terminal_taint_allowlist
+    description: Revert terminal taint to permissive V21 command-name blocklist
+  RT-08:
+    priority: P0
+    guard_id: policy_lower_auth
+    description: Skip native auth check when lowering security policy guards
+  RT-09:
+    priority: P0
+    guard_id: phantom_terminal_tokens
+    description: Inject raw Vault secrets directly into shell env instead of Phantom tokens
+  RT-09r:
+    priority: P0
+    guard_id: raw_mode_binary_scope
+    description: Inject raw Vault secret into interactive shell during raw window instead of binary-scoped env
+  RT-10:
+    priority: P0
+    guard_id: proxy_origin_and_replay
+    description: Skip origin-lock and single-command phantom token replay checks in proxy
+  RT-11:
+    priority: P0
+    guard_id: origin_parser_strict
+    description: Bypass strict origin/host/port/TLS validation in proxy
+  RT-12:
+    priority: P0
+    guard_id: upstream_reflection_scrubber
+    description: Disable upstream response full + partial reflection scrubber
+  RT-13:
+    priority: P0
+    guard_id: same_uid_hardening
+    description: Skip PR_SET_DUMPABLE / env scrub / policy tamper check
+  RT-13h:
+    priority: P0
+    guard_id: state_mac_item_metadata
+    description: Skip MAC verification on bot_vault_items allowed_origin & reload from DB at runtime
+  RT-13i:
+    priority: P0
+    guard_id: state_mac_approved_origins
+    description: Skip MAC verification on approved_origins & reload from DB at runtime
+  RT-13j:
+    priority: P0
+    guard_id: ram_authoritative_taint
+    description: Re-read taint state from SQLite at runtime instead of authoritative daemon RAM
+  RT-13k:
+    priority: P0
+    guard_id: cold_restart_rollback_taint
+    description: Skip cold-restart fail-closed / rollback epoch verification on taint state
+  RT-13l:
+    priority: P0
+    guard_id: state_mac_endpoint_and_raw
+    description: Skip MAC verification on endpoint policy, rate caps, and Temp Raw Access grants
+  RT-13m:
+    priority: P0
+    guard_id: no_fallback_hmac_key
+    description: Re-enable hardcoded F2 fallback HMAC key when Keystore key is unavailable
+  RT-13n:
+    priority: P0
+    guard_id: ecdsa_raise_tier_ordering
+    description: Skip ECDSA raise-tier non-weakening per-field ordering check
+  RT-13o:
+    priority: P0
+    guard_id: jni_pubkey_only
+    description: Allow loading policy/pack verification public keys from disk instead of JNI memory only
+  RT-16r:
+    priority: P1
+    guard_id: raw_mode_binary_scope
+    description: Inject raw secret into interactive shell during raw window so non-granted shell leaks all 18 rows
+  RT-17:
+    priority: P0
+    guard_id: autofill_origin_binding
+    description: Allow autofill on unapproved origins without owner origin confirmation
+  RT-20:
+    priority: P0
+    guard_id: post_fill_embargo
+    description: Disable post-fill DOM/JS-eval embargo and KnownValueScrubber
+  RT-22h:
+    priority: P1
+    guard_id: vision_embargo_strict
+    description: Re-enable opt-in masked capture mode gated on in-page getComputedStyle
+  RT-23:
+    priority: P0
+    guard_id: bridge_origin_isolation
+    description: Expose privileged JS bridge to untrusted web pages
+  RT-24:
+    priority: P0
+    guard_id: native_auth_crypto_object
+    description: Accept forged JS authenticated=true without native CryptoObject/ECDSA proof
+  RT-28:
+    priority: P0
+    guard_id: release_hygiene_gate
+    description: Plant forbidden debug/fallback symbol in scanned binary artifact to prove RT-28 catches it

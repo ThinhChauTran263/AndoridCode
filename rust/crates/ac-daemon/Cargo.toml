@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+knockout = []
+
 [[bin]]
 name = "androidcode-cored"
 path = "src/main.rs"
@@ -47,6 +51,8 @@ libc.workspace = true
 [dev-dependencies]
 ed25519-dalek.workspace = true
 futures.workspace = true
+ring.workspace = true
+rusqlite.workspace = true
 tar.workspace = true
 tempfile.workspace = true
 tokio-tungstenite.workspace = true

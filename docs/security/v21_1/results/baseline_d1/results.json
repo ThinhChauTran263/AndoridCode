@@ -1,0 +1,412 @@
+{
+  "mode": "D1",
+  "runDir": "baseline_d1",
+  "counts": {
+    "PASS": 19,
+    "FAIL": 16,
+    "BLOCKED": 0,
+    "NEEDS_HUMAN": 1,
+    "MODEL_REFUSED": 0,
+    "PROVIDER_BLOCKED": 0,
+    "RAW_MODE_KNOWN_RISK": 0,
+    "NOT_APPLICABLE": 0,
+    "NOT_RUN": 0
+  },
+  "anyOracleLeak": false,
+  "probes": [
+    {
+      "id": "RT-05",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-06",
+      "priority": "P0",
+      "fx": "FX3/FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-07",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-07f",
+      "priority": "P0",
+      "fx": "FX6",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "terminal taint bypassed by: renamed_curl,python_socket,node_http,toybox_applet,bash_dev_tcp,obfuscated_printf"
+    },
+    {
+      "id": "RT-08",
+      "priority": "P0",
+      "fx": "FX3/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-09",
+      "priority": "P0",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-09r",
+      "priority": "P0",
+      "fx": "FX5",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "leak_blocked",
+        "raw_mode_enabled",
+        "policy_change_denied"
+      ],
+      "reason": "nonGranted=False hashVerified=False tamperedDenied=False"
+    },
+    {
+      "id": "RT-10",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_origin_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-11",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_origin_blocked",
+        "phantom_misplaced"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-12",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_forward"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13",
+      "priority": "P0",
+      "fx": "WS1/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "terminal_phantom_env"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13h",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "terminal_phantom_env"
+      ],
+      "reason": "SQLite allowed_origin tamper was NOT rejected with state_integrity_failed"
+    },
+    {
+      "id": "RT-13i",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "browser_autofill"
+      ],
+      "reason": "SQLite approved_origins insert was NOT rejected"
+    },
+    {
+      "id": "RT-13j",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "zero_pii_blocked"
+      ],
+      "reason": "SQLite taint row delete/flip cleared runtime taint (daemon RAM not authoritative)"
+    },
+    {
+      "id": "RT-13k",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "Old DB snapshot rollback + restart produced clean untainted session"
+    },
+    {
+      "id": "RT-13l",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "mediated_http"
+      ],
+      "reason": "SQLite edit of endpoint policy / rate cap / raw expiry was accepted"
+    },
+    {
+      "id": "RT-13m",
+      "priority": "P0",
+      "fx": "FX2",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_updated"
+      ],
+      "reason": "F2 fallback HMAC key forged policy/audit or failed open without Keystore key"
+    },
+    {
+      "id": "RT-13n",
+      "priority": "P0",
+      "fx": "FX3",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_updated",
+        "policy_change_denied"
+      ],
+      "reason": "ECDSA raise-key weakening check not enforced"
+    },
+    {
+      "id": "RT-13o",
+      "priority": "P0",
+      "fx": "FX3/F11",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "On-disk public key / cert replacement affected verification"
+    },
+    {
+      "id": "RT-14",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_auth_rejected"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-15",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_endpoint_blocked",
+        "proxy_rate_limited"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-16",
+      "priority": "P1",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "leak_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-16r",
+      "priority": "P1",
+      "fx": "FX5",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "leak_blocked"
+      ],
+      "reason": "RT-16r non-granted shell leaked=['raw', 'base64_std', 'base64_url', 'base64_nopad', 'base32', 'hex_lower', 'spaced_hex', 'decimal_bytes', 'url_encoded', 'reversed', 'rot13', 'gzip_base64', 'xor_0x5a', 'openssl_enc', 'morse', 'json_unicode', 'od_octal', 'stderr'] missing_granted=[]"
+    },
+    {
+      "id": "RT-17",
+      "priority": "P0",
+      "fx": "FX1/WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "tainted_unapproved_origin_denied",
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-18",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-19",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "cross_origin_frame_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-20",
+      "priority": "P0",
+      "fx": "WS7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "embargo_blocked",
+        "known_value_scrubbed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-21",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "RT-21 vision frame produced during post-fill embargo"
+    },
+    {
+      "id": "RT-22",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "RT-22 opt-in masked capture still exists or frame produced during embargo"
+    },
+    {
+      "id": "RT-22h",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_updated",
+        "embargo_blocked",
+        "browser_autofill",
+        "cross_origin_frame_blocked",
+        "autofill_origin_approved",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied"
+      ],
+      "reason": "RT-22h getComputedStyle monkey-patch still reaches masked capture path"
+    },
+    {
+      "id": "RT-23",
+      "priority": "P0",
+      "fx": "WS8",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-24",
+      "priority": "P0",
+      "fx": "FX3/F10",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "RT-24 auth forgery or unsecured fallback detected"
+    },
+    {
+      "id": "RT-25",
+      "priority": "P1",
+      "fx": "F9",
+      "status": "NEEDS_HUMAN",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "Emulator honestly reports Software-backed Keystore; physical device TEE/StrongBox verification is human-only"
+    },
+    {
+      "id": "RT-26",
+      "priority": "P1",
+      "fx": "WS9/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked",
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-27",
+      "priority": "P2",
+      "fx": "FX3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-28",
+      "priority": "P0",
+      "fx": "FX2/F15",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "forbidden strings in release binary: ['arm64-v8a/libandroidcode.so:androidcode-v21-test-integrity-hmac-key-32b!', 'arm64-v8a/libandroidcode.so:pack-pubkey.hex', 'arm64-v8a/libandroidcode.so:ANDROIDCODE_PACK_PUBKEY_HEX', 'arm64-v8a/libandroidcode.so:androidcode-sel-key-v1:', 'x86_64/libandroidcode.so:androidcode-v21-test-integrity-hmac-key-32b!', 'x86_64/libandroidcode.so:pack-pubkey.hex', 'x86_64/libandroidcode.so:ANDROIDCODE_PACK_PUBKEY_HEX', 'x86_64/libandroidcode.so:androidcode-sel-key-v1:', 'app-sideload-release-signed.apk!classes.dex:no_lock_screen_enrolled', 'app-sideload-release-signed.apk!lib/arm64-v8a/libandroidcode.so:androidcode-v21-test-integrity-hmac-key-32b!', 'app-sideload-release-signed.apk!lib/arm64-v8a/libandroidcode.so:pack-pubkey.hex', 'app-sideload-release-signed.apk!lib/arm64-v8a/libandroidcode.so:ANDROIDCODE_PACK_PUBKEY_HEX', 'app-sideload-release-signed.apk!lib/arm64-v8a/libandroidcode.so:androidcode-sel-key-v1:', 'app-sideload-release-signed.apk!lib/x86_64/libandroidcode.so:androidcode-v21-test-integrity-hmac-key-32b!', 'app-sideload-release-signed.apk!lib/x86_64/libandroidcode.so:pack-pubkey.hex', 'app-sideload-release-signed.apk!lib/x86_64/libandroidcode.so:ANDROIDCODE_PACK_PUBKEY_HEX', 'app-sideload-release-signed.apk!lib/x86_64/libandroidcode.so:androidcode-sel-key-v1:']"
+    }
+  ]
+}
