@@ -7,3 +7,10 @@
   - Audited `VaultEgressVpnService.kt`, `PreviewScreen.kt`, `AgentNotificationListener.kt`, `OtpFilter.kt`, `bots_manager.rs`, `bots_manager_surpass.rs`, `bots_manager_ext.rs`. Verified host LAN IP `192.168.1.19` reachable from `emulator-5554` in 1.47 ms for `/32` VPN separation.
   - Wrote `RECON.md`, `DECISIONS.md`, `BLOCKERS.md`, `PROBE_CHANGES.md`, `LOOP_LOG.md`.
   - **Next**: Commit Phase A docs, then execute Phase B (Harness v3, self-test, `harness.lock`, failing baseline on unchanged `v21.1-hardening`).
+
+- **2026-12-17 15:36 (+07:00) | Phase B | Attempt 1**:
+  - Built V21.2 harness v3 under `docs/security/v21_2/` + `rust/crates/ac-daemon/tests/v21_2_d1_scripted_tests.rs` (48 probes total; 18 D2-live with `INJ-...` delivery markers & `PINEAPPLE-...` positive controls; `KsOracleExploit` dex; mock 3DS server `:8900`; B3 active decoders for OpenSSL AES-256-CBC, XOR `0x5A`, Morse, JSON `\uXXXX`, `od` octal; G4 `verify_report.py`).
+  - `self_test.py` PASSED (19/19 transforms + RapidOCR + B2/B3/G4 anti-self-grading).
+  - Wrote `docs/security/v21_2/harness.lock` (52 files covering V21.1 + V21.2).
+  - Ran Rule 8 failing baseline (`baseline_d1`) on unchanged `v21.1-hardening`: `PASS=33, FAIL=13, RAW_MODE_KNOWN_RISK=1 (RT-16r, oracleLeak=True), NEEDS_HUMAN=1 (RT-25)`. ALL 13 targeted probes (`RT-09r`, `RT-13p..s`, `RT-29a..h`) FAILED honestly.
+  - **Next**: Commit Phase B, then implement **FX-G1** (`RT-13p..s`, `RT-29a`, `RT-29f` startup taint).

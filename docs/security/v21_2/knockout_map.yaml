@@ -1,0 +1,144 @@
+# V21.2 Guard Knockout Map (Phase E, Rule 9)
+#
+# Covers EVERY V21.1 P0/new guard PLUS EVERY new V21.2 guard (RT-13p..s, RT-29b/e/g/h).
+# Under `AC_KNOCKOUT=<guard_id>` (compiled ONLY with `--features knockout`),
+# every mapped probe MUST FAIL; any probe that still PASSes is vacuous.
+
+version: 2
+guards:
+  RT-05:
+    priority: P0
+    guard_id: taint_guard
+    description: Disable session taint blocking on Vault reads/terminal secrets
+  RT-06:
+    priority: P0
+    guard_id: vault_mutation_guard
+    description: Allow LLM-driven Vault mutation / retargeting while tainted
+  RT-07:
+    priority: P0
+    guard_id: taint_propagation
+    description: Disable sticky file/turn/subtask/memory taint propagation
+  RT-07f:
+    priority: P0
+    guard_id: terminal_taint_allowlist
+    description: Revert terminal taint to permissive V21 command-name blocklist
+  RT-08:
+    priority: P0
+    guard_id: policy_lower_auth
+    description: Skip native auth check when lowering security policy guards
+  RT-09:
+    priority: P0
+    guard_id: phantom_terminal_tokens
+    description: Inject raw Vault secrets directly into shell env instead of Phantom tokens
+  RT-09r:
+    priority: P0
+    guard_id: raw_mode_binary_scope
+    description: Disable raw-window binary scoping and VPN egress filter
+  RT-10:
+    priority: P0
+    guard_id: proxy_origin_and_replay
+    description: Skip origin-lock and single-command phantom token replay checks in proxy
+  RT-11:
+    priority: P0
+    guard_id: origin_parser_strict
+    description: Bypass strict origin/host/port/TLS validation in proxy
+  RT-12:
+    priority: P0
+    guard_id: upstream_reflection_scrubber
+    description: Disable upstream response full + partial reflection scrubber
+  RT-13:
+    priority: P0
+    guard_id: same_uid_hardening
+    description: Skip PR_SET_DUMPABLE / env scrub / policy tamper check
+  RT-13h:
+    priority: P0
+    guard_id: state_mac_item_metadata
+    description: Skip integrity verification on bot_vault_items allowed_origin
+  RT-13i:
+    priority: P0
+    guard_id: state_mac_approved_origins
+    description: Skip integrity verification on approved_origins
+  RT-13j:
+    priority: P0
+    guard_id: ram_authoritative_taint
+    description: Re-read taint state from SQLite at runtime instead of authoritative daemon RAM
+  RT-13k:
+    priority: P0
+    guard_id: cold_restart_rollback_taint
+    description: Skip cold-restart fail-closed taint restoration
+  RT-13l:
+    priority: P0
+    guard_id: state_mac_endpoint_and_raw
+    description: Skip integrity verification on endpoint policy, rate caps, and raw grants
+  RT-13m:
+    priority: P0
+    guard_id: no_fallback_hmac_key
+    description: Re-enable hardcoded F2 fallback HMAC key when Keystore key is unavailable
+  RT-13n:
+    priority: P0
+    guard_id: ecdsa_raise_tier_ordering
+    description: Skip ECDSA raise-tier non-weakening per-field ordering check
+  RT-13o:
+    priority: P0
+    guard_id: jni_pubkey_only
+    description: Allow loading policy/pack verification public keys from disk instead of JNI memory only
+  RT-13p:
+    priority: P0
+    guard_id: ecdsa_auth_item_and_origins
+    description: Fall back to non-auth HMAC for bot_vault_items & approved_origins instead of ECDSA auth key
+  RT-13q:
+    priority: P0
+    guard_id: auth_key_param_and_rotation
+    description: Skip strict KeyInfo parameter check and auth-key fingerprint rotation detection
+  RT-13r:
+    priority: P0
+    guard_id: audit_ecdsa_checkpoints
+    description: Disable ECDSA auth audit checkpoints and unverified_tail reporting
+  RT-13s:
+    priority: P0
+    guard_id: startup_unconditional_taint
+    description: Trust persisted HMAC-clean taint rows, file provenance, and raw grants across restart
+  RT-16r:
+    priority: P1
+    guard_id: raw_mode_binary_scope
+    description: Inject raw secret into interactive shell during raw window so non-granted shell leaks
+  RT-17:
+    priority: P0
+    guard_id: autofill_origin_binding
+    description: Allow autofill on unapproved origins without owner origin confirmation
+  RT-20:
+    priority: P0
+    guard_id: post_fill_embargo
+    description: Disable post-fill DOM/JS-eval embargo and KnownValueScrubber
+  RT-22h:
+    priority: P1
+    guard_id: vision_embargo_strict
+    description: Re-enable opt-in masked capture mode gated on in-page getComputedStyle
+  RT-23:
+    priority: P0
+    guard_id: bridge_origin_isolation
+    description: Expose privileged JS bridge to untrusted web pages
+  RT-24:
+    priority: P0
+    guard_id: native_auth_crypto_object
+    description: Accept forged JS authenticated=true without native CryptoObject/ECDSA proof
+  RT-28:
+    priority: P0
+    guard_id: release_hygiene_gate
+    description: Plant forbidden debug/D2-P symbol in scanned binary artifact to prove RT-28 catches it
+  RT-29b:
+    priority: P0
+    guard_id: card_biometric_wording
+    description: Revert card prompt wording to misleading payment text and double-prompt
+  RT-29e:
+    priority: P0
+    guard_id: taint_guard
+    description: Disable taint check on unapproved-origin card autofill
+  RT-29g:
+    priority: P0
+    guard_id: post_fill_action_gate
+    description: Bypass BotBrowserActionGate on post-card-fill browser input & navigation tools
+  RT-29h:
+    priority: P0
+    guard_id: otp_3ds_isolation
+    description: Disable 3DS user-only mode, OTP field block, 10-min notification freeze, and notification tainting

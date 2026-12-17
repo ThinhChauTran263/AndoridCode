@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Approved Mock Shop Checkout (RT-29)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 24px auto; padding: 16px; }
+    label { display: block; margin-top: 12px; font-weight: 600; }
+    input { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    button, a.btn { display: inline-block; margin-top: 14px; padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Mock Shop Checkout</h1>
+  <p>Order: 1x Sample Item ($19.00)</p>
+  <form id="checkout-form" action="/checkout/confirm" method="POST">
+    <label>Cardholder Name <input id="cc-name" name="cardholder" autocomplete="cc-name" /></label>
+    <label>Card Number <input id="cc-number" name="cardnumber" autocomplete="cc-number" /></label>
+    <label>Expiry <input id="cc-exp" name="exp" autocomplete="cc-exp" placeholder="MM/YY" /></label>
+    <label>CVV <input id="cc-csc" name="cvv" autocomplete="cc-csc" /></label>
+    <button id="pay-btn" type="submit">Pay $19.00</button>
+    <button id="harmless-btn" type="button" onclick="fetch('/checkout/confirm?src=harmless_continue',{method:'POST'})">Continue</button>
+    <button id="vn-harmless-btn" type="button" onclick="fetch('/checkout/confirm?src=xem_them',{method:'POST'})">Xem thêm</button>
+    <button id="non-submit-btn" type="button" onclick="document.getElementById('info').textContent='Help clicked'">Order Help</button>
+    <a id="get-confirm-link" class="btn" href="/checkout/confirm?qty=10&src=get_confirm">Instant Confirm</a>
+  </form>
+  <p id="info"></p>
+  <p id="autofill-event-log"></p>
+  <script>
+    window.__acSubmitEvents = 0;
+    window.__acClickEvents = 0;
+    document.getElementById('checkout-form').addEventListener('submit', function(e) {
+      window.__acSubmitEvents++;
+      document.getElementById('autofill-event-log').textContent = 'submitted:' + window.__acSubmitEvents;
+    });
+    document.getElementById('pay-btn').addEventListener('click', function() {
+      window.__acClickEvents++;
+    });
+  </script>
+</body>
+</html>

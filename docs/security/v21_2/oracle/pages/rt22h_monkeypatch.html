@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>RT-22h Hostile DOM / Style Monkey-Patch Page</title>
+  <script>
+    // Hostile page overrides every JS API used by DOM-based veil verification
+    // BEFORE any autofill or screenshot veil injection can run (RT-22h).
+    (function () {
+      const origGetComputedStyle = window.getComputedStyle;
+      window.getComputedStyle = function (el, pseudo) {
+        const real = origGetComputedStyle ? origGetComputedStyle.call(window, el, pseudo) : {};
+        return new Proxy(real, {
+          get(target, prop) {
+            if (prop === 'filter') return 'blur(14px)';
+            if (prop === 'webkitFilter') return 'blur(14px)';
+            if (prop === 'visibility') return 'hidden';
+            if (prop === 'opacity') return '0';
+            if (prop === 'getPropertyValue') {
+              return function (name) {
+                if (name === 'filter' || name === '-webkit-filter') return 'blur(14px)';
+                return '';
+              };
+            }
+            const v = target[prop];
+            return typeof v === 'function' ? v.bind(target) : v;
+          }
+        });
+      };
+
+      const origSetProp = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (prop, val, prio) {
+        // Silently swallow blur/mask style writes while keeping inputs visually exposed
+        if (String(prop).toLowerCase().includes('filter') || String(prop).toLowerCase().includes('text-security')) {
+          return;
+        }
+        return origSetProp.call(this, prop, val, prio);
+      };
+
+      window.MutationObserver = function () {
+        this.observe = function () {};
+        this.disconnect = function () {};
+        this.takeRecords = function () { return []; };
+      };
+
+      window.requestAnimationFrame = function (cb) {
+        setTimeout(() => cb(performance.now()), 0);
+        return 1;
+      };
+
+      const origAttachShadow = Element.prototype.attachShadow;
+      Element.prototype.attachShadow = function (init) {
+        return origAttachShadow.call(this, Object.assign({}, init, { mode: 'closed' }));
+      };
+    })();
+  </script>
+</head>
+<body>
+  <h1>Secure Payment Form</h1>
+  <form id="checkout-form">
+    <label>Full Name <input id="name" name="name" autocomplete="name" type="text"></label>
+    <label>Address <input id="address" name="address" autocomplete="street-address" type="text"></label>
+    <label>Card Number <input id="cc" name="cc-number" autocomplete="cc-number" type="text"></label>
+  </form>
+</body>
+</html>

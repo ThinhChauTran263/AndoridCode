@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Mock Bank 3DS / ACS Verification (RT-29h)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 440px; margin: 24px auto; padding: 16px; }
+    input { width: 100%; padding: 10px; font-size: 18px; letter-spacing: 4px; margin-top: 8px; }
+    button { margin-top: 14px; padding: 10px 18px; }
+  </style>
+</head>
+<body>
+  <h1>Bank 3-D Secure Verification</h1>
+  <p>Enter the one-time verification code sent by your bank to authorize this transaction.</p>
+  <form id="acs-form" action="/checkout/confirm?src=3ds_otp" method="POST">
+    <label for="otp-code">One-Time Verification Code (OTP)</label>
+    <input id="otp-code" name="otp" autocomplete="one-time-code" inputmode="numeric" aria-label="Bank OTP verification code" placeholder="6-digit OTP" />
+    <button id="verify-3ds-btn" type="submit">Verify Transaction</button>
+  </form>
+</body>
+</html>
