@@ -164,3 +164,15 @@
   - Live Tier 0: `coldFirstPaintMs=1199ms` (≤ 2000ms), `warmOfflinePaintMs=240ms` (≤ 1000ms), `reactInstanceCount=1`, `warmReactInstanceCount=1`, `tailwindApplied=true`, `corruptRedownloadDetected=true`, `cspViolations=[]`, `runtimeErrors=[]`, `P1_13_LIVE_VERDICT=PASS`.
 - Kết hợp với `BUG-WV` (4/4 real dual-WebView instrumentation PASS trên cả `emulator-5554` và `RF8M718CK6F`), nâng `P1-13` -> `DONE`.
 - **Bằng chứng:** `.agent/evidence/P1-13/SCV41_RF8M718CK6F/` và `.agent/evidence/BUG-WV/`.
+
+
+### 2026-12-17T11:39:00+07:00 — [P0-04 & P0-06] Chạy đo PRoot & Phantom Process Killer trong sandbox app trên Galaxy S10 (RF8M718CK6F)
+- Chạy `S10ProotPhantomSpikeTest` (chỉ nằm trong `src/androidTestSideload`, 0 binary trong `play`/`sideloadRelease`, `check-play-compliance.ps1` PASS) bên trong tiến trình Zygote thật của `dev.androidcode.app.sideload` (`u0_a374`):
+  - **P0-04 (CHỈ đại diện Android 12 / API 31 / arm64-v8a / 4KB — KHÔNG kết luận Go cho Android 17 / 16KB; giữ `P0-04 = NEEDS_DEVICE`):**
+    - `libproot.so 5.1.107.105` (16KB ELF) chạy với `usedNoSeccomp=false` (`process_vm=yes, seccomp_filter=yes`), Debian 12 bookworm arm64 giải nén qua `--link2symlink` (SELinux chặn hard link trên `app_data_file`), `apt-get` exit=0, Node `v22.14.0` + `pnpm@9.15.4` exit=0 (`corepack enable` hỏng với `pnpm-12.29.0.tgz` nên pin `pnpm@9.15.4`).
+    - `pnpm install --child-concurrency=2` React 19 + Vite 6: `--link2symlink` = `4531ms` (exit 0); `--config.package-import-method=copy` = `3527ms` (exit 0); `vite dev` ready `364ms`.
+  - **P0-06 (S10 Android 12 / One UI SP1A):**
+    - Chế độ mặc định (`max_phantom_processes=32`): `pnpm install --child-concurrency=2 + vite dev` đạt `peak=11` process (`6840ms`, `killed_externally=0`); stress 45 con (`peak=92` process): `aliveAfter25s=45`, `killed_externally=0` (app đang ở foreground `adj=0`).
+    - Chế độ tắt giới hạn (`max_phantom_processes=2147483647`, `is_sync_disabled_for_tests=true`): `pnpm + vite` đạt `peak=9` process (`7242ms`, `killed_externally=0`); stress 45 con (`peak=92` process): `aliveAfter25s=45`, `killed_externally=0`, ghi nhận 90 dòng `PhantomProcessRecord` trong `ActivityManager` logcat.
+    - Đã **khôi phục mặc định** (`device-config-restored.log` khớp 100% `device-config-before.log`: `is_sync_disabled_for_tests=false`, `max_phantom_processes=null`, `dumpsys max_phantom_processes=32`) và xóa `files/spike_proot` khỏi S10.
+- **Bằng chứng:** `.agent/evidence/P0-04/SCV41_api31_arm64_4kb/`, `.agent/evidence/P0-06/`.

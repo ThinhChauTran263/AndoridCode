@@ -175,6 +175,9 @@ tasks:
     evidence:
       - "scripts/spike/proot-smoke.ps1"
       - "docs/spike/README-HG1.md"
+      - "android/app/src/androidTestSideload/java/dev/androidcode/app/spike/S10ProotPhantomSpikeTest.kt"
+      - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-instrument.log"
+      - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-logcat.log"
     commits: []
     flags: []
 
@@ -220,6 +223,16 @@ tasks:
     evidence:
       - "scripts/spike/bench-process.ps1"
       - "docs/spike/README-HG1.md"
+      - ".agent/evidence/P0-06/device-config-before.log"
+      - ".agent/evidence/P0-06/device-config-unlimited.log"
+      - ".agent/evidence/P0-06/device-config-restored.log"
+      - ".agent/evidence/P0-06/s10-phantom-settings.log"
+      - ".agent/evidence/P0-06/s10-default/p006-instrument.log"
+      - ".agent/evidence/P0-06/s10-default/p006-logcat.log"
+      - ".agent/evidence/P0-06/s10-default/p006-highlights.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-instrument.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-logcat.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-highlights.log"
     commits: []
     flags: []
 

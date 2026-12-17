@@ -1,0 +1,123 @@
+--------- beginning of system
+12-17 11:37:47.203 16972 19609 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: start instr
+12-17 11:37:47.215 16972 17105 I ActivityManager: Start proc 14597:dev.androidcode.app.sideload/u0a374 for added application dev.androidcode.app.sideload
+12-17 11:37:47.269 16972 19609 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+12-17 11:37:47.274 16972 19609 I ActivityManager: Changes in 10374 19 to 4, 0 to 14
+12-17 11:37:47.911 16972 17105 I ActivityManager: Start proc 14620:dev.androidcode.app.sideload:core/u0a374 for service {dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService}
+12-17 11:37:47.960 16972 19137 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+12-17 11:37:48.280 16972 19137 I ActivityManager: Background started FGS: Allowed [callingPackage: dev.androidcode.app.sideload; callingUid: 10374; uidState: FGS ; intent: Intent { act=dev.androidcode.app.sideload.core.ACTION_SYNC_NOTIFICATION_PREFS cmp=dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService (has extras) }; code:ACTIVITY_STARTER; tempAllowListReason:<null>; targetSdkVersion:28; callerTargetSdkVersion:28; startForegroundCount:0; bindFromPackage:null]
+--------- beginning of main
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: P006_DEV_WORKLOAD mode=unlimited noSeccomp=false exit=0 peak=9 ms=7242 tail=Lockfile is up to date, resolution step is skipped
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: Progress: resolved 1, reused 0, downloaded 0, added 0
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: Packages: +14
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: ++++++++++++++
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: Progress: resolved 14, reused 14, downloaded 0, added 14, done
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: 
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: dependencies:
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: + react 19.0.0
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: + react-dom 19.0.0
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: 
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: devDependencies:
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: + vite 6.0.11
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: 
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: Done in 1.5s
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: 
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE:   VITE v6.0.11  ready in 352 ms
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE: 
+12-17 11:37:55.392 14597 14616 I S10_PROOT_SPIKE:   ?  Local:   http://127.0.0.1:5179/
+12-17 11:38:08.324 16972 16989 I ActivityManager: Changes in 10038 19 to 5, 0 to 8
+12-17 11:38:14.334 16972 17094 I ActivityManager: Changes in 10038 5 to 15, 8 to 0
+12-17 11:38:20.901 14597 14616 I S10_PROOT_SPIKE: P0_06_RESULT={"mode":"unlimited","model":"SCV41","sdkInt":31,"uid":10374,"appPid":14597,"devWorkloadExit":0,"devWorkloadDurationMs":7242,"devWorkloadPeakProcs":9,"devWorkloadKilledExternally":0,"stressSpawned":45,"stressPeakProcs":92,"stressAliveAfter8s":45,"stressKilledExternally":0,"stressExitCodes":{}}
+12-17 11:38:30.442 16972 17108 I ActivityManager: Process PhantomProcessRecord {b7620a3 14729:14597:sleep/u0a374} died
+12-17 11:38:30.444 16972 17108 I ActivityManager: Process PhantomProcessRecord {4fbfa0 14720:14597:sh/u0a374} died
+12-17 11:38:30.444 16972 17108 I ActivityManager: Process PhantomProcessRecord {4178759 14730:14597:sleep/u0a374} died
+12-17 11:38:30.447 16972 17108 I ActivityManager: Process PhantomProcessRecord {117ef1e 14722:14597:sh/u0a374} died
+12-17 11:38:30.480 16972 17108 I ActivityManager: Process PhantomProcessRecord {14023ff 14741:14597:sleep/u0a374} died
+12-17 11:38:30.482 16972 17108 I ActivityManager: Process PhantomProcessRecord {98135cc 14717:14597:sh/u0a374} died
+12-17 11:38:30.493 16972 17108 I ActivityManager: Process PhantomProcessRecord {2304015 14744:14597:sleep/u0a374} died
+12-17 11:38:30.494 16972 17108 I ActivityManager: Process PhantomProcessRecord {74fdf2a 14726:14597:sh/u0a374} died
+12-17 11:38:30.495 16972 17108 I ActivityManager: Process PhantomProcessRecord {77d011b 14749:14597:sleep/u0a374} died
+12-17 11:38:30.496 16972 17108 I ActivityManager: Process PhantomProcessRecord {c71e2b8 14728:14597:sh/u0a374} died
+12-17 11:38:30.499 16972 17108 I ActivityManager: Process PhantomProcessRecord {1e1c891 14745:14597:sleep/u0a374} died
+12-17 11:38:30.501 16972 17108 I ActivityManager: Process PhantomProcessRecord {964c3f6 14718:14597:sh/u0a374} died
+12-17 11:38:30.503 16972 17108 I ActivityManager: Process PhantomProcessRecord {9e093f7 14748:14597:sleep/u0a374} died
+12-17 11:38:30.505 16972 17108 I ActivityManager: Process PhantomProcessRecord {9be7264 14734:14597:sh/u0a374} died
+12-17 11:38:30.509 16972 17108 I ActivityManager: Process PhantomProcessRecord {a495ccd 14755:14597:sleep/u0a374} died
+12-17 11:38:30.510 16972 17108 I ActivityManager: Process PhantomProcessRecord {f112982 14753:14597:sleep/u0a374} died
+12-17 11:38:30.511 16972 17108 I ActivityManager: Process PhantomProcessRecord {1807893 14736:14597:sh/u0a374} died
+12-17 11:38:30.511 16972 17108 I ActivityManager: Process PhantomProcessRecord {d2250d0 14752:14597:sleep/u0a374} died
+12-17 11:38:30.511 16972 17108 I ActivityManager: Process PhantomProcessRecord {d1bf8c9 14724:14597:sh/u0a374} died
+12-17 11:38:30.512 16972 17108 I ActivityManager: Process PhantomProcessRecord {f2c5bce 14738:14597:sh/u0a374} died
+12-17 11:38:30.518 16972 17108 I ActivityManager: Process PhantomProcessRecord {9300aef 14759:14597:sleep/u0a374} died
+12-17 11:38:30.518 16972 17108 I ActivityManager: Process PhantomProcessRecord {a3a9fc 14761:14597:sleep/u0a374} died
+12-17 11:38:30.522 16972 17108 I ActivityManager: Process PhantomProcessRecord {8625885 14740:14597:sh/u0a374} died
+12-17 11:38:30.522 16972 17108 I ActivityManager: Process PhantomProcessRecord {4b666da 14743:14597:sh/u0a374} died
+12-17 11:38:30.524 16972 17108 I ActivityManager: Process PhantomProcessRecord {b9c670b 14754:14597:sleep/u0a374} died
+12-17 11:38:30.526 16972 17108 I ActivityManager: Process PhantomProcessRecord {67f69e8 14732:14597:sh/u0a374} died
+12-17 11:38:30.539 16972 17108 I ActivityManager: Process PhantomProcessRecord {7f4f801 14771:14597:sleep/u0a374} died
+12-17 11:38:30.541 16972 17108 I ActivityManager: Process PhantomProcessRecord {8a416a6 14757:14597:sh/u0a374} died
+12-17 11:38:30.542 16972 17108 I ActivityManager: Process PhantomProcessRecord {72868e7 14772:14597:sleep/u0a374} died
+12-17 11:38:30.546 16972 17108 I ActivityManager: Process PhantomProcessRecord {5d53c94 14751:14597:sh/u0a374} died
+12-17 11:38:30.551 16972 17108 I ActivityManager: Process PhantomProcessRecord {2b8133d 14776:14597:sleep/u0a374} died
+12-17 11:38:30.553 16972 17108 I ActivityManager: Process PhantomProcessRecord {c6af732 14783:14597:sleep/u0a374} died
+12-17 11:38:30.554 16972 17108 I ActivityManager: Process PhantomProcessRecord {388ac83 14764:14597:sh/u0a374} died
+12-17 11:38:30.555 16972 17108 I ActivityManager: Process PhantomProcessRecord {6138e00 14766:14597:sh/u0a374} died
+12-17 11:38:30.567 16972 17108 I ActivityManager: Process PhantomProcessRecord {f97a639 14775:14597:sleep/u0a374} died
+12-17 11:38:30.569 16972 17108 I ActivityManager: Process PhantomProcessRecord {14d547e 14747:14597:sh/u0a374} died
+12-17 11:38:30.579 16972 17108 I ActivityManager: Process PhantomProcessRecord {51f8ddf 14789:14597:sleep/u0a374} died
+12-17 11:38:30.581 16972 17108 I ActivityManager: Process PhantomProcessRecord {5238a2c 14780:14597:sh/u0a374} died
+12-17 11:38:30.581 16972 17108 I ActivityManager: Process PhantomProcessRecord {e436cf5 14790:14597:sleep/u0a374} died
+12-17 11:38:30.583 16972 17108 I ActivityManager: Process PhantomProcessRecord {8663a8a 14770:14597:sh/u0a374} died
+12-17 11:38:30.584 16972 17108 I ActivityManager: Process PhantomProcessRecord {a1928fb 14786:14597:sleep/u0a374} died
+12-17 11:38:30.586 16972 17108 I ActivityManager: Process PhantomProcessRecord {4551d18 14778:14597:sh/u0a374} died
+12-17 11:38:30.586 16972 17108 I ActivityManager: Process PhantomProcessRecord {faae371 14791:14597:sleep/u0a374} died
+12-17 11:38:30.588 16972 17108 I ActivityManager: Process PhantomProcessRecord {7757556 14782:14597:sh/u0a374} died
+12-17 11:38:30.604 16972 17108 I ActivityManager: Process PhantomProcessRecord {d4759d7 14798:14597:sleep/u0a374} died
+12-17 11:38:30.605 16972 17108 I ActivityManager: Process PhantomProcessRecord {80af2c4 14785:14597:sh/u0a374} died
+12-17 11:38:30.612 16972 17108 I ActivityManager: Process PhantomProcessRecord {a3945ad 14801:14597:sleep/u0a374} died
+12-17 11:38:30.615 16972 17108 I ActivityManager: Process PhantomProcessRecord {e6b90e2 14762:14597:sh/u0a374} died
+12-17 11:38:30.630 16972 17108 I ActivityManager: Process PhantomProcessRecord {abdbc73 14809:14597:sleep/u0a374} died
+12-17 11:38:30.631 16972 17108 I ActivityManager: Process PhantomProcessRecord {6267730 14795:14597:sh/u0a374} died
+12-17 11:38:30.641 16972 17108 I ActivityManager: Process PhantomProcessRecord {5d18fa9 14813:14597:sleep/u0a374} died
+12-17 11:38:30.642 16972 17108 I ActivityManager: Process PhantomProcessRecord {9b5d92e 14797:14597:sh/u0a374} died
+12-17 11:38:30.642 16972 17108 I ActivityManager: Process PhantomProcessRecord {22daccf 14811:14597:sleep/u0a374} died
+12-17 11:38:30.643 16972 17108 I ActivityManager: Process PhantomProcessRecord {f33d65c 14793:14597:sh/u0a374} died
+12-17 11:38:30.649 16972 17108 I ActivityManager: Process PhantomProcessRecord {b8a7d65 14817:14597:sleep/u0a374} died
+12-17 11:38:30.652 16972 17108 I ActivityManager: Process PhantomProcessRecord {d4a5a3a 14774:14597:sh/u0a374} died
+12-17 11:38:30.652 16972 17108 I ActivityManager: Process PhantomProcessRecord {30246eb 14816:14597:sleep/u0a374} died
+12-17 11:38:30.654 16972 17108 I ActivityManager: Process PhantomProcessRecord {e55fc48 14805:14597:sh/u0a374} died
+12-17 11:38:30.657 16972 17108 I ActivityManager: Process PhantomProcessRecord {52a8ae1 14820:14597:sleep/u0a374} died
+12-17 11:38:30.657 16972 17108 I ActivityManager: Process PhantomProcessRecord {473e006 14815:14597:sleep/u0a374} died
+12-17 11:38:30.660 16972 17108 I ActivityManager: Process PhantomProcessRecord {e3c66c7 14800:14597:sh/u0a374} died
+12-17 11:38:30.660 16972 17108 I ActivityManager: Process PhantomProcessRecord {bf294f4 14768:14597:sh/u0a374} died
+12-17 11:38:30.661 16972 17108 I ActivityManager: Process PhantomProcessRecord {863f41d 14810:14597:sleep/u0a374} died
+12-17 11:38:30.661 16972 17108 I ActivityManager: Process PhantomProcessRecord {25df692 14788:14597:sh/u0a374} died
+12-17 11:38:30.672 16972 17108 I ActivityManager: Process PhantomProcessRecord {a0ea863 14827:14597:sleep/u0a374} died
+12-17 11:38:30.673 16972 17108 I ActivityManager: Process PhantomProcessRecord {f1e0c60 14829:14597:sleep/u0a374} died
+12-17 11:38:30.674 16972 17108 I ActivityManager: Process PhantomProcessRecord {9d0b519 14819:14597:sh/u0a374} died
+12-17 11:38:30.674 16972 17108 I ActivityManager: Process PhantomProcessRecord {f60e9de 14803:14597:sh/u0a374} died
+12-17 11:38:30.677 16972 17108 I ActivityManager: Process PhantomProcessRecord {33967bf 14831:14597:sleep/u0a374} died
+12-17 11:38:30.678 16972 17108 I ActivityManager: Process PhantomProcessRecord {9c78e8c 14808:14597:sh/u0a374} died
+12-17 11:38:30.680 16972 17108 I ActivityManager: Process PhantomProcessRecord {3ae89d5 14834:14597:sleep/u0a374} died
+12-17 11:38:30.682 16972 17108 I ActivityManager: Process PhantomProcessRecord {f0dc5ea 14814:14597:sh/u0a374} died
+12-17 11:38:30.716 16972 17108 I ActivityManager: Process PhantomProcessRecord {826c0db 14843:14597:sleep/u0a374} died
+12-17 11:38:30.717 16972 17108 I ActivityManager: Process PhantomProcessRecord {ba50778 14844:14597:sleep/u0a374} died
+12-17 11:38:30.718 16972 17108 I ActivityManager: Process PhantomProcessRecord {c5aee51 14845:14597:sleep/u0a374} died
+12-17 11:38:30.719 16972 17108 I ActivityManager: Process PhantomProcessRecord {afa56b6 14833:14597:sh/u0a374} died
+12-17 11:38:30.719 16972 17108 I ActivityManager: Process PhantomProcessRecord {9c68fb7 14836:14597:sh/u0a374} died
+12-17 11:38:30.728 16972 17108 I ActivityManager: Process PhantomProcessRecord {7df2324 14838:14597:sh/u0a374} died
+12-17 11:38:30.731 16972 17108 I ActivityManager: Process PhantomProcessRecord {88f1e8d 14850:14597:sleep/u0a374} died
+12-17 11:38:30.733 16972 17108 I ActivityManager: Process PhantomProcessRecord {e4d2842 14826:14597:sh/u0a374} died
+12-17 11:38:30.735 16972 17108 I ActivityManager: Process PhantomProcessRecord {e2a7053 14846:14597:sleep/u0a374} died
+12-17 11:38:30.736 16972 17108 I ActivityManager: Process PhantomProcessRecord {97d4d90 14851:14597:sleep/u0a374} died
+12-17 11:38:30.740 16972 17108 I ActivityManager: Process PhantomProcessRecord {55c1689 14840:14597:sh/u0a374} died
+12-17 11:38:30.740 16972 17108 I ActivityManager: Process PhantomProcessRecord {e09868e 14822:14597:sh/u0a374} died
+12-17 11:38:30.759 16972 17108 I ActivityManager: Process PhantomProcessRecord {e1beaf 14853:14597:sleep/u0a374} died
+12-17 11:38:30.759 16972 17108 I ActivityManager: Process PhantomProcessRecord {291b2bc 14852:14597:sleep/u0a374} died
+12-17 11:38:30.760 16972 17108 I ActivityManager: Process PhantomProcessRecord {5e69245 14830:14597:sh/u0a374} died
+12-17 11:38:30.760 16972 17108 I ActivityManager: Process PhantomProcessRecord {a1b7d9a 14842:14597:sh/u0a374} died
+12-17 11:38:30.761 16972 17108 I ActivityManager: Process PhantomProcessRecord {d1596cb 14854:14597:sleep/u0a374} died
+12-17 11:38:30.764 16972 17108 I ActivityManager: Process PhantomProcessRecord {2253ea8 14848:14597:sh/u0a374} died
+12-17 11:38:30.862 16972 16989 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: finished inst
+12-17 11:38:30.863 16972 16989 I ActivityManager: Killing 14597:dev.androidcode.app.sideload/u0a374 (adj 0): stop dev.androidcode.app.sideload due to finished inst
+12-17 11:38:30.867 16972 16989 I ActivityManager: Killing 14620:dev.androidcode.app.sideload:core/u0a374 (adj 200): stop dev.androidcode.app.sideload due to finished inst
