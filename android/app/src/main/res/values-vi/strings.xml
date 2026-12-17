@@ -268,7 +268,6 @@
     <string name="onboarding_step1_title">1. Kết nối nhà cung cấp AI</string>
     <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
     <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
-    <string name="onboarding_step2_title">2. Cài đặt Gói Runtime cục bộ</string>
     <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
     <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
     <string name="onboarding_step3_title">3. Chống hệ điều hành tắt tiến trình con</string>
@@ -449,7 +448,6 @@
     <string name="runtime_avf_kiri_title">AVF + Kiri</string>
     <string name="runtime_avf_kiri_desc">Máy ảo Debian trên Android Virtualization Framework kèm cô lập micro-container Kiri OCI.</string>
     <string name="runtime_termux_title">Termux</string>
-    <string name="runtime_termux_desc">Kết nối bộ công cụ Termux ngoài để tái sử dụng các gói Linux có sẵn trên Android.</string>
     <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
     <string name="runtime_ssh_kiri_desc">Máy trạm Linux từ xa qua SSH chạy biên dịch cô lập bằng container Kiri.</string>
     <string name="runtime_packs_section_title">Gói công cụ cục bộ</string>

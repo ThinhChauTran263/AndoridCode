@@ -18,22 +18,25 @@ use crate::handlers::{ack_envelope, error_envelope};
 use crate::CoreDaemon;
 
 /// Backends shown outside the sideload build. PRoot / LocalPack / Termux are never listed here.
-const PLAY_KINDS: [BackendKind; 4] = [
+/// C6 (D-021): Cloud is deferred for v1 (P3-02 DROPPED) and never listed; the trait stays, no provider.
+const PLAY_KINDS: [BackendKind; 3] = [
     BackendKind::Instant,
     BackendKind::AvfLinux,
     BackendKind::RemoteSsh,
-    BackendKind::CloudSandbox,
 ];
 
-const SIDELOAD_KINDS: [BackendKind; 7] = [
+const SIDELOAD_KINDS: [BackendKind; 6] = [
     BackendKind::Instant,
     BackendKind::LocalPack,
     BackendKind::ExternalTermux,
     BackendKind::ProotLinux,
     BackendKind::AvfLinux,
     BackendKind::RemoteSsh,
-    BackendKind::CloudSandbox,
 ];
+
+/// C1 (D-021): AVF is deferred for v1 (P0-05 / P2-08 DROPPED); Tier 3 SSH replaces it.
+/// The card stays visible but is always reported `unavailable` with this reason.
+const AVF_DEFERRED_REASON: &str = "AVF deferred for v1 - use Remote SSH (Tier 3) instead";
 
 fn kinds_for_flavor(flavor: &str) -> &'static [BackendKind] {
     if flavor.trim().eq_ignore_ascii_case("sideload") {
@@ -87,6 +90,15 @@ pub async fn handle_runtime_status(
     let mut backends = Vec::new();
     for kind in kinds_for_flavor(&req.flavor) {
         let name = kind.as_str();
+        if matches!(kind, BackendKind::AvfLinux) {
+            backends.push(entry_from_status(
+                name,
+                RuntimeBackendStatus::Unavailable {
+                    reason: AVF_DEFERRED_REASON.to_string(),
+                },
+            ));
+            continue;
+        }
         let entry = match daemon.backend_router.resolve(*kind) {
             Ok(backend) => entry_from_status(name, backend.status().await),
             Err(err) => entry_from_status(

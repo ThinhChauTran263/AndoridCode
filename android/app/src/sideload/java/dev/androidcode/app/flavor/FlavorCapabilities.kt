@@ -20,7 +20,6 @@ object FlavorCapabilities {
         "proot_linux",
         "avf_linux",
         "remote_ssh",
-        "cloud_sandbox",
     )
 
     val VISIBLE_STORAGE_GROUPS: Set<String> = setOf(
@@ -46,7 +45,6 @@ object FlavorCapabilities {
         "proot_linux" -> R.string.runtime_kind_proot_linux
         "avf_linux" -> R.string.runtime_kind_avf_linux
         "remote_ssh" -> R.string.runtime_kind_remote_ssh
-        "cloud_sandbox" -> R.string.runtime_kind_cloud_sandbox
         else -> null
     }
 

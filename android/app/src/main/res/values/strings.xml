@@ -268,7 +268,6 @@
     <string name="onboarding_step1_title">1. Connect an AI Model Provider</string>
     <string name="onboarding_step1_body">Choose from 37 ZCode presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
     <string name="onboarding_step1_action">Open Provider Settings</string>
-    <string name="onboarding_step2_title">2. Install Local Runtime Packs</string>
     <string name="onboarding_step2_body">Download base tools, Node.js, and Python in the background with Ed25519 signature checks.</string>
     <string name="onboarding_step2_action">Manage Runtime Packs</string>
     <string name="onboarding_step3_title">3. Prevent Android Process Kills</string>
@@ -449,7 +448,6 @@
     <string name="runtime_avf_kiri_title">AVF + Kiri</string>
     <string name="runtime_avf_kiri_desc">Android Virtualization Framework Debian VM with Kiri OCI micro-container isolation.</string>
     <string name="runtime_termux_title">Termux</string>
-    <string name="runtime_termux_desc">External Termux prefix toolchain bridge for existing Android Linux packages.</string>
     <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
     <string name="runtime_ssh_kiri_desc">Remote Linux workstation over SSH running isolated Kiri container builds.</string>
     <string name="runtime_packs_section_title">Curated On-Device Packs</string>

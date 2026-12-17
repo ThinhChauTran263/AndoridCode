@@ -13,7 +13,8 @@ import org.junit.Test
 /** Runs only under `testPlayDebugUnitTest`: proves the play build hides T1/T2A entries entirely. */
 class PlayRuntimeHiddenTest {
 
-    private val hiddenKinds = listOf("local_pack", "external_termux", "proot_linux")
+    // C6/C1 (D-021): cloud_sandbox is deferred for v1 (P3-02 DROPPED) and hidden like T1/T2A.
+    private val hiddenKinds = listOf("local_pack", "external_termux", "proot_linux", "cloud_sandbox")
     private val hiddenGroups = listOf("rootfs", "oci_image", "packs")
 
     @Test
@@ -22,7 +23,7 @@ class PlayRuntimeHiddenTest {
     }
 
     @Test
-    fun `play visible runtime kinds exclude proot local pack and termux`() {
+    fun `play visible runtime kinds exclude proot local pack termux and cloud`() {
         hiddenKinds.forEach { assertFalse("$it must be hidden", it in FlavorCapabilities.VISIBLE_RUNTIME_KINDS) }
         assertTrue("avf_linux" in FlavorCapabilities.VISIBLE_RUNTIME_KINDS)
         assertTrue("remote_ssh" in FlavorCapabilities.VISIBLE_RUNTIME_KINDS)
@@ -43,7 +44,7 @@ class PlayRuntimeHiddenTest {
 
     @Test
     fun `rendered rows for a full daemon snapshot contain no hidden kind in play`() {
-        val all = (hiddenKinds + listOf("instant", "avf_linux", "remote_ssh", "cloud_sandbox")).map {
+        val all = (hiddenKinds + listOf("instant", "avf_linux", "remote_ssh")).map {
             RuntimeBackendInfo(it, RuntimeState.READY, "", emptyList(), "", 0f)
         }
         val rows = RuntimeEnvironmentsModel.rows(
@@ -51,6 +52,6 @@ class PlayRuntimeHiddenTest {
             FlavorCapabilities.VISIBLE_RUNTIME_KINDS,
         )
         hiddenKinds.forEach { hidden -> assertTrue(rows.none { it.kind == hidden }) }
-        assertEquals(setOf("instant", "avf_linux", "remote_ssh", "cloud_sandbox"), rows.map { it.kind }.toSet())
+        assertEquals(setOf("instant", "avf_linux", "remote_ssh"), rows.map { it.kind }.toSet())
     }
 }
