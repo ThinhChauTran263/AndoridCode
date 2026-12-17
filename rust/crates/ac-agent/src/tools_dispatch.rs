@@ -2148,10 +2148,18 @@ impl ToolDispatcher {
             let session_approved = self
                 .session_approved_connector_writes
                 .contains(&connector_id);
+            // `/permission full` is stored in `full_access_mode`, not in `active_mode`;
+            // pass it through so Write-level connector/MCP actions honor it (External/Money
+            // and the taint guard still require approval inside the evaluator).
+            let connector_mode = if self.full_access_mode && !self.permission_read_only {
+                "full"
+            } else {
+                policy_mode.as_str()
+            };
             match evaluate_connector_policy(
                 connector_risk,
                 turn_tainted,
-                &policy_mode,
+                connector_mode,
                 session_approved,
             ) {
                 ConnectorPolicyDecision::AutoAllow => ApprovalRequirement::AutoApprove,

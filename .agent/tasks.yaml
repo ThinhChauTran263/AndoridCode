@@ -127,13 +127,13 @@ tasks:
   - id: BUG-2
     type: bug
     severity: S1
-    root_cause: "Giả thuyết (cần before.log xác nhận): e5b16e54 (bots, 2026-12-15, tổ tiên của e164df20) cho tool mcp__* đi đường connector (tools_dispatch.rs ~1885/2141/4487); classify_connector_tool_risk (ac-tools/src/connectors.rs:253) xếp tên không có từ khóa side-effect (vd mcp__math__calc_sum) vào mức không cần hỏi -> tool MCP chạy KHÔNG cần phê duyệt. Test production_features_tests.rs:537 kỳ vọng approvals=1, nhận 0. Có sẵn từ baseline P0-02 (B-04), không phải hồi quy của nhánh."
+    root_cause: "ĐÃ XÁC NHẬN bằng before.log + red-unit.log. (1) e5b16e54 (bots, 2026-12-15, tổ tiên của e164df20) cho tool mcp__* đi đường connector (tools_dispatch.rs ~1885/2141/4487); classify_connector_tool_risk (ac-tools/src/connectors.rs:253) xếp tên không có từ khóa side-effect (vd mcp__math__calc_sum) vào mức không cần hỏi -> tool MCP chạy KHÔNG cần phê duyệt. Test production_features_tests.rs:537 kỳ vọng approvals=1, nhận 0. Có sẵn từ baseline P0-02 (B-04), không phải hồi quy của nhánh. (2) /permission full được lưu ở full_access_mode chứ không ở active_mode, nên evaluator connector không thấy chế độ full; sửa bằng cách chuyển 'full' vào evaluate_connector_policy khi full_access_mode && !permission_read_only. Sửa: sàn Write cho mcp__* (ac-tools/src/connectors.rs) + chuyển chế độ full (ac-agent/src/tools_dispatch.rs)."
     title: "Tool MCP (dịch vụ ngoài) chạy không qua phê duyệt — mcp_live_discovery_schema_injection_execution_and_health_diagnostics FAIL (B-04)"
     phase: 2
     depends: []
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Prompt-Trien-khai 2B"
       - "DISCREPANCIES.md B-04"
@@ -143,6 +143,15 @@ tasks:
       - "after.log: test trên PASS; cargo test -p ac-agent + ac-tools PASS; G-FULL; grep mẫu tương tự"
     evidence:
       - ".agent/evidence/P2-02/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-2/before.log"
+      - ".agent/evidence/BUG-2/red-unit.log"
+      - ".agent/evidence/BUG-2/green-unit.log"
+      - ".agent/evidence/BUG-2/after.log"
+      - ".agent/evidence/BUG-2/after-permission-full.log"
+      - ".agent/evidence/BUG-2/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-2/gfull-summary.txt"
+      - ".agent/evidence/BUG-2/invariant-review.md"
+      - ".agent/evidence/BUG-2/fix.diff"
     commits: []
     flags: []
 
@@ -839,7 +848,7 @@ tasks:
       - ".agent/evidence/P2-02/gfull-summary.txt"
       - ".agent/evidence/P2-02/invariant-review.md"
       - ".agent/evidence/P2-02/secret-scan.log"
-    commits: []
+    commits: ["f2bf40e2963e5549092cfde438fc59f1032c1d7c"]
     flags: []
 
   - id: P2-03

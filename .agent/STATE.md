@@ -22,3 +22,8 @@
   9. `P4-01` (`pack_installer`: `journal.json` + backup/rollback + 2 Ed25519 keys `current`/`next` + `PrefixMismatch` + cảnh báo user phụ + refcount)
   10. `P4-03` (`ExternalTermuxBackend` qua `SshCore` `127.0.0.1:8022` + `RUN_COMMAND` chỉ trong `src/sideload/AndroidManifest.xml`, test Docker sshd:8022 + Termux APK thật rồi GỠ)
 - **STRICTLY LOCKED (DO NOT IMPLEMENT):** `P0-04` (Android 17/16KB), `P0-05` (Pixel AVF), `P0-08` (`HG-2`), `P2-06`, `P2-07`, `P2-08`, `P2-10`, `P3-02` (`HG-4`), `P3-05`, `P4-02` (`HG-3`), `P4-04`, `P4-05`
+
+## Cập nhật 2026-12-17T13:45+07:00
+- P2-02 DONE; BUG-2 (S1, đóng B-04) DONE — `cargo test --workspace` 629 pass / 0 fail.
+- Task kế tiếp: **P2-03** (remote_safe chỉ khi có test thật trên SftpFs + grep sạch std::fs/tokio::fs/WalkBuilder/Command::new).
+- Còn mở có sẵn: B-01, B-02 (fmt drift, có check-fmt-regressions chặn drift mới), B-03 (clippy ac-agent type_complexity, ac-ported-economizer expect), B-05, B-06.

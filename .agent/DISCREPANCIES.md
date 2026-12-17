@@ -45,3 +45,6 @@
 ## Cập nhật 2026-12-17T13:24+07:00 (P2-02)
 - **B-03 (mở rộng phạm vi):** `cargo clippy --workspace -- -D warnings` (cả `--lib`) exit 101 chỉ do 3 lỗi `type_complexity` ở `ac-agent/src/lib.rs:1041`, `tools_dispatch.rs:647/806` (blame `e5b16e54`, tổ tiên của `e164df20` → có sẵn). Với `--all-targets`, lint workspace `expect_used = "warn"` (+ `-D warnings`) bắt lỗi ở hầu hết test của nhánh (`ssh_core_tests`, `pack_installer_tests`, `kiri_router_e2e_tests`, `p1_11_*`, `p2_02_*`...), đúng quy ước test có sẵn từ trước. Cổng clippy G-FULL theo `COMMANDS.md` là `-p <crate> --lib -- -D warnings` → ac-backend exit 0. Chưa sửa hàng loạt test (sẽ phải có quyết định của con người: cho phép `expect` trong test qua `clippy.toml allow-expect-in-tests` hay chuyển sang `Result`). Bằng chứng: `.agent/evidence/P2-02/gfull-cargo-clippy-workspace*.log`.
 - **B-04 → BUG-2 (S1):** test MCP bỏ qua phê duyệt, FAIL từ baseline P0-02; xử lý theo 2B trước P2-03.
+
+## Cập nhật 2026-12-17T13:45+07:00 (BUG-2)
+- **B-04 ĐÃ ĐÓNG** bởi BUG-2 (S1): `mcp_live_discovery_schema_injection_execution_and_health_diagnostics` PASS; `cargo test --workspace --no-fail-fast` 629/0 fail. Evidence `.agent/evidence/BUG-2/`.

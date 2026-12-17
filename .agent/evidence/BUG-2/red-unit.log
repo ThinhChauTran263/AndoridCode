@@ -1,0 +1,25 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.18s
+     Running unittests src\lib.rs (target\debug\build\ac-tools/07af489472c7d98d\out\ac_tools-07af489472c7d98d.exe)
+
+running 1 test
+test connectors::tests::mcp_tools_are_never_classified_read_only ... FAILED
+
+failures:
+
+---- connectors::tests::mcp_tools_are_never_classified_read_only stdout ----
+
+thread 'connectors::tests::mcp_tools_are_never_classified_read_only' (33392) panicked at crates\ac-tools\src\connectors.rs:3444:9:
+assertion `left == right` failed
+  left: Read
+ right: Write
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    connectors::tests::mcp_tools_are_never_classified_read_only
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ac-tools --lib`

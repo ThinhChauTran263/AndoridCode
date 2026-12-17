@@ -308,6 +308,12 @@ pub fn classify_connector_tool_risk(tool_name: &str) -> ConnectorRisk {
         return ConnectorRisk::Write;
     }
 
+    // MCP tools act on external services and their names are chosen by the remote
+    // server, so a neutral-looking name must never auto-run as Read.
+    if lower.starts_with("mcp__") {
+        return ConnectorRisk::Write;
+    }
+
     ConnectorRisk::Read
 }
 
@@ -3435,6 +3441,41 @@ mod tests {
         assert!(cat
             .iter()
             .any(|c| c.id == "mcp.paypal" && c.default_risk == ConnectorRisk::Money));
+    }
+
+    #[test]
+    fn mcp_tools_are_never_classified_read_only() {
+        // MCP tool names are chosen by the remote server, so a neutral name must not
+        // auto-run: floor is Write (ask in build, auto in full, deny in plan).
+        assert_eq!(
+            classify_connector_tool_risk("mcp__math__calc_sum"),
+            ConnectorRisk::Write
+        );
+        assert_eq!(
+            classify_connector_tool_risk("mcp__github__list_issues"),
+            ConnectorRisk::Write
+        );
+        assert_eq!(
+            classify_connector_tool_risk("mcp__slack__send_message"),
+            ConnectorRisk::External
+        );
+        let risk = classify_connector_tool_risk("mcp__math__calc_sum");
+        assert!(matches!(
+            evaluate_connector_policy(risk, false, "build", false),
+            ConnectorPolicyDecision::RequireApproval { .. }
+        ));
+        assert!(matches!(
+            evaluate_connector_policy(risk, false, "build", true),
+            ConnectorPolicyDecision::AutoAllow
+        ));
+        assert!(matches!(
+            evaluate_connector_policy(risk, false, "full", false),
+            ConnectorPolicyDecision::AutoAllow
+        ));
+        assert!(matches!(
+            evaluate_connector_policy(risk, false, "plan", false),
+            ConnectorPolicyDecision::Deny { .. }
+        ));
     }
 
     #[test]

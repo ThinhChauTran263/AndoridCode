@@ -166,3 +166,8 @@
 - Thứ tự tiếp theo: BUG-2 → P2-03 → P2-04 → P2-05 → P2-09 → P3-01 → P3-03 → P3-04 → P4-01 → P4-03; BUG-1 (S2) làm trước P2-10.
 - Docker sshd test: container `openssh-server` vẫn chạy (để P2-03 dùng). Env: `ANDROIDCODE_TEST_SSH_PORT`, `ANDROIDCODE_TEST_SSH_KEY` (khóa nằm ở `.agent/tmp/`, không commit), `ANDROIDCODE_TEST_SSH_REQUIRED=1`. Dọn container khi kết thúc.
 - Clippy `--workspace` đỏ do B-03 có sẵn: dùng cổng `-p <crate> --lib -- -D warnings` theo COMMANDS.md.
+
+## CẬP NHẬT 2026-12-17T13:45+07:00 — BUG-2 DONE → tiếp tục từ P2-03
+- BUG-2 (S1) đã sửa: sàn `Write` cho tool `mcp__*` + chuyển chế độ `/permission full` vào evaluator connector. B-04 đóng; workspace test 629/0.
+- Bước kế tiếp: P2-03 → P2-04 → P2-05 → P2-09 → P3-01 → P3-03 → P3-04 → P4-01 → P4-03.
+- Lưu ý: clippy `-p ac-agent --lib -D warnings` vẫn exit 101 do B-03 có sẵn (so tập lỗi với HEAD trước khi kết luận hồi quy); `cargo fmt --check` exit 1 do B-02 có sẵn — dùng `scripts/check-fmt-regressions.ps1`.

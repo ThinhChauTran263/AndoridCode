@@ -204,3 +204,10 @@
 - G-FULL: clippy `-p ac-backend --lib -D warnings` exit 0; NDK 16KB + verify-16kb PASS; Play compliance PASS; sideloadRelease 0 `libproot`; anti-fake 0; secret scan 0. `cargo test --workspace`: 627 pass, 1 fail (B-04 có sẵn → mở **BUG-2 S1**).
 - Clippy `--workspace` vẫn exit 101 do B-03 có sẵn; phạm vi B-03 đã cập nhật trong DISCREPANCIES.
 - **Bằng chứng:** `.agent/evidence/P2-02/`.
+
+### 2026-12-17T13:45:00+07:00 — [BUG-2] S1 DONE — tool MCP không còn bỏ qua phê duyệt (đóng B-04)
+- Root cause (xác nhận bằng before.log + red-unit.log): (1) tool `mcp__*` không có từ khóa rủi ro bị xếp `Read` nên tự duyệt; (2) `/permission full` lưu ở `full_access_mode` chứ không ở `active_mode`, evaluator connector không thấy chế độ full.
+- Sửa: sàn rủi ro `Write` cho `mcp__*` (`ac-tools/src/connectors.rs` + unit test); chuyển `full` vào `evaluate_connector_policy` khi `full_access_mode && !permission_read_only` (`ac-agent/src/tools_dispatch.rs`).
+- Red→green: red_unit_exit=101 → green 0; `mcp_live_discovery...` before FAIL → after 0; `/permission full` test 0.
+- G-FULL: `cargo test --workspace` 629 pass / 0 fail / 1 ignored (có sẵn trên HEAD); clippy `-p ac-tools --lib` 0; `-p ac-agent --lib` 101 trùng tập lỗi HEAD (B-03); fmt drift trùng HEAD (B-02), `check-fmt-regressions` 0; NDK 16KB + verify-16kb 4/4; web-ui 15/15 + build 0; Gradle 0; sideloadRelease 0 `libproot`; Play compliance 0; anti-fake 0; secret scan 0.
+- Evidence: `.agent/evidence/BUG-2/`. Kế tiếp: P2-03.
