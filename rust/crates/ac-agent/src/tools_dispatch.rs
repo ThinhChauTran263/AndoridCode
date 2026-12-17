@@ -45,7 +45,8 @@ use ac_tools::{
     evaluate_connector_policy, execute_google_rest_tool, execute_microsoft_graph_tool,
     execute_social_api_tool, gated_classify_artifact, gated_language_for_path,
     gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_diff_args, git_status,
-    git_status_args, git_worktree_create, git_worktree_remove, glob_files, glob_match_paths,
+    git_status_args, git_worktree_create, git_worktree_create_remote, git_worktree_remove,
+    git_worktree_remove_remote, glob_files, glob_match_paths,
     grep_workspace, is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, open_document_bytes,
     parse_git_status_porcelain_v2, redact_audit_args, retain_or_spill, run_lsp_operation,
     search_document_bytes, search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
@@ -7167,6 +7168,9 @@ judgement, and ask again only if it is essential."
                 1,
             );
         }
+        if self.uses_remote_workspace_fs() {
+            return self.exec_enter_worktree_remote(name, args).await;
+        }
         let target_rel = PathBuf::from(".androidcode").join("worktrees").join(name);
         let target_path = match self.jail.resolve_in_workspace(&target_rel) {
             Ok(p) => p,
@@ -7268,6 +7272,9 @@ judgement, and ask again only if it is essential."
             confirmed_task_ids,
             ..WorktreeRemoveOptions::default()
         };
+        if self.uses_remote_workspace_fs() {
+            return self.exit_worktree_remove_remote(opts).await;
+        }
         match git_worktree_remove(
             &*self.backend,
             &self.workspace_root,
@@ -7276,6 +7283,99 @@ judgement, and ask again only if it is essential."
         )
         .await
         {
+            Ok(res) => (
+                serde_json::to_string_pretty(&res).unwrap_or(res.message.clone()),
+                !res.removed,
+                if res.removed { 0 } else { 1 },
+            ),
+            Err(e) => (format!("exit_worktree removal failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 7: `enter_worktree` on a workspace without `LOCAL_FS`. The worktree lives on the
+    /// HOST under `.androidcode/worktrees/<name>`: existence is checked with `WorkspaceFs::stat`,
+    /// creation runs `git worktree add` on the host and copies `.worktreeinclude` files through
+    /// `WorkspaceFs` (I-5); the local placeholder disk is never touched. `current_cwd` only keeps
+    /// the relative position under the placeholder root (same scheme as `cd`).
+    async fn exec_enter_worktree_remote(
+        &mut self,
+        name: &str,
+        args: &Value,
+    ) -> (String, bool, i32) {
+        let rel = format!(".androidcode/worktrees/{name}");
+        let wp = match ac_backend::WsPath::parse(&rel) {
+            Ok(p) => p,
+            Err(e) => return (format!("worktree path rejected: {e}"), true, 1),
+        };
+        let target_path = self.workspace_root.join(wp.as_str());
+        let fs = self.active_workspace_fs();
+        if matches!(fs.stat(&wp).await, Ok(entry) if entry.is_dir) {
+            if self.pre_worktree_cwd.is_none() {
+                self.pre_worktree_cwd = Some(self.current_cwd.clone());
+            }
+            self.active_worktree = Some(target_path.clone());
+            self.current_cwd = target_path;
+            return (
+                serde_json::to_string_pretty(&json!({
+                    "entered": true,
+                    "reused": true,
+                    "path": wp.as_str(),
+                }))
+                .unwrap_or_else(|_| format!("Entered existing worktree '{}'", wp.as_str())),
+                false,
+                0,
+            );
+        }
+        let branch = args
+            .get("branch")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let create_branch = args
+            .get("create_branch")
+            .and_then(Value::as_bool)
+            .unwrap_or(branch.is_some());
+        let start_ref = args
+            .get("start_ref")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let opts = WorktreeCreateOptions {
+            worktree_path: PathBuf::from(wp.as_str()),
+            branch,
+            start_ref,
+            create_branch,
+            apply_worktree_include: true,
+        };
+        match git_worktree_create_remote(&*fs, &wp, &opts).await {
+            Ok(res) => {
+                if self.pre_worktree_cwd.is_none() {
+                    self.pre_worktree_cwd = Some(self.current_cwd.clone());
+                }
+                self.active_worktree = Some(target_path.clone());
+                self.current_cwd = target_path;
+                (
+                    serde_json::to_string_pretty(&res).unwrap_or(res.path),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => (format!("enter_worktree failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 7: the removal half of `exit_worktree` on a workspace without `LOCAL_FS`. The
+    /// worktree path is mapped back to a workspace-relative `WsPath` (I-6); dirty check and
+    /// `git worktree remove` both run on the host.
+    async fn exit_worktree_remove_remote(
+        &mut self,
+        mut opts: WorktreeRemoveOptions,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(&opts.worktree_path.to_string_lossy()) {
+            Ok(p) => p,
+            Err(e) => return (format!("exit_worktree removal failed: {e}"), true, 1),
+        };
+        opts.worktree_path = PathBuf::from(wp.as_str());
+        let fs = self.active_workspace_fs();
+        match git_worktree_remove_remote(&*fs, &wp, &opts, &mut self.worktree_gate).await {
             Ok(res) => (
                 serde_json::to_string_pretty(&res).unwrap_or(res.message.clone()),
                 !res.removed,

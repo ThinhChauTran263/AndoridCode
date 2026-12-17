@@ -284,3 +284,6 @@
 - Test Kotlin theo flavor chạy thật: Play ẩn 5/5, Sideload hiện 3/3, model 6/6.
 - tasks.yaml: P2-09 NEEDS_DEVICE (chưa kiểm màn hình trên máy).
 - Còn lại: swarm `p4-01` (không có file đổi 95+ phút, không commit, không báo cáo), P2-03 lát 7 + đóng bằng G-FULL.
+
+### 2026-12-17T18:20:00+07:00 — [P2-03] lát 7 enter_worktree/exit_worktree
+- Đỏ: `red.log` exit 101 (tool bị ẩn, `UnsupportedOnRemoteWorkspace`). Xanh: `green-attempt1.log` 2/2 trên Docker sshd. Hồi quy: ac-tools 33/33, ac-agent 82 pass + 1 ignored có sẵn. fmt-regressions 0, anti-fake 0, clippy 78 lỗi / 21 loại, 0 lỗi mới so với baseline. MERGE-4 (cây gộp P4-01): mọi exit 0 trừ clippy 101 = 445 lỗi có sẵn, bằng baseline.

@@ -37,7 +37,10 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.
     // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit now read/write through WorkspaceFs
     // (live test p2_03_remote_edit_tests) and moved below; see D-013.)
-    for local_only in ["lsp", "enter_worktree", "exit_worktree"] {
+    // P2-03 lát 7 TEST_CHANGED: enter_worktree/exit_worktree now run git on the host via
+    // WorkspaceFs::git_exec (live test p2_03_remote_worktree_tests) and moved below; see D-017.
+    {
+        let local_only = "lsp";
         assert!(
             !is_remote_safe_tool(local_only),
             "tool '{local_only}' must be marked remote_safe=false until migrated"

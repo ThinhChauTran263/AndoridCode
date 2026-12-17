@@ -123,7 +123,9 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
     // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit migrated to WorkspaceFs (D-013) → now
     // visible; hidden examples are the tools still local-only.
     // `cd` migrated too (D-013, slice 6b).
-    for hidden in ["lsp", "enter_worktree", "exit_worktree"] {
+    // P2-03 lát 7 TEST_CHANGED: enter_worktree/exit_worktree migrated (D-017) → now visible.
+    {
+        let hidden = "lsp";
         assert!(
             !names.contains(hidden),
             "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"

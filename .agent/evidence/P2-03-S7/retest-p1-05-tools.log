@@ -1,0 +1,12 @@
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.26s
+     Running tests\p1_05_remote_safe_tests.rs (target\debug\build\ac-tools/198e812523a0244e\out\p1_05_remote_safe_tests-198e812523a0244e.exe)
+
+running 4 tests
+test direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace ... ok
+test connector_tools_declare_remote_safe_true ... ok
+test builtin_definitions_remote_safe_field_matches_helper ... ok
+test every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

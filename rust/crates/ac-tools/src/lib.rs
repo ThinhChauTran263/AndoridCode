@@ -56,7 +56,8 @@ pub use formatters::{
     FormatterConfigLayer, MatchedFormatter, ProbeEnv,
 };
 pub use git::{
-    git_commit, git_diff, git_status, git_worktree_create, git_worktree_list, git_worktree_remove,
+    git_commit, git_diff, git_status, git_worktree_create, git_worktree_create_remote,
+    git_worktree_list, git_worktree_remove, git_worktree_remove_remote,
     is_git_missing_error, probe_git_available, GitFileStatus, GitStatusSummary,
     WorktreeCreateOptions, WorktreeCreateResult, WorktreeEntry, WorktreeRemovalGate,
     WorktreeRemoveOptions, WorktreeRemoveResult,
@@ -956,7 +957,7 @@ you can answer by reading the workspace."
                 "required": ["name"]
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "exit_worktree".into(),
@@ -970,7 +971,7 @@ you can answer by reading the workspace."
                 }
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "ralph".into(),
@@ -1005,14 +1006,10 @@ you can answer by reading the workspace."
 /// `revert_stage`, `revert_redo` (checkpoint restore through `WorkspaceFs`),
 /// `read_image`, `open_document`, `search_document` (bytes via `WorkspaceFs::read`, pure cores),
 /// `apply_patch`, `multi_edit` (read + `write_atomic` via `WorkspaceFs`),
-/// `cd` (`WorkspaceFs::stat`).
+/// `cd` (`WorkspaceFs::stat`), `enter_worktree`/`exit_worktree` (git on the host via
+/// `WorkspaceFs::git_exec`, `.worktreeinclude` via `WorkspaceFs`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
-    !matches!(
-        name,
-        "lsp"
-            | "enter_worktree"
-            | "exit_worktree"
-    )
+    !matches!(name, "lsp")
 }
 
 /// Returns built-in tool definitions filtered by the active workspace backend's [`ac_backend::Capabilities`].

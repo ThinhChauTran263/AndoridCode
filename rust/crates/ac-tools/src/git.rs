@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use ac_backend::{CommandSpec, ExecutionBackend, ProcessLimits};
+use ac_backend::{CommandSpec, ExecutionBackend, FsError, ProcessLimits, WorkspaceFs, WsPath};
 use ac_ported_zcode::gated::worktree_policy;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -478,20 +478,9 @@ fn git_cli_path_string(path: &Path) -> String {
     }
 }
 
-/// Creates a Git worktree (`git worktree add`) and copies any files matched by
-/// `<workspace_root>/.worktreeinclude` using `ac_ported_zcode::gated::worktree_policy`.
-pub async fn git_worktree_create(
-    backend: &dyn ExecutionBackend,
-    workspace_root: &Path,
-    opts: &WorktreeCreateOptions,
-) -> Result<WorktreeCreateResult, String> {
-    if let Some(parent) = opts.worktree_path.parent() {
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 git
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("create worktree parent directory: {e}"))?;
-    }
-
-    let wt_arg = git_cli_path_string(&opts.worktree_path);
+/// Builds the `git worktree add` argument list shared by the local and the remote create paths.
+fn worktree_add_args(opts: &WorktreeCreateOptions, wt_arg: &str) -> Vec<String> {
+    let wt_arg = wt_arg.to_string();
     let mut args = vec!["worktree".into(), "add".into()];
     if let Some(ref br) = opts.branch {
         let trimmed = br.trim();
@@ -522,6 +511,24 @@ pub async fn git_worktree_create(
             }
         }
     }
+    args
+}
+
+/// Creates a Git worktree (`git worktree add`) and copies any files matched by
+/// `<workspace_root>/.worktreeinclude` using `ac_ported_zcode::gated::worktree_policy`.
+pub async fn git_worktree_create(
+    backend: &dyn ExecutionBackend,
+    workspace_root: &Path,
+    opts: &WorktreeCreateOptions,
+) -> Result<WorktreeCreateResult, String> {
+    if let Some(parent) = opts.worktree_path.parent() {
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 git
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("create worktree parent directory: {e}"))?;
+    }
+
+    let wt_arg = git_cli_path_string(&opts.worktree_path);
+    let args = worktree_add_args(opts, &wt_arg);
 
     let out = backend
         .exec_command(
@@ -603,9 +610,6 @@ pub async fn git_worktree_remove(
     opts: &WorktreeRemoveOptions,
     gate: &mut WorktreeRemovalGate,
 ) -> Result<WorktreeRemoveResult, String> {
-    let wt_str = git_cli_path_string(&opts.worktree_path);
-    let already_removing = gate.is_removing(&opts.worktree_path);
-
     // Check dirty status of the target worktree when source is present
     let dirty_val = if opts.source_missing {
         Value::Bool(false)
@@ -617,6 +621,67 @@ pub async fn git_worktree_remove(
     } else {
         Value::Bool(false)
     };
+    let exec = GitRunner::Backend(backend, workspace_root);
+    git_worktree_remove_with_dirty(&exec, opts, gate, dirty_val).await
+}
+
+/// Where the `git` of a worktree operation runs: through an `ExecutionBackend` (local workspace)
+/// or through `WorkspaceFs::git_exec` (workspace without `LOCAL_FS`, P2-03 lát 7).
+enum GitRunner<'a> {
+    Backend(&'a dyn ExecutionBackend, &'a Path),
+    Fs(&'a dyn WorkspaceFs),
+}
+
+struct GitRun {
+    ok: bool,
+    code: String,
+    stderr: String,
+}
+
+impl GitRunner<'_> {
+    async fn git(&self, args: Vec<String>) -> Result<GitRun, String> {
+        match self {
+            GitRunner::Backend(backend, workspace_root) => {
+                let out = backend
+                    .exec_command(
+                        CommandSpec {
+                            program: "git".into(),
+                            args,
+                            cwd: workspace_root.to_path_buf(),
+                            extra_env: BTreeMap::new(),
+                            timeout: Duration::from_secs(30),
+                            limits: ProcessLimits::default(),
+                        },
+                        CancellationToken::new(),
+                    )
+                    .await
+                    .map_err(|e| e.to_string())?;
+                Ok(GitRun {
+                    ok: out.exit_code == 0,
+                    code: out.exit_code.to_string(),
+                    stderr: out.stderr,
+                })
+            }
+            GitRunner::Fs(fs) => {
+                let out = fs.git_exec(&args).await.map_err(|e| e.to_string())?;
+                Ok(GitRun {
+                    ok: out.exit_code == 0,
+                    code: out.exit_code.to_string(),
+                    stderr: out.stderr,
+                })
+            }
+        }
+    }
+}
+
+async fn git_worktree_remove_with_dirty(
+    exec: &GitRunner<'_>,
+    opts: &WorktreeRemoveOptions,
+    gate: &mut WorktreeRemovalGate,
+    dirty_val: Value,
+) -> Result<WorktreeRemoveResult, String> {
+    let wt_str = git_cli_path_string(&opts.worktree_path);
+    let already_removing = gate.is_removing(&opts.worktree_path);
 
     let policy_input = json!({
         "target": {
@@ -667,27 +732,15 @@ pub async fn git_worktree_remove(
     }
     args.push(wt_str.clone());
 
-    let out = backend
-        .exec_command(
-            CommandSpec {
-                program: "git".into(),
-                args,
-                cwd: workspace_root.to_path_buf(),
-                extra_env: BTreeMap::new(),
-                timeout: Duration::from_secs(30),
-                limits: ProcessLimits::default(),
-            },
-            CancellationToken::new(),
-        )
-        .await;
+    let out = exec.git(args).await;
 
     let _ = gate.release(&opts.worktree_path);
 
-    let out = out.map_err(|e| e.to_string())?;
-    if out.exit_code != 0 {
+    let out = out?;
+    if !out.ok {
         return Err(format!(
             "git worktree remove failed (exit {}): {}",
-            out.exit_code,
+            out.code,
             out.stderr.trim()
         ));
     }
@@ -698,4 +751,136 @@ pub async fn git_worktree_remove(
         policy_decision: decision,
         message: format!("Removed worktree '{wt_str}'."),
     })
+}
+
+/// P2-03 lát 7: creates a Git worktree on a workspace WITHOUT `LOCAL_FS` (SSH host). `git` runs on
+/// the host via `WorkspaceFs::git_exec` (cwd = workspace root), `worktree` is workspace-relative
+/// (I-6) and `.worktreeinclude` files are copied through `WorkspaceFs` (I-5); the local disk is
+/// never touched. `opts.worktree_path` is ignored.
+pub async fn git_worktree_create_remote(
+    fs: &dyn WorkspaceFs,
+    worktree: &WsPath,
+    opts: &WorktreeCreateOptions,
+) -> Result<WorktreeCreateResult, String> {
+    let args = worktree_add_args(opts, worktree.as_str());
+    let out = fs.git_exec(&args).await.map_err(|e| e.to_string())?;
+    if out.exit_code != 0 {
+        return Err(format!(
+            "git worktree add failed (exit {}): {}",
+            out.exit_code,
+            out.stderr.trim()
+        ));
+    }
+    let mut copied_included_files = Vec::new();
+    let mut warnings = Vec::new();
+    if opts.apply_worktree_include {
+        remote_apply_worktree_include(fs, worktree, &mut copied_included_files, &mut warnings)
+            .await;
+    }
+    Ok(WorktreeCreateResult {
+        path: worktree.as_str().to_string(),
+        branch: opts.branch.clone(),
+        copied_included_files,
+        warnings,
+    })
+}
+
+/// Upper bound on workspace entries examined for `.worktreeinclude` matches on a remote host.
+const REMOTE_INCLUDE_SCAN_LIMIT: usize = 50_000;
+
+async fn remote_apply_worktree_include(
+    fs: &dyn WorkspaceFs,
+    worktree: &WsPath,
+    copied: &mut Vec<String>,
+    warnings: &mut Vec<String>,
+) {
+    let Ok(include_path) = WsPath::parse(".worktreeinclude") else {
+        return;
+    };
+    let raw = match fs.read(&include_path).await {
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        Err(FsError::NotFound(_)) => return,
+        Err(e) => {
+            warnings.push(format!("failed reading .worktreeinclude: {e}"));
+            return;
+        }
+    };
+    let rules = match worktree_policy::parse_worktree_include_rules(raw) {
+        Ok(rules) if !rules.is_empty() => rules,
+        Ok(_) => return,
+        Err(e) => {
+            warnings.push(format!("failed parsing .worktreeinclude: {e}"));
+            return;
+        }
+    };
+    let entries = match fs.list(&WsPath::root(), u8::MAX).await {
+        Ok(entries) => entries,
+        Err(e) => {
+            warnings.push(format!("failed listing workspace for .worktreeinclude: {e}"));
+            return;
+        }
+    };
+    let wt_prefix = format!("{}/", worktree.as_str());
+    let mut matched: Vec<String> = entries
+        .iter()
+        .take(REMOTE_INCLUDE_SCAN_LIMIT)
+        .filter(|e| !e.is_dir && !e.is_symlink)
+        .map(|e| e.path.as_str().to_string())
+        .filter(|rel| !rel.starts_with(".androidcode/") && !rel.starts_with(&wt_prefix))
+        .filter(|rel| {
+            worktree_policy::matches_worktree_include(rules.to_vec(), rel.clone(), false)
+                .unwrap_or(false)
+        })
+        .collect();
+    matched.sort();
+    for rel in matched {
+        let (Ok(src), Ok(dest)) = (
+            WsPath::parse(&rel),
+            WsPath::parse(&format!("{}{}", wt_prefix, rel)),
+        ) else {
+            warnings.push(format!("skipped .worktreeinclude '{rel}': invalid path"));
+            continue;
+        };
+        if fs.stat(&dest).await.is_ok() {
+            continue;
+        }
+        match fs.read(&src).await {
+            Ok(bytes) => match fs.write_atomic(&dest, &bytes).await {
+                Ok(()) => copied.push(rel),
+                Err(e) => warnings.push(format!("failed copying .worktreeinclude '{rel}': {e}")),
+            },
+            Err(e) => warnings.push(format!("failed reading .worktreeinclude '{rel}': {e}")),
+        }
+    }
+}
+
+/// P2-03 lát 7: removes a Git worktree on a workspace WITHOUT `LOCAL_FS`. The dirty check and the
+/// removal both run on the host (`git -C <worktree> status`, `git worktree remove`) under the same
+/// policy and lease gate as [`git_worktree_remove`]. `opts.worktree_path` must hold `worktree`.
+pub async fn git_worktree_remove_remote(
+    fs: &dyn WorkspaceFs,
+    worktree: &WsPath,
+    opts: &WorktreeRemoveOptions,
+    gate: &mut WorktreeRemovalGate,
+) -> Result<WorktreeRemoveResult, String> {
+    let dirty_val = if opts.source_missing {
+        Value::Bool(false)
+    } else {
+        match fs.stat(worktree).await {
+            Ok(entry) if entry.is_dir => {
+                let mut args = vec!["-C".to_string(), worktree.as_str().to_string()];
+                args.extend(git_status_args());
+                match fs.git_exec(&args).await {
+                    Ok(out) if out.exit_code == 0 => {
+                        let st = parse_git_status_porcelain_v2(&out.stdout);
+                        Value::Bool(!st.changes.is_empty())
+                    }
+                    _ => Value::Null,
+                }
+            }
+            _ => Value::Bool(false),
+        }
+    };
+    let exec = GitRunner::Fs(fs);
+    git_worktree_remove_with_dirty(&exec, opts, gate, dirty_val).await
 }

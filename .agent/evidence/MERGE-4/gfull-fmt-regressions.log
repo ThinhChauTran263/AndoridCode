@@ -1,0 +1,1 @@
+PASS: check-fmt-regressions.ps1 -- 0 new rustfmt drift vs e164df20 (108 checked, 5 with pre-existing drift only).
