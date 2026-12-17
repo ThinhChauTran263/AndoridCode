@@ -152,7 +152,7 @@ tasks:
       - ".agent/evidence/BUG-2/gfull-summary.txt"
       - ".agent/evidence/BUG-2/invariant-review.md"
       - ".agent/evidence/BUG-2/fix.diff"
-    commits: []
+    commits: ["ad0343848bd9e831bd191c89ceeb73d59cd63ce9"]
     flags: []
 
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
