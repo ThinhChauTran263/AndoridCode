@@ -1,0 +1,19 @@
+== date
+Fri Dec 18 00:09:27 SEAST 2026
+== adb devices
+List of devices attached
+emulator-5554	device
+emulator-5580	offline
+
+== dumpsys window (keyguard)
+      showing=true
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+== locksettings get-disabled
+false
+== uiautomator ids
+resource-id="com.android.systemui:id/keyguard_pin_view"
+text="Enter PIN"
+== getprop
+sdk_gphone64_x86_64
+35

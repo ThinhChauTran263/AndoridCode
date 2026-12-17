@@ -2050,4 +2050,24 @@ tasks:
       - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
     commits: []
     flags: []
-    notes: "ACCEPTED_BASELINE (D-031). 445 la so cu tu MERGE-2/MERGE-3, chua do lai o G-FULL-FINAL; cho so lieu cua agent clippy-baseline."
+    notes: "ACCEPTED_BASELINE (D-031). So do moi G-FULL-FINAL-3 (HEAD f9a667de) bang set-diff vs be7c09da: baseline 402 loi/58 distinct, HEAD 385 loi/55 distinct, new_distinct=0, gone_distinct=3 (G-FULL-FINAL-3/setdiff-D.log). So 445 cu la so MERGE-2/MERGE-3 (dem khac cach)."
+  - id: BUG-11
+    type: bug
+    severity: S2
+    root_cause: "Moi truong: emulator-5554 dang o man hinh khoa PIN (dumpsys window: isKeyguardShowing=true, mCurrentFocus=NotificationShade; uiautomator: keyguard_pin_view + text Enter PIN; locksettings get-disabled=false). Agent khong biet PIN va khong doan hay xoa khoa. Chan P3-05 (chup onboarding, smoke MainActivity) va P2-10 (FastAPI/go/cargo/vite HMR trong Browser app). RF8M718CK6F khong ket noi."
+    title: "emulator-5554 khoa PIN, chan P3-05 va P2-10"
+    phase: 3
+    depends: []
+    gate: null
+    status: OPEN
+    attempts: 3
+    doc_refs:
+      - "HANDOFF yeu cau D-033 viec 1 va 5"
+    dod:
+      - "Con nguoi mo khoa emulator-5554 (hoac cho PIN, hoac cho phep cold-boot AVD voi -wipe-data) roi agent chay lai P3-05 va P2-10."
+    evidence:
+      - ".agent/evidence/BUG-11/diagnostics.log"
+      - ".agent/evidence/BUG-11/lockscreen.png"
+    commits: []
+    flags: [HUMAN_ACTION_REQUIRED]
+    notes: "Da thu: KEYCODE_WAKEUP, wm dismiss-keyguard, swipe len, locksettings verify (Credential null). Khong thu doan PIN, khong locksettings clear, khong wipe-data (ngoai pham vi, khong hoan tac duoc)."

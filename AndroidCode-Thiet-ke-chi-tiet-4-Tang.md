@@ -1,8 +1,8 @@
-# AndroidCode — Thiết kế Chi tiết Runtime 4 Tầng (Đặc tả Triển khai v1.1 — chốt cho Đợt 0–1)
+# AndroidCode — Thiết kế Chi tiết Runtime 4 Tầng (Đặc tả Triển khai v1.2 — cập nhật theo hiện trạng sau Đợt 0–4)
 
-> **Quan hệ tài liệu:** Đi kèm [AndroidCode-Ke-hoach-Runtime-4-Tang.md](file:///d:/VibeCodeProject/AndroidCode/AndroidCode-Ke-hoach-Runtime-4-Tang.md) (**v1.1 — chốt cho Đợt 0–1**). Tài liệu Kế hoạch trả lời *làm gì / vì sao / khi nào*; tài liệu này trả lời *làm thế nào* — thành phần, interface, luồng dữ liệu, ánh xạ vào codebase hiện có, cấu hình, xử lý lỗi và kiểm thử của từng tầng.
+> **Quan hệ tài liệu:** Đi kèm [AndroidCode-Ke-hoach-Runtime-4-Tang.md](file:///d:/VibeCodeProject/AndroidCode/AndroidCode-Ke-hoach-Runtime-4-Tang.md) (**v1.2**). Tài liệu Kế hoạch trả lời *làm gì / vì sao / khi nào*; tài liệu này trả lời *làm thế nào* — thành phần, interface, luồng dữ liệu, ánh xạ vào codebase hiện có, cấu hình, xử lý lỗi và kiểm thử của từng tầng.
 >
-> **Ngày lập:** 2026-12-17 · **Phiên bản:** v1.1 (**chốt cho Đợt 0–1**, nâng v1.2 sau báo cáo Spike Đợt 0 — đã đối chiếu trực tiếp với `rust/Cargo.toml`, `ac-backend`, `ac-tools`, `build.gradle.kts`, `AndroidManifest.xml`) · **Nhánh:** `bots`
+> **Ngày lập:** 2026-12-17 · **Phiên bản:** v1.2 (cập nhật 2026-12-18 theo hiện trạng sau Đợt 0–4, xem Phụ lục D; v1.1 từng chốt cho Đợt 0–1 — đã đối chiếu trực tiếp với `rust/Cargo.toml`, `ac-backend`, `ac-tools`, `build.gradle.kts`, `AndroidManifest.xml`) · **Nhánh:** `bots`
 >
 > **Quy ước:**
 > - *(đề xuất)* — interface / tên file / tên struct mới, tích hợp dần với code hiện có (`ac-backend/src/lib.rs`, `router.rs`, `backends.rs`, `local_pack.rs`, `pack_installer.rs`, `ac-pty/src/port_detector.rs`).
@@ -964,3 +964,24 @@ pub trait CloudSandboxProvider: Send + Sync {
 - **Vòng đời & chi phí:** tự `pause` sau 15 phút không hoạt động (cấu hình được); hiển thị trạng thái + ước tính thời gian chạy trong phiên; nút "Hủy sandbox" xóa dữ liệu.
 - **Dữ liệu:** workspace nằm trong sandbox (Remote-first); khuyến nghị đẩy git thường xuyên; cảnh báo khi sandbox sắp bị nhà cung cấp xóa theo chính sách lưu trữ.
 - **Preview URL công khai:** nếu nhà cung cấp cấp URL công khai, cảnh báo người dùng rằng ai có link đều mở được; ưu tiên cơ chế có token nếu có.
+
+
+## Phụ lục D — Nhật ký thay đổi v1.1 → v1.2 (hiện trạng sau Đợt 0–4)
+
+Ngày: 2026-12-18. Căn cứ: `.agent/DECISIONS.md` (D-021, D-031, D-032, D-033), `.agent/tasks.yaml`, `FINAL_REPORT.md`. Khi mục bên dưới mâu thuẫn với phần thân tài liệu, mục này thắng.
+
+| # | Thay đổi | Mục bị ảnh hưởng | Căn cứ |
+| --- | --- | --- | --- |
+| 1 | `AvfLinuxBackend` và `CloudSandboxProvider`/`CloudFs` hoãn khỏi v1: giữ trait và enum, không có provider; UI ẩn Cloud, AVF báo `Unavailable` kèm lý do. Các đoạn mô tả luồng AVF (C.4) và Cloud (C.9) là thiết kế tham chiếu cho v2, không phải hiện trạng | Phần 3 (AVF), Phần 4.4, C.4, C.9 | D-031 C1/C6 |
+| 2 | `ProotLinuxBackend` đã triển khai (`proot.rs`: layout launch, fake /proc, `ac-setup-debian.sh`, `ac-install` kiểm SHA-256, fallback `PROOT_NO_SECCOMP`, fail-closed ở play); `BackendKind::ProotLinux` chỉ được router chọn sau `set_proot_linux(Some(..))` | Phần 3, C.1, C.2 | P2-06 |
+| 3 | `OciPuller` đã triển khai thuần Rust (`oci/`: Range resume, digest streaming, whiteout, chặn path traversal, staging rồi rename) nhưng chưa có caller production | Phần 3, C.3 | P2-07, `FINAL_REPORT.md` mục 4 |
+| 4 | 6 file `libproot*`/`libtalloc*` (+ `libandroid-shmem`) nằm trong `src/sideload/jniLibs/`; bản play bị cấm bởi `check-play-compliance.ps1` | Phần 3, mục 0.4 | D-033 |
+| 5 | `WorkspaceFs` đã chuyển trong `ac-tools`; `SshCore`, `PortForwarder`, `SftpFs::search_text`/`git_exec` đã có test với Docker sshd thật | Phần 0.3, Phần 4 | P2-01..P2-04 |
+| 6 | `ContainerRuntime` chỉ hỗ trợ `Docker` (đã test thật) và `Podman` (chưa thử); `Kiri` không có adapter, `pull_command` trả lệnh rỗng và fail-closed; `ContainerHost` chưa có caller production | 4.4, C.9 | P3-01, D-031 C8 |
+| 7 | Bỏ `php-wasm` khỏi Tầng 0B; Python (Pyodide), Postgres (PGlite), SQLite (sql.js) đã chạy trong WebView | Phần 0 (bảng tầng), 489, 667 | D-031 C7, P3-03 |
+| 8 | Sync Local-first: `plan_sync` thuần, hash host theo lô (`sha256sum`/`shasum`), xung đột giữ bản host và lưu `<path>.conflict-<unix_ms>` | 4.5 | P3-04 |
+| 9 | `pack_installer` mới (`AtomicPackInstaller`, `PackKeys`): journal, backup, rollback, 2 khóa Ed25519, `PrefixMismatch`, `SecondaryUser`, refcount file chung. Cảnh báo user phụ phía Kotlin chưa có | 2.6, Đợt 4 | P4-01 |
+| 10 | Termux 8022 qua `SshCore` và `RUN_COMMAND` đã chạy trên Termux thật (v0.119.0-beta.3, SHA-256 khớp); quyền và `<queries>` chỉ ở `src/sideload/AndroidManifest.xml` | Đợt 4 | P4-03 |
+| 11 | Leo thang sang ProotLinux khi khớp chữ ký lỗi glibc: hàm có và test, chưa nối vào router chạy thật | 2.6 | P4-04 |
+| 12 | BUG-9 (S3): `ToolDispatcher::new` giữ nguyên cho v1; BUG-10: baseline clippy/fmt chấp nhận, cổng chỉ chặn lỗi mới | 0.3 | D-031, D-033 |
+

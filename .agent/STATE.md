@@ -3,7 +3,6 @@
 - **Branch:** `runtime-4-tier` (worktree `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`)
 
 - CAP NHAT 2026-12-17T23:29:38+07:00: P3-01, P3-03, P4-03 DONE (xem D-032 va .agent/evidence/P4-03/live/LIVE-REPORT.md). P4-03 co Termux THAT tren emulator-5554 (da go sach). Con NEEDS_DEVICE: P0-06, P2-10, P3-05, P4-02, P4-05. RF8M718CK6F khong ket noi.
-- **HEAD truoc commit docs nay:** `2174ae09` (docs(agent): record post-merge gates for swarm/p3-05). Commit docs(agent): record Part C decisions, DROPPED tasks and BUG-9 la HEAD moi.
 - **Last Updated:** 2026-12-17T21:46:24+07:00
 - **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).
 - **Tong so task:** 58 - ACCEPTED_BASELINE 1, DONE 48, DROPPED 3, NEEDS_DEVICE 5, OPEN 1, TODO 0
@@ -13,8 +12,6 @@
 - **IN_PROGRESS / BLOCKED:** (khong) / (khong)
 - **BUG/FIX chua DONE:** BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)
 - **Co EMULATOR_ACCEPTED:** P0-04, P0-08 (rui ro: arm64 tren may 16KB that chua thu).
-- **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
-  - Quan sat luc ghi (git): swarm/p3-05 da gop (f87c5702 + 2174ae09); swarm/ui con 2 commit chua gop (tip 9c68bdc5); swarm/p4-02, swarm/p4-03b, swarm/proot-chain, swarm/p2-10 dang o 833df62d, chua co commit moi. Ten nhanh <-> agent la suy luan, doi chieu lai bang git branch.
 
 **Viec dieu phoi can lam:**
 1. Gop tung nhanh swarm/* vao runtime-4-tier (moi nhanh 1 merge commit); sau moi lan gop chay check-invariants, check-play-compliance, check-anti-fake va test crate lien quan.

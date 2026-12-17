@@ -2,7 +2,7 @@
 
 > **Mục đích tài liệu:** Bản kế hoạch kiến trúc & lộ trình triển khai (**v1.1 — chốt cho Đợt 0–1**) giúp **AndroidCode** (Code Agent, Omni-Bots, Group Rooms, Terminal, Browser Preview) cài đặt và chạy được **mọi ngôn ngữ, thư viện và framework** (React, Vue, Next.js, Nuxt, Angular, Svelte, Tailwind, Node.js/Bun, Python/FastAPI/Django, Go, Rust, PHP/Laravel, Java, C/C++, SQLite/Redis/Postgres, Docker...) xuyên suốt **Android 9 → Android 17 (API 28 → 37)**, đồng thời giữ ranh giới tuân thủ tuyệt đối giữa bản **Google Play (`play`)** và bản **APK cài trực tiếp (`sideload`)**.
 >
-> **Ngày lập:** 2026-12-17 · **Phiên bản:** v1.1 (**chốt cho Đợt 0–1**, nâng v1.2 sau báo cáo Spike Đợt 0 — đã qua phản biện kỹ thuật & đối chiếu trực tiếp codebase, xem *Phụ lục A*) · **Nhánh:** `bots`
+> **Ngày lập:** 2026-12-17 · **Phiên bản:** v1.2 (cập nhật 2026-12-18 theo hiện trạng sau Đợt 0–4, xem Phụ lục C; v1.1 từng chốt cho Đợt 0–1 — đã qua phản biện kỹ thuật & đối chiếu trực tiếp codebase, xem *Phụ lục A*) · **Nhánh:** `bots`
 > **Tài liệu đi kèm:** [AndroidCode-Thiet-ke-chi-tiet-4-Tang.md](file:///d:/VibeCodeProject/AndroidCode/AndroidCode-Thiet-ke-chi-tiet-4-Tang.md) *(đặc tả triển khai v1.1 Rust/Kotlin/Web UI + Phụ lục C)* · **Tài liệu nền:** [AndroidCode-Ke-hoach-tong-the.md](file:///d:/VibeCodeProject/AndroidCode/AndroidCode-Ke-hoach-tong-the.md), [AndroidCode-Kien-truc-ky-thuat.md](file:///d:/VibeCodeProject/AndroidCode/AndroidCode-Kien-truc-ky-thuat.md), [packs/README.md](file:///d:/VibeCodeProject/AndroidCode/packs/README.md).
 >
 > **Quy ước:** Các con số hiệu năng/tương thích đánh dấu *(ước lượng)* chưa được đo trên thiết bị của dự án; các khẳng định đánh dấu **cần kiểm chứng** sẽ được xác nhận ở **Đợt 0 (Spike)** trước khi cam kết.
@@ -36,6 +36,7 @@
 - [7. Lộ trình Triển khai 5 Đợt (Đợt 0 → 4) & Tiêu chí Nghiệm thu](#7-lộ-trình-triển-khai-5-đợt-đợt-0--4--tiêu-chí-nghiệm-thu)
 - [8. Quyết định Kiến trúc đã chốt & Câu hỏi còn mở](#8-quyết-định-kiến-trúc-đã-chốt--câu-hỏi-còn-mở)
 - [Phụ lục A — Nhật ký thay đổi v1.0 → v1.1 (chốt cho Đợt 0–1)](#phụ-lục-a--nhật-ký-thay-đổi-v10--v11-chốt-cho-đợt-01)
+- [Phụ lục C — Nhật ký thay đổi v1.1 → v1.2 (hiện trạng sau Đợt 0–4)](#phụ-lục-c--nhật-ký-thay-đổi-v11--v12-hiện-trạng-sau-đợt-04)
 - [Phụ lục B — Nguồn tham khảo](#phụ-lục-b--nguồn-tham-khảo)
 
 ---
@@ -415,7 +416,7 @@ Nguyên tắc sắp xếp: **kiểm chứng giả định rủi ro trước khi 
 
 ## 8. Quyết định Kiến trúc đã chốt & Câu hỏi còn mở
 
-**Đã chốt (v1.1 — chốt cho Đợt 0–1; cập nhật v1.2 sau báo cáo Spike Đợt 0):**
+**Đã chốt (v1.1 cho Đợt 0–1; v1.2 cập nhật theo hiện trạng 2026-12-18, các mục 8–15 là bổ sung v1.2):**
 1. **Giữ 2 flavor `play` / `sideload`** với tài khoản Pro dùng chung; bản `sideload` tách `applicationId` riêng (đề xuất `dev.androidcode.app.sideload`, chốt ở Đợt 0) và hoàn tất Android developer verification.
 2. **Tầng 0 khởi đầu bằng `esbuild-wasm` + `@vue/compiler-sfc`** đóng sẵn trong `assets/` sau interface `Transformer`; `oxc` native là tối ưu về sau.
 3. **Tầng 2A mặc định Debian ARM64 (`glibc`)**, Alpine là tùy chọn.
@@ -423,6 +424,14 @@ Nguyên tắc sắp xếp: **kiểm chứng giả định rủi ro trước khi 
 5. **Workspace cho backend ngoài mặc định Remote-first** qua `WorkspaceFs` / `SftpFs`, kèm `search_text()` & `git_exec()` chạy phía server; mọi tool chạm workspace phải đi qua `WorkspaceFs`/`spawn()` (cờ `remote_safe` + `UnsupportedOnRemoteWorkspace` trong lúc chuyển đổi `ac-tools`).
 6. **Quyền Termux tách riêng vào `src/sideload/AndroidManifest.xml`**; `useLegacyPackaging` ở bản `play` chỉ tắt sau khi bản `play` không còn gọi `libandroidcode_pty_helper.so`.
 7. **`BackendKind::LocalKiri`** đánh dấu `#[deprecated]`, `status() -> Unavailable` (chỉ giữ tương thích build); `kiri` chỉ dùng làm `ContainerRuntime::Kiri` trên host Linux (T2B/T3) và tham khảo lớp kéo/giải nén OCI cho T2A.
+8. **(v1.2) Tầng 2B AVF và Cloud Sandbox hoãn khỏi v1** (D-031 C1/C6): P0-05, P2-08, P3-02 là DROPPED. Giữ trait, không có provider; UI ẩn mục Cloud, AVF hiển thị `Unavailable` kèm lý do.
+9. **(v1.2) Tầng 2A PRoot = GO có điều kiện** (D-031 C2, EMULATOR_ACCEPTED): libproot chạy trên AVD API 37 (4 KB và 16 KB) và Galaxy S10 (arm64, API 31). Workload Debian x86_64 trên AVD 16 KB lỗi SIGBUS (rootfs x86_64 cần 4 KB); arm64 trên máy 16 KB thật chưa thử.
+10. **(v1.2) Bỏ `php-wasm` và adapter `kiri` khỏi v1** (D-031 C7/C8): giấy phép php-wasm chưa rõ, kiri không chạy được trên Android và CLI chưa xác minh. Container trên host chỉ hỗ trợ Docker (đã thử thật) và Podman (chưa thử). PHP chạy qua SSH/PRoot.
+11. **(v1.2) Bản sideload mang đúng 6 file `libproot*`/`libtalloc*`** (+ `libandroid-shmem`), cả debug lẫn release, tất cả 16 KB PASS (D-033). Bản `play` mang 0 file như vậy (I-1).
+12. **(v1.2) `WorkspaceFs` đã được chuyển** cho các tool trong `ac-tools` (P2-03, cờ `remote_safe` chỉ đặt khi có test thật trên `SftpFs`); `Command::new("ssh")` đã bị loại (P2-01).
+13. **(v1.2) BUG-9 (S3) chấp nhận cho v1** (D-033): `ToolDispatcher::new` giữ nguyên; `spill_dir`, `economizer_*`, `CrewCoordinator` dùng `workspace_root/.androidcode`, trên workspace remote là thư mục placeholder cục bộ. Backlog v2.
+14. **(v1.2) Cổng chất lượng**: baseline clippy (BUG-10) và rustfmt drift (B-02) được chấp nhận; cổng chỉ chặn lỗi mới (`check-fmt-regressions.ps1`, set-diff clippy).
+15. **(v1.2) Đợt 4**: `pack_installer` có journal/rollback/2 khóa/PrefixMismatch (P4-01), Termux 8022 đã chạy thật (P4-03); build pack CI (P4-02) và benchmark T1 so với T2A (P4-05) chờ chạy `packs.yml` trên GitHub.
 
 **Câu hỏi còn mở (trả lời sau Đợt 0):**
 1. PRoot có ổn định trên Android 17 thật và máy 16KB không?
@@ -451,3 +460,22 @@ Nguyên tắc sắp xếp: **kiểm chứng giả định rủi ro trước khi 
 - Android 17 Beta 4 (Safer Dynamic Code Loading cho native library) — https://developer.android.com/blog/posts/the-fourth-beta-of-android-17
 - Termux `RUN_COMMAND` intent — https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
 - Termux: Phantom Process Killer — https://github.com/termux/termux-app/issues/2366
+
+
+## Phụ lục C — Nhật ký thay đổi v1.1 → v1.2 (hiện trạng sau Đợt 0–4)
+
+Ngày: 2026-12-18. Nguồn sự thật: `.agent/DECISIONS.md` (D-021, D-031, D-032, D-033), `.agent/tasks.yaml`, `FINAL_REPORT.md`.
+
+| # | Phiên bản | Thay đổi | Mục | Căn cứ |
+| --- | --- | --- | --- | --- |
+| 1 | v1.2 | AVF (`AvfLinuxBackend`) và Cloud Sandbox hoãn khỏi v1; P0-05, P2-08, P3-02 = DROPPED | 2.1, 4.3, 4.4, 7 (Đợt 2, 3), 8 | D-031 C1/C6 |
+| 2 | v1.2 | PRoot (T2A) = GO có điều kiện, gắn cờ EMULATOR_ACCEPTED; ghi rõ workload Debian x86_64 trên AVD 16 KB lỗi SIGBUS và arm64 16 KB thật chưa thử | 4.3, 5.1, 7 (Đợt 0, 2) | D-031 C2, `docs/spike/REPORT-dot0.md` |
+| 3 | v1.2 | Bỏ `php-wasm` khỏi Tầng 0B và bỏ adapter `kiri`; giữ Docker, Podman chưa thử | 4.4, 5.3, 7 (Đợt 3) | D-031 C7/C8, P3-01 |
+| 4 | v1.2 | Bản sideload có 6 file `libproot*`/`libtalloc*` (+ `libandroid-shmem`) ở cả debug và release; `play` = 0 | 3.1, 3.2, 7 (Đợt 2) | D-033, `G-FULL-FINAL-3/proot-entries-in-apks.log` |
+| 5 | v1.2 | `WorkspaceFs`/`SftpFs`/`SshCore` (russh + russh-sftp) đã triển khai; `Command::new("ssh")` đã bị loại; `remote_safe` chỉ đặt khi có test thật | 4.4, 4.5, 7 (Đợt 2) | P2-01..P2-04 |
+| 6 | v1.2 | Local-first Sync (manifest, xung đột `.conflict-<ts>`) đã triển khai và test trên Docker sshd thật | 4.5, 7 (Đợt 3) | P3-04 |
+| 7 | v1.2 | Pyodide, PGlite, sql.js đã chạy trong WebView (wasm-runtime 20/20, `WasmReplUiTest` 1/1 trên emulator-5554) | 4.1, 7 (Đợt 3) | P3-03 |
+| 8 | v1.2 | Đợt 4: `pack_installer` journal/rollback/2 khóa/PrefixMismatch; Termux 8022 và RUN_COMMAND chạy thật; build pack CI và benchmark T1 chưa chạy | 4.2, 7 (Đợt 4) | P4-01, P4-03, P4-02, P4-05 |
+| 9 | v1.2 | Ghi nhận BUG-9 (S3, chấp nhận v1) và BUG-10 (baseline clippy/fmt) | 8 | D-031, D-033 |
+| 10 | v1.2 | Phần chưa nối dây: `OciPuller`, `ContainerHost`, leo thang P4-04, cảnh báo user phụ phía Kotlin | 7 (Đợt 2, 3, 4) | `FINAL_REPORT.md` mục 4 |
+

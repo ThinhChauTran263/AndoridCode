@@ -385,3 +385,15 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **P3-01 DONE:** Docker engine that 6/6 PASS (.agent/evidence/P3-01/docker-live.log, exit 0). Host khong co Podman (where podman: khong tim thay) nen Podman chua kiem chung tren may that; adapter Podman giu nhu duong tuy chon, khong chan DONE. Go NEEDS_HOST, PODMAN_UNVERIFIED.
 - **P3-03 DONE:** wasm-runtime 20/20, WasmReplUiTest 1/1 tren emulator-5554 (PIN da tat), web build exit 0. Bang chung: .agent/evidence/P3-03/final/.
 - **Secret scan (quyet dinh cua con nguoi):** 5 file evidence cu (BUG-2/3/4, BUG-S3) khop pattern A5 la fixture/chuoi vi du, 0 than khoa that. GIU NGUYEN log tho, khong redact lich su.
+
+## D-033 (2026-12-18) - Quyet dinh cua con nguoi sau kiem toan HEAD 5dc9c74a9
+- **sideloadRelease mang libproot\*/libtalloc\* (CHON a, CHAP NHAN):** sau D-031 mo P2-06, cong G-FULL chot lai: play APK = 0 libproot*/libtalloc* (I-1); sideloadDebug va sideloadRelease = dung 6 file libproot*/libtalloc* (+ libandroid-shmem neu co), tat ca 16KB PASS. Thay the dieu kien A5 cu (va DECISIONS dong 98 chi ap cho ban build tam S10). Da bo muc 4 khoi HUMAN_REQUEST.md.
+- **BUG-9 (S3):** CHAP NHAN cho v1, giu nguyen ToolDispatcher::new; ghi vao rui ro/backlog v2 trong FINAL_REPORT.md.
+- **Giao them:** P3-05 + emulator smoke, P2-10 (FastAPI/go/cargo/vite HMR trong PRoot), FINAL_REPORT day du, STATE/HUMAN_REQUEST gon, ke hoach+thiet ke len v1.2, xu ly UNVERIFIED, go worktree swarm-ui (chi khi chung minh giong het), chay lai cong cuoi.
+- **swarm-ui:** 5 file tracked da sua + WasmReplTab.tsx + WasmReplUiTest.kt giong het (git hash-object) runtime-4-tier; 22 file evidence chua track trung noi dung voi .agent/evidence/P3-03/pin-blocked-run/ va final/ tren runtime-4-tier; tip swarm/ui 9c68bdc53 la tien than cua runtime-4-tier. Sao luu patch: .agent/tmp/swarm-ui-backup.patch (khong commit). Go bang git worktree remove --force vi con file chua commit nhung da chung minh trung lap (khong dung git reset).
+
+## D-034 (2026-12-18) - Xu ly UNVERIFIED, ghi BUG-11, nang tai lieu len v1.2
+- Agent ghi nhan, khong phai quyet dinh moi cua con nguoi: U-01..U-06 va Podman chuyen thanh trang thai co chu (bang trong DISCREPANCIES.md muc 2026-12-18). Khong cai nao chan v1.
+- BUG-11 (S2, moi truong): emulator-5554 van khoa PIN. P3-05 va P2-10 giu NEEDS_DEVICE (khong DONE). Khong doan PIN, khong clear khoa, khong wipe-data.
+- Ke hoach Phu luc C va Thiet ke Phu luc D la nhat ky v1.1 -> v1.2. Doi ten Phu luc B -> C trong Ke hoach vi trung ten voi Phu luc B Nguon tham khao co san.
+- Ghi chu doi chieu: BUG-10 nay dung so set-diff G-FULL-FINAL-3 (385 loi / 55 distinct, new_distinct=0), thay cho 445 cu.

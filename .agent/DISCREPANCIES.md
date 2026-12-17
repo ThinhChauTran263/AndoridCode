@@ -93,3 +93,18 @@
 - Su that (dem entry trong zip, .agent/evidence/G-FULL-FINAL-3/proot-entries-in-apks.log): play/debug = 0; sideload/debug = 6; sideload/release (unsigned) = 6 (libproot.so, libproot-loader.so, libtalloc.so x arm64-v8a, x86_64). Nguon: android/app/src/sideload/jniLibs/ (commit 6f140a15, P2-06), nen vao CA sideloadDebug lan sideloadRelease.
 - Mau thuan: PHAN A5 (prompt tiep quan) yeu cau kiem tra sideloadRelease KHONG co libproot*; DECISIONS.md dong 98 (D cu cho ban build tam tren S10) cam libproot vao sideloadRelease. Nguoc lai, Ke hoach dong 90 va D-031 (T2A = GO co dieu kien) cho phep ban sideload mang libproot.so; I-1 chi cam o ban play (play = 0 entry, PASS).
 - Phat hien phu: buoc no-proot-in-apks cua G-FULL-FINAL-2 bao exit 0 du sideload release co 6 entry - tuc la buoc do khong that su kiem tra; check-play-compliance.ps1 muc 4 da duoc P2-06 noi long (chi cam o play). KHONG tu dien giai lai quyet dinh: dua con nguoi chon (xem HUMAN_REQUEST muc 4).
+
+## 2026-12-18 (xu ly UNVERIFIED)
+Moi muc UNVERIFIED duoi day da duoc xac minh hoac chuyen thanh quyet dinh co chu (D-034). Agent ghi nhan; con nguoi co the doi.
+
+| ID | Ket qua | Can cu | Chu |
+| --- | --- | --- | --- |
+| U-01 | Xac minh MOT PHAN: libproot chay tren AVD API 37 (4 KB va 16 KB) va Galaxy S10 (arm64, API 31). May that Android 17 / arm64 16 KB: chua co. Chap nhan EMULATOR_ACCEPTED | D-031 C2/C5, docs/spike/REPORT-dot0.md | Con nguoi (can may that neu muon xoa rui ro) |
+| U-02 | Khong xac minh, bo khoi v1: P0-05 va P2-08 DROPPED, AVF bao Unavailable | D-031 C1/C6 | Con nguoi (v2) |
+| U-03 | Xac minh MOT PHAN: S10 dinh 11 tien trinh, 6840 ms; moc T2A 5988 ms tren API 37. Chua do Termux/AVF va chua do rieng --link2symlink vs package-import-method=copy | .agent/evidence/P0-06/s10-default/p006-highlights.log, REPORT-dot0 | P0-06 NEEDS_DEVICE; P4-05 sau khi chay packs.yml |
+| U-04 | VERIFIED (P0-07), khong doi | muc U-04 o tren | - |
+| U-05 | Khong xac minh, bo khoi v1: khong co adapter kiri, ContainerRuntime::Kiri fail-closed | D-031 C8, P3-01 | Con nguoi (v2) |
+| U-06 | Khong xac minh: Tailscale SSH voi russh va goi rolldown/@tailwindcss/oxide/lightningcss tren android-arm64 chua thu. Khong chan v1 (SSH dung khoa Ed25519 + sshd thong thuong, test Docker that) | khong co log | Con nguoi (khi co may arm64 va host Tailscale) |
+| P3-01 Podman | Khong xac minh: host khong co Podman; chi Docker thu that (6/6, 7 test) | .agent/evidence/P3-01/REPORT.md | Con nguoi (host co Podman) |
+
+BUG-11 (S2, moi truong): xem .agent/evidence/BUG-11/diagnostics.log.
