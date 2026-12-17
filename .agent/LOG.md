@@ -313,3 +313,7 @@
 
 ### 2026-12-17T20:35:00+07:00 - [FIX-3] DONE
 - use_skill tren workspace remote doc skill qua WorkspaceFs. Test live Docker before 101, after 0; hoi quy xanh; fmt/anti-fake/invariants/play-compliance 0. delegate_subagent con lai (FIX-4). Xem D-027; evidence: FIX-3.
+
+
+### 2026-12-17T20:45:00+07:00 - [FIX-4] DONE
+- delegate_subagent tren workspace remote doc profile qua WorkspaceFs. Test live Docker before 101, after 0; hoi quy xanh; daemon xanh khi chay lai -j 2; fmt/anti-fake/invariants/play-compliance 0. Xem D-028; evidence: FIX-4.

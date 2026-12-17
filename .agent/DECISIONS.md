@@ -342,3 +342,10 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **root_cause:** `use_skill` la `remote_safe=true` nhung loader quet `workspace_root` bang `std::fs` (AUDIT-TABLES (c) diem 3; A3; I-5).
 - **Da lam:** them `load_skill_content_remote` trong `skills.rs`: skill workspace duoc liet ke/doc qua `WorkspaceFs` (toi da 200 lan doc); skill cua plugin va skill dung san van lay phia app. Workspace local giu nguyen. Test moi `fix_3_remote_use_skill_tests.rs` tren Docker sshd :22229 (before 101, after 0). Khong TEST_CHANGED.
 - **Chua lam:** `delegate_subagent`: `discover_subagent_profiles` van doc `workspace_root/.androidcode/agents` va `.claude/agents` bang `std::fs`, nghia la profile subagent tuy chinh tren host khong thay duoc. Se mo FIX-4. `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03.
+
+
+## D-028 (2026-12-17T20:45:00+07:00) - FIX-4 (S2): delegate_subagent tren workspace remote doc profile qua WorkspaceFs
+- **root_cause:** `resolve_subagent_profile` quet `workspace_root/.androidcode/agents` va `.claude/agents` bang `std::fs` (AUDIT-TABLES (c) diem 3; A3; I-5).
+- **Da lam:** them `discover_subagent_profiles_remote` / `resolve_subagent_profile_remote` trong `subagents.rs` (WorkspaceFs, toi da 100 file); `SubagentRunner` dung chung khi backend khong co `LOCAL_FS`. Profile dung san va thu muc agent cua plugin van lay phia app. Test moi `fix_4_remote_delegate_subagent_tests.rs` tren Docker sshd :22229 voi LLM kich ban (before 101, after 0). Khong TEST_CHANGED.
+- **Luu y:** `cargo test -p ac-daemon` lan dau exit 101 do E0786 paging file too small (loi tai nguyen, khong test nao chay); chay lai `-j 2` exit 0. O D: day 100 phan tram (5.6 GB trong), nen don `target/` truoc G-FULL cuoi.
+- **Chua lam:** `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03. Con lai trong AUDIT-TABLES: cac diem khac chua xu ly; con 5 tool connector/khac chua co test live (UNVERIFIED).

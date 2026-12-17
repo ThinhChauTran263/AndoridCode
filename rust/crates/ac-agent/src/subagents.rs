@@ -423,16 +423,30 @@ pub fn discover_subagent_profiles(
     workspace_root: &Path,
     extra_agent_dirs: &[PathBuf],
 ) -> Vec<SubagentProfile> {
+    discover_subagent_profiles_inner(workspace_root, true, extra_agent_dirs)
+}
+
+/// `include_workspace_dirs = false` skips `workspace_root/.androidcode/agents` and
+/// `workspace_root/.claude/agents` (a remote workspace has no local copy of them).
+fn discover_subagent_profiles_inner(
+    workspace_root: &Path,
+    include_workspace_dirs: bool,
+    extra_agent_dirs: &[PathBuf],
+) -> Vec<SubagentProfile> {
     let mut by_name: BTreeMap<String, SubagentProfile> = BTreeMap::new();
     for builtin in builtin_subagent_profiles() {
         by_name.insert(builtin.name.to_ascii_lowercase(), builtin);
     }
 
     let ws_jail = WorkspaceJail::new(workspace_root.to_path_buf(), Vec::new()).ok();
-    let workspace_dirs = [
-        workspace_root.join(".androidcode").join("agents"),
-        workspace_root.join(".claude").join("agents"),
-    ];
+    let workspace_dirs: Vec<PathBuf> = if include_workspace_dirs {
+        vec![
+            workspace_root.join(".androidcode").join("agents"),
+            workspace_root.join(".claude").join("agents"),
+        ]
+    } else {
+        Vec::new()
+    };
 
     let mut candidate_dirs: Vec<(PathBuf, bool)> = Vec::new();
     for dir in extra_agent_dirs {
@@ -516,6 +530,81 @@ pub fn resolve_subagent_profile(
 ) -> Option<SubagentProfile> {
     let target = role_or_name.trim().to_ascii_lowercase();
     discover_subagent_profiles(workspace_root, extra_agent_dirs)
+        .into_iter()
+        .find(|p| p.name.to_ascii_lowercase() == target)
+}
+
+/// Upper bound on remote agent markdown files read per lookup (each read is an SFTP round trip).
+const MAX_REMOTE_AGENT_FILES: usize = 100;
+
+/// FIX-4 (I-5): like [`discover_subagent_profiles`] for a workspace without `LOCAL_FS`. Custom
+/// profiles (`.androidcode/agents/*.md`, `.claude/agents/*.md`) are read from the HOST through
+/// `WorkspaceFs`; the local placeholder directory is never scanned. Built-in profiles and plugin
+/// agent dirs belong to the app, so they still come from the app side.
+pub async fn discover_subagent_profiles_remote(
+    fs: &dyn ac_backend::WorkspaceFs,
+    extra_agent_dirs: &[PathBuf],
+) -> Vec<SubagentProfile> {
+    let mut by_name: BTreeMap<String, SubagentProfile> =
+        discover_subagent_profiles_inner(Path::new(""), false, extra_agent_dirs)
+            .into_iter()
+            .map(|p| (p.name.to_ascii_lowercase(), p))
+            .collect();
+    let mut reads = 0usize;
+    for dir in [".androidcode/agents", ".claude/agents"] {
+        let Ok(dir_path) = ac_backend::WsPath::parse(dir) else {
+            continue;
+        };
+        let Ok(entries) = fs.list(&dir_path, 1).await else {
+            continue;
+        };
+        let mut files: Vec<ac_backend::FsEntry> = entries
+            .into_iter()
+            .filter(|e| {
+                !e.is_dir
+                    && !e.is_symlink
+                    && e.path.as_str().to_ascii_lowercase().ends_with(".md")
+            })
+            .collect();
+        files.sort_by(|a, b| a.path.as_str().cmp(b.path.as_str()));
+        for entry in files {
+            if reads >= MAX_REMOTE_AGENT_FILES {
+                return by_name.into_values().collect();
+            }
+            reads += 1;
+            let rel = entry.path.as_str().to_string();
+            let file_name = rel.rsplit('/').next().unwrap_or("");
+            let stem = file_name
+                .get(..file_name.len().saturating_sub(3))
+                .unwrap_or(file_name);
+            if stem.is_empty() {
+                continue;
+            }
+            let Ok(bytes) = fs.read(&entry.path).await else {
+                continue;
+            };
+            let raw = String::from_utf8_lossy(&bytes).into_owned();
+            if let Ok(profile) = parse_custom_agent_markdown(&raw, stem, &rel) {
+                let key = profile.name.to_ascii_lowercase();
+                // Built-in `explore` remains strictly read-only even if shadowed
+                if key == "explore" && !profile.read_only {
+                    continue;
+                }
+                by_name.insert(key, profile);
+            }
+        }
+    }
+    by_name.into_values().collect()
+}
+
+pub async fn resolve_subagent_profile_remote(
+    fs: &dyn ac_backend::WorkspaceFs,
+    role_or_name: &str,
+    extra_agent_dirs: &[PathBuf],
+) -> Option<SubagentProfile> {
+    let target = role_or_name.trim().to_ascii_lowercase();
+    discover_subagent_profiles_remote(fs, extra_agent_dirs)
+        .await
         .into_iter()
         .find(|p| p.name.to_ascii_lowercase() == target)
 }
@@ -643,9 +732,23 @@ impl SubagentRunner {
             ));
         }
 
-        let profile =
+        let resolved = if self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS)
+        {
             resolve_subagent_profile(&self.workspace_root, &request.role, &self.extra_agent_dirs)
-                .ok_or_else(|| format!("Unknown subagent role or profile '{}'", request.role))?;
+        } else {
+            let ws_ref = ac_backend::WorkspaceRef::new(
+                self.workspace_id.clone(),
+                self.workspace_root.clone(),
+            );
+            let fs = self.backend.workspace_fs(&ws_ref);
+            resolve_subagent_profile_remote(fs.as_ref(), &request.role, &self.extra_agent_dirs)
+                .await
+        };
+        let profile = resolved
+            .ok_or_else(|| format!("Unknown subagent role or profile '{}'", request.role))?;
 
         if self.parent_read_only && !profile.read_only {
             return Err(format!(

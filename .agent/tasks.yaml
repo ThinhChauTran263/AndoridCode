@@ -1767,3 +1767,39 @@ tasks:
       - ".agent/evidence/FIX-3/check-invariants.exit"
       - ".agent/evidence/FIX-3/grep-remote-skill-loader.log"
     commits: ["0b2ffac5"]
+
+  - id: FIX-4
+    type: bug
+    severity: S2
+    root_cause: "delegate_subagent khai bao remote_safe=true nhung resolve_subagent_profile quet workspace_root/.androidcode/agents va .claude/agents bang std::fs; tren workspace SSH do la thu muc placeholder cuc bo nen profile tren host khong thay duoc, profile cuc bo gia thay duoc. Vi pham I-5 va A3 cua P2-03."
+    title: "delegate_subagent tren workspace remote doc profile qua WorkspaceFs"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 3"
+      - "DECISIONS.md D-028"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_4_remote_delegate_subagent_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2/3/4 + production_features + wave_b + agent_loop + p1_05 gate + p2_03_cd + bug_3 exit 0; ac-daemon exit 0 khi chay lai -j 2"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; o D: day 100 phan tram; chua kiem tren thiet bi that"
+    evidence:
+      - ".agent/evidence/FIX-4/REPORT.md"
+      - ".agent/evidence/FIX-4/before.log"
+      - ".agent/evidence/FIX-4/before.exit"
+      - ".agent/evidence/FIX-4/after.log"
+      - ".agent/evidence/FIX-4/after.exit"
+      - ".agent/evidence/FIX-4/regress.exit"
+      - ".agent/evidence/FIX-4/daemon.exit"
+      - ".agent/evidence/FIX-4/daemon-retry.exit"
+      - ".agent/evidence/FIX-4/fmt-regressions.exit"
+      - ".agent/evidence/FIX-4/anti-fake.exit"
+      - ".agent/evidence/FIX-4/check-invariants.exit"
+      - ".agent/evidence/FIX-4/play-compliance.exit"
+      - ".agent/evidence/FIX-4/grep-remote-subagent-discovery.log"
+    commits: []

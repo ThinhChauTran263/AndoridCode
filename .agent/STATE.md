@@ -101,3 +101,7 @@
 
 ## Cap nhat 2026-12-17T20:35+07:00
 - FIX-3 (S2) DONE (D-027). Con lai tu AUDIT-TABLES diem 3: delegate_subagent (profile tuy chinh doc dia cuc bo) -> FIX-4; cac diem khac chua xu ly; clippy baseline B-03.
+
+
+## Cap nhat 2026-12-17T20:45+07:00
+- FIX-4 (S2) DONE (D-028). Diem 1 va 3 cua AUDIT-TABLES da dong (FIX-2, FIX-3, FIX-4). Con: cac diem dang ngo con lai, clippy baseline B-03, o D: day (don target/ truoc G-FULL).

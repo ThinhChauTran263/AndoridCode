@@ -215,3 +215,6 @@
 
 
 > **CAP NHAT 2026-12-17T20:35+07:00:** FIX-3 DONE (D-027). Viec tiep: FIX-4 cho delegate_subagent (discover_subagent_profiles + SubagentRunner dung std::fs tren workspace_root), roi cac diem dang ngo con lai trong AUDIT-TABLES. Docker `ac-test-sshd` :22229 va `ac-p3-01-gw` van chay, don khi ket thuc.
+
+
+> **CAP NHAT 2026-12-17T20:45+07:00:** FIX-4 DONE (D-028). Viec tiep: xu ly cac diem dang ngo con lai trong `.agent/AUDIT-TABLES.md`, don `target/` (o D: 100 phan tram) roi chay G-FULL cuoi + bao cao cuoi; don container `ac-test-sshd` (:22229) va `ac-p3-01-gw`.
