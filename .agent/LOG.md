@@ -176,3 +176,11 @@
     - Chế độ tắt giới hạn (`max_phantom_processes=2147483647`, `is_sync_disabled_for_tests=true`): `pnpm + vite` đạt `peak=9` process (`7242ms`, `killed_externally=0`); stress 45 con (`peak=92` process): `aliveAfter25s=45`, `killed_externally=0`, ghi nhận 90 dòng `PhantomProcessRecord` trong `ActivityManager` logcat.
     - Đã **khôi phục mặc định** (`device-config-restored.log` khớp 100% `device-config-before.log`: `is_sync_disabled_for_tests=false`, `max_phantom_processes=null`, `dumpsys max_phantom_processes=32`) và xóa `files/spike_proot` khỏi S10.
 - **Bằng chứng:** `.agent/evidence/P0-04/SCV41_api31_arm64_4kb/`, `.agent/evidence/P0-06/`.
+
+
+### 2026-12-17T11:48:00+07:00 — [P2-01] Triển khai SshCore thuần Rust (`russh` + `russh-sftp` + AES-256-GCM + TOFU `known_hosts`)
+- Bổ sung `russh 0.66.2` (backend `ring`, không `aws-lc-rs`), `russh-sftp 4.0.0`, `aes-gcm 0.10.3` vào workspace.
+- Tạo `ac-backend/src/ssh/{keys.rs,known_hosts.rs,session.rs,mod.rs}`: sinh khóa Ed25519, mã hóa AES-256-GCM với master key từ Keystore (`EncryptedSshKeyStore`), TOFU `KnownHostsStore` chặn cứng `HostKeyMismatch` (I-8), `SshCore` ghép kênh `exec`/`SFTP`/`PTY` (`tmux new-session -A -s`)/`direct-tcpip`/`ProxyJump`, keepalive 15s + reconnect backoff `1->2->5->10->30s`.
+- Xóa hoàn toàn `Command::new("ssh")` & `run_ssh_command()` khỏi `backends.rs`; nối `RemoteSshBackend` & `AvfLinuxBackend` sang `SshCore`.
+- Kiểm chứng: `cargo clippy --lib -D warnings` PASS, 30/30 test `ac-backend` PASS trên Docker `openssh-server` thật, `cargo ndk` arm64-v8a + x86_64 16KB PASS (4/4 ELF), `check-anti-fake` 0 vi phạm.
+- **Bằng chứng:** `.agent/evidence/P2-01/`.

@@ -76,6 +76,7 @@ async fn phase3_backends_expose_kinds_envs_and_file_ops() {
         identity_file: Some(PathBuf::from("/tmp/id_ed25519")),
         remote_workspace_root: "/srv/repo".into(),
         kiri: KiriContainerConfig::default(),
+        ssh_core: None,
     };
     assert_eq!(ssh.kind(), BackendKind::RemoteSsh);
     let ssh_args = ssh.build_ssh_args(&spec);

@@ -719,13 +719,20 @@ tasks:
     phase: 2
     depends: [HG0-01, P1-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 4.1", "Kế hoạch 4.4, Đợt 2"]
     dod:
       - "SshCore thuần Rust (russh + russh-sftp) thay hoàn toàn Command::new('ssh') trong backends.rs"
       - "Khóa Ed25519 mã hóa AES-256-GCM qua Android Keystore, TOFU known_hosts, HostKeyMismatch chặn cứng (I-8), keepalive 15s + reconnect backoff + tmux attach"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P2-01/cargo-clippy.log"
+      - ".agent/evidence/P2-01/cargo-test-live-ssh.log"
+      - ".agent/evidence/P2-01/cargo-check-workspace.log"
+      - ".agent/evidence/P2-01/no-command-ssh.log"
+      - ".agent/evidence/P2-01/cargo-ndk-jni.log"
+      - ".agent/evidence/P2-01/verify-16kb.log"
+      - ".agent/evidence/P2-01/check-anti-fake.log"
     commits: []
     flags: []
 

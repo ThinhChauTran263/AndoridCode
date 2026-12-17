@@ -248,6 +248,7 @@ fn env_remote_ssh_config() -> Option<RemoteSshBackend> {
             enabled: kiri_enabled,
             ..KiriContainerConfig::default()
         },
+        ssh_core: None,
     })
 }
 
@@ -585,6 +586,7 @@ impl BackendRouterConfig {
                 image: kiri_image_env,
                 ..KiriContainerConfig::default()
             },
+            ssh_core: None,
         };
 
         Self {

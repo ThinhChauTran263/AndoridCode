@@ -5,6 +5,7 @@ pub mod local_pack;
 pub mod pack_installer;
 pub mod router;
 pub mod runtime_config;
+pub mod ssh;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -36,6 +37,13 @@ pub use router::{
 pub use runtime_config::{
     detect_t1_escalation_signature, CompatEscalation, CompatStore, RuntimeConfig,
     RuntimeLimitsConfig, RuntimePreviewConfig, RuntimeSection, SyncMode, T1_ESCALATION_SIGNATURES,
+};
+pub use ssh::{
+    build_tmux_attach_command, generate_ed25519_keypair, parse_openssh_private_key,
+    public_key_info, sanitize_key_id, EncryptedSshKeyStore, GeneratedSshKey, HostKeyPolicy,
+    HostKeyVerification, KnownHostEntry, KnownHostsStore, ProbedHostKey, SshAuth, SshConnectConfig,
+    SshCore, SshPtyHandle, SshPublicKeyInfo, DEFAULT_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_MAX,
+    DEFAULT_RECONNECT_BACKOFF_SECS,
 };
 
 /// Distribution flavor of the running AndroidCode build (matches Gradle `distribution` dimension).

@@ -22,6 +22,9 @@ use tokio_util::sync::CancellationToken;
 
 use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
 use crate::router::detect_kiri_binary;
+use crate::ssh::{
+    shell_escape, HostKeyPolicy, KnownHostsStore, SshAuth, SshConnectConfig, SshCore,
+};
 use crate::{
     AndroidRuntimePaths, BackendError, BackendErrorCode, BackendKind, Capabilities, CommandOutput,
     CommandSpec, ExecutionBackend, FileSlice, LineRange, RuntimeBackendStatus, SetupStep,
@@ -485,13 +488,15 @@ impl ExecutionBackend for ExternalTermuxBackend {
     }
 }
 
-/// Android 15/16 AVF Linux Terminal VM backend with optional `kiri` container isolation.
+/// Android 15/16/17 AVF Linux Terminal VM backend via pure-Rust [`SshCore`] (`russh`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AvfLinuxBackend {
     pub vm_ssh_host: String,
     pub vm_ssh_port: u16,
     pub vm_user: String,
     pub kiri: KiriContainerConfig,
+    #[serde(skip)]
+    pub ssh_core: Option<SshCore>,
 }
 
 impl Default for AvfLinuxBackend {
@@ -501,11 +506,23 @@ impl Default for AvfLinuxBackend {
             vm_ssh_port: 2222,
             vm_user: "droid".to_string(),
             kiri: KiriContainerConfig::default(),
+            ssh_core: None,
         }
     }
 }
 
 impl AvfLinuxBackend {
+    pub fn with_ssh_core(core: SshCore) -> Self {
+        let cfg = core.config();
+        Self {
+            vm_ssh_host: cfg.host.clone(),
+            vm_ssh_port: cfg.port,
+            vm_user: cfg.user.clone(),
+            kiri: KiriContainerConfig::default(),
+            ssh_core: Some(core),
+        }
+    }
+
     pub async fn probe_vm_reachable(&self, timeout: Duration) -> bool {
         let addr = format!("{}:{}", self.vm_ssh_host, self.vm_ssh_port);
         matches!(
@@ -514,8 +531,8 @@ impl AvfLinuxBackend {
         )
     }
 
-    pub fn build_vm_ssh_args(&self, spec: &CommandSpec) -> Vec<String> {
-        let remote_cmd = if self.kiri.enabled {
+    pub fn build_remote_command(&self, spec: &CommandSpec) -> String {
+        if self.kiri.enabled {
             let argv = build_kiri_argv(
                 &self.kiri,
                 &spec.cwd.to_string_lossy(),
@@ -534,7 +551,11 @@ impl AvfLinuxBackend {
                 shell_escape(&spec.cwd.to_string_lossy()),
                 parts.join(" ")
             )
-        };
+        }
+    }
+
+    pub fn build_vm_ssh_args(&self, spec: &CommandSpec) -> Vec<String> {
+        let remote_cmd = self.build_remote_command(spec);
         vec![
             "-o".into(),
             "BatchMode=yes".into(),
@@ -545,6 +566,19 @@ impl AvfLinuxBackend {
             format!("{}@{}", self.vm_user, self.vm_ssh_host),
             remote_cmd,
         ]
+    }
+
+    fn resolve_ssh_core(&self) -> Result<SshCore, BackendError> {
+        if let Some(ref core) = self.ssh_core {
+            return Ok(core.clone());
+        }
+        Err(BackendError::coded(
+            BackendErrorCode::SetupRequired,
+            format!(
+                "AVF SSH transport for {}@{}:{} is not configured with an SshCore key/known_hosts store",
+                self.vm_user, self.vm_ssh_host, self.vm_ssh_port
+            ),
+        ))
     }
 }
 
@@ -597,8 +631,10 @@ impl ExecutionBackend for AvfLinuxBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
-        let ssh_args = self.build_vm_ssh_args(&spec);
-        run_ssh_command(&ssh_args, spec.timeout, cancel).await
+        let core = self.resolve_ssh_core()?;
+        let remote_cmd = self.build_remote_command(&spec);
+        let env = self.build_child_env(&spec.extra_env);
+        core.exec(&remote_cmd, &env, spec.timeout, cancel).await
     }
 
     async fn read_file(
@@ -614,7 +650,7 @@ impl ExecutionBackend for AvfLinuxBackend {
     }
 }
 
-/// Remote SSH Linux host backend with optional `kiri` container isolation.
+/// Remote SSH Linux host backend powered by pure-Rust [`SshCore`] (`russh` + `russh-sftp`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RemoteSshBackend {
     pub host: String,
@@ -623,27 +659,26 @@ pub struct RemoteSshBackend {
     pub identity_file: Option<PathBuf>,
     pub remote_workspace_root: String,
     pub kiri: KiriContainerConfig,
+    #[serde(skip)]
+    pub ssh_core: Option<SshCore>,
 }
 
 impl RemoteSshBackend {
-    pub fn build_ssh_args(&self, spec: &CommandSpec) -> Vec<String> {
-        let mut args = vec![
-            "-o".into(),
-            "BatchMode=yes".into(),
-            "-o".into(),
-            "StrictHostKeyChecking=accept-new".into(),
-            "-o".into(),
-            "ConnectTimeout=10".into(),
-            "-p".into(),
-            self.port.to_string(),
-        ];
-        if let Some(ref key) = self.identity_file {
-            args.push("-i".into());
-            args.push(key.to_string_lossy().to_string());
+    pub fn with_ssh_core(core: SshCore, remote_workspace_root: impl Into<String>) -> Self {
+        let cfg = core.config();
+        Self {
+            host: cfg.host.clone(),
+            port: cfg.port,
+            user: cfg.user.clone(),
+            identity_file: None,
+            remote_workspace_root: remote_workspace_root.into(),
+            kiri: KiriContainerConfig::default(),
+            ssh_core: Some(core),
         }
-        args.push(format!("{}@{}", self.user, self.host));
+    }
 
-        let remote_cmd = if self.kiri.enabled {
+    pub fn build_remote_command(&self, spec: &CommandSpec) -> String {
+        if self.kiri.enabled {
             let argv = build_kiri_argv(
                 &self.kiri,
                 &self.remote_workspace_root,
@@ -662,9 +697,59 @@ impl RemoteSshBackend {
                 shell_escape(&self.remote_workspace_root),
                 parts.join(" ")
             )
-        };
-        args.push(remote_cmd);
+        }
+    }
+
+    pub fn build_ssh_args(&self, spec: &CommandSpec) -> Vec<String> {
+        let mut args = vec![
+            "-o".into(),
+            "BatchMode=yes".into(),
+            "-o".into(),
+            "StrictHostKeyChecking=accept-new".into(),
+            "-o".into(),
+            "ConnectTimeout=10".into(),
+            "-p".into(),
+            self.port.to_string(),
+        ];
+        if let Some(ref key) = self.identity_file {
+            args.push("-i".into());
+            args.push(key.to_string_lossy().to_string());
+        }
+        args.push(format!("{}@{}", self.user, self.host));
+        args.push(self.build_remote_command(spec));
         args
+    }
+
+    pub fn resolve_ssh_core(&self) -> Result<SshCore, BackendError> {
+        if let Some(ref core) = self.ssh_core {
+            return Ok(core.clone());
+        }
+        let Some(ref key_path) = self.identity_file else {
+            return Err(BackendError::coded(
+                BackendErrorCode::SetupRequired,
+                format!(
+                    "Remote SSH host {}@{}:{} has no SshCore or identity_file configured",
+                    self.user, self.host, self.port
+                ),
+            ));
+        };
+        let known_hosts_path = key_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("known_hosts");
+        let known_hosts = std::sync::Arc::new(KnownHostsStore::open(known_hosts_path)?);
+        let cfg = SshConnectConfig::new(
+            self.host.clone(),
+            self.port,
+            self.user.clone(),
+            SshAuth::IdentityFile {
+                path: key_path.clone(),
+                passphrase: None,
+            },
+            known_hosts,
+        )
+        .with_policy(HostKeyPolicy::Strict);
+        Ok(SshCore::new(cfg))
     }
 }
 
@@ -719,8 +804,10 @@ impl ExecutionBackend for RemoteSshBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
-        let ssh_args = self.build_ssh_args(&spec);
-        run_ssh_command(&ssh_args, spec.timeout, cancel).await
+        let core = self.resolve_ssh_core()?;
+        let remote_cmd = self.build_remote_command(&spec);
+        let env = self.build_child_env(&spec.extra_env);
+        core.exec(&remote_cmd, &env, spec.timeout, cancel).await
     }
 
     async fn read_file(
@@ -801,72 +888,4 @@ impl ExecutionBackend for UnavailableBackend {
     async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
         write_local_file_atomic(canonical_path, content).await
     }
-}
-
-async fn run_ssh_command(
-    ssh_args: &[String],
-    timeout: Duration,
-    cancel: CancellationToken,
-) -> Result<CommandOutput, BackendError> {
-    if cancel.is_cancelled() {
-        return Ok(CommandOutput {
-            exit_code: 130,
-            stdout: String::new(),
-            stderr: "Cancelled by user".into(),
-            timed_out: false,
-            cancelled: true,
-            suspected_phantom_kill: false,
-        });
-    }
-    let mut cmd = Command::new("ssh");
-    cmd.args(ssh_args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true);
-    let child = cmd
-        .spawn()
-        .map_err(|e| BackendError::Unavailable(format!("ssh transport unavailable: {e}")))?;
-    let fut = child.wait_with_output();
-    tokio::select! {
-        _ = cancel.cancelled() => Ok(CommandOutput {
-            exit_code: 130,
-            stdout: String::new(),
-            stderr: "Cancelled by user".into(),
-            timed_out: false,
-            cancelled: true,
-            suspected_phantom_kill: false,
-        }),
-        res = tokio::time::timeout(timeout, fut) => match res {
-            Ok(Ok(out)) => Ok(CommandOutput {
-                exit_code: out.status.code().unwrap_or(1),
-                stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-                stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-                timed_out: false,
-                cancelled: false,
-                suspected_phantom_kill: false,
-            }),
-            Ok(Err(e)) => Err(BackendError::Unavailable(format!("ssh transport unavailable: {e}"))),
-            Err(_) => Ok(CommandOutput {
-                exit_code: 124,
-                stdout: String::new(),
-                stderr: format!("Remote command timed out after {}s", timeout.as_secs()),
-                timed_out: true,
-                cancelled: false,
-                suspected_phantom_kill: false,
-            }),
-        }
-    }
-}
-
-fn shell_escape(s: &str) -> String {
-    if s.is_empty() {
-        return "''".to_string();
-    }
-    if s.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'/' | b'.' | b'_' | b'-' | b':' | b'='))
-    {
-        return s.to_string();
-    }
-    format!("'{}'", s.replace('\'', "'\\''"))
 }
