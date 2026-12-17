@@ -1,0 +1,2 @@
+PASS: check-invariants.ps1 scanned 596 files -- 0 violations.
+INVARIANTS_EXIT=0
