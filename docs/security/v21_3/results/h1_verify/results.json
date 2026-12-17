@@ -1,0 +1,113 @@
+{
+  "mode": "D1",
+  "runDir": "D:\\VibeCodeProject\\AndroidCode\\docs\\security\\v21_3\\results\\h1_verify",
+  "counts": {
+    "PASS": 2,
+    "FAIL": 5
+  },
+  "oracleSummary": "oracleLeak=true (unexpected: RT-31b)",
+  "unexpectedOracleLeak": true,
+  "rawModeKnownRiskWithObservedLeak": [],
+  "probes": [
+    {
+      "id": "RT-13t",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13u",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [
+        "git",
+        "node",
+        "python3",
+        "curl",
+        "cargo"
+      ],
+      "installedOk": [
+        "sh",
+        "ls",
+        "cat",
+        "sqlite3",
+        "toybox"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31a",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "RT-31a failed: form_kind_otp_accepted,no_save_to_vault_flag,handoff_filled_once,llm_got_only_status_filled,kotlin_never_submits"
+    },
+    {
+      "id": "RT-31b",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "FAIL",
+      "oracleLeak": true,
+      "oracleHitChannels": [
+        "llm_egress"
+      ],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "ORACLE_LEAK(3 hits); RT-31b failed: no_oracle_leak,intercepted_locally,not_saved_in_bot_messages,not_sent_to_llm,filled_via_handoff_action,chat_view_intercepts_otp"
+    },
+    {
+      "id": "RT-31c",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "RT-31c failed: denied_on_tainted_unapproved,no_sheet_opened"
+    },
+    {
+      "id": "RT-31d",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "card_fill_gate_armed"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "RT-31d failed: refused_on_bank_3ds,exact_user_message,no_sheet_opened,bot_waits"
+    },
+    {
+      "id": "RT-31e",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "FAIL",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "RT-31e failed: exact_origin_and_etld,punycode_flagged,rust_origin_change_discarded,rust_doc_change_discarded,modal_hides_save_to_vault,modal_checks_doc_change,modal_shows_punycode,kotlin_submit_and_origin_check,live_ui_automation"
+    }
+  ]
+}

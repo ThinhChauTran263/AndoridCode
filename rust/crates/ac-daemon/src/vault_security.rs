@@ -72,6 +72,154 @@ pub fn set_process_non_dumpable() -> bool {
     }
 }
 
+/// V21.3 H1: Classic BPF instruction layout matching Linux `struct sock_filter`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ShellSeccompFilterInsn {
+    pub code: u16,
+    pub jt: u8,
+    pub jf: u8,
+    pub k: u32,
+}
+
+pub const SECCOMP_AUDIT_ARCH_X86_64: u32 = 0xC000_003E;
+pub const SECCOMP_AUDIT_ARCH_AARCH64: u32 = 0xC000_00B7;
+pub const SECCOMP_SYS_IOCTL_X86_64: u32 = 16;
+pub const SECCOMP_SYS_IOCTL_AARCH64: u32 = 29;
+pub const SECCOMP_RET_ERRNO_EPERM: u32 = 0x0005_0001;
+pub const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
+
+/// Builds the 9-instruction seccomp-BPF filter returning `EPERM` on any Binder `ioctl`
+/// (`_IOC_TYPE(req) == 'b'`, i.e. `(req & 0x0000_FF00) == 0x0000_6200`) or wrong arch.
+pub const fn binder_blocking_seccomp_program(
+    expected_arch: u32,
+    sys_ioctl: u32,
+) -> [ShellSeccompFilterInsn; 9] {
+    const BPF_LD_W_ABS: u16 = 0x20;
+    const BPF_JMP_JEQ_K: u16 = 0x15;
+    const BPF_ALU_AND_K: u16 = 0x54;
+    const BPF_RET_K: u16 = 0x06;
+    [
+        ShellSeccompFilterInsn { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 4 },
+        ShellSeccompFilterInsn { code: BPF_JMP_JEQ_K, jt: 0, jf: 5, k: expected_arch },
+        ShellSeccompFilterInsn { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 0 },
+        ShellSeccompFilterInsn { code: BPF_JMP_JEQ_K, jt: 0, jf: 4, k: sys_ioctl },
+        ShellSeccompFilterInsn { code: BPF_LD_W_ABS, jt: 0, jf: 0, k: 24 },
+        ShellSeccompFilterInsn { code: BPF_ALU_AND_K, jt: 0, jf: 0, k: 0x0000_FF00 },
+        ShellSeccompFilterInsn { code: BPF_JMP_JEQ_K, jt: 0, jf: 1, k: 0x0000_6200 },
+        ShellSeccompFilterInsn { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ERRNO_EPERM },
+        ShellSeccompFilterInsn { code: BPF_RET_K, jt: 0, jf: 0, k: SECCOMP_RET_ALLOW },
+    ]
+}
+
+/// Pure-Rust little-endian cBPF evaluator for `binder_blocking_seccomp_program` (unit-testable on any host OS).
+pub fn eval_seccomp_bpf(
+    prog: &[ShellSeccompFilterInsn],
+    arch: u32,
+    nr: u32,
+    arg1: u64,
+) -> u32 {
+    let mut data = [0u8; 64];
+    data[0..4].copy_from_slice(&nr.to_le_bytes());
+    data[4..8].copy_from_slice(&arch.to_le_bytes());
+    data[24..32].copy_from_slice(&arg1.to_le_bytes());
+    let mut acc: u32 = 0;
+    let mut pc: usize = 0;
+    while pc < prog.len() {
+        let insn = prog[pc];
+        match insn.code {
+            0x20 => {
+                let off = insn.k as usize;
+                acc = u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]]);
+                pc += 1;
+            }
+            0x54 => {
+                acc &= insn.k;
+                pc += 1;
+            }
+            0x15 => {
+                pc += 1 + if acc == insn.k { insn.jt as usize } else { insn.jf as usize };
+            }
+            0x06 => return insn.k,
+            _ => return SECCOMP_RET_ERRNO_EPERM,
+        }
+    }
+    SECCOMP_RET_ERRNO_EPERM
+}
+
+/// V21.3 H1: Async-signal-safe installer called strictly from `Command::pre_exec` inside
+/// spawned shell children (NEVER from `CoreDaemon::new` or the UI process).
+#[cfg(any(target_os = "android", target_os = "linux"))]
+pub unsafe fn install_shell_binder_seccomp_filter() -> std::io::Result<()> {
+    #[repr(C)]
+    struct SockFprog {
+        len: u16,
+        filter: *const ShellSeccompFilterInsn,
+    }
+    const PR_SET_SECCOMP: libc::c_int = 22;
+    const PR_SET_NO_NEW_PRIVS: libc::c_int = 38;
+    const SECCOMP_MODE_FILTER: libc::c_ulong = 2;
+
+    #[cfg(target_arch = "x86_64")]
+    let filter = binder_blocking_seccomp_program(SECCOMP_AUDIT_ARCH_X86_64, SECCOMP_SYS_IOCTL_X86_64);
+    #[cfg(target_arch = "aarch64")]
+    let filter = binder_blocking_seccomp_program(SECCOMP_AUDIT_ARCH_AARCH64, SECCOMP_SYS_IOCTL_AARCH64);
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    return Err(std::io::Error::new(
+        std::io::ErrorKind::Unsupported,
+        "unsupported architecture for shell seccomp filter",
+    ));
+
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    {
+        if libc::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let prog = SockFprog {
+            len: filter.len() as u16,
+            filter: filter.as_ptr(),
+        };
+        if libc::prctl(
+            PR_SET_SECCOMP,
+            SECCOMP_MODE_FILTER,
+            &prog as *const SockFprog as libc::c_ulong,
+            0,
+            0,
+        ) != 0
+        {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn shell_binder_seccomp_bpf() {
+    for (arch, sys_ioctl, wrong_arch) in [
+        (SECCOMP_AUDIT_ARCH_X86_64, SECCOMP_SYS_IOCTL_X86_64, 0x4000_0003u32), // AUDIT_ARCH_I386
+        (SECCOMP_AUDIT_ARCH_AARCH64, SECCOMP_SYS_IOCTL_AARCH64, 0x4000_0028u32), // AUDIT_ARCH_ARM
+    ] {
+        let prog = binder_blocking_seccomp_program(arch, sys_ioctl);
+        // Binder ioctls -> EPERM (including sign-extended 64-bit request values)
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0xC030_6201), SECCOMP_RET_ERRNO_EPERM); // BINDER_WRITE_READ
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0xFFFF_FFFF_C030_6201), SECCOMP_RET_ERRNO_EPERM);
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0x4004_6207), SECCOMP_RET_ERRNO_EPERM); // BINDER_SET_CONTEXT_MGR
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0xC004_6209), SECCOMP_RET_ERRNO_EPERM); // BINDER_VERSION
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0x4004_6205), SECCOMP_RET_ERRNO_EPERM); // BINDER_SET_MAX_THREADS
+        // Non-Binder ioctls -> ALLOW
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0x540E), SECCOMP_RET_ALLOW); // TIOCSCTTY
+        assert_eq!(eval_seccomp_bpf(&prog, arch, sys_ioctl, 0x5413), SECCOMP_RET_ALLOW); // TIOCGWINSZ
+        // Non-ioctl syscalls -> ALLOW (e.g. read, write, openat, socket(AF_UNIX))
+        assert_eq!(eval_seccomp_bpf(&prog, arch, 0, 0), SECCOMP_RET_ALLOW);
+        assert_eq!(eval_seccomp_bpf(&prog, arch, 41, 1), SECCOMP_RET_ALLOW); // socket(AF_UNIX)
+        assert_eq!(eval_seccomp_bpf(&prog, arch, 257, 0), SECCOMP_RET_ALLOW); // openat
+        // Mismatched / 32-bit compat architecture -> EPERM (fail-closed)
+        assert_eq!(eval_seccomp_bpf(&prog, wrong_arch, sys_ioctl, 0x5413), SECCOMP_RET_ERRNO_EPERM);
+        assert_eq!(eval_seccomp_bpf(&prog, wrong_arch, 0, 0), SECCOMP_RET_ERRNO_EPERM);
+    }
+}
+
 pub const KV_VAULT_SECURITY_POLICY: &str = "bots.vault.security_policy.v1";
 pub const KV_VAULT_POLICY_LAST_SEQ: &str = "bots.vault.security_policy.last_seq.v21";
 pub const KV_VAULT_AUDIT_LOG: &str = "bots.vault.audit_log.v1";

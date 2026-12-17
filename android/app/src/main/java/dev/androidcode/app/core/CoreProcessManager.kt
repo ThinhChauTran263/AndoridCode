@@ -55,6 +55,7 @@ object CoreProcessManager {
 
     private const val WS_BRIDGE_FILE_NAME: String = "ws-bridge.json"
     private const val WS_BRIDGE_TEMP_FILE_NAME: String = "ws-bridge.json.tmp"
+    private const val WS_BRIDGE_KEYSTORE_REF: String = "__ac_v21_3_ws_bridge_endpoint"
     private const val WS_PROBE_TIMEOUT_MS: Int = 500
     private const val WS_UNREACHABLE_CONFIRM_DELAY_MS: Long = 350L
     private const val WS_UNREACHABLE_CLEAR_THRESHOLD: Int = 2
@@ -116,6 +117,7 @@ object CoreProcessManager {
     fun clearWsBridgeEndpoint(context: Context) {
         _wsBridgeEndpoint.value = null
         runCatching {
+            KeystoreSecretStore(context.applicationContext).deleteSecret(WS_BRIDGE_KEYSTORE_REF)
             wsBridgeFile(context).delete()
             File(runDir(context), WS_BRIDGE_TEMP_FILE_NAME).delete()
         }
@@ -327,29 +329,29 @@ object CoreProcessManager {
 
     private fun writeEndpointFile(context: Context, endpoint: WsBridgeEndpoint) {
         runCatching {
-            val dir = runDir(context)
-            if (!dir.exists()) {
-                dir.mkdirs()
-            }
-            runCatching { Os.chmod(dir.absolutePath, 0x1C0) } // 0700
-
-            val tmpFile = File(dir, WS_BRIDGE_TEMP_FILE_NAME)
-            val targetFile = File(dir, WS_BRIDGE_FILE_NAME)
-            tmpFile.writeText(serializeEndpointJson(endpoint), Charsets.UTF_8)
-            runCatching { Os.chmod(tmpFile.absolutePath, 0x180) } // 0600
-            if (!tmpFile.renameTo(targetFile)) {
-                targetFile.writeText(serializeEndpointJson(endpoint), Charsets.UTF_8)
-                runCatching { Os.chmod(targetFile.absolutePath, 0x180) } // 0600
-                tmpFile.delete()
-            }
+            // V21.3 H1: Seal loopback WS bridge port+token inside AndroidKeyStore so
+            // seccomp-sandboxed same-UID shell children (blocked from Binder) cannot read it.
+            val chars = serializeEndpointJson(endpoint).toCharArray()
+            KeystoreSecretStore(context.applicationContext).putSecret(WS_BRIDGE_KEYSTORE_REF, chars)
+            // Always remove any legacy plaintext ws-bridge.json / tmp files from files/run/
+            wsBridgeFile(context).delete()
+            File(runDir(context), WS_BRIDGE_TEMP_FILE_NAME).delete()
         }
     }
 
     private fun readEndpointFile(context: Context): WsBridgeEndpoint? {
-        val file = wsBridgeFile(context)
-        if (!file.exists() || !file.isFile) return null
+        runCatching {
+            // Remove any stale plaintext ws-bridge.json left from older builds
+            val legacy = wsBridgeFile(context)
+            if (legacy.exists()) legacy.delete()
+        }
         return runCatching {
-            parseEndpointJson(file.readText(Charsets.UTF_8))
+            var resolved: WsBridgeEndpoint? = null
+            KeystoreSecretStore(context.applicationContext).withDecryptedSecretBytes(WS_BRIDGE_KEYSTORE_REF) { bytes ->
+                resolved = parseEndpointJson(String(bytes, Charsets.UTF_8))
+                0
+            }
+            resolved
         }.getOrNull()
     }
 

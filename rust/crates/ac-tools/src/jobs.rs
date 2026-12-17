@@ -1,7 +1,7 @@
 //! Live background shell job registry with bounded ring-buffered stdout/stderr cursors,
 //! non-blocking incremental output reads, listing, and process termination.
 
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::Path;
@@ -218,6 +218,71 @@ impl JobRegistry {
 
         for (k, v) in extra_env {
             cmd.env(k, v);
+        }
+
+        // V21.3 H1: Enforce PR_SET_NO_NEW_PRIVS + seccomp-BPF blocking Binder ioctl
+        // (`_IOC_TYPE == 'b'` / 0x6200) strictly inside spawned background shell children.
+        #[cfg(any(target_os = "android", target_os = "linux"))]
+        {
+            #[repr(C)]
+            struct SockFilter {
+                code: u16,
+                jt: u8,
+                jf: u8,
+                k: u32,
+            }
+            #[repr(C)]
+            struct SockFprog {
+                len: u16,
+                filter: *const SockFilter,
+            }
+            #[cfg(target_arch = "x86_64")]
+            const ARCH: u32 = 0xC000_003E;
+            #[cfg(target_arch = "x86_64")]
+            const SYS_IOCTL: u32 = 16;
+            #[cfg(target_arch = "aarch64")]
+            const ARCH: u32 = 0xC000_00B7;
+            #[cfg(target_arch = "aarch64")]
+            const SYS_IOCTL: u32 = 29;
+            #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+            // SAFETY: Only invokes async-signal-safe `prctl` before exec in the forked child.
+            #[allow(unsafe_code)]
+            unsafe {
+                cmd.pre_exec(|| {
+                    const PR_SET_SECCOMP: libc::c_int = 22;
+                    const PR_SET_NO_NEW_PRIVS: libc::c_int = 38;
+                    const SECCOMP_MODE_FILTER: libc::c_ulong = 2;
+                    let filter: [SockFilter; 9] = [
+                        SockFilter { code: 0x20, jt: 0, jf: 0, k: 4 },
+                        SockFilter { code: 0x15, jt: 0, jf: 5, k: ARCH },
+                        SockFilter { code: 0x20, jt: 0, jf: 0, k: 0 },
+                        SockFilter { code: 0x15, jt: 0, jf: 4, k: SYS_IOCTL },
+                        SockFilter { code: 0x20, jt: 0, jf: 0, k: 24 },
+                        SockFilter { code: 0x54, jt: 0, jf: 0, k: 0x0000_FF00 },
+                        SockFilter { code: 0x15, jt: 0, jf: 1, k: 0x0000_6200 },
+                        SockFilter { code: 0x06, jt: 0, jf: 0, k: 0x0005_0001 },
+                        SockFilter { code: 0x06, jt: 0, jf: 0, k: 0x7fff_0000 },
+                    ];
+                    if libc::prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    let prog = SockFprog {
+                        len: filter.len() as u16,
+                        filter: filter.as_ptr(),
+                    };
+                    if libc::prctl(
+                        PR_SET_SECCOMP,
+                        SECCOMP_MODE_FILTER,
+                        &prog as *const SockFprog as libc::c_ulong,
+                        0,
+                        0,
+                    ) != 0
+                    {
+                        return Err(std::io::Error::last_os_error());
+                    }
+                    Ok(())
+                });
+            }
         }
 
         let mut child = cmd

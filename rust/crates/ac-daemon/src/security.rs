@@ -70,6 +70,60 @@ pub mod unix_sec {
                     ),
                 ));
             }
+            // V21.3 H1: Reject same-UID sandboxed shell children (including double-forked ones)
+            // by checking NoNewPrivs, Seccomp_filters, and ancestor chain against self.
+            if !crate::vault_security::is_guard_knocked_out("shell_seccomp") {
+                fn read_status_field(pid_spec: &str, key: &str) -> Option<u32> {
+                    let txt = std::fs::read_to_string(format!("/proc/{pid_spec}/status")).ok()?;
+                    for line in txt.lines() {
+                        if let Some(rest) = line.strip_prefix(key) {
+                            return rest.trim().split_whitespace().next()?.parse::<u32>().ok();
+                        }
+                    }
+                    None
+                }
+                let my_pid = unsafe { libc::getpid() };
+                let my_nnp = read_status_field("self", "NoNewPrivs:").unwrap_or(0);
+                let my_sf = read_status_field("self", "Seccomp_filters:").unwrap_or(0);
+                if cred.pid <= 0 {
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "SO_PEERCRED invalid peer PID",
+                    ));
+                }
+                let peer_spec = cred.pid.to_string();
+                let peer_nnp = read_status_field(&peer_spec, "NoNewPrivs:").ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        format!("cannot read /proc/{}/status for peer", cred.pid),
+                    )
+                })?;
+                let peer_sf = read_status_field(&peer_spec, "Seccomp_filters:").unwrap_or(0);
+                if peer_nnp > my_nnp || peer_sf > my_sf {
+                    return Err(io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        format!(
+                            "sandboxed peer pid={} rejected (NoNewPrivs={}/{}, Seccomp_filters={}/{})",
+                            cred.pid, peer_nnp, my_nnp, peer_sf, my_sf
+                        ),
+                    ));
+                }
+                if cred.pid != my_pid {
+                    let mut cur = read_status_field(&peer_spec, "PPid:").unwrap_or(0);
+                    for _ in 0..64 {
+                        if cur == 0 || cur == 1 {
+                            break;
+                        }
+                        if cur as i32 == my_pid {
+                            return Err(io::Error::new(
+                                io::ErrorKind::PermissionDenied,
+                                format!("descendant peer pid={} rejected (ancestor daemon pid={})", cred.pid, my_pid),
+                            ));
+                        }
+                        cur = read_status_field(&cur.to_string(), "PPid:").unwrap_or(0);
+                    }
+                }
+            }
             Ok(cred.uid)
         }
 

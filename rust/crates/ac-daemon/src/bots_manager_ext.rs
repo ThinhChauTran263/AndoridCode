@@ -2765,6 +2765,19 @@ impl BotsManager {
                     cmd_builder = direct;
                 }
 
+                // V21.3 H1: Enforce PR_SET_NO_NEW_PRIVS + seccomp-BPF blocking Binder ioctl
+                // strictly inside the spawned shell/binary child (covers both `sh -c` and direct
+                // binary-scoped raw exec; never installed in the daemon or main UI process).
+                #[cfg(any(target_os = "android", target_os = "linux"))]
+                if !crate::vault_security::is_guard_knocked_out("shell_seccomp") {
+                    // SAFETY: Only calls async-signal-safe `prctl` before exec in the child.
+                    unsafe {
+                        cmd_builder.pre_exec(|| {
+                            crate::vault_security::install_shell_binder_seccomp_filter()
+                        });
+                    }
+                }
+
                 let phantom_proxy = if vault_policy.phantom_terminal_tokens && !phantom_bindings.is_empty() {
                     match start_ephemeral_phantom_proxy(
                         phantom_bindings,

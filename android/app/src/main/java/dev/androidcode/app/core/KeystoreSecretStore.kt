@@ -156,7 +156,13 @@ class KeystoreSecretStore(context: Context) {
         val refs = linkedSetOf<String>()
         for (dir in listOf(secretDir, legacySecretDir)) {
             dir.listFiles { file -> file.isFile && file.name.endsWith(".enc") }
-                ?.forEach { refs.add(it.name.removeSuffix(".enc")) }
+                ?.forEach {
+                    val ref = it.name.removeSuffix(".enc")
+                    // V21.3 H1: keep internal WS bridge endpoint sealed in Kotlin (never push to daemon SecretStore)
+                    if (ref != "__ac_v21_3_ws_bridge_endpoint") {
+                        refs.add(ref)
+                    }
+                }
         }
         return refs.sorted()
     }
