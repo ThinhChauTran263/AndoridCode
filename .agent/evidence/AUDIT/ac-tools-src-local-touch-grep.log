@@ -1,0 +1,50 @@
+rust/crates/ac-tools/src/checkpoint.rs:8:use ignore::WalkBuilder;
+rust/crates/ac-tools/src/checkpoint.rs:82:        let walker = WalkBuilder::new(workspace_root)
+rust/crates/ac-tools/src/checkpoint.rs:109:            if let Ok(bytes) = std::fs::read(dent.path()) {
+rust/crates/ac-tools/src/checkpoint.rs:171:            std::fs::create_dir_all(self.blobs_dir())?;
+rust/crates/ac-tools/src/checkpoint.rs:172:            std::fs::create_dir_all(self.manifests_dir())?;
+rust/crates/ac-tools/src/checkpoint.rs:182:                std::fs::write(&blob_path, &bytes)?;
+rust/crates/ac-tools/src/checkpoint.rs:198:        std::fs::write(manifest_path, json)?;
+rust/crates/ac-tools/src/checkpoint.rs:205:        let bytes = std::fs::read(path)?;
+rust/crates/ac-tools/src/checkpoint.rs:252:                .and_then(|oid| std::fs::read(self.blobs_dir().join(oid)).ok());
+rust/crates/ac-tools/src/checkpoint.rs:335:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+rust/crates/ac-tools/src/checkpoint.rs:360:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+rust/crates/ac-tools/src/checkpoint.rs:387:                    std::fs::remove_file(&p)?;
+rust/crates/ac-tools/src/checkpoint.rs:396:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+rust/crates/ac-tools/src/checkpoint.rs:402:                    std::fs::create_dir_all(parent)?;
+rust/crates/ac-tools/src/checkpoint.rs:405:                std::fs::write(&p, &blob)?;
+rust/crates/ac-tools/src/checkpoint.rs:426:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+rust/crates/ac-tools/src/checkpoint.rs:430:                    std::fs::create_dir_all(parent)?;
+rust/crates/ac-tools/src/checkpoint.rs:433:                std::fs::write(&tmp, &blob)?;
+rust/crates/ac-tools/src/checkpoint.rs:435:                    let _ = std::fs::remove_file(&target);
+rust/crates/ac-tools/src/checkpoint.rs:437:                if std::fs::rename(&tmp, &target).is_err() {
+rust/crates/ac-tools/src/checkpoint.rs:438:                    std::fs::write(&target, &blob)?;
+rust/crates/ac-tools/src/checkpoint.rs:439:                    let _ = std::fs::remove_file(&tmp);
+rust/crates/ac-tools/src/checkpoint.rs:445:            std::fs::remove_file(&target)?;
+rust/crates/ac-tools/src/document.rs:381:    let bytes = std::fs::read(canonical_file_path)
+rust/crates/ac-tools/src/document.rs:480:    let bytes = std::fs::read(canonical_file_path)
+rust/crates/ac-tools/src/formatters.rs:162:        std::fs::canonicalize(workspace_root).unwrap_or_else(|_| workspace_root.to_path_buf());
+rust/crates/ac-tools/src/formatters.rs:164:    let mut current = std::fs::canonicalize(&start_dir).unwrap_or(start_dir);
+rust/crates/ac-tools/src/formatters.rs:183:                    if let Ok(raw) = std::fs::read_to_string(&candidate) {
+rust/crates/ac-tools/src/formatters.rs:191:                    if let Ok(raw) = std::fs::read_to_string(&candidate) {
+rust/crates/ac-tools/src/git.rs:414:    std::fs::create_dir_all(parent)
+rust/crates/ac-tools/src/git.rs:419:    std::fs::copy(src, dest)
+rust/crates/ac-tools/src/git.rs:433:        let Ok(entries) = std::fs::read_dir(&dir) else {
+rust/crates/ac-tools/src/git.rs:526:        std::fs::create_dir_all(parent)
+rust/crates/ac-tools/src/git.rs:563:            match std::fs::read_to_string(&include_file) {
+rust/crates/ac-tools/src/jobs.rs:14:use tokio::process::Command;
+rust/crates/ac-tools/src/jobs.rs:205:            let mut c = Command::new("cmd");
+rust/crates/ac-tools/src/jobs.rs:209:            let mut c = Command::new("sh");
+rust/crates/ac-tools/src/lib.rs:1000:/// Built-in tools that still touch local disk (`std::fs`/`WalkBuilder`/`Command::new`) stay
+rust/crates/ac-tools/src/lsp.rs:17:use tokio::process::{Child, ChildStdin, ChildStdout, Command};
+rust/crates/ac-tools/src/lsp.rs:546:        let mut cmd = Command::new(&config.program);
+rust/crates/ac-tools/src/lsp.rs:812:    let text = tokio::fs::read_to_string(&req.file_path).await?;
+rust/crates/ac-tools/src/repo_map.rs:11:use ignore::WalkBuilder;
+rust/crates/ac-tools/src/repo_map.rs:199:    let mut walker = WalkBuilder::new(workspace_root);
+rust/crates/ac-tools/src/repo_map.rs:228:        let Ok(content) = std::fs::read_to_string(path) else {
+rust/crates/ac-tools/src/search.rs:9:use ignore::WalkBuilder;
+rust/crates/ac-tools/src/search.rs:34:    let walker = WalkBuilder::new(workspace_root)
+rust/crates/ac-tools/src/search.rs:82:    let walker = WalkBuilder::new(workspace_root)
+rust/crates/ac-tools/src/search.rs:143:    let walker = WalkBuilder::new(workspace_root)
+rust/crates/ac-tools/src/spill.rs:72:        std::fs::create_dir_all(dir).ok()?;
+rust/crates/ac-tools/src/spill.rs:74:        std::fs::write(&file, text.as_bytes()).ok()?;

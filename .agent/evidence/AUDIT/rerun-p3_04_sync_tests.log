@@ -1,0 +1,10 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized] target(s) in 2.64s
+     Running tests\p3_04_sync_tests.rs (target\debug\build\ac-backend/84f83906805470b7\out\p3_04_sync_tests-84f83906805470b7.exe)
+
+running 2 tests
+test live_conflict_keeps_host_and_saves_local_conflict_copy ... ok
+test live_local_first_pushes_sha256_diff_and_skips_excluded_dirs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+

@@ -1,0 +1,6 @@
+p2_02_sftp_fs_tests exit=0
+p2_04_port_forward_tests exit=0
+p3_04_sync_tests exit=0
+p3_04_sync_unit_tests exit=0
+p2_02_unit_sftp_remote_cmd exit=0
+grep_i5_sftp exit=1 (1 = no match)

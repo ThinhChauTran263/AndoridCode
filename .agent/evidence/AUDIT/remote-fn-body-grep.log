@@ -1,0 +1,123 @@
+## PART A: remote/_fs/pure-core fns and forbidden-pattern hits inside their bodies
+ac-agent/src/ported_engines.rs|replay_fs_observation_gate|896-898|hits=0
+ac-agent/src/tools_dispatch.rs|remote_exec_script|894-912|hits=0
+ac-agent/src/tools_dispatch.rs|remote_job_start|916-957|hits=0
+ac-agent/src/tools_dispatch.rs|known_remote_job|960-966|hits=0
+ac-agent/src/tools_dispatch.rs|remote_job_kill|968-1003|hits=0
+ac-agent/src/tools_dispatch.rs|kill_all_remote_jobs|1006-1018|hits=0
+ac-agent/src/tools_dispatch.rs|spawn_remote_job_watcher|1020-1046|hits=0
+ac-agent/src/tools_dispatch.rs|uses_remote_workspace_fs|1715-1720|hits=0
+ac-agent/src/tools_dispatch.rs|active_workspace_fs|1736-1740|hits=0
+ac-agent/src/tools_dispatch.rs|read_tool_file_bytes|1745-1762|hits=1
+      HIT 1760: Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+ac-agent/src/tools_dispatch.rs|record_fs_observation_present|1829-1836|hits=0
+ac-agent/src/tools_dispatch.rs|record_fs_observation_absent|1838-1842|hits=0
+ac-agent/src/tools_dispatch.rs|check_fs_observation_before_mutate|1848-1860|hits=1
+      HIT 1857: || std::fs::read(canonical).ok(),
+ac-agent/src/tools_dispatch.rs|check_fs_observation_with|1865-1923|hits=0
+ac-agent/src/tools_dispatch.rs|exec_read_file_remote|3495-3527|hits=0
+ac-agent/src/tools_dispatch.rs|exec_write_file_remote|3531-3584|hits=0
+ac-agent/src/tools_dispatch.rs|exec_remote_job_output|3703-3760|hits=0
+ac-agent/src/tools_dispatch.rs|exec_remote_job_list|3762-3791|hits=0
+ac-agent/src/tools_dispatch.rs|remote_repo_map_sources|4372-4399|hits=0
+ac-agent/src/tools_dispatch.rs|exec_list_dir_remote|4458-4509|hits=0
+ac-agent/src/tools_dispatch.rs|remote_file_list|4512-4525|hits=0
+ac-agent/src/tools_dispatch.rs|exec_glob_remote|4528-4546|hits=0
+ac-agent/src/tools_dispatch.rs|exec_grep_remote|4549-4578|hits=0
+ac-agent/src/tools_dispatch.rs|exec_git_status_remote|4581-4595|hits=0
+ac-agent/src/tools_dispatch.rs|exec_git_diff_remote|4599-4625|hits=0
+ac-agent/src/tools_dispatch.rs|exec_enter_worktree_remote|7300-7363|hits=0
+ac-agent/src/tools_dispatch.rs|exit_worktree_remove_remote|7368-7386|hits=0
+ac-agent/src/tools_dispatch.rs|exec_cd_remote|7572-7597|hits=0
+ac-agent/src/tools_dispatch.rs|remote_read_for_edit|7601-7618|hits=0
+ac-agent/src/tools_dispatch.rs|exec_apply_patch_remote|7621-7680|hits=0
+ac-agent/src/tools_dispatch.rs|exec_multi_edit_remote|7683-7745|hits=0
+ac-agent/src/tools_dispatch.rs|execute_unified_patch_remote|7749-8021|hits=0
+ac-tools/src/checkpoint.rs|collect_workspace_files_fs|119-141|hits=0
+ac-tools/src/checkpoint.rs|create_snapshot_fs|155-162|hits=0
+ac-tools/src/checkpoint.rs|diff_against_fs|222-230|hits=0
+ac-tools/src/checkpoint.rs|rollback_fs|316-345|hits=1
+      HIT 335: let blob = std::fs::read(self.blobs_dir().join(oid))?;
+ac-tools/src/checkpoint.rs|restore_file_fs|349-372|hits=1
+      HIT 360: let blob = std::fs::read(self.blobs_dir().join(oid))?;
+ac-tools/src/connectors.rs|catalog_covers_on_device_social_google_microsoft_and_remote_mcp|3398-3444|hits=0
+ac-tools/src/document.rs|open_document_bytes|388-465|hits=0
+ac-tools/src/document.rs|search_document_bytes|487-542|hits=0
+ac-tools/src/git.rs|git_worktree_create_remote|760-786|hits=0
+ac-tools/src/git.rs|remote_apply_worktree_include|791-855|hits=0
+ac-tools/src/git.rs|git_worktree_remove_remote|860-886|hits=0
+ac-tools/src/jobs.rs|push_bytes|86-106|hits=0
+ac-tools/src/lib.rs|is_remote_safe_tool|1011-1013|hits=0
+ac-tools/src/lib.rs|check_tool_remote_safety|1028-1041|hits=0
+ac-tools/src/repo_map.rs|build_repo_map_from_sources|244-378|hits=0
+
+## PART B: every forbidden-pattern line in ac-agent/src with enclosing fn
+ac-agent/src/commands.rs:240|PROD|scan_commands_dir@235|let Ok(entries) = std::fs::read_dir(dir) else {
+ac-agent/src/commands.rs:260|PROD|scan_commands_dir@235|let Ok(raw) = std::fs::read_to_string(&path) else {
+ac-agent/src/crew.rs:1084|PROD|load@1083|std::fs::read(path)
+ac-agent/src/crew.rs:1092|PROD|save@1090|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/crew.rs:1096|PROD|save@1090|if std::fs::write(&tmp, &bytes).is_ok() {
+ac-agent/src/crew.rs:1098|PROD|save@1090|let _ = std::fs::remove_file(path);
+ac-agent/src/crew.rs:1100|PROD|save@1090|if std::fs::rename(&tmp, path).is_err() {
+ac-agent/src/crew.rs:1101|PROD|save@1090|let _ = std::fs::write(path, &bytes);
+ac-agent/src/crew.rs:1102|PROD|save@1090|let _ = std::fs::remove_file(&tmp);
+ac-agent/src/crew.rs:1212|PROD|new@1202|.and_then(|p| std::fs::read(p).ok())
+ac-agent/src/crew.rs:1238|PROD|persist_disk_locked@1233|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/crew.rs:1242|PROD|persist_disk_locked@1233|if std::fs::write(&tmp, &bytes).is_ok() {
+ac-agent/src/crew.rs:1244|PROD|persist_disk_locked@1233|let _ = std::fs::remove_file(path);
+ac-agent/src/crew.rs:1246|PROD|persist_disk_locked@1233|if std::fs::rename(&tmp, path).is_err() {
+ac-agent/src/crew.rs:1247|PROD|persist_disk_locked@1233|let _ = std::fs::write(path, &bytes);
+ac-agent/src/crew.rs:1248|PROD|persist_disk_locked@1233|let _ = std::fs::remove_file(&tmp);
+ac-agent/src/lib.rs:214|PROD|save_auto_resume_state@212|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/lib.rs:218|PROD|save_auto_resume_state@212|if std::fs::write(&tmp, &bytes).is_ok() {
+ac-agent/src/lib.rs:220|PROD|save_auto_resume_state@212|let _ = std::fs::remove_file(path);
+ac-agent/src/lib.rs:222|PROD|save_auto_resume_state@212|if std::fs::rename(&tmp, path).is_err() {
+ac-agent/src/lib.rs:223|PROD|save_auto_resume_state@212|let _ = std::fs::write(path, &bytes);
+ac-agent/src/lib.rs:224|PROD|save_auto_resume_state@212|let _ = std::fs::remove_file(&tmp);
+ac-agent/src/lib.rs:308|PROD|check_interrupted_session@237|let mut disk: AutoResumeDiskState = std::fs::read(&disk_path)
+ac-agent/src/lib.rs:525|PROD|new@522|.and_then(|p| std::fs::read(p).ok())
+ac-agent/src/lib.rs:538|PROD|persist_locked@535|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/lib.rs:542|PROD|persist_locked@535|if std::fs::write(&tmp, &bytes).is_ok() {
+ac-agent/src/lib.rs:544|PROD|persist_locked@535|let _ = std::fs::remove_file(p);
+ac-agent/src/lib.rs:546|PROD|persist_locked@535|if std::fs::rename(&tmp, p).is_err() {
+ac-agent/src/lib.rs:547|PROD|persist_locked@535|let _ = std::fs::write(p, &bytes);
+ac-agent/src/lib.rs:548|PROD|persist_locked@535|let _ = std::fs::remove_file(&tmp);
+ac-agent/src/plugins.rs:1254|PROD|load_plugins_from_root@1246|let Ok(entries) = std::fs::read_dir(&plugins_dir) else {
+ac-agent/src/plugins.rs:1279|PROD|load_plugins_from_root@1246|let Ok(raw) = std::fs::read_to_string(&resolved_manifest) else {
+ac-agent/src/plugins.rs:1379|PROD|load_hooks_file@1362|let Ok(raw) = std::fs::read_to_string(&resolved) else {
+ac-agent/src/plugins.rs:1462|PROD|discover_workspace_hook_trust_bundle@1427|let Ok(raw) = std::fs::read_to_string(&resolved) else {
+ac-agent/src/plugins.rs:1525|PROD|discover_workspace_hook_trust_bundle@1427|match std::fs::read(&resolved_script) {
+ac-agent/src/project_rules.rs:36|PROD|load_project_rules@28|let Ok(raw) = std::fs::read_to_string(full) else {
+ac-agent/src/project_rules.rs:59|PROD|load_project_rules@28|if let Ok(entries) = std::fs::read_dir(&rules_dir) {
+ac-agent/src/skills.rs:169|PROD|scan_dir_recursive@158|let Ok(entries) = std::fs::read_dir(dir) else {
+ac-agent/src/skills.rs:186|PROD|scan_dir_recursive@158|let Ok(raw) = std::fs::read_to_string(&path) else {
+ac-agent/src/skills.rs:384|PROD|load_skill_content_with_extra_dirs@360|std::fs::canonicalize(&skill.path)
+ac-agent/src/skills.rs:393|PROD|load_skill_content_with_extra_dirs@360|let raw = std::fs::read_to_string(&canonical)
+ac-agent/src/subagents.rs:446|PROD|discover_subagent_profiles@422|let Ok(entries) = std::fs::read_dir(&dir) else {
+ac-agent/src/subagents.rs:487|PROD|discover_subagent_profiles@422|let Ok(raw) = std::fs::read_to_string(&resolved) else {
+ac-agent/src/tools_dispatch.rs:698|PROD|new@666|let persisted = std::fs::read(&economizer_state_path)
+ac-agent/src/tools_dispatch.rs:1344|PROD|persist_economizer_state@1342|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/tools_dispatch.rs:1355|PROD|persist_economizer_state@1342|if std::fs::write(&tmp_path, &bytes).is_ok() {
+ac-agent/src/tools_dispatch.rs:1357|PROD|persist_economizer_state@1342|let _ = std::fs::remove_file(&self.economizer_state_path);
+ac-agent/src/tools_dispatch.rs:1359|PROD|persist_economizer_state@1342|if std::fs::rename(&tmp_path, &self.economizer_state_path).is_err() {
+ac-agent/src/tools_dispatch.rs:1360|PROD|persist_economizer_state@1342|let _ = std::fs::write(&self.economizer_state_path, &bytes);
+ac-agent/src/tools_dispatch.rs:1361|PROD|persist_economizer_state@1342|let _ = std::fs::remove_file(&tmp_path);
+ac-agent/src/tools_dispatch.rs:1381|PROD|sync_microskills_manual_state@1378|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/tools_dispatch.rs:1437|PROD|sync_microskills_manual_state@1378|if std::fs::write(&tmp, &bytes).is_ok() {
+ac-agent/src/tools_dispatch.rs:1439|PROD|sync_microskills_manual_state@1378|let _ = std::fs::remove_file(&path);
+ac-agent/src/tools_dispatch.rs:1441|PROD|sync_microskills_manual_state@1378|if std::fs::rename(&tmp, &path).is_err() {
+ac-agent/src/tools_dispatch.rs:1442|PROD|sync_microskills_manual_state@1378|let _ = std::fs::write(&path, &bytes);
+ac-agent/src/tools_dispatch.rs:1443|PROD|sync_microskills_manual_state@1378|let _ = std::fs::remove_file(&tmp);
+ac-agent/src/tools_dispatch.rs:1451|PROD|append_economizer_transcript_line@1449|let _ = std::fs::create_dir_all(parent);
+ac-agent/src/tools_dispatch.rs:1760|PROD|read_tool_file_bytes@1745|Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+ac-agent/src/tools_dispatch.rs:1857|PROD|check_fs_observation_before_mutate@1848||| std::fs::read(canonical).ok(),
+ac-agent/src/tools_dispatch.rs:5442|PROD|run_text_tool_inner@5413|let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+ac-agent/src/tools_dispatch.rs:6453|PROD|run_text_tool_inner@5413|let _ = std::fs::create_dir_all(&plans_dir);
+ac-agent/src/tools_dispatch.rs:6554|PROD|run_text_tool_inner@5413|final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
+ac-agent/src/tools_dispatch.rs:8076|PROD|execute_unified_patch@8023|let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+ac-agent/src/tools_dispatch.rs:8104|PROD|execute_unified_patch@8023|let before = std::fs::read_to_string(&canonical).unwrap_or_default();
+ac-agent/src/tools_dispatch.rs:8230|PROD|execute_unified_patch@8023|if let Err(e) = std::fs::remove_file(&canonical) {
+ac-agent/src/tools_dispatch.rs:8261|PROD|execute_unified_patch@8023|let _ = std::fs::remove_file(&from);
+ac-agent/src/tools_dispatch.rs:9217|TEST|glob_miss_suggests_close_files_and_stays_plain_without_a_query@9215|std::fs::create_dir_all(dir.path().join("src/agent")).unwrap();
+ac-agent/src/tools_dispatch.rs:9218|TEST|glob_miss_suggests_close_files_and_stays_plain_without_a_query@9215|std::fs::write(dir.path().join("src/agent/session.rs"), "").unwrap();
+ac-agent/src/tools_dispatch.rs:9219|TEST|glob_miss_suggests_close_files_and_stays_plain_without_a_query@9215|std::fs::write(dir.path().join("README.md"), "").unwrap();

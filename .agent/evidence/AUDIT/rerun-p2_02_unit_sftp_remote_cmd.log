@@ -1,0 +1,11 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized] target(s) in 20.89s
+     Running unittests src\lib.rs (target\debug\build\ac-backend/23da0b34eb77e86d\out\ac_backend-23da0b34eb77e86d.exe)
+
+running 3 tests
+test ssh::sftp_remote_cmd::tests::git_command_escapes_args_and_reports_missing_git ... ok
+test ssh::sftp_remote_cmd::tests::search_command_escapes_pattern_root_and_subpath ... ok
+test ssh::sftp_remote_cmd::tests::search_output_parsing_handles_colons_and_non_match_lines ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
