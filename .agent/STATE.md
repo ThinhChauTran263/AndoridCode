@@ -81,3 +81,6 @@
 
 ## Cap nhat 2026-12-17T18:55+07:00
 - BUG-1 DONE (DOD_PARTIAL, 26302aea). Con mo: sshd-session ton dong (S3), P4-01 WIRING_PENDING.
+
+## Cap nhat 2026-12-17T18:50+07:00
+- BUG-5 DONE (acff9fbb). Het muc mo S3 ve sshd-session. Con lai: P4-01 WIRING_PENDING; cac task TODO/NEEDS_DEVICE bi khoa hoac can thiet bi.

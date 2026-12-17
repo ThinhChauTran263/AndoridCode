@@ -254,3 +254,7 @@ CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo c�
 ## D-019 (2026-12-17) - Dong BUG-1 voi co DOD_PARTIAL
 - Root cause da sua (allow(deprecated) dat tren macro -> chuyen sang let). Hai warning unused-attribute va deprecated het (0 trong log). Test kiri_router_e2e_tests 5/5.
 - DoD dong 3 (clippy --all-targets -D warnings exit 0) chua dat vi lint expect_used co san (baseline B-03, 445 loi workspace). Khong them allow, khong ha nguong. Bang chung: .agent/evidence/BUG-1/clippy-set-diff-ac-backend.txt.
+
+## D-020 (2026-12-17) - Dong BUG-5 (S3): nc mo coi tu harness P2-04
+- Nguyen nhan da tai hien va xac nhan bang so dem truoc/sau (xem .agent/evidence/BUG-5). Sua chi o ma test: stop_sshd them `pkill -f "^nc 127.0.0.1 <port>$"`. Khong doi test logic, khong ha nguong.
+- Giai thich lai D-018/DISCREPANCIES: sshd-session ton dong la do nc mo coi nay, khong phai SshCore. PerSourcePenalties van la nguyen nhan duoc suy ra cho loi p2_05 (chua quan sat truc tiep).

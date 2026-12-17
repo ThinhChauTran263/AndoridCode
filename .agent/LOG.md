@@ -293,3 +293,6 @@
 
 ### 2026-12-17T18:55:00+07:00 - [BUG-1] DONE (DOD_PARTIAL), commit 26302aea
 - 2 warning hat; clippy ac-backend --all-targets van 101 do loi expect_used co san (B-03). Xem D-019.
+
+### 2026-12-17T18:50:00+07:00 - [BUG-5] DONE, commit acff9fbb
+- Harness P2-04 de lai nc mo coi; da sua o stop_sshd. Test workspace 704 pass / 0 fail / 1 ignored; nc=0, sshd-session=0 sau khi chay.

@@ -70,6 +70,49 @@ tasks:
       - "5a4bdb5c"
     flags: []
 
+  - id: BUG-5
+    type: bug
+    severity: S3
+    root_cause: "Harness test live P2-04 (rust/crates/ac-backend/tests/p2_04_support/mod.rs) tao moi ket noi bang `docker exec -i nc`; teardown chi abort relay, kill_on_drop chi giet `docker exec` phia host nen tien trinh `nc` trong container song tiep va giu sshd-session. Dau hieu: moi lan chay p2_04_port_forward_tests them 2 nc (15->17) va 1 sshd-session (18->19). Day la loi ha tang test, khong phai ma san pham (ssh/session.rs disconnect() dung)."
+    title: "Harness P2-04 de lai tien trinh nc/sshd-session mo coi trong container sshd test"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+    dod:
+      - "Tai hien: chay p2_04_port_forward_tests 1 lan lam tang nc va sshd-session (repro-before/repro-after)"
+      - "Sua toi thieu o stop_sshd (pkill nc theo cong), khong doi ma san pham, khong them allow"
+      - "Sau sua: chay 2 lan khong tang nc (17->17->16); cargo test --workspace 704 pass / 0 fail / 1 ignored; sau do nc=0, sshd-session=0"
+    evidence:
+      - ".agent/evidence/BUG-5/after-cleanup.txt"
+      - ".agent/evidence/BUG-5/before-leak-count.txt"
+      - ".agent/evidence/BUG-5/fix-after-run-1.txt"
+      - ".agent/evidence/BUG-5/fix-after-run-2.txt"
+      - ".agent/evidence/BUG-5/fix-before.txt"
+      - ".agent/evidence/BUG-5/fix-run-1.exit"
+      - ".agent/evidence/BUG-5/fix-run-1.log"
+      - ".agent/evidence/BUG-5/fix-run-2.exit"
+      - ".agent/evidence/BUG-5/fix-run-2.log"
+      - ".agent/evidence/BUG-5/fmt-regressions.log"
+      - ".agent/evidence/BUG-5/remaining-procs.txt"
+      - ".agent/evidence/BUG-5/repro-after.txt"
+      - ".agent/evidence/BUG-5/repro-before.txt"
+      - ".agent/evidence/BUG-5/repro-run.exit"
+      - ".agent/evidence/BUG-5/repro-run.log"
+      - ".agent/evidence/BUG-5/ws-after-precise.txt"
+      - ".agent/evidence/BUG-5/ws-after-procs.txt"
+      - ".agent/evidence/BUG-5/ws-after.txt"
+      - ".agent/evidence/BUG-5/ws-before.txt"
+      - ".agent/evidence/BUG-5/ws-summary.txt"
+      - ".agent/evidence/BUG-5/ws-test.exit"
+      - ".agent/evidence/BUG-5/ws-test.log"
+    commits: ["acff9fbbeb9d094ca1f2372a15b8fd9bf2b596c2"]
+    flags: []
+      # Luu y: sau workspace run con 1 ket noi ESTABLISHED chua giai thich duoc (nc=0, sshd-session=0); co the la socket cua chinh lenh netstat/docker exec. Ghi DISCREPANCIES.
+
   - id: FIX-1
     type: fix
     severity: S1

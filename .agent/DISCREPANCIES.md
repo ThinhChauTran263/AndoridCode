@@ -80,3 +80,7 @@
 - sshd test: ngoài PerSourcePenalties, số tiến trình `sshd-session` trong `ac-test-sshd` tăng 28 -> 31 sau một lần chạy test workspace (phiên acdev@notty sống hàng giờ). Có thể test SSH chưa đóng phiên. Chưa điều tra (S3).
 - `cargo fmt --check` toàn workspace vẫn đỏ vì lệch có sẵn (B-01/B-02); chỉ `check-fmt-regressions.ps1` (0 lệch mới) được dùng làm cổng.
 - `cargo clippy --workspace -D warnings` vẫn exit 101 với 445 lỗi có sẵn, bằng baseline (0 lỗi mới); B-03.
+
+## 2026-12-17 (BUG-5)
+- Muc "sshd-session ton dong" o tren: DA GIAI QUYET (BUG-5, acff9fbb).
+- Con 1 ket noi ESTABLISHED trong container sau workspace run, chua giai thich (nc=0, sshd-session=0). S3, theo doi neu test SSH chap chon lai.
