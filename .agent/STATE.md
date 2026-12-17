@@ -109,3 +109,7 @@
 
 ## Cap nhat 2026-12-17T20:55+07:00
 - FIX-5 (S2) DONE (D-029). Diem 11 AUDIT-TABLES da xem het. Con mo: diem 3 (S3, spill/economizer/crew), diem 4 (formatters), diem 13; clippy baseline B-03; o D: day (don target/ truoc G-FULL).
+
+
+## Cap nhat 2026-12-17T21:05+07:00
+- AUDIT diem 1, 2, 4, 11, 13 da xu ly (FIX-2..FIX-5, D-030). Con diem 3 (S3). Buoc tiep: don target/ neu can, chay G-FULL cuoi, bao cao cuoi.

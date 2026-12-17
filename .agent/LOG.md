@@ -321,3 +321,7 @@
 
 ### 2026-12-17T20:55:00+07:00 - [FIX-5] DONE
 - ralph verify chay dung thu muc remote sau cd. Test live Docker before 101, after 0; hoi quy xanh; fmt/anti-fake/invariants/play-compliance 0. Mo S3: spill/economizer/crew dung workspace_root/.androidcode. Xem D-029; evidence: FIX-5.
+
+
+### 2026-12-17T21:05:00+07:00 - [AUDIT] diem 4 va 13 dong, khong doi code
+- Doc code: guard fs_observation local chi dat sau cong remote; formatters khong co caller production. Xem D-030.
