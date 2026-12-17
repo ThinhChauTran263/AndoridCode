@@ -1,11 +1,22 @@
-# AndroidCode Runtime 4-Tier — Agent State
+# AndroidCode Runtime 4-Tier — Agent State (Handoff Ready)
 
-- **Branch:** `runtime-4-tier` (worktree: `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`, branched from `bots` @ `e164df20`)
-- **Current Phase:** Đợt 1 DONE (cả emulator-5554 & Galaxy S10 RF8M718CK6F); đang chạy P0-04/P0-06 trên S10 rồi triển khai tự động Đợt 2–4 đã mở khóa
-- **Active Task:** `P0-04 / P0-06 (S10 in-sandbox PRoot & Phantom Process Killer benchmark)`
-- **Loop Iteration:** 20
-- **Last Updated:** 2026-12-17T11:25:00+07:00
-- **Completed Tasks (19 DONE):** `HG0-01`, `BUG-WV`, `P0-01`, `P0-02`, `P0-03`, `P0-07`, `P1-01`, `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-06`, `P1-07`, `P1-08`, `P1-09`, `P1-10`, `P1-11`, `P1-12`, `P1-13`
-- **NEEDS_DEVICE:** `P0-04` (chạy phần S10 Android 12/4KB, giữ NEEDS_DEVICE cho Android 17/16KB), `P0-05` (Pixel AVF), `P0-06` (đang đo S10)
-- **Unlocked Queue:** `P2-01`, `P2-02`, `P2-03`, `P2-04`, `P2-05`, `P2-09`, `P3-01`, `P3-03`, `P3-04`, `P4-01`, `P4-03`
-- **Locked (Human Gates / Missing Hardware):** `P0-04` (A17/16KB), `P0-05` (Pixel AVF), `P0-08` (`HG-2`), `P2-06`, `P2-07`, `P2-08`, `P2-10`, `P3-02` (`HG-4`), `P3-05`, `P4-02` (`HG-3`), `P4-04`, `P4-05`
+- **Branch:** `runtime-4-tier` (linked worktree: `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`, branched from `bots` @ `e164df20`)
+- **HEAD at Handoff:** `1e0f513e` (+ handoff doc commit)
+- **Current Phase:** Đợt 1 DONE 100% (G-FULL + emulator-5554 + Galaxy S10 RF8M718CK6F + BUG-WV dual-WebView); Đợt 0 S10 spikes DONE (`P0-04` Android 12/4KB + `P0-06` default/unlimited/restored); Đợt 2 `P2-01` (`SshCore`) DONE & NDK 16KB verified.
+- **Active Task:** `HANDOFF -> next task is P2-02 (SftpFs)`
+- **Loop Iteration:** 22
+- **Last Updated:** 2026-12-17T11:54:00+07:00
+- **Completed Tasks (20 DONE):** `HG0-01`, `BUG-WV`, `P0-01`, `P0-02`, `P0-03`, `P0-07`, `P1-01`, `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-06`, `P1-07`, `P1-08`, `P1-09`, `P1-10`, `P1-11`, `P1-12`, `P1-13`, `P2-01`
+- **NEEDS_DEVICE (3):** `P0-04` (S10 Android 12/4KB DONE; giữ `NEEDS_DEVICE` cho Android 17 / 16KB thật), `P0-05` (chờ Pixel có Linux Terminal AVF), `P0-06` (đã đo xong Galaxy S10 Android 12; còn thiếu Pixel AVF nếu muốn so sánh 3 backend)
+- **Next Unlocked Tasks for Handoff Agent (10 tasks, theo thứ tự):**
+  1. `P2-02` (`SftpFs` + `search_text`/`git_exec` phía host + `watch`)
+  2. `P2-03` (Chuyển `ac-tools` theo thứ tự mục 0.3 → `remote_safe = true` + bỏ allowlist nhóm a đã chuyển)
+  3. `P2-04` (`PortForwarder` + `RemotePortDetector`)
+  4. `P2-05` (`hosts.toml` + 1-command capability probe + UI `Settings -> Hosts`)
+  5. `P2-09` (UI `Settings -> Runtime Environments` + `Settings -> Storage` + banner Phantom Killer / StorageLow / đề xuất chuyển tầng)
+  6. `P3-01` (`ContainerRuntime`: Docker/Podman + Kiri đã xác minh Apache-2.0 & CLI)
+  7. `P3-03` (Tầng 0B WASM: Pyodide, PGlite, sql.js (+ php-wasm), tool `run_wasm`, timeout 60s, output cap 1MB, REPL)
+  8. `P3-04` (Local-first + Sync: SHA-256 batch diff, loại trừ thư mục nặng, xung đột giữ host + `.conflict-<ts>`)
+  9. `P4-01` (`pack_installer`: `journal.json` + backup/rollback + 2 Ed25519 keys `current`/`next` + `PrefixMismatch` + cảnh báo user phụ + refcount)
+  10. `P4-03` (`ExternalTermuxBackend` qua `SshCore` `127.0.0.1:8022` + `RUN_COMMAND` chỉ trong `src/sideload/AndroidManifest.xml`, test Docker sshd:8022 + Termux APK thật rồi GỠ)
+- **STRICTLY LOCKED (DO NOT IMPLEMENT):** `P0-04` (Android 17/16KB), `P0-05` (Pixel AVF), `P0-08` (`HG-2`), `P2-06`, `P2-07`, `P2-08`, `P2-10`, `P3-02` (`HG-4`), `P3-05`, `P4-02` (`HG-3`), `P4-04`, `P4-05`

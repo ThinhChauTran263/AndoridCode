@@ -1,0 +1,158 @@
+# HANDOFF — AndroidCode Runtime 4 Tầng (Chuyển giao tại `P2-01` DONE → Tiếp tục từ `P2-02`)
+
+> **Ngày lập:** 2026-12-17T11:54:00+07:00
+> **Worktree duy nhất được phép sửa:** `D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier`
+> **Nhánh git:** `runtime-4-tier` (rẽ từ `bots` @ `e164df20`)
+> **TUYỆT ĐỐI KHÔNG sửa** repo gốc `D:\VibeCodeProject\AndroidCode`.
+
+---
+
+## 1. Tài liệu nguồn sự thật (BẮT BUỘC đọc trước khi viết dòng code đầu tiên)
+
+1. `AndroidCode-Ke-hoach-Runtime-4-Tang.md` (v1.1)
+2. `AndroidCode-Thiet-ke-chi-tiet-4-Tang.md` (v1.1 — đặc biệt Phần 0.3, Phần 1.9, Phần 2.2, 2.5, Phần 4, Phần 5.1, Phụ lục C.6, C.8, C.9)
+3. `.agent/DECISIONS.md` (nguyên văn `D-004` & `D-005` — cổng con người, quy tắc thiết bị, Chính sách sửa lỗi Mục 2B)
+4. `.agent/COMMANDS.md` (toàn bộ lệnh build/test/NDK 16KB/Gradle/compliance đã xác minh trên Windows PowerShell 5.1)
+5. `.agent/tasks.yaml` (backlog + trạng thái + DoD + danh sách evidence)
+6. `.agent/DISCREPANCIES.md` (các lỗi pre-existing — KHÔNG trộn sửa vào task trừ khi thuộc BUG theo mục 2B)
+
+---
+
+## 2. Hiện trạng ĐÃ HOÀN THÀNH & ĐÃ COMMIT (20 tasks DONE + 2 spikes S10)
+
+| Nhóm | Tasks DONE | Commit gần nhất / ghi chú |
+| --- | --- | --- |
+| Cổng đầu & S1 Bug | `HG0-01` (`ee4c9a35`), `BUG-WV` (`5a4bdb5c`) | `sideload` = `dev.androidcode.app.sideload`, `play` = `dev.androidcode.app`, giữ `namespace = dev.androidcode.app`. Dual-WebView thật PASS 4/4 (emulator-5554 + S10, cả 2 flavor). |
+| Đợt 0 | `P0-01`, `P0-02`, `P0-03`, `P0-07` + **S10 spike `P0-04` & `P0-06`** (`3d94fbc3`) | `P0-04` PASS trong sandbox app S10 (Android 12/4KB ONLY — giữ `NEEDS_DEVICE` cho Android 17/16KB; KHÔNG kết luận Go cho `P2-06`/`P2-07`). `P0-06` đã đo default & unlimited, đã **khôi phục mặc định `device_config`** và dọn `files/spike_proot`. |
+| Đợt 1 (100% DONE) | `P1-01` .. `P1-13` (`88ac870a`, `663a278e`) | 6 fixture `tests/fixtures/t0/*`, PreviewHost cổng riêng + EsmMirror + CSP nonce + cookie HttpOnly, Tier 0 WebView + Chrome PASS trên cả `emulator-5554` và S10 (`RF8M718CK6F`), `REAL_CRASH_LINES=0` cả 2 flavor. |
+| Đợt 2 (khởi đầu) | **`P2-01`** (`1e0f513e`) | `rust/crates/ac-backend/src/ssh/{keys.rs,known_hosts.rs,session.rs,mod.rs}`: `russh 0.66.2` (`ring` backend, không dùng `aws-lc-rs`) + `russh-sftp 4.0.0` + `aes-gcm 0.10.3`. Xóa hoàn toàn `Command::new("ssh")` khỏi `backends.rs`. 30/30 test `ac-backend` PASS với Docker `openssh-server`, `cargo ndk` arm64-v8a + x86_64 16KB PASS (4/4 ELF), `check-anti-fake` 0 vi phạm. |
+
+---
+
+## 3. Danh sách ĐÚNG 10 TASK CÒN LẠI ĐƯỢC MỞ KHÓA (làm tuần tự, mỗi task 1 commit + evidence)
+
+> **Lưu ý quan trọng:** KHÔNG tự mở các task bị khóa (`P2-06`, `P2-07`, `P2-08`, `P0-05`, `P0-08`, `P2-10`, `P3-02`, `P3-05`, `P4-02`, `P4-04`, `P4-05`).
+
+1. **`P2-02` — `SftpFs` (`ac-backend/src/ssh/sftp_fs.rs`)**
+   - Implement `WorkspaceFs` trên `SshCore::open_sftp()` (`russh-sftp 4.0.0`) + `SshCore::exec()`:
+     - `read`, `write_atomic` (ghi file tạm cùng thư mục + `posix_rename` hoặc fallback `remove`+`rename`), `list` (bỏ qua `.git`, `node_modules`, `target`, `.venv`, `dist`; chặn symlink thoát root), `stat`, `remove` (hỗ trợ `recursive`), `rename`, `watch` (`inotifywait` hoặc polling `find -newer` 2s), `search_text` (`rg` fallback `grep -rnE` chạy trên host qua `SshCore::exec`), `git_exec` (`git` chạy trên host qua `SshCore::exec`), `content_hash_hint() -> false`.
+     - Nối `RemoteSshBackend::workspace_fs()` (và `AvfLinuxBackend::workspace_fs()`) trả `Arc<SftpFs>` khi `ssh_core` sẵn sàng (thay `UnavailableWorkspaceFs`).
+   - Test tự động với Docker `lscr.io/linuxserver/openssh-server` (xem mục 5).
+
+2. **`P2-03` — Chuyển `ac-tools` sang `WorkspaceFs` / `ExecutionBackend::spawn()`**
+   - Theo thứ tự Thiết kế mục 0.3: `search.rs` → `git.rs` → `jobs.rs` → `repo_map.rs` → `checkpoint.rs` → `formatters.rs` → `document.rs` → `lsp.rs` (và `patch.rs`/`multi_edit`/`read_image`/`cd` nếu chạm file workspace).
+   - Cập nhật `is_remote_safe_tool()` + `ToolDefinition.remote_safe` trong `ac-tools/src/lib.rs` (và `ac-agent/src/tools_dispatch.rs`) cho các tool đã chuyển.
+   - Bỏ các dòng `#[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) ...` ở những chỗ đã chuyển sang `WorkspaceFs`/`spawn()`. Tool nào giữ `remote_safe = false` (vd. `lsp` nếu cần stdio stream riêng hoặc `enter_worktree`/`exit_worktree`) phải ghi rõ lý do trong `.agent/DECISIONS.md` và vẫn trả `UnsupportedOnRemoteWorkspace`.
+   - Test chạy tool trực tiếp trên `SftpFs` + Docker `openssh-server` (chứng minh không đọc/ghi nhầm ổ cục bộ).
+
+3. **`P2-04` — `PortForwarder` + `RemotePortDetector`**
+   - Implement trong `ac-backend/src/ssh/port_forward.rs` (hoặc mở rộng `ac-pty/src/port_detector.rs` + `ac-backend`):
+     - `RemotePortDetector`: parse stdout/stderr dev server + polling định kỳ 3s (`ss -ltnH` Linux / `lsof -nP -iTCP -sTCP:LISTEN` macOS) qua `SshCore::exec`.
+     - `PortForwarder`: mở `TcpListener` trên `127.0.0.1:<port>` (ưu tiên giữ cùng số cổng nếu trống, fallback cổng ngẫu nhiên), chuyển tiếp hai chiều qua `SshCore::open_direct_tcpip("127.0.0.1", remote_port, ...)`.
+     - Nối `RemoteSshBackend::expose_port()` gọi `PortForwarder` thật.
+   - Test live với Docker `openssh-server`: chạy HTTP + WebSocket echo/HMR server bên trong container → forward qua `PortForwarder` → client kết nối `127.0.0.1:<local_port>` verify HTTP 200 + WebSocket roundtrip!
+
+4. **`P2-05` — `hosts.toml` + Probe năng lực + UI `Settings -> Hosts`**
+   - Rust (`ac-backend/src/ssh/hosts.rs` + `ac-daemon/src/zcode_bridge_adapter.rs`):
+     - `hosts.toml` tại `files/config/hosts.toml` đúng schema Phụ lục C.8 (CHỈ `key_ref = "keystore:ssh/<id>"`, TUYỆT ĐỐI không chứa secret — I-4).
+     - Probe 1 lệnh đúng Phụ lục C.8 qua `SshCore::exec` → parse ra `HostProbeReport` + `Capabilities` (`NODE`, `PYTHON`, `DOCKER`, `GPU`, `tmux`, `disk_free_kb`, `cpus`, `os`, `arch`).
+     - RPC endpoints dưới `androidcode-extensions` (`hosts.list`, `hosts.upsert`, `hosts.delete`, `hosts.probeKey`, `hosts.confirmTofu`, `hosts.testAndProbe`, `hosts.generateKey`, `hosts.getPublicKey`).
+   - Web UI: màn hình **Settings → Hosts** (thêm/sửa/xóa host, hiển thị fingerprint TOFU xác nhận, nút Test Connection + kết quả probe, Copy Public Key). Chạy `pnpm build` + Vitest tests.
+
+5. **`P2-09` — UI `Settings -> Runtime Environments` + `Settings -> Storage` + Banner**
+   - `ac-daemon` RPC: `runtime.listBackends` (tôn trọng flavor: `play` ẩn T1/T2A — I-1), `runtime.storageBreakdown` (tính dung lượng thực tế theo nhóm: ESM cache, packs, linux/rootfs, images, projects, temp), `runtime.clearStorageGroup`.
+   - Web UI:
+     - **Settings → Runtime Environments** (trạng thái `Ready`/`NeedsSetup`/`Degraded`/`Unreachable`, nút thiết lập, chọn backend mặc định; **bản `play` tuyệt đối ẩn T1/T2A**, không có nút dẫn tải APK ngoài — I-1).
+     - **Settings → Storage** (hiển thị theo nhóm + nút dọn).
+     - **Workspace bar & Banners**: chip backend, process count / PSS, banner `process.killed_externally` (Phantom Killer hướng dẫn giảm concurrency / tắt giới hạn), banner `StorageLow`, card đề xuất chuyển tầng.
+
+6. **`P3-01` — `ContainerRuntime` (`None | Docker | Podman | Kiri`) + `ContainerSpec`**
+   - **Đã xác minh từ GitHub `libracoder/kiri` (2026-12-17):**
+     - License: **`Apache-2.0`** (hợp lệ dùng/tích hợp).
+     - CLI thực tế của `kiri`: nói giao thức Docker Engine API (`docker --context kiri run ...` VÀ subcommand trực tiếp `kiri run -d --name ... -v ... -w ... -p ...`, `kiri ps`, `kiri logs`, `kiri exec -it`, `kiri compose`, `kiri stop`, `kiri rm`). Lưu log xác minh vào `.agent/evidence/P3-01/kiri-verify.log`.
+   - Implement `ContainerRuntime` + `ContainerSpec` + `NetworkPolicy` theo Phụ lục C.9 (`ac-backend/src/container.rs`), nối với `RemoteSshBackend` (`container = "auto | none | docker | podman | kiri"`).
+   - Test thật trên Docker host (`docker --version` = 29.10.1 đã chạy sẵn) tạo container `ac-<ws>`, `exec`, publish `127.0.0.1`, rồi `rm -f` dọn sạch!
+
+7. **`P3-03` — Tầng 0B: WASM Runtimes (`Pyodide`, `PGlite`, `sql.js`, `php-wasm`) + tool `run_wasm`**
+   - Tạo Web Worker runtimes trong `web-ui/packages/preview-engine/src/wasm/` (hoạt động trên cả `play` và `sideload` — I-1).
+   - Enforce **timeout 60s** (terminate Worker khi hết giờ), **output cap 1 MB**, kiểm tra integrity SHA-256 khi tải runtime từ mạng (I-7), tích hợp REPL trong Terminal và tool Agent `run_wasm(runtime, code, timeout_ms?)` (`remote_safe: true`).
+   - Test Vitest (chạy Python / SQLite / Postgres SQL thật, test timeout, test output cap 1 MB).
+
+8. **`P3-04` — Local-first + Sync (`ac-backend/src/sync.rs`)**
+   - Đồng bộ 2 chiều giữa `LocalFs` và remote `WorkspaceFs` (`SftpFs`):
+     - So SHA-256 theo lô (bỏ qua `node_modules`, `target`, `.venv`, `dist`, `.git/objects`).
+     - Chỉ đẩy/kéo file thay đổi.
+     - Khi xung đột (cả 2 bên sửa kể từ lần sync trước): **giữ nguyên bản trên host**, lưu bản còn lại thành `<name>.conflict-<timestamp>`, trả báo cáo xung đột rõ ràng.
+   - Test tự động qua `SftpFs` + Docker `openssh-server`.
+
+9. **`P4-01` — Nâng cấp `pack_installer.rs`**
+   - Theo Thiết kế mục 2.2:
+     - Nhúng **2 Ed25519 verifying key** (`current` + `next`) để xoay vòng không gián đoạn.
+     - Kiểm tra `prefix` khớp `applicationId` (`dev.androidcode.app.sideload` → trả lỗi `PrefixMismatch` nếu sai), kiểm tra `abi`, `depends`, dung lượng trống ≥ 2× `uncompressed_size` (`StorageLow`), bỏ bit setuid/setgid, chặn symlink thoát prefix.
+     - Atomic install dùng `files/var/ac-packs/journal.json` + `backup/` + smoke test + xóa journal/backup; nếu crash giữa chừng → hàm `recover_pending_journal()` tự động rollback về bản cũ.
+     - Cảnh báo rõ khi chạy ở secondary user / work profile (`/data/user/<N>/` với `N != 0`).
+     - Refcount file dùng chung khi gỡ pack.
+   - Unit + integration tests: crash giữa chừng → rollback tự động, sai SHA-256 / sai chữ ký / `PrefixMismatch` / `StorageLow` / xoay key `current` → `next` / work-profile warning / refcount.
+
+10. **`P4-03` — `ExternalTermuxBackend` qua `SshCore` + `RUN_COMMAND`**
+    - Viết lại `ExternalTermuxBackend` trong `ac-backend/src/backends.rs` (xóa code cũ đọc thẳng thư mục `/data/data/com.termux/...` khác UID):
+      - Mặc định qua `SshCore` tới `127.0.0.1:8022` + `SftpFs` (`~/androidcode/projects/<ws>`), PTY `tmux`, `PortForwarder`.
+      - Phụ trợ `RUN_COMMAND` intent trong Kotlin (`android/app/src/sideload/java/.../TermuxRunCommandHelper.kt`) chỉ biên dịch trong flavor `sideload`.
+      - Thêm `<uses-permission android:name="com.termux.permission.RUN_COMMAND"/>` và `<queries><package android:name="com.termux"/></queries>` **DUY NHẤT** trong `android/app/src/sideload/AndroidManifest.xml` (I-1, I-2).
+    - Test tự động:
+      1. Docker `openssh-server` giả lập Termux trên cổng `8022` (qua `SshCore` + `SftpFs` + `HostKeyMismatch`).
+      2. Theo `DECISIONS.md D-005 #4`: được phép tải Termux APK chính thức từ GitHub release (kiểm SHA-256 trước khi cài — I-7) lên `emulator-5554` và `RF8M718CK6F`, kiểm chứng detection / intent, **GHI LOG cài và GỠ Termux khỏi cả 2 máy khi xong**.
+      3. `scripts/check-play-compliance.ps1` PHẢI PASS 0 vi phạm (`play` APK không có quyền/queries `com.termux`).
+
+---
+
+## 4. Các Bất Biến & Luật Cứng (sẽ bị audit lại 100% khi hoàn thành)
+
+- **I-1..I-11** nguyên văn từ Prompt:
+  - `play` APK (`dev.androidcode.app`): ZERO `libproot*`, `libtalloc*`, `com.termux` permission/queries, tải/chạy ELF/pack/rootfs, nút dẫn tải APK ngoài.
+  - `sideloadRelease` APK (`dev.androidcode.app.sideload`): ZERO `libproot*`/`libtalloc*` (chưa mở `P2-06`).
+  - Mọi `.so` build với `-Wl,-z,max-page-size=16384`; `scripts/verify-16kb.ps1` PASS 100%.
+  - ZERO secret trong code, git, `.agent/evidence/**`, log, test fixture (khóa test SSH sinh tạm trong `.agent/tmp/` đã gitignore).
+  - `HostKeyMismatch` luôn chặn cứng, không có cờ bypass mặc định (I-8).
+  - `BackendKind::LocalKiri` không bao giờ được router chọn (I-10).
+- **Luật chống làm giả (Mục 2):**
+  - Mọi task `DONE` phải có log lệnh thật (exit 0) trong `.agent/evidence/<TASK-ID>/` + commit SHA trong `.agent/tasks.yaml`.
+  - Không `todo!()`, `unimplemented!()`, `#[ignore]`, `.skip`, `#[allow(clippy::...)]` mới (trừ allowlist có ghi chú theo quy định), không mock/stub trong production code.
+  - Chạy `scripts/check-anti-fake.ps1 -RepoRoot <wt> -BaseRef bots` và `scripts/check-play-compliance.ps1` ở mỗi đợt / trước khi chốt.
+- **Chính sách sửa lỗi Mục 2B:** Nếu phát sinh BUG/FIX, làm đủ 6 bước (`before.log` FAIL → `root_cause` → sửa tối thiểu → regression test PASS → G-FULL `after.log` → grep mẫu tương tự).
+
+---
+
+## 5. Hạ tầng máy host & thiết bị sẵn sàng
+
+- **OS / Shell:** Windows PowerShell 5.1 (KHÔNG dùng `&&` / `||`; dùng `;` và kiểm `$LASTEXITCODE`).
+- **Toolchain đã cài sẵn:**
+  - `JAVA_HOME = C:\Program Files\Java\jdk-21`
+  - `ANDROID_HOME = D:\Android\Sdk`
+  - `ANDROID_NDK_HOME = D:\Android\Sdk\ndk\28.2.13676358`
+  - `rustc 1.100.1`, `cargo-ndk`, `pnpm`, `node`, `docker 29.10.1`.
+- **Docker OpenSSH server image ĐÃ PULL SẴN:** `lscr.io/linuxserver/openssh-server:latest` (57.3 MB).
+  - Ephemeral key có thể tạo/tái sử dụng tại `.agent/tmp/ssh-test/id_ed25519` (đã `.gitignore`).
+  - Khởi chạy container test nhanh:
+    ```powershell
+    $pub = (Get-Content '.agent\tmp\ssh-test\id_ed25519.pub' -Raw).Trim()
+    docker rm -f ac-test-sshd 2>$null | Out-Null
+    docker run -d --name ac-test-sshd -p 127.0.0.1:22229:2222 -e PUID=1000 -e PGID=1000 -e TZ=UTC -e USER_NAME=acdev -e PUBLIC_KEY="$pub" -e SUDO_ACCESS=false lscr.io/linuxserver/openssh-server:latest
+    ```
+  - Dọn sau khi test xong: `docker rm -f ac-test-sshd`.
+- **Thiết bị ADB (LUÔN truyền `-s <serial>`, TUYỆT ĐỐI không dùng `emulator-5580`):**
+  - `RF8M718CK6F` — Samsung Galaxy S10 (`SCV41`), Android 12 (API 31), `arm64-v8a`, 4KB. Lưu ý: `adb install` bị Play Protect scan ~50s; bật màn hình (`input keyevent KEYCODE_WAKEUP`) trước instrumentation test; KHÔNG gỡ app khác; nếu cài Termux test `P4-03` thì PHẢI gỡ lại & ghi log.
+  - `emulator-5554` — Android 15 (API 35), `x86_64`, 4KB.
+  - Khi chạy `am start` cho `sideload`, dùng `dev.androidcode.app.sideload/dev.androidcode.app.MainActivity` (vì `namespace` giữ nguyên `dev.androidcode.app`).
+
+---
+
+## 6. Kiểm tra cuối cùng trước khi báo cáo xong (cho lần audit lại)
+
+1. `cargo fmt --check` (các crate đã chạm), `cargo clippy --lib -- -D warnings` cho `ac-backend`, `ac-tools`, `ac-zcode-bridge`, `ac-daemon`, `ac-pty`.
+2. `cargo test -p ac-backend -p ac-tools -p ac-zcode-bridge -p ac-daemon` (kèm live Docker SSH tests).
+3. `cargo ndk --platform 28 -t arm64-v8a -t x86_64` build `ac-android-jni` + `ac-pty-helper` với `-Wl,-z,max-page-size=16384`, rồi `scripts/verify-16kb.ps1` PASS 100%.
+4. `web-ui`: `pnpm --filter @androidcode/preview-engine typecheck`, `pnpm --filter @androidcode/preview-engine test`, `pnpm build`.
+5. `android`: `.\gradlew.bat --no-daemon testSideloadDebugUnitTest testPlayDebugUnitTest assembleSideloadDebug assemblePlayDebug assembleSideloadRelease` (hoặc kiểm tra `sideloadRelease` không có `libproot*`).
+6. `scripts/check-play-compliance.ps1` PASS 0 vi phạm + `scripts/check-anti-fake.ps1 -BaseRef bots` PASS 0 vi phạm + quét secret toàn bộ `.agent/evidence/**`.
+7. Cập nhật đầy đủ `.agent/tasks.yaml`, `.agent/LOG.md`, `.agent/STATE.md` và commit sạch (`git status` sạch).

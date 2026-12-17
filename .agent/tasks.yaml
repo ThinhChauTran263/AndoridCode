@@ -178,7 +178,8 @@ tasks:
       - "android/app/src/androidTestSideload/java/dev/androidcode/app/spike/S10ProotPhantomSpikeTest.kt"
       - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-instrument.log"
       - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-logcat.log"
-    commits: []
+    commits:
+      - "3d94fbc3"
     flags: []
 
   - id: P0-05
@@ -233,7 +234,8 @@ tasks:
       - ".agent/evidence/P0-06/s10-unlimited/p006-instrument.log"
       - ".agent/evidence/P0-06/s10-unlimited/p006-logcat.log"
       - ".agent/evidence/P0-06/s10-unlimited/p006-highlights.log"
-    commits: []
+    commits:
+      - "3d94fbc3"
     flags: []
 
   - id: P0-07
@@ -708,6 +710,7 @@ tasks:
       - ".agent/evidence/P1-13/invariant-review.md"
     commits:
       - "88ac870a"
+      - "663a278e"
     flags: []
 
   # ==================== ĐỢT 2 — chỉ mở sau HG-2 ====================
@@ -733,7 +736,8 @@ tasks:
       - ".agent/evidence/P2-01/cargo-ndk-jni.log"
       - ".agent/evidence/P2-01/verify-16kb.log"
       - ".agent/evidence/P2-01/check-anti-fake.log"
-    commits: []
+    commits:
+      - "1e0f513e"
     flags: []
 
   - id: P2-02
