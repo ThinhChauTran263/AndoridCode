@@ -45,6 +45,10 @@ pub use ssh::{
     SshConnectConfig, SshCore, SshPtyHandle, SshPublicKeyInfo, DEFAULT_KEEPALIVE_INTERVAL,
     DEFAULT_KEEPALIVE_MAX, DEFAULT_RECONNECT_BACKOFF_SECS,
 };
+pub use ssh::{
+    parse_listen_ports, parse_url_ports, ForwardInfo, PortDelta, PortForwarder, RemotePortDetector,
+    DETECT_INTERVAL,
+};
 
 /// Distribution flavor of the running AndroidCode build (matches Gradle `distribution` dimension).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
