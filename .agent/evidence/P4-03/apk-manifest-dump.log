@@ -1,0 +1,16 @@
+aapt2=D:\Android\Sdk/build-tools/35.0.1/aapt2.exe
+== play debug: com.termux|RUN_COMMAND count (expect 0) ==
+0
+== play package ==
+package: name='dev.androidcode.app' versionCode='1' versionName='0.1.0-mvp' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'35'
+== sideload debug: termux entries (expect permission + queries package) ==
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=28
+      E: uses-permission (line=11)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.termux.permission.RUN_COMMAND" (Raw: "com.termux.permission.RUN_COMMAND")
+      E: queries (line=13)
+          E: package (line=14)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.termux" (Raw: "com.termux")
+package: name='dev.androidcode.app.sideload' versionCode='1' versionName='0.1.0-mvp' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'28'
+uses-permission: name='com.termux.permission.RUN_COMMAND'

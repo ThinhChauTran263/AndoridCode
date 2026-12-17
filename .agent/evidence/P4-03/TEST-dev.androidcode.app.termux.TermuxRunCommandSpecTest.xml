@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.androidcode.app.termux.TermuxRunCommandSpecTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-17T08:43:11" hostname="MSI" time="0.004">
+  <properties/>
+  <testcase name="contractConstantsMatchTermuxAndRust" classname="dev.androidcode.app.termux.TermuxRunCommandSpecTest" time="0.0"/>
+  <testcase name="rejectsRelativePathAndNulBytes" classname="dev.androidcode.app.termux.TermuxRunCommandSpecTest" time="0.004"/>
+  <testcase name="versionProbeUsesShWithRustIdenticalScript" classname="dev.androidcode.app.termux.TermuxRunCommandSpecTest" time="0.0"/>
+  <testcase name="startSshdTargetsPrefixBinSshdInBackground" classname="dev.androidcode.app.termux.TermuxRunCommandSpecTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

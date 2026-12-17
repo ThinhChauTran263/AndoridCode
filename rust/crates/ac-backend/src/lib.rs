@@ -6,6 +6,7 @@ pub mod pack_installer;
 pub mod router;
 pub mod runtime_config;
 pub mod ssh;
+pub mod termux;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
