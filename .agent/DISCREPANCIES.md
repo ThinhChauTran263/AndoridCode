@@ -54,3 +54,6 @@
 
 ## Cập nhật 2026-12-17T15:25+07:00 (P2-03 lát 1)
 - **B-07 (S3, I-8 tiềm ẩn):** `ac-backend/src/backends.rs:721` `RemoteSshBackend::build_ssh_args` còn `-o StrictHostKeyChecking=accept-new` (đường `ssh` CLI cũ). Grep: chỉ `ac-backend/tests/phase3_backends_tests.rs:82` gọi, production không gọi (P2-01 đã bỏ `Command::new("ssh")`). Không có đường bỏ qua `HostKeyMismatch` thật. Đề xuất xóa builder + test cũ trong một FIX riêng (sẽ là TEST_CHANGED).
+
+## Cập nhật 2026-12-17T16:00+07:00 (P2-03 lát 2)
+- **B-08 (S3, test chập chờn do tải):** `ac-daemon/tests/zcode_bridge_daemon_tests.rs::ws_bridge_terminal_spawn_write_data_and_close` FAIL một lần trong G-FULL `P2-03-S2` (chờ WS frame quá 10 giây, suite mất 11,03 giây). Lúc đó `cargo test --workspace` chạy song song trong khi 3 agent swarm cũng đang build. Lát 2 không đụng `ac-daemon`/`ac-pty`. Chạy riêng 5/5 PASS, suite song song 25/25 PASS (`P2-03-S2/rerun-ws-bridge-flake.log`). Chạy lại nguyên lệnh G-FULL `cargo test --workspace --no-fail-fast`: exit 0, 642 pass / 0 fail / 1 ignored có sẵn (`P2-03-S2/gfull-cargo-test-workspace-rerun.log`). Baseline BUG-4: suite PASS 25/25 trong 4,78 giây. Không nới timeout (2B mục 3). Đề xuất về sau: không chạy G-FULL cùng lúc với build của swarm.

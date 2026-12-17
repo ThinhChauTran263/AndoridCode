@@ -41,3 +41,9 @@
 - BUG-4 (S0) DONE: `shell_exec` trên workspace SSH không còn chạm máy cục bộ (chạy nền bị chặn, workdir kiểm trên remote, shell remote luôn `sh -c`).
 - Đang chạy: swarm 5 agent con (P2-04, P3-03, P3-04, P4-01, P4-03) trên worktree `.worktrees/swarm-*` (D-008). Chưa gộp, chưa DONE.
 - Task kế tiếp của supervisor: **P2-03 lát 2** (jobs.rs: job nền trên remote). Open: `BUG-1` (S2, trước P2-10); B-07 (S3).
+
+## Cập nhật 2026-12-17T16:00+07:00
+- BUG-3 (S0) DONE @ `fb99d380`; BUG-4 (S0) DONE @ `3ff47356`; P2-03 lát 1 DONE @ `54b18ade`; P2-03 lát 2 (jobs) DONE (commit này).
+- `cargo test --workspace` 642 pass / 0 fail / 1 ignored có sẵn.
+- Active: **P2-03** lát 3..5. Swarm (D-008): P3-03 có báo cáo (PARTIAL: php-wasm GPL cần con người quyết), P4-03 có báo cáo (DONE host + NEEDS_DEVICE RUN_COMMAND); P2-04/P3-04/P4-01 đang chạy. Chưa gộp nhánh swarm nào.
+- Mở: B-07 (S3), B-08 (S3, test chập chờn do tải). `RF8M718CK6F` lúc này không kết nối ADB.

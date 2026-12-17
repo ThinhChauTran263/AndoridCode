@@ -544,14 +544,14 @@ you can answer by reading the workspace."
                 "required": ["job_id"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "job_list".into(),
             description: "List all active and recently finished background shell jobs for this session.".into(),
             input_schema: json!({ "type": "object", "properties": {} }),
             concurrency_safe: true,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "job_kill".into(),
@@ -564,7 +564,7 @@ you can answer by reading the workspace."
                 "required": ["job_id"]
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            remote_safe: true,
         },
         ToolDefinition {
             name: "cd".into(),
@@ -986,16 +986,14 @@ you can answer by reading the workspace."
 /// Built-in tools that still touch local disk (`std::fs`/`WalkBuilder`/`Command::new`) stay
 /// `false` until migrated to `WorkspaceFs` / `ExecutionBackend::spawn()` (Đợt 2 `P2-03`).
 /// Migrated in P2-03 (remote path verified against a real SSH host): `list_dir`, `glob`, `grep`
-/// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`).
+/// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`),
+/// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
         "apply_patch"
             | "multi_edit"
             | "repo_map"
-            | "job_output"
-            | "job_list"
-            | "job_kill"
             | "cd"
             | "read_image"
             | "revert_stage"

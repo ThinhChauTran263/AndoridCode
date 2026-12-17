@@ -63,6 +63,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
+
+use crate::remote_jobs::all_job_infos;
 use uuid::Uuid;
 
 use crate::crew::{list_change_card_kinds, CrewCoordinator};
@@ -594,6 +596,8 @@ pub struct ToolDispatcher {
     pub backend: Arc<dyn ExecutionBackend>,
     pub checkpoint_store: Arc<CheckpointStore>,
     pub job_registry: JobRegistry,
+    /// P2-03: background jobs running on a remote workspace host (never in `job_registry`).
+    pub remote_jobs: crate::remote_jobs::RemoteJobTable,
     pub approval_broker: ApprovalBroker,
     pub preview_store: PreviewFeedbackStore,
     pub screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
@@ -737,6 +741,7 @@ impl ToolDispatcher {
             backend,
             checkpoint_store,
             job_registry: JobRegistry::new(),
+            remote_jobs: crate::remote_jobs::RemoteJobTable::default(),
             approval_broker,
             preview_store,
             screenshot_requester: None,
@@ -880,7 +885,162 @@ impl ToolDispatcher {
     fn emit_background_jobs_changed(&self) {
         self.emit_agent_event(AgentEvent::BackgroundJobsChanged {
             session_id: self.emitter.session_id.clone(),
-            jobs: self.job_registry.list_jobs(),
+            jobs: all_job_infos(&self.job_registry, &self.remote_jobs),
+        });
+    }
+
+    /// P2-03: runs a short control script on the workspace host through the backend.
+    async fn remote_exec_script(
+        &self,
+        script: &str,
+        cancel: CancellationToken,
+    ) -> Result<ac_backend::CommandOutput, String> {
+        let (program, args) = self.shell_invocation(script, false);
+        let spec = CommandSpec {
+            program,
+            args,
+            cwd: self.current_cwd.clone(),
+            extra_env: BTreeMap::new(),
+            timeout: Duration::from_secs(30),
+            limits: ProcessLimits::default(),
+        };
+        self.backend
+            .exec_command(spec, cancel)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    /// P2-03 (I-5): `shell_exec run_in_background` on a remote workspace starts the job on the
+    /// remote host (see `remote_jobs`), never through the local `JobRegistry`.
+    async fn remote_job_start(
+        &self,
+        command: &str,
+        workdir_rel: Option<&str>,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
+        let job_id = crate::remote_jobs::new_job_id();
+        let script = crate::remote_jobs::start_script(&job_id, workdir_rel, command);
+        match self.remote_exec_script(&script, cancel).await {
+            Ok(out) if out.exit_code == 0 => {
+                let cwd = workdir_rel
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(".")
+                    .to_string();
+                self.remote_jobs
+                    .insert(crate::remote_jobs::RemoteJobEntry::new(
+                        job_id.clone(),
+                        command.to_string(),
+                        cwd.clone(),
+                    ));
+                self.emit_background_jobs_changed();
+                self.spawn_remote_job_watcher(job_id.clone());
+                (
+                    format!(
+                        "Started background job {job_id} on the remote host (status=running, cwd={cwd}). Poll with job_output(job_id=\"{job_id}\") or stop with job_kill."
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Ok(out) => (
+                format!(
+                    "shell_exec background spawn failed on the remote host (exit {}): {}",
+                    out.exit_code,
+                    out.stderr.trim()
+                ),
+                true,
+                1,
+            ),
+            Err(e) => (format!("shell_exec background spawn failed: {e}"), true, 1),
+        }
+    }
+
+    /// Returns the known remote job or a `not found` error; ids are validated first (I-6).
+    fn known_remote_job(&self, job_id: &str) -> Result<(), String> {
+        if crate::remote_jobs::is_valid_job_id(job_id) && self.remote_jobs.get(job_id).is_some() {
+            Ok(())
+        } else {
+            Err(format!("background job '{job_id}' not found"))
+        }
+    }
+
+    async fn remote_job_kill(&self, job_id: &str) -> Result<BackgroundJobInfo, String> {
+        self.known_remote_job(job_id)?;
+        let fs = self.active_workspace_fs();
+        let entry = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id)
+            .await
+            .ok_or_else(|| format!("background job '{job_id}' not found"))?;
+        if entry.status != JobStatus::Running {
+            return Ok(entry.info());
+        }
+        let out = self
+            .remote_exec_script(
+                &crate::remote_jobs::kill_script(job_id),
+                CancellationToken::new(),
+            )
+            .await?;
+        if out.exit_code != 0 {
+            return Err(format!(
+                "remote kill failed (exit {}): {}",
+                out.exit_code,
+                out.stderr.trim()
+            ));
+        }
+        let updated = if out.stdout.contains("already_exited") {
+            crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id).await
+        } else {
+            self.remote_jobs.update(job_id, |e| {
+                e.finish(
+                    JobStatus::Killed,
+                    Some(crate::remote_jobs::KILLED_EXIT_CODE),
+                )
+            })
+        };
+        updated
+            .map(|e| e.info())
+            .ok_or_else(|| format!("background job '{job_id}' not found"))
+    }
+
+    /// Kills every running remote job of this session; returns how many were terminated.
+    pub async fn kill_all_remote_jobs(&self) -> usize {
+        let mut killed = 0usize;
+        for job_id in self.remote_jobs.running_ids() {
+            if matches!(self.remote_job_kill(&job_id).await, Ok(info) if info.status == JobStatus::Killed)
+            {
+                killed += 1;
+            }
+        }
+        if killed > 0 {
+            self.emit_background_jobs_changed();
+        }
+        killed
+    }
+
+    fn spawn_remote_job_watcher(&self, job_id: String) {
+        let Some(tx) = self.agent_tx.clone() else {
+            return;
+        };
+        let fs = self.active_workspace_fs();
+        let table = self.remote_jobs.clone();
+        let registry = self.job_registry.clone();
+        let session_id = self.emitter.session_id.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                if tx.receiver_count() == 0 {
+                    break;
+                }
+                let still_running =
+                    match crate::remote_jobs::refresh(fs.as_ref(), &table, &job_id).await {
+                        Some(e) => e.status == JobStatus::Running,
+                        None => false,
+                    };
+                if !still_running {
+                    let jobs = all_job_infos(&registry, &table);
+                    let _ = tx.send(AgentEvent::BackgroundJobsChanged { session_id, jobs });
+                    break;
+                }
+            }
         });
     }
 
@@ -3158,11 +3318,11 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "job_output" => {
-                let (t, e, c) = self.exec_job_output(args);
+                let (t, e, c) = self.exec_job_output(args).await;
                 (t, e, c, Vec::new())
             }
             "job_list" => {
-                let (t, e, c) = self.exec_job_list();
+                let (t, e, c) = self.exec_job_list().await;
                 (t, e, c, Vec::new())
             }
             "tool_search" => {
@@ -3462,7 +3622,102 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_job_output(&self, args: &Value) -> (String, bool, i32) {
+    /// P2-03 (I-5): on a remote workspace the job output lives on the remote host and is read
+    /// through `WorkspaceFs`; the local `JobRegistry` is never consulted.
+    async fn exec_remote_job_output(&self, args: &Value) -> (String, bool, i32) {
+        let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
+            return ("missing required argument 'job_id'".into(), true, 1);
+        };
+        if let Err(e) = self.known_remote_job(job_id) {
+            return (format!("job_output failed: {e}"), true, 1);
+        }
+        let cursor = |key: &str| {
+            args.get(key)
+                .and_then(Value::as_u64)
+                .and_then(|v| usize::try_from(v).ok())
+                .unwrap_or(0)
+        };
+        let (stdout_cursor, stderr_cursor) = (cursor("stdout_cursor"), cursor("stderr_cursor"));
+        let max_chars = args
+            .get("max_chars")
+            .and_then(Value::as_u64)
+            .and_then(|v| usize::try_from(v).ok())
+            .unwrap_or(16_384)
+            .clamp(64, crate::remote_jobs::MAX_OUTPUT_CHUNK);
+        let fs = self.active_workspace_fs();
+        // Status first, then output: the output returned is never older than the status.
+        let Some(entry) = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id).await
+        else {
+            return (
+                format!("job_output failed: background job '{job_id}' not found"),
+                true,
+                1,
+            );
+        };
+        let out_bytes = crate::remote_jobs::read_job_file(fs.as_ref(), job_id, "stdout").await;
+        let err_bytes = crate::remote_jobs::read_job_file(fs.as_ref(), job_id, "stderr").await;
+        let (stdout, next_stdout_cursor) =
+            crate::remote_jobs::slice_output(&out_bytes, stdout_cursor, max_chars);
+        let (stderr, next_stderr_cursor) =
+            crate::remote_jobs::slice_output(&err_bytes, stderr_cursor, max_chars);
+        let mut body = format!(
+            "job_id={} status={} running={} exit_code={:?} next_stdout_cursor={} next_stderr_cursor={}",
+            entry.job_id,
+            entry.status.as_str(),
+            entry.status == JobStatus::Running,
+            entry.exit_code,
+            next_stdout_cursor,
+            next_stderr_cursor
+        );
+        if !stdout.is_empty() {
+            body.push_str("\n[stdout]\n");
+            body.push_str(&stdout);
+        }
+        if !stderr.is_empty() {
+            body.push_str("\n[stderr]\n");
+            body.push_str(&stderr);
+        }
+        if entry.status != JobStatus::Running {
+            self.emit_background_jobs_changed();
+        }
+        (body, false, 0)
+    }
+
+    async fn exec_remote_job_list(&self) -> (String, bool, i32) {
+        let fs = self.active_workspace_fs();
+        for job_id in self.remote_jobs.running_ids() {
+            let _ = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, &job_id).await;
+        }
+        let jobs = self.remote_jobs.list();
+        if jobs.is_empty() {
+            return (
+                "No background jobs recorded in this session.".into(),
+                false,
+                0,
+            );
+        }
+        let lines: Vec<String> = jobs
+            .iter()
+            .map(|j| {
+                format!(
+                    "- {} [{}] exit={:?} stdout={}B stderr={}B cwd={} cmd=`{}` (remote)",
+                    j.job_id,
+                    j.status.as_str(),
+                    j.exit_code,
+                    j.stdout_bytes,
+                    j.stderr_bytes,
+                    j.cwd,
+                    j.command
+                )
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    async fn exec_job_output(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            return self.exec_remote_job_output(args).await;
+        }
         let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
             return ("missing required argument 'job_id'".into(), true, 1);
         };
@@ -3512,7 +3767,10 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_job_list(&self) -> (String, bool, i32) {
+    async fn exec_job_list(&self) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            return self.exec_remote_job_list().await;
+        }
         let jobs = self.job_registry.list_jobs();
         if jobs.is_empty() {
             return (
@@ -5218,16 +5476,9 @@ impl ToolDispatcher {
                     .filter(|s| !s.is_empty());
                 // BUG-4 (I-5/I-6): on a remote workspace the command runs on the remote host, so the
                 // workdir is resolved through WsPath and checked on the REMOTE tree (never the local
-                // placeholder), and background jobs (local JobRegistry processes) fail closed.
+                // placeholder). P2-03: background jobs run on the remote host too (`remote_jobs`).
                 let mut remote_cd: Option<String> = None;
                 if remote_ws {
-                    if run_in_background {
-                        return (
-                            "UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground".to_string(),
-                            true,
-                            126,
-                        );
-                    }
                     if let Some(wd) = workdir_arg {
                         let ws_path = match self.resolve_ws_path_from_cwd(wd) {
                             Ok(p) => p,
@@ -5275,6 +5526,11 @@ impl ToolDispatcher {
                 };
                 self.log_sel("shell_exec", "shell_exec", command, "allowed");
 
+                if run_in_background && remote_ws {
+                    return self
+                        .remote_job_start(command, remote_cd.as_deref(), cancel.clone())
+                        .await;
+                }
                 if run_in_background {
                     return match self.job_registry.spawn_background(
                         command,
@@ -5921,13 +6177,18 @@ judgement, and ask again only if it is essential."
             }
             "web_fetch" => self.exec_web_fetch(args, cancel).await,
             "web_search" => self.exec_web_search(args, cancel).await,
-            "job_output" => self.exec_job_output(args),
-            "job_list" => self.exec_job_list(),
+            "job_output" => self.exec_job_output(args).await,
+            "job_list" => self.exec_job_list().await,
             "job_kill" => {
                 let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
                     return ("missing required argument 'job_id'".into(), true, 1);
                 };
-                match self.job_registry.kill_job(job_id) {
+                let res = if self.uses_remote_workspace_fs() {
+                    self.remote_job_kill(job_id).await
+                } else {
+                    self.job_registry.kill_job(job_id)
+                };
+                match res {
                     Ok(info) => {
                         self.emit_background_jobs_changed();
                         (
@@ -5982,7 +6243,12 @@ judgement, and ask again only if it is essential."
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                 {
-                    match self.job_registry.kill_job(job_id) {
+                    let res = if self.uses_remote_workspace_fs() {
+                        self.remote_job_kill(job_id).await
+                    } else {
+                        self.job_registry.kill_job(job_id)
+                    };
+                    match res {
                         Ok(info) => (
                             format!("Cancelled job {} ({reason}).", info.job_id),
                             false,
@@ -5996,7 +6262,7 @@ judgement, and ask again only if it is essential."
                         .and_then(Value::as_bool)
                         .unwrap_or(true);
                     let killed = if kill_all {
-                        self.job_registry.kill_all()
+                        self.job_registry.kill_all() + self.kill_all_remote_jobs().await
                     } else {
                         0
                     };

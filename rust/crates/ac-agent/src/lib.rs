@@ -20,6 +20,7 @@ pub mod plugins;
 pub mod ported_engines;
 pub mod project_rules;
 pub mod recovery;
+pub mod remote_jobs;
 pub mod skills;
 pub mod subagents;
 pub mod tools_dispatch;
@@ -1809,6 +1810,7 @@ impl SessionActor {
                         Some(SubmissionOp::CancelTurn) => {
                             self.inbox.clear();
                             let _ = self.dispatcher.job_registry.kill_all();
+                            let _ = self.dispatcher.kill_all_remote_jobs().await;
                             self.emitter.emit_state("cancel", SessionState::Cancelled);
                             self.emitter.emit_state("cancel", SessionState::Idle);
                         }
@@ -1853,6 +1855,7 @@ impl SessionActor {
                         }
                         Some(SubmissionOp::Shutdown) | None => {
                             let _ = self.dispatcher.job_registry.kill_all();
+                            let _ = self.dispatcher.kill_all_remote_jobs().await;
                             self.fold_session_economizer().await;
                             break;
                         }

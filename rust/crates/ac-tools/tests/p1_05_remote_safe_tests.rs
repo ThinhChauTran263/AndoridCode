@@ -25,7 +25,9 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
 
     // Local-FS-dependent tools MUST be hidden when Capabilities::LOCAL_FS is absent.
     // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status/git_diff were migrated to WorkspaceFs
-    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md.)
+    // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md D-007.
+    // P2-03 lát 2 TEST_CHANGED: job_output/job_list/job_kill now run on the remote host
+    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.)
     for local_only in [
         "repo_map",
         "lsp",
@@ -35,9 +37,6 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "revert_redo",
         "enter_worktree",
         "exit_worktree",
-        "job_output",
-        "job_list",
-        "job_kill",
     ] {
         assert!(
             !is_remote_safe_tool(local_only),
@@ -59,6 +58,9 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "git_status",
         "git_diff",
         "shell_exec",
+        "job_output",
+        "job_list",
+        "job_kill",
         "web_fetch",
         "ask_user",
         "memory_query",

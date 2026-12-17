@@ -1,0 +1,31 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.90s
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_background_never_runs_locally ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/70b74a0d46c1bfe3\out\p2_03_remote_jobs_tests-70b74a0d46c1bfe3.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... ok
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+
+integration_exit=0
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running unittests src\lib.rs (target\debug\build\ac-agent/beaa1bf419dbc3b2\out\ac_agent-beaa1bf419dbc3b2.exe)
+
+running 4 tests
+test remote_jobs::tests::finish_is_recorded_once ... ok
+test remote_jobs::tests::exit_code_and_output_slicing ... ok
+test remote_jobs::tests::job_ids_are_validated_before_use ... ok
+test remote_jobs::tests::scripts_quote_command_and_workdir_as_single_arguments ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+unit_exit=0

@@ -163,3 +163,14 @@ CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo c�
   4. Docker sshd `ac-test-sshd` (:22229) được dùng chung. Mỗi agent dùng thư mục remote riêng `ac-<task>-<nanos>` và không được dừng hay cấu hình lại container. Chỉ agent P4-03 được dùng ADB (`-s RF8M718CK6F` / `-s emulator-5554`).
   5. P2-05 → P2-09 → P3-01 phụ thuộc P2-04 → P2-05, nên chưa giao. Chúng chỉ chạy sau khi P2-04 đã được gộp.
   6. Khi xong: gỡ các worktree swarm bằng `git worktree remove`. Nhánh `swarm/*` giữ lại cho kiểm toán cho tới khi con người cho xóa.
+
+## D-009 (2026-12-17) — P2-03 lát 2 (jobs): job nền chạy trên host remote, TEST_CHANGED P1-05
+- **Bối cảnh:** BUG-4 tạm chặn `shell_exec run_in_background` trên workspace không `LOCAL_FS`. Lát 2 của §0.3 là chuyển `jobs` sang đường remote thật.
+- **Quyết định:**
+  1. Module mới `ac-agent/src/remote_jobs.rs`. Khi bắt đầu, `ExecutionBackend::exec_command` chạy một script ngắn: tạo `.androidcode/jobs/<job_id>/` trong workspace remote, chạy lệnh dưới `setsid` (process group riêng), chuyển stdio vào file `stdout`/`stderr`, ghi `pid` và ghi `exit` kiểu nguyên tử. Lệnh người dùng được truyền như tham số vị trí đã `shell_escape`, nên shell ngoài không phân tích lại. `job_output`/`job_list` đọc file qua `WorkspaceFs` (SFTP). `job_kill`/`cancel` ghi marker `killed` rồi `kill -TERM -<pgid>`. Fallback khi không có `setsid`: `pkill -P` + `kill`.
+  2. Chỉ chấp nhận `job_id` dạng `job_[A-Za-z0-9]{1,64}` VÀ có trong bảng của phiên (I-6). `../../etc/passwd` và id lạ trả `not found`.
+  3. Đã kiểm trên host (`evidence/P2-03/slice2-remote-shell-probe.log`): busybox `sh`, có `setsid`/`nohup`/`pkill`. `kill -TERM -<pgid>` diệt cả nhóm; busybox không nhận `kill -- -<pgid>` nên script không dùng `--`.
+  4. `job_output`, `job_list`, `job_kill` → `remote_safe = true`. Căn cứ: test live `ac-agent/tests/p2_03_remote_jobs_tests.rs` (Docker openssh-server :22229, `REQUIRED=1`) và grep sạch (`slice2-grep-audit.log`).
+  5. **TEST_CHANGED (P1-05):** `p1_05_remote_safe_tests.rs` liệt kê `job_output`/`job_list`/`job_kill` là local-only "until migrated". Lát 2 chính là bước chuyển đó (Thiết kế §0.3). 3 tool được chuyển từ danh sách local-only sang danh sách remote-safe; các khẳng định khác giữ nguyên.
+  6. Test BUG-4 `live_remote_shell_exec_background_never_runs_locally` KHÔNG sửa. Nó vốn chấp nhận "hoặc từ chối có mã, hoặc chạy trên remote" và vẫn PASS với nhánh "chạy trên remote".
+  7. Giới hạn ghi nhận (S3, không chặn): `SessionHandle::job_registry()` chỉ thấy job cục bộ, còn UI nhận job remote qua sự kiện `BackgroundJobsChanged` (danh sách gộp). Thư mục `.androidcode/jobs/` trên host remote chưa tự dọn sau khi job kết thúc.
