@@ -137,6 +137,10 @@ async fn live_forward_websocket_hmr_and_detect_remote_ports() -> TestResult {
     let Some(live) = Live::start(&dir).await? else {
         return Ok(());
     };
+    assert_ne!(
+        live.relay_port, 0,
+        "the stdio relay must be bound to a real loopback port"
+    );
     let root = format!("ac-p2-04-{}", nanos());
     let port = 30000 + (nanos() % 20000) as u16;
     let res = tokio::spawn(scenario(Arc::clone(&live.core), root.clone(), port)).await;
