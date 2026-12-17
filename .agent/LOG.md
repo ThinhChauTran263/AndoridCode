@@ -356,3 +356,6 @@
 
 ### 2026-12-17T22:12:00+07:00 - [P2-07][P4-04][P3-05] cap nhat trang thai
 - P2-07 DONE + EMULATOR_ACCEPTED; P4-04 DONE + EMULATOR_ACCEPTED + WIRING_PENDING; P3-05 NEEDS_DEVICE + EMULATOR_BLOCKED (PIN). Evidence: P2-07, P4-04, P3-05, MERGE-PROOT-CHAIN.
+
+### 2026-12-17T22:20:00+07:00 - [P4-02] packs.yml (NEEDS_CI_RUN)
+- Doi ten workflow, ghim SHA termux-packages, them smoke-test API 28/35, sua prefix .sideload, them check-workflow.py/check-repro.sh/smoke-pack.sh. Lan repro dau cho ket qua gia (zstd thieu, hash rong) da bi loai; chay lai co chan hash rong -> PASS. Evidence: P4-02.

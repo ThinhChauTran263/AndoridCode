@@ -110,7 +110,7 @@ python packs/scripts/sign-pack.py verify \
   --public-key-file packs/keys/pack-release.pub
 ```
 
-Automated builds run in [`.github/workflows/build-runtime-packs.yml`](../.github/workflows/build-runtime-packs.yml).
+Automated builds run in [`.github/workflows/packs.yml`](../.github/workflows/packs.yml).
 
 ---
 

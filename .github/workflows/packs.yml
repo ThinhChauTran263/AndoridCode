@@ -28,9 +28,9 @@ on:
           - aarch64
           - x86_64
       termux_packages_ref:
-        description: 'Git ref of upstream termux/termux-packages'
+        description: 'Pinned commit SHA of upstream termux/termux-packages (tag bootstrap-2026.12.13-r1+apt.android-7)'
         required: true
-        default: 'master'
+        default: '1e6ed3cb18671944a9fc546e1f0febb84a0a848f'
         type: string
       publish_release:
         description: 'Upload built packs and signed manifests to GitHub Releases'
@@ -110,12 +110,17 @@ jobs:
           set -euo pipefail
           source packs/termux-packages-overlay/termux_prefix.conf
 
-          REF="${{ inputs.termux_packages_ref || 'master' }}"
-          git clone --depth 1 --branch "${REF}" \
-            https://github.com/termux/termux-packages.git \
-            "${RUNNER_TEMP}/termux-packages"
-
+          REF="${{ inputs.termux_packages_ref || '1e6ed3cb18671944a9fc546e1f0febb84a0a848f' }}"
+          if ! [[ "${REF}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: termux_packages_ref must be a full 40-hex commit SHA (reproducible build), got: ${REF}" >&2
+            exit 1
+          fi
+          git init "${RUNNER_TEMP}/termux-packages"
           cd "${RUNNER_TEMP}/termux-packages"
+          git remote add origin https://github.com/termux/termux-packages.git
+          git fetch --depth 1 origin "${REF}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "${REF}"
 
           # Apply AndroidCode immutable prefix & 16 KB alignment overlay
           sed -i \
@@ -222,11 +227,52 @@ jobs:
             packs/output/*.manifest.json
             packs/output/SHA256SUMS-${{ matrix.abi }}.txt
 
+  smoke-test:
+    name: Emulator smoke test (API ${{ matrix.api-level }}, x86_64)
+    runs-on: ubuntu-latest
+    needs: build-pack
+    if: ${{ inputs.archs == 'all' || inputs.archs == 'x86_64' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 28
+          - api-level: 35
+    steps:
+      - name: Checkout AndroidCode
+        uses: actions/checkout@v4
+
+      - name: Download x86_64 pack artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: runtime-packs-x86_64
+          path: dist-packs
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install zstd
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd
+
+      - name: Install packs into the sideload prefix and run binaries
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash packs/scripts/smoke-pack.sh dist-packs
+
   publish-release:
     name: Publish Runtime Packs to GitHub Releases
     runs-on: ubuntu-latest
-    needs: build-pack
-    if: inputs.publish_release == true
+    needs: [build-pack, smoke-test]
+    if: ${{ !cancelled() && !failure() && inputs.publish_release == true }}
     steps:
       - name: Checkout AndroidCode
         uses: actions/checkout@v4
@@ -251,7 +297,7 @@ jobs:
           ]
           index = {
               "schema_version": 1,
-              "prefix": "/data/data/dev.androidcode.app/files/usr",
+              "prefix": "/data/data/dev.androidcode.app.sideload/files/usr",
               "manifests": manifests,
           }
           (dist / "packs-index.json").write_text(
@@ -272,5 +318,5 @@ jobs:
           else
             gh release create "${RELEASE_TAG}" dist-packs/* \
               --title "AndroidCode Runtime Packs ${RELEASE_TAG}" \
-              --notes "16 KB page-aligned, Ed25519-signed Runtime Packs (base, node, python) built for prefix /data/data/dev.androidcode.app/files/usr. Corresponding GPLv2/GPLv3 source build overlays live in packs/termux-packages-overlay/."
+              --notes "16 KB page-aligned, Ed25519-signed Runtime Packs (base, node, python) built for prefix /data/data/dev.androidcode.app.sideload/files/usr. Corresponding GPLv2/GPLv3 source build overlays live in packs/termux-packages-overlay/."
           fi
