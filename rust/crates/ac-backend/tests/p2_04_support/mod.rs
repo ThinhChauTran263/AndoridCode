@@ -125,8 +125,10 @@ async fn start_sshd(container: &str, port: u16) -> TestResult {
 }
 
 async fn stop_sshd(container: &str, port: u16) {
+    // `kill_on_drop` only kills the host-side `docker exec`; the `nc` it started inside the container
+    // survives and keeps its `sshd-session` alive, so reap this port's relay `nc` processes here too.
     let cmd = format!(
-        "kill $(cat /tmp/ac-p2-04-sshd-{port}.pid) 2>/dev/null; rm -f /tmp/ac-p2-04-sshd-{port}.pid /tmp/ac-p2-04-sshd-{port}.log"
+        "pkill -f '^nc 127.0.0.1 {port}$' 2>/dev/null; kill $(cat /tmp/ac-p2-04-sshd-{port}.pid) 2>/dev/null; rm -f /tmp/ac-p2-04-sshd-{port}.pid /tmp/ac-p2-04-sshd-{port}.log"
     );
     docker(&["exec", "-u", SSH_USER_DEFAULT, container, "sh", "-c", &cmd]).await;
 }
