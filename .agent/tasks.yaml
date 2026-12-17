@@ -185,7 +185,7 @@ tasks:
       - ".agent/evidence/BUG-3/gfull-summary.txt"
       - ".agent/evidence/BUG-3/invariant-review.md"
       - ".agent/evidence/BUG-3/fix.diff"
-    commits: []
+    commits: ["fb99d380c6b6d4a0b2b7391d6b83117d91bfc9d6"]
     flags: []
 
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
