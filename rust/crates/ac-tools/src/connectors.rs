@@ -312,10 +312,23 @@ pub fn classify_connector_tool_risk(tool_name: &str) -> ConnectorRisk {
     ConnectorRisk::Read
 }
 
-/// Hard OTP / 2FA / security-code filter (defense in depth alongside Kotlin `OtpFilter.kt`).
-/// Blocks Vietnamese and English verification codes so agents can never ingest banking/login OTPs.
+/// Hard OTP / 2FA / security-code & bank-approval-link filter (defense in depth alongside Kotlin `OtpFilter.kt`).
+/// Blocks Vietnamese and English verification codes and bank/3DS transaction approval URLs so agents
+/// can never ingest banking/login OTPs or click-to-approve links (always on, not window-limited).
 pub fn contains_otp_or_verification_code(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
+
+    // FX-G6 (RT-29h): Always block bank transaction approval / 3DS verification links
+    // even when no explicit OTP keyword or digit code is present.
+    let has_url = lower.contains("http://") || lower.contains("https://");
+    if has_url
+        && ["/3ds/", "/approve?", "ibanking", "xac-thuc", "confirm-tx"]
+            .iter()
+            .any(|marker| lower.contains(marker))
+    {
+        return true;
+    }
+
     let keyword_hit = [
         "otp",
         "smartotp",

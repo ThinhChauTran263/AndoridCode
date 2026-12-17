@@ -38,6 +38,14 @@ object OtpFilter {
 
     private val DIGIT_CODE_REGEX = Regex("\\b\\d{4,8}\\b")
 
+    private val BANK_APPROVAL_URL_MARKERS = listOf(
+        "/3ds/",
+        "/approve?",
+        "ibanking",
+        "xac-thuc",
+        "confirm-tx",
+    )
+
     /**
      * Non-overridable denylist of banking, e-wallet, authenticator, and password manager apps.
      * Checked by BOTH NotificationListener (for OTP isolation) and AccessibilityService.
@@ -94,6 +102,8 @@ object OtpFilter {
         }
         if (combined.isBlank()) return false
         val lower = combined.lowercase()
+        val hasUrl = lower.contains("http://") || lower.contains("https://")
+        if (hasUrl && BANK_APPROVAL_URL_MARKERS.any { lower.contains(it) }) return true
         val hasKeyword = OTP_KEYWORDS.any { lower.contains(it) }
         if (!hasKeyword) return false
         if (DIGIT_CODE_REGEX.containsMatchIn(combined)) return true

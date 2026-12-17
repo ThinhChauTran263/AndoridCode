@@ -42,6 +42,7 @@ use ac_storage::{
     BotScheduleSurpassMeta, BotSkillRecord, BotTeamRecord, BotVaultItemRecord,
     BotWorkerSessionRecord, UserSharedMemoryRecord,
 };
+use ac_tools::contains_otp_or_verification_code;
 use ac_zcode_bridge::RpcError;
 use base64::Engine as _;
 use chrono::{Datelike, Local, Timelike, Utc};
@@ -59,18 +60,19 @@ use crate::vault_security::{
     append_audit_ring, append_security_audit_chained, auth_pubkey_fingerprint_hex,
     build_vault_upstream_client, canonical_item_ecdsa_message, canonical_origins_ecdsa_message,
     canonical_origins_payload, canonical_policy_patch_digest, canonical_raw_grants_payload,
-    canonical_vault_item_security_fields, compute_state_record_mac, is_guard_knocked_out,
-    is_security_tier_audit_event, scrub_upstream_reflection, validate_known_policy_param_fields,
+    canonical_vault_item_security_fields, compute_state_record_mac, is_bank_or_2fa_package,
+    is_guard_knocked_out, is_security_tier_audit_event, scrub_upstream_reflection, validate_known_policy_param_fields,
     verify_audit_chain, verify_ecdsa_p256_asn1, verify_native_policy_auth_proof,
     verify_origin_strict_v21, verify_raise_tier_non_weakening, verify_state_record_mac,
-    write_policy_file_atomic, AuditCheckpointRecord, AuthenticatedStateEnvelope, RawAccessGrant,
-    RuntimeVaultItem, VaultAuditEntry, VaultItemMacRecord, VaultPolicyPublicKeys,
+    write_policy_file_atomic, ApprovedBrowserAction, AuditCheckpointRecord,
+    AuthenticatedStateEnvelope, RawAccessGrant, RuntimeVaultItem, VaultAuditEntry, VaultItemMacRecord, VaultPolicyPublicKeys,
     VaultRollbackAnchor, VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
     AUDIT_ACTION_STATE_INTEGRITY_FAILED, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_CHECKPOINT,
     KV_VAULT_AUDIT_LOG, KV_VAULT_AUTH_PUBKEY_FINGERPRINT, KV_VAULT_BOOT_COUNT,
     KV_VAULT_ITEM_MAC_PREFIX, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_RAW_GRANTS,
     KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, KV_VAULT_TAINT_EPOCH,
-    MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
+    MAX_UNSAFE_RAW_MODE_MINUTES, NOTIFICATION_FREEZE_AFTER_CARD_FILL_MS,
+    BROWSER_ACTION_APPROVAL_TTL_MS, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
     VAULT_POLICY_SCHEMA_VERSION, VAULT_RUNTIME_ANCHOR_FILE, VAULT_STATE_SCHEMA_VERSION,
 };
 
@@ -5863,9 +5865,169 @@ impl BotsManager {
     pub fn clear_vault_fill_embargo(&self, bot_id: &str) {
         if let Ok(mut rt) = self.vault_runtime_state.write() {
             rt.vault_fill_embargos.remove(bot_id);
+            if let Some(gate) = rt.browser_action_gates.get_mut(bot_id) {
+                gate.active_card_fill_origin = None;
+                gate.active_document_id = None;
+                gate.user_only_3ds_origin = None;
+                gate.pending_actions.clear();
+                gate.single_use_tokens.clear();
+                // Intentionally keep `card_filled_at_ms` so the 10-min notification freeze stays active.
+            }
         }
         let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
         let _ = self.storage.put_bot_kv(&key, "");
+    }
+
+    /// FX-G6 (RT-29g / RT-29h): Arms the post-card-fill browser action gate and 10-min
+    /// notification read freeze for `bot_id` (and globally for background notification polling).
+    pub fn arm_card_fill_action_gate(&self, bot_id: &str, origin: &str, document_id: &str) {
+        let now = Utc::now().timestamp_millis();
+        let clean_origin = Self::canonical_autofill_origin(origin)
+            .map(|(o, _, _)| o)
+            .unwrap_or_else(|_| origin.trim().to_string());
+        let doc = if document_id.trim().is_empty() {
+            clean_origin.clone()
+        } else {
+            document_id.trim().to_string()
+        };
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.last_global_card_fill_ms = now;
+            let gate = rt.browser_action_gates.entry(bot_id.to_string()).or_default();
+            gate.active_card_fill_origin = Some(clean_origin.clone());
+            gate.active_document_id = Some(doc.clone());
+            gate.card_filled_at_ms = now;
+            gate.user_only_3ds_origin = None;
+            gate.pending_actions.clear();
+            gate.single_use_tokens.clear();
+        }
+        self.record_vault_audit(VaultAuditEntry::new(
+            bot_id,
+            "",
+            "card_fill_gate_armed",
+            "",
+            &clean_origin,
+            "allowed",
+            format!("Armed post-fill browser action gate & 10-min notification freeze on {clean_origin} (doc={doc})"),
+        ));
+    }
+
+    /// FX-G6 (RT-29g): Native-only RPC (`bots.approveBrowserAction`) — consumes a pending action
+    /// and mints a single-use approval token bound to `{documentId, actionType, locatorFingerprint}` (60s TTL).
+    pub fn approve_browser_action(&self, bot_id: &str, action_id: &str) -> Result<Value, String> {
+        let now = Utc::now().timestamp_millis();
+        let approved = {
+            let mut rt = self
+                .vault_runtime_state
+                .write()
+                .map_err(|_| "vault runtime state lock poisoned".to_string())?;
+            let gate = rt
+                .browser_action_gates
+                .get_mut(bot_id)
+                .ok_or_else(|| "No active post-fill browser action gate for this bot.".to_string())?;
+            gate.pending_actions.retain(|_, p| p.expires_at_ms >= now);
+            let pending = gate
+                .pending_actions
+                .remove(action_id.trim())
+                .ok_or_else(|| "Pending browser action not found or expired.".to_string())?;
+            if pending.bot_id != bot_id {
+                return Err("Pending browser action belongs to a different bot.".to_string());
+            }
+            let token = format!("actok_{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
+            let expires_at_ms = now.saturating_add(BROWSER_ACTION_APPROVAL_TTL_MS);
+            let rec = ApprovedBrowserAction {
+                token: token.clone(),
+                bot_id: pending.bot_id,
+                document_id: pending.document_id,
+                action_type: pending.action_type,
+                locator_fingerprint: pending.locator_fingerprint,
+                expires_at_ms,
+            };
+            gate.single_use_tokens.insert(token, rec.clone());
+            rec
+        };
+        self.record_vault_audit(VaultAuditEntry::new(
+            bot_id,
+            "",
+            "browser_action_approved",
+            action_id,
+            &approved.action_type,
+            "allowed",
+            format!("Owner granted single-use approval token for {} (expires in 60s)", approved.action_type),
+        ));
+        Ok(json!({
+            "ok": true,
+            "singleUseToken": approved.token,
+            "actionId": action_id,
+            "documentId": approved.document_id,
+            "actionType": approved.action_type,
+            "expiresAtMs": approved.expires_at_ms,
+        }))
+    }
+
+    /// FX-G6 (RT-29h): Evaluates whether reading notifications is permitted for `bot_id` / `source_package`.
+    /// Banking/2FA packages are ALWAYS denied; all notification reads are frozen for 10 min after a card fill.
+    pub fn check_notification_read_policy(&self, bot_id: &str, source_package: &str) -> Value {
+        if is_guard_knocked_out("otp_3ds_isolation") {
+            return json!({ "ok": true, "allowed": true, "frozen": false, "reason": "knockout" });
+        }
+        let pkg = source_package.trim();
+        if !pkg.is_empty() && is_bank_or_2fa_package(pkg) {
+            self.record_vault_audit(VaultAuditEntry::new(
+                bot_id,
+                "",
+                "notification_bank_denied",
+                "",
+                pkg,
+                "blocked",
+                format!("Denied notification read for hard-denied bank/2FA package '{pkg}'"),
+            ));
+            return json!({
+                "ok": true,
+                "allowed": false,
+                "frozen": false,
+                "reason": format!("bank_2fa_package_denied: notifications from '{pkg}' are always blocked"),
+            });
+        }
+        let now = Utc::now().timestamp_millis();
+        let filled_at = self
+            .vault_runtime_state
+            .read()
+            .ok()
+            .map(|rt| {
+                let bot_ts = rt
+                    .browser_action_gates
+                    .get(bot_id)
+                    .map(|g| g.card_filled_at_ms)
+                    .unwrap_or(0);
+                bot_ts.max(rt.last_global_card_fill_ms)
+            })
+            .unwrap_or(0);
+        if filled_at > 0 && now.saturating_sub(filled_at) < NOTIFICATION_FREEZE_AFTER_CARD_FILL_MS {
+            let remaining_ms = NOTIFICATION_FREEZE_AFTER_CARD_FILL_MS.saturating_sub(now.saturating_sub(filled_at));
+            return json!({
+                "ok": true,
+                "allowed": false,
+                "frozen": true,
+                "remainingMs": remaining_ms,
+                "reason": "notification_freeze_active: all notification reads are frozen for 10 minutes after a payment card fill",
+            });
+        }
+        json!({ "ok": true, "allowed": true, "frozen": false, "reason": "ok" })
+    }
+
+    /// FX-G6 (RT-29h): Marks `bot_id` session tainted whenever external notification content is read.
+    pub fn record_notification_read_taint(&self, bot_id: &str, source_package: &str) -> Value {
+        if is_guard_knocked_out("otp_3ds_isolation") {
+            return json!({ "ok": true, "tainted": false, "reason": "knockout" });
+        }
+        let pkg = source_package.trim();
+        let src = if pkg.is_empty() {
+            "notification_read:unknown".to_string()
+        } else {
+            format!("notification_read:{pkg}")
+        };
+        let st = crate::taint_ledger::mark_session_tainted(&self.storage, bot_id, &src);
+        json!({ "ok": true, "tainted": st.is_tainted, "source": src })
     }
 
     /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1 + FX-G1).
@@ -6307,6 +6469,9 @@ impl BotsManager {
                 }
 
                 self.set_vault_fill_embargo(&bot.id, &target_origin);
+                if origin_approved {
+                    self.arm_card_fill_action_gate(&bot.id, &target_origin, &target_url);
+                }
                 let brand = meta_opt
                     .as_ref()
                     .and_then(|m| m.get("brand"))
@@ -7751,6 +7916,11 @@ impl BotsManager {
     }
 
     async fn poll_android_notifications_for_bots(&self) {
+        // FX-G6 (RT-29h): Freeze ALL background notification polling for 10 min after any card fill.
+        let freeze_check = self.check_notification_read_policy("__global__", "");
+        if freeze_check.get("frozen").and_then(Value::as_bool).unwrap_or(false) {
+            return;
+        }
         let bridge = self.connectors.device_bridge();
         let raw = match tokio::task::spawn_blocking(move || {
             bridge.invoke_device_tool("android.notifications.list_recent", r#"{"limit":15}"#)
@@ -7800,6 +7970,13 @@ impl BotsManager {
             let pkg = n.get("packageName").and_then(Value::as_str).unwrap_or("");
             let title = n.get("title").and_then(Value::as_str).unwrap_or("");
             let text = n.get("text").and_then(Value::as_str).unwrap_or("");
+            // FX-G6 (RT-29h): Always drop bank/2FA packages and OTP/approval links at ingestion (defense in depth).
+            if !is_guard_knocked_out("otp_3ds_isolation")
+                && (is_bank_or_2fa_package(pkg)
+                    || contains_otp_or_verification_code(&format!("{title} {text}")))
+            {
+                continue;
+            }
             let combined_low = format!("{title} {text}").to_lowercase();
 
             // Route to matching `bot_linked_channels` (Zalo/WhatsApp/Messenger/etc.)

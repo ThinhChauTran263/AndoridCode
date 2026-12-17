@@ -111,7 +111,19 @@ class AgentNotificationListener : NotificationListenerService() {
 
         @Volatile
         private var instance: AgentNotificationListener? = null
+        @Volatile
+        private var frozenUntilMs: Long = 0L
         private val recentBuffer = CopyOnWriteArrayList<CapturedNotification>()
+
+        /** FX-G6 (RT-29h): Freeze ALL notification reads for 10 minutes after a payment card fill. */
+        fun freezeReadsForDuration(durationMs: Long = 10L * 60L * 1000L) {
+            val target = System.currentTimeMillis() + durationMs.coerceIn(60_000L, 60L * 60L * 1000L)
+            if (target > frozenUntilMs) {
+                frozenUntilMs = target
+            }
+        }
+
+        fun isReadFrozen(): Boolean = System.currentTimeMillis() < frozenUntilMs
 
         fun isPermissionGranted(context: Context): Boolean {
             val flat = Settings.Secure.getString(
@@ -122,6 +134,15 @@ class AgentNotificationListener : NotificationListenerService() {
         }
 
         fun listRecentJson(packageFilter: String?, limit: Int): String {
+            if (isReadFrozen()) {
+                return JSONObject()
+                    .put("count", 0)
+                    .put("frozen", true)
+                    .put("reason", "notification_freeze_active")
+                    .put("otpFilterActive", true)
+                    .put("notifications", JSONArray())
+                    .toString()
+            }
             val filter = packageFilter?.trim()?.lowercase().orEmpty()
             val clamped = limit.coerceIn(1, 50)
             val arr = JSONArray()

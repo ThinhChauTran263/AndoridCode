@@ -1359,6 +1359,189 @@ pub struct RuntimeVaultItem {
     pub integrity_error: Option<String>,
 }
 
+/// FX-G6 (RT-29h): Duration to freeze all notification reads after a payment card fill (10 minutes).
+pub const NOTIFICATION_FREEZE_AFTER_CARD_FILL_MS: i64 = 10 * 60 * 1000;
+/// FX-G6 (RT-29g): Single-use native browser action approval lifetime (60 seconds).
+pub const BROWSER_ACTION_APPROVAL_TTL_MS: i64 = 60 * 1000;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingBrowserAction {
+    pub action_id: String,
+    pub bot_id: String,
+    pub origin: String,
+    pub document_id: String,
+    pub action_type: String,
+    pub locator_fingerprint: String,
+    pub sanitized_element_text: String,
+    pub created_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApprovedBrowserAction {
+    pub token: String,
+    pub bot_id: String,
+    pub document_id: String,
+    pub action_type: String,
+    pub locator_fingerprint: String,
+    pub expires_at_ms: i64,
+}
+
+/// FX-G6 (RT-29g / RT-29h): Per-bot post-card-fill browser action & 3DS isolation gate state.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BotBrowserActionGate {
+    pub active_card_fill_origin: Option<String>,
+    pub active_document_id: Option<String>,
+    pub card_filled_at_ms: i64,
+    pub user_only_3ds_origin: Option<String>,
+    pub pending_actions: HashMap<String, PendingBrowserAction>,
+    pub single_use_tokens: HashMap<String, ApprovedBrowserAction>,
+}
+
+/// Returns true for every current and future bot browser input/navigation/read tool that MUST
+/// pass through `BotsManager::enforce_browser_action_gate`. Enforced by a Rust unit test over
+/// `bot_self_tool_schemas()` + `bot_surpass_self_tool_schemas()`.
+pub fn is_gated_browser_tool_name(tool_name: &str) -> bool {
+    matches!(
+        tool_name,
+        "bot_open_in_app_browser"
+            | "bot_browser_open_url"
+            | "bot_browser_click"
+            | "bot_browser_tap"
+            | "bot_browser_key"
+            | "bot_browser_submit"
+            | "bot_browser_type"
+            | "bot_browser_reload"
+            | "bot_browser_back"
+            | "bot_browser_forward"
+            | "bot_browser_eval"
+            | "bot_eval_js"
+            | "bot_browser_read_dom"
+            | "bot_read_dom"
+            | "bot_browser_screenshot"
+    )
+}
+
+/// Sanitizes untrusted page text shown inside the native post-fill action approval sheet
+/// (strips control chars/newlines, collapses whitespace, caps at 40 chars).
+pub fn sanitize_browser_element_text(raw: &str) -> String {
+    let cleaned: String = raw
+        .chars()
+        .map(|c| if c.is_control() || c == '\n' || c == '\r' || c == '\t' { ' ' } else { c })
+        .collect();
+    cleaned
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(40)
+        .collect()
+}
+
+/// Deterministic binding fingerprint for a pending/approved browser action (`{actionType, locator/coords/url}`).
+pub fn browser_action_locator_fingerprint(tool_name: &str, args: &serde_json::Value) -> String {
+    let selector = args.get("selector").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let x = args.get("x").and_then(serde_json::Value::as_i64).map(|v| v.to_string()).unwrap_or_default();
+    let y = args.get("y").and_then(serde_json::Value::as_i64).map(|v| v.to_string()).unwrap_or_default();
+    let key = args.get("key").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let url = args.get("url").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let file_path = args.get("file_path").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let query = args.get("query").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    let site = args.get("site").and_then(serde_json::Value::as_str).unwrap_or("").trim();
+    format!("t={tool_name}|s={selector}|xy={x},{y}|k={key}|u={url}|f={file_path}|q={query}|st={site}")
+}
+
+/// Mirrors Kotlin `OtpFilter.isHardDeniedPackage` for banking, wallet, authenticator, and password-manager apps.
+pub fn is_bank_or_2fa_package(package_name: &str) -> bool {
+    let pkg = package_name.trim();
+    if pkg.is_empty() {
+        return false;
+    }
+    const EXACT: &[&str] = &[
+        "com.VCB",
+        "com.vcb.digibank",
+        "vn.com.techcombank.bb.app",
+        "com.mbmobile",
+        "com.vnpay.bidv",
+        "com.vnpay.Agribank3g",
+        "mobile.acb.com.vn",
+        "com.vnpay.vpbankonline",
+        "com.tpb.mb.gprsandroid",
+        "com.sacombank.ewallet",
+        "com.mservice.momotransfer",
+        "vn.com.vng.zalopay",
+        "vn.vnpay.wallet",
+        "com.beeasy.toppay",
+        "com.paypal.android.p2pmobile",
+        "com.google.android.apps.walletnfcrel",
+        "com.onepassword.android",
+        "com.agilebits.onepassword",
+        "com.x8bit.bitwarden",
+        "keepass2android.keepass2android",
+        "com.google.android.apps.authenticator2",
+        "com.azure.authenticator",
+        "com.authy.authy",
+        "com.duosecurity.duomobile",
+    ];
+    if EXACT.contains(&pkg) {
+        return true;
+    }
+    let lower = pkg.to_ascii_lowercase();
+    [
+        "bank",
+        "wallet",
+        "smartotp",
+        "authenticator",
+        "1password",
+        "bitwarden",
+        "keepass",
+        "momo",
+        "zalopay",
+        "vnpay",
+        "shopeepay",
+    ]
+    .iter()
+    .any(|tok| lower.contains(tok))
+}
+
+/// Returns true if a browser typing/fill call targets an OTP / one-time-code input field.
+pub fn is_otp_target_field(args: &serde_json::Value) -> bool {
+    let ac = args
+        .get("autocomplete")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if ac.contains("one-time-code") || ac.contains("otp") {
+        return true;
+    }
+    let im = args
+        .get("inputmode")
+        .or_else(|| args.get("inputMode"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    let meta = ["selector", "name", "id", "label", "placeholder", "ariaLabel", "elementText"]
+        .iter()
+        .filter_map(|k| args.get(*k).and_then(serde_json::Value::as_str))
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    if meta.contains("otp") || meta.contains("one-time-code") || meta.contains("one_time_code") || meta.contains("2fa") {
+        return true;
+    }
+    if im == "numeric"
+        && ["code", "verify", "xac thuc", "mfa", "pin", "3ds"]
+            .iter()
+            .any(|kw| meta.contains(kw))
+    {
+        return true;
+    }
+    false
+}
+
 /// FX1: Authoritative in-RAM security state owned by `BotsManager`.
 /// Hydrated ONCE when the AndroidKeyStore integrity key is injected into the non-dumpable daemon.
 #[derive(Default)]
@@ -1378,6 +1561,8 @@ pub struct VaultSecurityRuntimeState {
     pub raw_grants_version: u64,
     pub raw_grants: Vec<RawAccessGrant>,
     pub vault_fill_embargos: HashMap<String, String>,
+    pub browser_action_gates: HashMap<String, BotBrowserActionGate>,
+    pub last_global_card_fill_ms: i64,
     pub taint_epoch: u64,
     pub security_audit_len: usize,
     pub security_audit_last_hash: String,

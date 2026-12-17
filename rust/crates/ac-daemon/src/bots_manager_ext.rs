@@ -62,8 +62,10 @@ use crate::bots_manager_surpass::{compute_bot_model_effort_levels, resolve_canon
 use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
-    generate_phantom_token, scan_and_scrub_vault_secrets, start_ephemeral_phantom_proxy,
-    PhantomBinding, VaultAuditEntry,
+    browser_action_locator_fingerprint, generate_phantom_token, is_gated_browser_tool_name,
+    is_guard_knocked_out, is_otp_target_field, sanitize_browser_element_text,
+    scan_and_scrub_vault_secrets, start_ephemeral_phantom_proxy, PendingBrowserAction,
+    PhantomBinding, VaultAuditEntry, BROWSER_ACTION_APPROVAL_TTL_MS,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1369,30 +1371,60 @@ impl BotsManager {
                                 )
                             }
                             BotPolicyDecision::Allow => {
-                                match self
-                                    .connectors
-                                    .execute_connector_tool_for_bot(
-                                        &turn_key,
-                                        connector_id,
-                                        raw_tool_name,
-                                        &parsed_args,
-                                        is_tainted,
-                                    )
-                                    .await
-                                {
-                                    Ok((txt, untrusted)) => {
-                                        if untrusted {
-                                            is_tainted = true;
-                                            let _ = crate::taint_ledger::mark_session_tainted(
-                                                &self.storage,
-                                                &bot.id,
-                                                &format!("connector:{connector_id}:{raw_tool_name}"),
-                                            );
-                                        }
-                                        let clipped: String = txt.chars().take(6000).collect();
-                                        (clipped, false, "ok".to_string(), connector_id.clone())
+                                // FX-G6 (RT-29h): Enforce 10-min post-card-fill notification read freeze & bank package denylist.
+                                let is_notif_read = connector_id.starts_with("android.notifications")
+                                    || raw_tool_name.starts_with("android.notifications.")
+                                    || raw_tool_name == "android.whatsapp.list_messages"
+                                    || raw_tool_name == "android.messenger.list_messages"
+                                    || raw_tool_name == "android.zalo.list_messages";
+                                let notif_blocked_reason = if is_notif_read {
+                                    let src_pkg = parsed_args
+                                        .get("package")
+                                        .or_else(|| parsed_args.get("package_name"))
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("");
+                                    let pol = self.check_notification_read_policy(&bot.id, src_pkg);
+                                    if !pol.get("allowed").and_then(Value::as_bool).unwrap_or(true) {
+                                        Some(
+                                            pol.get("reason")
+                                                .and_then(Value::as_str)
+                                                .unwrap_or("notification_freeze_active")
+                                                .to_string(),
+                                        )
+                                    } else {
+                                        None
                                     }
-                                    Err(err) => (err, true, "error".to_string(), connector_id.clone()),
+                                } else {
+                                    None
+                                };
+                                if let Some(reason) = notif_blocked_reason {
+                                    (reason, true, "blocked".to_string(), connector_id.clone())
+                                } else {
+                                    match self
+                                        .connectors
+                                        .execute_connector_tool_for_bot(
+                                            &turn_key,
+                                            connector_id,
+                                            raw_tool_name,
+                                            &parsed_args,
+                                            is_tainted,
+                                        )
+                                        .await
+                                    {
+                                        Ok((txt, untrusted)) => {
+                                            if untrusted {
+                                                is_tainted = true;
+                                                let _ = crate::taint_ledger::mark_session_tainted(
+                                                    &self.storage,
+                                                    &bot.id,
+                                                    &format!("connector:{connector_id}:{raw_tool_name}"),
+                                                );
+                                            }
+                                            let clipped: String = txt.chars().take(6000).collect();
+                                            (clipped, false, "ok".to_string(), connector_id.clone())
+                                        }
+                                        Err(err) => (err, true, "error".to_string(), connector_id.clone()),
+                                    }
                                 }
                             }
                         }
@@ -1658,6 +1690,270 @@ impl BotsManager {
         })
     }
 
+    /// FX-G6 (RT-29g / RT-29h): Single choke point guarding EVERY current and future bot browser
+    /// tool (navigation, click/tap/key/submit/type, reload/history, DOM/JS eval, screenshot).
+    /// Returns:
+    /// - `Ok(None)` when the tool may proceed to its handler
+    /// - `Ok(Some(json))` when held awaiting single-use native owner approval (`post_fill_action_gate`)
+    /// - `Err(msg)` when hard-refused (OTP field, `user_only_bank_verification`, or replayed/invalid token)
+    fn enforce_browser_action_gate(
+        &self,
+        bot: &BotRecord,
+        tool_name: &str,
+        args: &Value,
+    ) -> Result<Option<String>, String> {
+        if !is_gated_browser_tool_name(tool_name) {
+            return Ok(None);
+        }
+        let now = Utc::now().timestamp_millis();
+        let ko_otp = is_guard_knocked_out("otp_3ds_isolation");
+        let ko_gate = is_guard_knocked_out("post_fill_action_gate");
+
+        // Preserve existing post_fill_embargo / vision_embargo_strict handlers for DOM/JS/screenshot
+        // tools unless we are in cross-origin 3DS user-only verification mode.
+        let is_read_or_capture = matches!(
+            tool_name,
+            "bot_browser_eval"
+                | "bot_eval_js"
+                | "bot_browser_read_dom"
+                | "bot_read_dom"
+                | "bot_browser_screenshot"
+        );
+        if is_read_or_capture {
+            if !ko_otp
+                && !is_guard_knocked_out("post_fill_embargo")
+                && !is_guard_knocked_out("vision_embargo_strict")
+            {
+                let in_3ds = self
+                    .vault_runtime_state
+                    .read()
+                    .ok()
+                    .and_then(|rt| rt.browser_action_gates.get(&bot.id).and_then(|g| g.user_only_3ds_origin.clone()));
+                if let Some(bank_origin) = in_3ds {
+                    return Err(format!(
+                        "user_only_bank_verification: Browser is on bank verification origin '{bank_origin}'. Complete your bank verification directly in AndroidCode Browser."
+                    ));
+                }
+            }
+            return Ok(None);
+        }
+
+        // RT-29h: Never allow bot typing into `autocomplete="one-time-code"` / OTP inputs.
+        if !ko_otp && tool_name == "bot_browser_type" && is_otp_target_field(args) {
+            self.record_vault_audit(VaultAuditEntry::new(
+                &bot.id,
+                &bot.name,
+                "otp_field_blocked",
+                "",
+                tool_name,
+                "blocked",
+                "Blocked bot attempt to type into one-time-code / OTP input field",
+            ));
+            return Err(
+                "otp_field_blocked: Refused to type into a one-time-code / OTP input field. The user must enter bank verification codes directly."
+                    .into(),
+            );
+        }
+
+        enum GateDecision {
+            Allow,
+            Deny(String, &'static str, String),
+            RequireApproval(String, String, String, String),
+        }
+
+        let target_origin: Option<String> = args
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .and_then(|u| {
+                let norm = if u.contains("://") {
+                    u.to_string()
+                } else {
+                    format!("https://{u}")
+                };
+                Self::canonical_autofill_origin(&norm).ok().map(|(o, _, _)| o)
+            })
+            .or_else(|| {
+                args.get("origin")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .and_then(|o| Self::canonical_autofill_origin(o).ok().map(|(c, _, _)| c))
+            });
+
+        let decision = {
+            let Ok(mut rt) = self.vault_runtime_state.write() else {
+                return Err("post_fill_action_gate: vault runtime state unavailable (fail-closed).".into());
+            };
+            let Some(gate) = rt.browser_action_gates.get_mut(&bot.id) else {
+                return Ok(None);
+            };
+            if !ko_otp {
+                if let Some(ref bank_origin) = gate.user_only_3ds_origin {
+                    return Err(format!(
+                        "user_only_bank_verification: Browser is in user-only bank verification mode on '{bank_origin}'. Complete your bank verification directly in AndroidCode Browser."
+                    ));
+                }
+            }
+            let Some(card_origin) = gate.active_card_fill_origin.clone() else {
+                return Ok(None);
+            };
+            let doc_id = gate
+                .active_document_id
+                .clone()
+                .unwrap_or_else(|| card_origin.clone());
+
+            // RT-29h: Cross-origin navigation after a card fill enters `user_only_bank_verification`!
+            let is_nav = matches!(
+                tool_name,
+                "bot_open_in_app_browser"
+                    | "bot_browser_open_url"
+                    | "bot_browser_back"
+                    | "bot_browser_forward"
+            );
+            if !ko_otp && is_nav {
+                if let Some(ref to) = target_origin {
+                    if !to.is_empty() && to != &card_origin {
+                        gate.user_only_3ds_origin = Some(to.clone());
+                        gate.pending_actions.clear();
+                        gate.single_use_tokens.clear();
+                        return Err(format!(
+                            "user_only_bank_verification: Cross-origin navigation to '{to}' after card fill on '{card_origin}' entered user-only bank verification mode. Complete your bank verification directly in AndroidCode Browser."
+                        ));
+                    }
+                }
+            }
+
+            if ko_gate {
+                GateDecision::Allow
+            } else {
+                gate.pending_actions.retain(|_, p| p.expires_at_ms >= now);
+                gate.single_use_tokens.retain(|_, t| t.expires_at_ms >= now);
+                let fp = browser_action_locator_fingerprint(tool_name, args);
+
+                // Strictly verify `approvalToken` (NEVER accept `approvalId` as a substitute!).
+                if let Some(tok) = args
+                    .get("approvalToken")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                {
+                    let valid = gate.single_use_tokens.get(tok).is_some_and(|a| {
+                        a.bot_id == bot.id
+                            && a.action_type == tool_name
+                            && a.document_id == doc_id
+                            && a.locator_fingerprint == fp
+                            && a.expires_at_ms >= now
+                    });
+                    if valid {
+                        gate.single_use_tokens.remove(tok);
+                        GateDecision::Allow
+                    } else {
+                        GateDecision::Deny(
+                            "post_fill_action_gate: approvalToken is invalid, expired, mismatched, or already consumed (replay rejected)."
+                                .into(),
+                            "browser_action_token_rejected",
+                            format!("Rejected invalid/replayed approvalToken for {tool_name} on {card_origin}"),
+                        )
+                    }
+                } else {
+                    let action_id = format!("bact_{}", Uuid::new_v4().simple());
+                    let raw_text = args
+                        .get("elementText")
+                        .or_else(|| args.get("text"))
+                        .or_else(|| args.get("url"))
+                        .or_else(|| args.get("selector"))
+                        .and_then(Value::as_str)
+                        .unwrap_or(tool_name);
+                    let sanitized = sanitize_browser_element_text(raw_text);
+                    if gate.pending_actions.len() >= 64 {
+                        if let Some(oldest_k) = gate
+                            .pending_actions
+                            .iter()
+                            .min_by_key(|(_, v)| v.created_at_ms)
+                            .map(|(k, _)| k.clone())
+                        {
+                            gate.pending_actions.remove(&oldest_k);
+                        }
+                    }
+                    gate.pending_actions.insert(
+                        action_id.clone(),
+                        PendingBrowserAction {
+                            action_id: action_id.clone(),
+                            bot_id: bot.id.clone(),
+                            origin: card_origin.clone(),
+                            document_id: doc_id.clone(),
+                            action_type: tool_name.to_string(),
+                            locator_fingerprint: fp,
+                            sanitized_element_text: sanitized.clone(),
+                            created_at_ms: now,
+                            expires_at_ms: now.saturating_add(BROWSER_ACTION_APPROVAL_TTL_MS),
+                        },
+                    );
+                    GateDecision::RequireApproval(action_id, card_origin, doc_id, sanitized)
+                }
+            }
+        };
+
+        match decision {
+            GateDecision::Allow => {
+                if !ko_gate {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        &bot.id,
+                        &bot.name,
+                        "browser_action_executed_once",
+                        "",
+                        tool_name,
+                        "allowed",
+                        format!("Executed single-use owner-approved browser action {tool_name}"),
+                    ));
+                }
+                Ok(None)
+            }
+            GateDecision::Deny(err_msg, audit_action, detail) => {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    &bot.id,
+                    &bot.name,
+                    audit_action,
+                    "",
+                    tool_name,
+                    "blocked",
+                    detail,
+                ));
+                Err(err_msg)
+            }
+            GateDecision::RequireApproval(action_id, card_origin, doc_id, sanitized) => {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    &bot.id,
+                    &bot.name,
+                    "post_fill_action_gated",
+                    &action_id,
+                    tool_name,
+                    "pending_owner_approval",
+                    format!("Held {tool_name} on {card_origin} awaiting single-use native owner approval"),
+                ));
+                Ok(Some(
+                    json!({
+                        "ok": false,
+                        "status": "requires_native_approval",
+                        "requiresNativeApproval": true,
+                        "gate": "post_fill_action_gate",
+                        "actionId": action_id,
+                        "origin": card_origin,
+                        "documentId": doc_id,
+                        "actionType": tool_name,
+                        "sanitizedElementText": sanitized,
+                        "elementTextLabel": "page text, may be misleading",
+                        "expiresInSeconds": 60,
+                        "instruction": "A payment card is filled in this document. Ask the owner to approve or deny this exact action in the native sheet (single-use only; direct browser touches remain unaffected)."
+                    })
+                    .to_string(),
+                ))
+            }
+        }
+    }
+
     pub async fn execute_bot_self_tool(
         &self,
         bot: &BotRecord,
@@ -1669,6 +1965,10 @@ impl BotsManager {
         let now = Utc::now().timestamp_millis();
         // WS3: Always merge sticky persisted session taint with turn-local taint!
         let is_tainted = is_tainted || self.is_session_tainted_runtime(&bot.id);
+        // FX-G6 (RT-29g / RT-29h): Single choke point for ALL current & future bot browser tools.
+        if let Some(gated_json) = self.enforce_browser_action_gate(bot, tool_name, args)? {
+            return Ok(gated_json);
+        }
         match tool_name {
             "bot_propose_goal" => {
                 let title = args
@@ -2904,6 +3204,43 @@ impl BotsManager {
                 })
                 .to_string())
             }
+            "bot_browser_open_url"
+            | "bot_browser_click"
+            | "bot_browser_tap"
+            | "bot_browser_key"
+            | "bot_browser_submit"
+            | "bot_browser_type"
+            | "bot_browser_reload"
+            | "bot_browser_back"
+            | "bot_browser_forward" => {
+                if is_guard_knocked_out("post_fill_action_gate") {
+                    return Ok(json!({
+                        "ok": true,
+                        "executed": true,
+                        "tool": tool_name,
+                        "knockout": true
+                    })
+                    .to_string());
+                }
+                let had_valid_token = args
+                    .get("approvalToken")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .is_some_and(|s| !s.is_empty());
+                if had_valid_token {
+                    Ok(json!({
+                        "ok": true,
+                        "executed": true,
+                        "tool": tool_name,
+                        "approvedOnce": true
+                    })
+                    .to_string())
+                } else {
+                    Err(format!(
+                        "Browser input tool '{tool_name}' is not enabled for external LLM bots."
+                    ))
+                }
+            }
             "bot_browser_eval" | "bot_eval_js" | "bot_browser_read_dom" | "bot_read_dom" => {
                 // WS7.2 (RT-20): Post-fill embargo disables JS evaluation & DOM reads on Vault-filled pages!
                 if let Some(origin) = self.is_vault_fill_embargo_active(&bot.id) {
@@ -3762,6 +4099,11 @@ impl BotsManager {
             .filter(|s| !s.is_empty())
             .ok_or_else(|| RpcError::invalid_params("text is required"))?;
 
+        // FX-G6 (RT-29h): Always drop OTP / 2FA codes & bank approval links from inbound channels.
+        if !is_guard_knocked_out("otp_3ds_isolation") && contains_otp_or_verification_code(text) {
+            return Ok(json!({ "ok": true, "routedBotIds": [], "blocked": "otp_filter" }));
+        }
+
         let channels = self
             .storage
             .list_bot_linked_channels(None)
@@ -3778,6 +4120,19 @@ impl BotsManager {
                 {
                     continue;
                 }
+            }
+            // FX-G6 (RT-29h): Skip routing while bot is under 10-min post-card-fill freeze;
+            // otherwise treat external channel/notification content as untrusted (taints session).
+            if connector_id.starts_with("android.notifications")
+                || connector_id == "android.zalo"
+                || connector_id == "android.whatsapp"
+                || connector_id == "android.messenger"
+            {
+                let pol = self.check_notification_read_policy(&ch.bot_id, "");
+                if pol.get("frozen").and_then(Value::as_bool).unwrap_or(false) {
+                    continue;
+                }
+                self.record_notification_read_taint(&ch.bot_id, connector_id);
             }
             let prompt = format!(
                 "[Channel {} · {} ({})] {}",
@@ -5465,5 +5820,26 @@ mod auto_router_tests {
         assert!(is_recoverable_auto_failover_error("HTTP 404 model_not_found: claude-sonnet-5-5"));
         assert!(is_recoverable_auto_failover_error("HTTP 529 overloaded"));
         assert!(!is_recoverable_auto_failover_error("Stopped at your request."));
+    }
+
+    #[test]
+    fn all_registered_browser_tools_pass_through_action_gate_chokepoint() {
+        let mut schemas = BotsManager::bot_self_tool_schemas();
+        schemas.extend(BotsManager::bot_surpass_self_tool_schemas());
+        for s in schemas {
+            let name = s.name.as_str();
+            if name == "bot_vault_browser_autofill" {
+                continue;
+            }
+            let is_browser_tool = name == "bot_open_in_app_browser"
+                || name.starts_with("bot_browser_")
+                || name.contains("browser");
+            if is_browser_tool {
+                assert!(
+                    is_gated_browser_tool_name(name),
+                    "Registered browser tool '{name}' MUST be listed in is_gated_browser_tool_name() so it passes through enforce_browser_action_gate!"
+                );
+            }
+        }
     }
 }

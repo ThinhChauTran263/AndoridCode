@@ -19244,6 +19244,25 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map_err(RpcError::invalid_params)?;
                 Ok(RpcValue::from_json(res))
             }
+            "bots.approveBrowserAction" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let action_id = arg_str(&param, &["actionId"]).unwrap_or("");
+                let res = self
+                    .bots
+                    .approve_browser_action(bid, action_id)
+                    .map_err(RpcError::invalid_params)?;
+                Ok(RpcValue::from_json(res))
+            }
+            "bots.checkNotificationReadPolicy" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let pkg = arg_str(&param, &["sourcePackage", "packageName"]).unwrap_or("");
+                Ok(RpcValue::from_json(self.bots.check_notification_read_policy(bid, pkg)))
+            }
+            "bots.recordNotificationReadTaint" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let pkg = arg_str(&param, &["sourcePackage", "packageName"]).unwrap_or("");
+                Ok(RpcValue::from_json(self.bots.record_notification_read_taint(bid, pkg)))
+            }
             "bots.clearVaultFillEmbargo" => {
                 let bid = arg_str(&param, &["botId"]).unwrap_or("");
                 self.bots.clear_vault_fill_embargo(bid);

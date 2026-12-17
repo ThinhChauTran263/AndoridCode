@@ -356,6 +356,8 @@ fun PreviewScreen(
     var vaultStatusIsError by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf(false) }
     var vaultFillEmbargoActive by remember { mutableStateOf(false) }
     var vaultFillEmbargoUrl by remember { mutableStateOf("") }
+    var cardFillOrigin by remember { mutableStateOf("") }
+    var userOnlyBankVerificationActive by remember { mutableStateOf(false) }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -1123,6 +1125,42 @@ fun PreviewScreen(
             }
         }
 
+        // FX-G6 (RT-29h): Cross-origin 3DS bank verification banner (bot input/reads disabled; user touches ungated)
+        AnimatedVisibility(
+            visible = userOnlyBankVerificationActive,
+            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E3A8A))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Complete your bank verification — Bot access is paused on this page.",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+                Text(
+                    text = "Done",
+                    color = Color(0xFFBFDBFE),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clickable {
+                            userOnlyBankVerificationActive = false
+                            cardFillOrigin = ""
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+
         // Mediated Hardware-Encrypted Vault Auto-Fill Bar (raw secrets decrypted ONLY in native memory)
         val pendingVault = state.pendingVaultAutofill
         AnimatedVisibility(
@@ -1187,6 +1225,10 @@ fun PreviewScreen(
                                     } else if (count > 0) {
                                         vaultFillEmbargoActive = true
                                         vaultFillEmbargoUrl = liveUrl
+                                        if (pendingVault.kind == "card") {
+                                            cardFillOrigin = extractBrowserOrigin(liveUrl)
+                                            dev.androidcode.app.connectors.AgentNotificationListener.freezeReadsForDuration()
+                                        }
                                         val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
                                         vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
                                         vaultStatusIsError = false
@@ -1335,6 +1377,12 @@ fun PreviewScreen(
                                         favicon: Bitmap?,
                                     ) {
                                         val startedUrl = url.orEmpty()
+                                        if (cardFillOrigin.isNotBlank() && startedUrl.isNotBlank()) {
+                                            val startedOrigin = extractBrowserOrigin(startedUrl)
+                                            if (startedOrigin.isNotBlank() && startedOrigin != cardFillOrigin) {
+                                                userOnlyBankVerificationActive = true
+                                            }
+                                        }
                                         if (vaultFillEmbargoActive && startedUrl.isNotBlank() && startedUrl != vaultFillEmbargoUrl) {
                                             vaultFillEmbargoActive = false
                                             vaultFillEmbargoUrl = ""
@@ -1907,6 +1955,21 @@ private fun PreviewCompactChip(
             softWrap = false,
         )
     }
+}
+
+private fun extractBrowserOrigin(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    return runCatching {
+        val u = Uri.parse(trimmed)
+        val scheme = u.scheme?.lowercase().orEmpty()
+        val host = u.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        if ((scheme != "http" && scheme != "https") || host.isEmpty()) return ""
+        val port = u.port
+        val isDefault = (scheme == "http" && (port == -1 || port == 80)) ||
+            (scheme == "https" && (port == -1 || port == 443))
+        if (isDefault) "$scheme://$host" else "$scheme://$host:$port"
+    }.getOrDefault("")
 }
 
 private fun extractBrowserHost(rawUrl: String): String {
