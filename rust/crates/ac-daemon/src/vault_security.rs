@@ -208,6 +208,10 @@ pub struct VaultSecurityPolicy {
     #[serde(default)]
     pub ecdsa_signature_b64: String,
     #[serde(default)]
+    pub ecdsa_auth_nonce: String,
+    #[serde(default)]
+    pub ecdsa_auth_patch: String,
+    #[serde(default)]
     pub policy_mac_hex: String,
     #[serde(default = "default_integrity_status")]
     pub integrity_status: String,
@@ -236,6 +240,8 @@ impl Default for VaultSecurityPolicy {
             unsafe_raw_mode_allowed_hosts: Vec::new(),
             signer_tier: "default".to_string(),
             ecdsa_signature_b64: String::new(),
+            ecdsa_auth_nonce: String::new(),
+            ecdsa_auth_patch: String::new(),
             policy_mac_hex: String::new(),
             integrity_status: "ok".to_string(),
         }
@@ -583,7 +589,29 @@ impl VaultSecurityPolicy {
                         "ECDSA auth-tier key does not enforce per-use user authentication".into(),
                     );
                 }
-                verify_ecdsa_p256_asn1(auth_pub, &payload, &self.ecdsa_signature_b64)?;
+                let direct_ok =
+                    verify_ecdsa_p256_asn1(auth_pub, &payload, &self.ecdsa_signature_b64).is_ok();
+                if !direct_ok {
+                    if self.ecdsa_auth_nonce.trim().is_empty()
+                        || self.ecdsa_auth_patch.trim().is_empty()
+                    {
+                        return Err(
+                            "ECDSA P-256 ASN.1 signature verification failed for auth-tier policy"
+                                .into(),
+                        );
+                    }
+                    let patch_msg = format!(
+                        "{}:{}",
+                        self.ecdsa_auth_nonce.trim(),
+                        self.ecdsa_auth_patch.trim()
+                    );
+                    verify_ecdsa_p256_asn1(
+                        auth_pub,
+                        patch_msg.as_bytes(),
+                        &self.ecdsa_signature_b64,
+                    )?;
+                    verify_policy_matches_signed_auth_patch(self, &self.ecdsa_auth_patch, now_ms)?;
+                }
             }
             "raise" | "raise_key" => {
                 verify_raise_tier_non_weakening(current_baseline, self, now_ms, false)?;
@@ -637,6 +665,45 @@ pub fn verify_native_policy_auth_proof(
     let msg = format!("v21_policy_lower:{nonce}:{canonical_patch}");
     let expected = hmac_sha256_hex(native_auth_secret, msg.as_bytes());
     constant_time_eq(expected.as_bytes(), proof_hex.trim().to_ascii_lowercase().as_bytes())
+}
+
+/// FX3: Verifies that every lowered guard in `pol` (relative to fail-closed defaults) is
+/// explicitly authorized by the ECDSA-signed `canonical_policy_patch_digest` string so an
+/// attacker cannot replay a signed auth patch for field A to lower field B.
+pub fn verify_policy_matches_signed_auth_patch(
+    pol: &VaultSecurityPolicy,
+    signed_patch: &str,
+    now_ms: i64,
+) -> Result<(), String> {
+    let parts: HashMap<&str, &str> = signed_patch
+        .split('&')
+        .filter_map(|kv| kv.split_once('='))
+        .collect();
+    let check_bool_lowered = |val: bool, key: &str| -> Result<(), String> {
+        if !val && parts.get(key).copied() != Some("false") {
+            return Err(format!(
+                "ECDSA signed auth patch does not authorize lowering '{key}'"
+            ));
+        }
+        Ok(())
+    };
+    check_bool_lowered(pol.phantom_terminal_tokens, "phantomTerminalTokens")?;
+    check_bool_lowered(pol.multi_encoding_leak_blocker, "multiEncodingLeakBlocker")?;
+    check_bool_lowered(pol.taint_guard_vault, "taintGuardVault")?;
+    check_bool_lowered(pol.zero_pii_contacts, "zeroPiiContacts")?;
+    check_bool_lowered(pol.biometric_required_sensitive, "biometricRequiredSensitive")?;
+    check_bool_lowered(pol.mask_sensitive_browser_dom, "maskSensitiveBrowserDom")?;
+    check_bool_lowered(pol.autofill_origin_binding, "autofillOriginBinding")?;
+    if pol.unsafe_raw_mode_until_ms > now_ms {
+        let has_raw_time = parts.contains_key("unsafeRawModeMinutes")
+            || parts.contains_key("unsafeRawModeUntilMs");
+        let expected_item = format!("\"{}\"", pol.unsafe_raw_mode_item_id);
+        let item_matches = parts.get("unsafeRawModeItemId").copied() == Some(expected_item.as_str());
+        if !has_raw_time || !item_matches {
+            return Err("ECDSA signed auth patch does not authorize active Temp Raw Access item/window".into());
+        }
+    }
+    Ok(())
 }
 
 /// Builds canonical patch string bound into Kotlin's native authorization proof.

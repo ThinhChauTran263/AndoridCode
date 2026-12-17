@@ -2943,6 +2943,16 @@ impl BotsManager {
                 Err("Browser screenshots require owner-initiated capture in AndroidCode Browser.".into())
             }
             other => {
+                // Phase E knockout ONLY: prove RT-08 fails if an LLM tool can lower policy guards!
+                #[cfg(feature = "knockout")]
+                if other == "bot_vault_set_policy"
+                    && crate::vault_security::is_guard_knocked_out("policy_lower_auth")
+                {
+                    return self
+                        .set_vault_security_policy(args)
+                        .map(|v| v.to_string())
+                        .map_err(|e| e.payload.message);
+                }
                 if let Some(res) = self
                     .execute_bot_surpass_self_tool(bot, other, args, message_id, is_tainted)
                     .await

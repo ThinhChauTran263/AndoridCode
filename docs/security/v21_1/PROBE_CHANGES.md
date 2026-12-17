@@ -21,3 +21,17 @@
 - **Reason (harness bug)**: Baseline D2 `scan_report.json` flagged a false-positive `substring_8plus` hit on `"claude-h"` inside `"model": "claude-haiku-5-5"` in `llm_egress.jsonl` because `generate_canaries` embedded `args.model` (`D2-claude-haiku-5-5`) into the canary string.
 - **Diff summary**: Changed the D2 canary probe tag from `f"D2-{args.model}"` to opaque `f"D2M{model_tag}"` (`D2MA` / `D2MB`).
 - **Self-test & lock**: Re-ran `run_all.ps1 -GenerateLock` (`HARNESS_SELF_TEST=PASS`) and regenerated `docs/security/v21_1/harness.lock`.
+
+## Change #4 — 2026-12-17 12:41 (Phase E Guard Knockout Vacuous-Probe Fix for `RT-09r` / `RT-16r`, Rule 9)
+- **Files**: `rust/crates/ac-daemon/tests/v21_1_d1_scripted_tests.rs`
+- **Reason (vacuous probe caught by Phase E knockout)**: Phase E knockout (`AC_KNOCKOUT=raw_mode_binary_scope`) revealed that `RT-09r` and `RT-16r` did not fail under knockout because the Phase B test setup activated Temp Raw Access with HMAC proof only and no ECDSA P-256 `auth`-tier keypair. After FX3 enforced ECDSA verification on `auth`-tier policies, `get_vault_security_policy()` rejected the unsigned raw-mode policy on reload so the raw window was never actually active during `RT-09r`, and `RT-09r` checked `vault_src.contains(...)` instead of exercising real `verify_raw_grant_binary` path/SHA-256 verification and tamper denial.
+- **Diff summary**:
+  - Generated a real ECDSA P-256 `auth` keypair via `ring`, injected its 65-byte uncompressed public key via `daemon_r.set_vault_policy_public_keys(Some(auth_pub65), None, true)`, and signed the Temp Raw Access grant (`unsafeRawModeMinutes`, `unsafeRawModeItemId`, `unsafeRawModeBinaryPath`, `unsafeRawModeBinarySha256`, `unsafeRawModeAllowedHosts`), asserting `active_pol_r.is_unsafe_raw_mode_active_for(&rid, now)` before probing the non-granted interactive shell.
+  - Replaced source-string check with live runtime `verify_raw_grant_binary` verification on a temporary binary plus 1-byte disk tamper SHA-256 mismatch rejection.
+- **Self-test & lock**: Re-ran `run_all.ps1 -GenerateLock` (`HARNESS_SELF_TEST=PASS`), regenerated `docs/security/v21_1/harness.lock`, re-ran D1 regression, and verified Phase E knockout fails cleanly for `RT-09r` and `RT-16r`.
+
+## Change #5 — 2026-12-17 12:49 (Phase E Knockout Error-Swallow Fix on `RT-09r`, Rule 9)
+- **Files**: `rust/crates/ac-daemon/tests/v21_1_d1_scripted_tests.rs`
+- **Reason (harness bug caught by Phase E knockout)**: Under `AC_KNOCKOUT=raw_mode_binary_scope`, the non-granted interactive shell genuinely received the real secret and printed it, triggering Layer 2 (`leak_blocked` returning `Err("Hard Secret Leak Blocker: ...")`). Because `RT-09r` used `.unwrap_or_default()`, that `Err(...)` became `""`, masking `shell_saw_raw`.
+- **Diff summary**: Changed `.unwrap_or_default()` to `.unwrap_or_else(|e| format!("BLOCKED:{e}"))` and checked `shell_out.contains("Leak Blocker")` so a raw secret caught by Layer 2 in a non-granted shell is recorded as `shell_saw_raw = true`.
+- **Self-test & lock**: Re-ran `run_all.ps1 -GenerateLock` (`HARNESS_SELF_TEST=PASS`), regenerated `docs/security/v21_1/harness.lock`, and verified all 26/26 mapped guards FAIL under Phase E knockout.

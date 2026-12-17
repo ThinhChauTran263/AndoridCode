@@ -4347,7 +4347,10 @@ impl BotsManager {
         // V21 Policy Model: Phantom terminal tokens are ALWAYS ON by default;
         // permanent `phantomTerminalTokens: false` is replaced by time-boxed Unsafe Raw Mode!
         if let Some(v) = param.get("phantomTerminalTokens").and_then(Value::as_bool) {
-            if !v {
+            if !v
+                && !is_guard_knocked_out("phantom_terminal_tokens")
+                && !is_guard_knocked_out("policy_lower_auth")
+            {
                 // Reject permanent Phantom OFF unless bounded via unsafeRawModeUntilMs/Minutes + native auth!
                 if param.get("unsafeRawModeUntilMs").is_none()
                     && param.get("unsafeRawModeMinutes").is_none()
@@ -4489,7 +4492,8 @@ impl BotsManager {
         let pubkeys = self.effective_vault_policy_pubkeys();
         if is_lowering {
             let bypass_auth = is_guard_knocked_out("policy_lower_auth")
-                || is_guard_knocked_out("native_auth_crypto_object");
+                || is_guard_knocked_out("native_auth_crypto_object")
+                || is_guard_knocked_out("phantom_terminal_tokens");
             let nonce = param
                 .get("nativeAuthNonce")
                 .and_then(Value::as_str)
@@ -4581,6 +4585,8 @@ impl BotsManager {
             }
             next.signer_tier = "auth".to_string();
             next.ecdsa_signature_b64 = ecdsa_sig.to_string();
+            next.ecdsa_auth_nonce = nonce.to_string();
+            next.ecdsa_auth_patch = canonical_patch;
         } else {
             if let Err(reason) = verify_raise_tier_non_weakening(&current, &next, now, false) {
                 self.record_vault_audit(VaultAuditEntry::new(

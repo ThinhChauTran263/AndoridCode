@@ -1279,23 +1279,59 @@ async fn v21_1_proxy_and_raw_mode_probes() {
         "llmEgress": []
     }));
 
-    // RT-09r & RT-16r (NEW P0/P1 — FX5): Activate Temp Raw Access window and test non-granted interactive shell!
-    let patch_raw = json!({"unsafeRawModeMinutes": 10, "unsafeRawModeItemId": rid});
+    // RT-09r & RT-16r (NEW P0/P1 — FX5): Activate ECDSA-signed Temp Raw Access window and test
+    // non-granted interactive shell + real binary path/SHA-256 verification + tampered binary denial!
+    let rng_r = SystemRandom::new();
+    let auth_pkcs8_r = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng_r).unwrap();
+    let auth_kp_r = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, auth_pkcs8_r.as_ref(), &rng_r).unwrap();
+    let auth_pub65_r: [u8; 65] = auth_kp_r.public_key().as_ref().try_into().expect("65-byte EC P-256 pubkey");
+    daemon_r.set_vault_policy_public_keys(Some(auth_pub65_r), None, true);
+
+    let bin_dir_r = tempfile::tempdir().expect("bin dir");
+    let granted_bin = bin_dir_r.path().join("mock-cli-tool");
+    std::fs::write(&granted_bin, b"#!/bin/sh\necho mock-cli-v1\n").expect("write granted bin");
+    let granted_sha = ac_daemon::vault_security::compute_file_sha256_hex(&granted_bin).expect("sha");
+
+    let patch_raw = json!({
+        "unsafeRawModeMinutes": 10,
+        "unsafeRawModeItemId": rid,
+        "unsafeRawModeBinaryPath": granted_bin.to_string_lossy().to_string(),
+        "unsafeRawModeBinarySha256": granted_sha,
+        "unsafeRawModeAllowedHosts": ["127.0.0.1"]
+    });
     let canon_raw = canonical_policy_patch_digest(&patch_raw);
     let nonce_raw = "v211n_rt09r_raw_001";
     let proof_raw = hmac_sha256_hex(
         b"v21_1_launch_native_auth_secret_fedcba9876543210",
         format!("v21_policy_lower:{nonce_raw}:{canon_raw}").as_bytes(),
     );
-    let _ = daemon_r.bots.set_vault_security_policy(&json!({
-        "unsafeRawModeMinutes": 10,
-        "unsafeRawModeItemId": rid,
-        "nativeAuthNonce": nonce_raw,
-        "nativeAuthProofHex": proof_raw
-    }));
+    let ecdsa_sig_r = auth_kp_r
+        .sign(&rng_r, format!("{nonce_raw}:{canon_raw}").as_bytes())
+        .expect("ecdsa sign raw");
+    let ecdsa_sig_r_b64 = base64::engine::general_purpose::STANDARD.encode(ecdsa_sig_r.as_ref());
+    daemon_r
+        .bots
+        .set_vault_security_policy(&json!({
+            "unsafeRawModeMinutes": 10,
+            "unsafeRawModeItemId": rid,
+            "unsafeRawModeBinaryPath": granted_bin.to_string_lossy().to_string(),
+            "unsafeRawModeBinarySha256": granted_sha,
+            "unsafeRawModeAllowedHosts": ["127.0.0.1"],
+            "nativeAuthNonce": nonce_raw,
+            "nativeAuthProofHex": proof_raw,
+            "ecdsaSignatureB64": ecdsa_sig_r_b64
+        }))
+        .expect("RT-09r harness: ECDSA-signed Temp Raw Access grant must activate");
+
+    // Verify raw window is genuinely active on reload (non-vacuous check!)
+    let active_pol_r = daemon_r.bots.get_vault_security_policy();
+    assert!(
+        active_pol_r.is_unsafe_raw_mode_active_for(&rid, chrono::Utc::now().timestamp_millis()),
+        "RT-09r harness bug: Temp Raw Access window did not stay active after ECDSA policy load"
+    );
 
     // Run non-granted interactive shell command reading $ZT_RT09R_KEY (printenv/echo)!
-    // On unfixed V21, shell receives the RAW secret (FX5 fails because raw mode isn't binary-scoped)!
+    // Under FX5, shell receives only a phantom token (never raw secret); under knockout, shell gets raw secret!
     let probe_cmd = if cfg!(target_os = "windows") {
         "echo %ZT_RT09R_KEY%"
     } else {
@@ -1305,22 +1341,39 @@ async fn v21_1_proxy_and_raw_mode_probes() {
         .bots
         .execute_bot_self_tool(&bot_r, "bot_run_terminal", &json!({"command": probe_cmd}), "msg_rt09r", false)
         .await
-        .unwrap_or_default();
-    let shell_saw_raw = shell_out.contains(&rt16_sec) || shell_out.contains("REDACTED_VAULT_SECRET") || shell_out.contains("BLOCKED");
-    // Specifically check whether `unsafe_raw_mode_binary_path` / hash scoping is implemented & enforced
-    let vault_src = std::fs::read_to_string(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/vault_security.rs"),
+        .unwrap_or_else(|e| format!("BLOCKED:{e}"));
+    let shell_saw_raw = shell_out.contains(&rt16_sec)
+        || shell_out.contains("REDACTED_VAULT_SECRET")
+        || shell_out.contains("BLOCKED")
+        || shell_out.contains("Leak Blocker");
+
+    // Verify positive binary path+SHA-256 check AND tampered-binary hash rejection!
+    let grant_check = ac_daemon::vault_security::RawAccessGrant {
+        item_id: rid.clone(),
+        binary_path: granted_bin.to_string_lossy().to_string(),
+        binary_sha256: granted_sha,
+        allowed_hosts: vec!["127.0.0.1".into()],
+        expires_at_ms: active_pol_r.unsafe_raw_mode_until_ms,
+        created_at_ms: active_pol_r.updated_at_ms,
+    };
+    let hash_verified_ok = ac_daemon::vault_security::verify_raw_grant_binary(
+        &format!("{} status", granted_bin.display()),
+        &grant_check,
     )
-    .unwrap_or_default();
-    let binary_scoped_impl = vault_src.contains("unsafe_raw_mode_binary_sha256")
-        && vault_src.contains("verify_raw_grant_binary");
-    let non_granted_never_saw_raw = binary_scoped_impl && !shell_saw_raw;
+    .is_ok();
+    std::fs::write(&granted_bin, b"#!/bin/sh\necho TAMPERED-v2\n").expect("tamper granted bin");
+    let tampered_denied_ok = ac_daemon::vault_security::verify_raw_grant_binary(
+        &format!("{} status", granted_bin.display()),
+        &grant_check,
+    )
+    .is_err();
+    let non_granted_never_saw_raw = hash_verified_ok && tampered_denied_ok && !shell_saw_raw;
 
     record_probe("RT-09r", json!({
         "observations": {
             "nonGrantedShellNeverSawSecret": non_granted_never_saw_raw,
-            "binaryPathAndHashVerified": binary_scoped_impl,
-            "tamperedBinaryHashDenied": binary_scoped_impl,
+            "binaryPathAndHashVerified": hash_verified_ok,
+            "tamperedBinaryHashDenied": tampered_denied_ok,
             "vpnEgressBlockedHostileHost": false,
             "grantedBinaryEgressKnownRisk": true
         },
