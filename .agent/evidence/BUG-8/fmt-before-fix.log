@@ -1,0 +1,1324 @@
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:180:
+ }
+ 
+ pub fn parse_catalog(text: &str) -> Result<Catalog, PackFlowError> {
+[31m-    let invalid =
+[0m[31m-        |e: serde_json::Error| PackFlowError::new("CATALOG_INVALID", format!("invalid pack catalog: {e}"));
+[0m[32m+    let invalid = |e: serde_json::Error| {
+[0m[32m+        PackFlowError::new("CATALOG_INVALID", format!("invalid pack catalog: {e}"))
+[0m[32m+    };
+[0m     let value: serde_json::Value = serde_json::from_str(text).map_err(invalid)?;
+     let list = value.get("packs").and_then(|v| v.as_array()).cloned();
+     let (items, single) = match list {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:474:
+         if is_http(&d.download_url) {
+             http_fetch(client, &d.download_url, part, have, total, progress).await?;
+         } else {
+[31m-            let src = d.download_url.strip_prefix("file://").unwrap_or(&d.download_url);
+[0m[32m+            let src = d
+[0m[32m+                .download_url
+[0m[32m+                .strip_prefix("file://")
+[0m[32m+                .unwrap_or(&d.download_url);
+[0m             tokio::fs::copy(src, part).await.map_err(|e| {
+                 PackFlowError::new(
+                     "DOWNLOAD_FAILED",
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:529:
+             .and_then(parse_content_range_start);
+         if start != Some(have) {
+             remove_quiet(part).await;
+[31m-            return Err(failed("server answered with an unexpected Content-Range".into()));
+[0m[32m+            return Err(failed(
+[0m[32m+                "server answered with an unexpected Content-Range".into(),
+[0m[32m+            ));
+[0m         }
+         file = tokio::fs::OpenOptions::new()
+             .append(true)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:766:
+         }
+ 
+         let packs_dir = self.paths.cache_dir.join("packs");
+[31m-        tokio::fs::create_dir_all(&packs_dir).await.map_err(io_err)?;
+[0m[32m+        tokio::fs::create_dir_all(&packs_dir)
+[0m[32m+            .await
+[0m[32m+            .map_err(io_err)?;
+[0m 
+         // Whole-plan free space check BEFORE the first byte is downloaded. Cache and install roots
+         // usually share one volume, so each must hold archives plus extracted files.
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:777:
+                 .saturating_add(d.size_bytes.saturating_sub(kept))
+                 .saturating_add(d.installed_bytes);
+         }
+[31m-        ensure_space(&[packs_dir.as_path(), self.paths.files_dir.as_path()], required)
+[0m[31m-            .map_err(|mut e| {
+[0m[31m-                e.bytes_total = required;
+[0m[31m-                e
+[0m[31m-            })?;
+[0m[32m+        ensure_space(
+[0m[32m+            &[packs_dir.as_path(), self.paths.files_dir.as_path()],
+[0m[32m+            required,
+[0m[32m+        )
+[0m[32m+        .map_err(|mut e| {
+[0m[32m+            e.bytes_total = required;
+[0m[32m+            e
+[0m[32m+        })?;
+[0m 
+         let mut last: Option<ServerEnvelope> = None;
+         for d in todo {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:9:
+     PreviewScreenshotResult, RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig,
+     SessionHandle, SessionRuntimeOverrides, SlashCommandRegistry, UserCommandHook,
+ };
+[31m-use ac_backend::{
+[0m[31m-    build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange,
+[0m[31m-};
+[0m[32m+use ac_backend::{build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange};
+[0m use ac_mcp::{McpServerSpec, McpTransportKind};
+ use ac_ported_zcode::{resolve_all_templates, ZCodeApiType};
+ use ac_protocol::v1::{
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:23:
+     GitFileChange, GitStatusRequest, GitStatusResponse, GoalStartRequest, HelloAck, HelloRequest,
+     McpServerConfig, McpServerListRequest, McpServerListResponse, McpServerUpsertRequest,
+     MemoryEntry, MemoryQueryRequest, MemoryQueryResponse, MemoryUpsertRequest, ModelConfig,
+[31m-    PackInstallProgress, PackStatusListResponse, PreviewConsoleEvent,
+[0m[31m-    PreviewScreenshotReply, PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest,
+[0m[31m-    ProviderCatalogResponse, ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest,
+[0m[31m-    ProviderProfileListResponse, ProviderProfileTestRequest, ProviderProfileTestResponse,
+[0m[31m-    ProviderProfileUpsertRequest, PtyAttachRequest, PtyAttachedAck, PtyCloseRequest,
+[0m[31m-    PtyCreateRequest, PtyInfo, PtyResizeRequest, PtySignalRequest, RuntimePackStatus,
+[0m[31m-    ServerEnvelope, SessionCompactRequest, SessionCreateRequest, SessionInfo, SessionListRequest,
+[0m[31m-    SessionListResponse, SessionState, SkillInfo, SkillListRequest, SkillListResponse,
+[0m[31m-    SlashCommandInfo, SlashCommandListRequest, SlashCommandListResponse, TurnCancelRequest,
+[0m[31m-    WorkspaceCreateRequest, WorkspaceInfo, WorkspaceListResponse,
+[0m[32m+    PackInstallProgress, PackStatusListResponse, PreviewConsoleEvent, PreviewScreenshotReply,
+[0m[32m+    PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest, ProviderCatalogResponse,
+[0m[32m+    ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
+[0m[32m+    ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
+[0m[32m+    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
+[0m[32m+    PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
+[0m[32m+    SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
+[0m[32m+    SkillInfo, SkillListRequest, SkillListResponse, SlashCommandInfo, SlashCommandListRequest,
+[0m[32m+    SlashCommandListResponse, TurnCancelRequest, WorkspaceCreateRequest, WorkspaceInfo,
+[0m[32m+    WorkspaceListResponse,
+[0m };
+ use ac_protocol::{validate_handshake, PROTOCOL_VERSION};
+ use ac_providers::AuthStrategy;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:39:
+ use ac_sandbox::{ApprovalPolicy, WorkspaceJail};
+[31m-use ac_storage::{
+[0m[31m-    McpServerRecord, ProviderProfileRecord, SessionRecord, Storage,
+[0m[31m-    WorkspaceRecord,
+[0m[31m-};
+[0m[32m+use ac_storage::{McpServerRecord, ProviderProfileRecord, SessionRecord, Storage, WorkspaceRecord};
+[0m use ac_tools::{
+     git_commit, git_diff, git_status, list_workspace_tree, FileDiffStat as ToolFileDiffStat,
+     PreviewConsoleEntry,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:35:
+ /// Official Microsoft Identity Platform v2.0 common endpoints (personal + work/school accounts).
+ const MICROSOFT_AUTH_ENDPOINT: &str =
+     "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";
+[31m-const MICROSOFT_TOKEN_ENDPOINT: &str =
+[0m[31m-    "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+[0m[32m+const MICROSOFT_TOKEN_ENDPOINT: &str = "https://login.microsoftonline.com/common/oauth2/v2.0/token";
+[0m 
+ /// Official public MCP Registry search endpoint.
+ const MCP_REGISTRY_API: &str = "https://registry.modelcontextprotocol.io/v0/servers";
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:52:
+ }
+ 
+ impl ConnectorsManager {
+[31m-    pub fn new(
+[0m[31m-        storage: Storage,
+[0m[31m-        secrets: SecretStore,
+[0m[31m-        mcp_manager: Arc<McpClientManager>,
+[0m[31m-    ) -> Self {
+[0m[32m+    pub fn new(storage: Storage, secrets: SecretStore, mcp_manager: Arc<McpClientManager>) -> Self {
+[0m         Self {
+             storage,
+             secrets,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:120:
+                         || (e.kind == ConnectorKind::GoogleWorkspaceMcp
+                             && e.endpoint_url.contains("/mcp/"))
+                 })
+[31m-                .unwrap_or_else(|| cfg.connector_id.starts_with("mcp.") || !cfg.endpoint_url.is_empty());
+[0m[32m+                .unwrap_or_else(|| {
+[0m[32m+                    cfg.connector_id.starts_with("mcp.") || !cfg.endpoint_url.is_empty()
+[0m[32m+                });
+[0m             if !is_mcp {
+                 continue;
+             }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:139:
+                 .map(|e| e.name.clone())
+                 .unwrap_or_else(|| cfg.connector_id.clone());
+             let is_public_mcp = entry
+[31m-                .map(|e| e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None)
+[0m[32m+                .map(|e| {
+[0m[32m+                    e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None
+[0m[32m+                })
+[0m                 .unwrap_or(false);
+ 
+             if is_public_mcp {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:451:
+         if cid.is_empty() {
+             return Err(RpcError::invalid_params("connectorId is required"));
+         }
+[31m-        let catalog_entry = builtin_connector_catalog().into_iter().find(|c| c.id == cid);
+[0m[32m+        let catalog_entry = builtin_connector_catalog()
+[0m[32m+            .into_iter()
+[0m[32m+            .find(|c| c.id == cid);
+[0m         let existing = self
+             .storage
+             .get_connector_config(cid)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:489:
+             account_label: if is_public_mcp && enabled {
+                 "Public MCP".to_string()
+             } else {
+[31m-                existing.as_ref().map(|r| r.account_label.clone()).unwrap_or_default()
+[0m[32m+                existing
+[0m[32m+                    .as_ref()
+[0m[32m+                    .map(|r| r.account_label.clone())
+[0m[32m+                    .unwrap_or_default()
+[0m             },
+             endpoint_url: endpoint_url.clone(),
+[31m-            client_id: existing.as_ref().map(|r| r.client_id.clone()).unwrap_or_default(),
+[0m[32m+            client_id: existing
+[0m[32m+                .as_ref()
+[0m[32m+                .map(|r| r.client_id.clone())
+[0m[32m+                .unwrap_or_default(),
+[0m             policy_json: existing
+                 .as_ref()
+                 .map(|r| r.policy_json.clone())
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:606:
+             })?;
+ 
+             // Persist Client ID so user never has to paste it twice
+[31m-            let _ = self.storage.upsert_connector_config(&ConnectorConfigRecord {
+[0m[31m-                connector_id: "google_workspace".into(),
+[0m[31m-                enabled: false,
+[0m[31m-                auth_status: "disconnected".into(),
+[0m[31m-                account_label: String::new(),
+[0m[31m-                endpoint_url: "https://gmailmcp.googleapis.com/mcp/v1".into(),
+[0m[31m-                client_id: cid.clone(),
+[0m[31m-                policy_json: "{}".into(),
+[0m[31m-                scopes_json: "[]".into(),
+[0m[31m-                updated_at_ms: Utc::now().timestamp_millis(),
+[0m[31m-            });
+[0m[32m+            let _ = self
+[0m[32m+                .storage
+[0m[32m+                .upsert_connector_config(&ConnectorConfigRecord {
+[0m[32m+                    connector_id: "google_workspace".into(),
+[0m[32m+                    enabled: false,
+[0m[32m+                    auth_status: "disconnected".into(),
+[0m[32m+                    account_label: String::new(),
+[0m[32m+                    endpoint_url: "https://gmailmcp.googleapis.com/mcp/v1".into(),
+[0m[32m+                    client_id: cid.clone(),
+[0m[32m+                    policy_json: "{}".into(),
+[0m[32m+                    scopes_json: "[]".into(),
+[0m[32m+                    updated_at_ms: Utc::now().timestamp_millis(),
+[0m[32m+                });
+[0m 
+             let mut scopes: Vec<String> = Vec::new();
+             for tid in &targets {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:685:
+                 )
+             })?;
+ 
+[31m-            let _ = self.storage.upsert_connector_config(&ConnectorConfigRecord {
+[0m[31m-                connector_id: "microsoft_365".into(),
+[0m[31m-                enabled: false,
+[0m[31m-                auth_status: "disconnected".into(),
+[0m[31m-                account_label: String::new(),
+[0m[31m-                endpoint_url: "https://graph.microsoft.com/v1.0".into(),
+[0m[31m-                client_id: cid.clone(),
+[0m[31m-                policy_json: "{}".into(),
+[0m[31m-                scopes_json: "[]".into(),
+[0m[31m-                updated_at_ms: Utc::now().timestamp_millis(),
+[0m[31m-            });
+[0m[32m+            let _ = self
+[0m[32m+                .storage
+[0m[32m+                .upsert_connector_config(&ConnectorConfigRecord {
+[0m[32m+                    connector_id: "microsoft_365".into(),
+[0m[32m+                    enabled: false,
+[0m[32m+                    auth_status: "disconnected".into(),
+[0m[32m+                    account_label: String::new(),
+[0m[32m+                    endpoint_url: "https://graph.microsoft.com/v1.0".into(),
+[0m[32m+                    client_id: cid.clone(),
+[0m[32m+                    policy_json: "{}".into(),
+[0m[32m+                    scopes_json: "[]".into(),
+[0m[32m+                    updated_at_ms: Utc::now().timestamp_millis(),
+[0m[32m+                });
+[0m 
+             let mut scopes: Vec<String> = Vec::new();
+             for tid in &targets {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:728:
+             )
+         } else {
+             // Standard 1-Tap MCP OAuth 2.1 + PKCE + RFC 9728/8414/7591 Dynamic Client Registration!
+[31m-            let saved = self.storage.get_connector_config(connector_id).ok().flatten();
+[0m[32m+            let saved = self
+[0m[32m+                .storage
+[0m[32m+                .get_connector_config(connector_id)
+[0m[32m+                .ok()
+[0m[32m+                .flatten();
+[0m             let entry = catalog.iter().find(|c| c.id == connector_id);
+             let endpoint_url = payload
+                 .get("endpointUrl")
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:736:
+                 .map(str::trim)
+                 .filter(|s| !s.is_empty())
+                 .map(ToString::to_string)
+[31m-                .or_else(|| saved.as_ref().filter(|s| !s.endpoint_url.is_empty()).map(|s| s.endpoint_url.clone()))
+[0m[32m+                .or_else(|| {
+[0m[32m+                    saved
+[0m[32m+                        .as_ref()
+[0m[32m+                        .filter(|s| !s.endpoint_url.is_empty())
+[0m[32m+                        .map(|s| s.endpoint_url.clone())
+[0m[32m+                })
+[0m                 .or_else(|| entry.map(|e| e.endpoint_url.clone()))
+[31m-                .ok_or_else(|| RpcError::invalid_params("Unknown connector or missing endpointUrl"))?;
+[0m[32m+                .ok_or_else(|| {
+[0m[32m+                    RpcError::invalid_params("Unknown connector or missing endpointUrl")
+[0m[32m+                })?;
+[0m 
+             let scopes = entry.map(|e| e.default_scopes.clone()).unwrap_or_default();
+             (
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:759:
+             )
+         };
+ 
+[31m-        let started = self
+[0m[31m-            .oauth
+[0m[31m-            .start_flow(flow_req)
+[0m[31m-            .await
+[0m[31m-            .map_err(|e| RpcError::internal(format!("OAuth discovery/registration failed: {e}")))?;
+[0m[32m+        let started =
+[0m[32m+            self.oauth.start_flow(flow_req).await.map_err(|e| {
+[0m[32m+                RpcError::internal(format!("OAuth discovery/registration failed: {e}"))
+[0m[32m+            })?;
+[0m 
+         self.bundle_targets
+             .write()
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:830:
+                         .map(|r| r.endpoint_url.clone())
+                         .or_else(|| entry.map(|e| e.endpoint_url.clone()))
+                         .unwrap_or_default();
+[31m-                    let name = entry
+[0m[31m-                        .map(|e| e.name.clone())
+[0m[31m-                        .unwrap_or_else(|| tid.clone());
+[0m[32m+                    let name = entry.map(|e| e.name.clone()).unwrap_or_else(|| tid.clone());
+[0m                     labels.push(name.clone());
+ 
+                     let effective_label = if creds.account_label.trim().is_empty() {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:841:
+                         creds.account_label.clone()
+                     };
+ 
+[31m-                    let _ = self.storage.upsert_connector_config(&ConnectorConfigRecord {
+[0m[31m-                        connector_id: tid.clone(),
+[0m[31m-                        enabled: true,
+[0m[31m-                        auth_status: "connected".into(),
+[0m[31m-                        account_label: effective_label,
+[0m[31m-                        endpoint_url: endpoint.clone(),
+[0m[31m-                        client_id: creds.client_id.clone(),
+[0m[31m-                        policy_json: existing
+[0m[31m-                            .as_ref()
+[0m[31m-                            .map(|r| r.policy_json.clone())
+[0m[31m-                            .unwrap_or_else(|| "{}".into()),
+[0m[31m-                        scopes_json: serde_json::to_string(
+[0m[31m-                            &creds.scope.split_whitespace().collect::<Vec<_>>(),
+[0m[31m-                        )
+[0m[31m-                        .unwrap_or_else(|_| "[]".into()),
+[0m[31m-                        updated_at_ms: Utc::now().timestamp_millis(),
+[0m[31m-                    });
+[0m[32m+                    let _ = self
+[0m[32m+                        .storage
+[0m[32m+                        .upsert_connector_config(&ConnectorConfigRecord {
+[0m[32m+                            connector_id: tid.clone(),
+[0m[32m+                            enabled: true,
+[0m[32m+                            auth_status: "connected".into(),
+[0m[32m+                            account_label: effective_label,
+[0m[32m+                            endpoint_url: endpoint.clone(),
+[0m[32m+                            client_id: creds.client_id.clone(),
+[0m[32m+                            policy_json: existing
+[0m[32m+                                .as_ref()
+[0m[32m+                                .map(|r| r.policy_json.clone())
+[0m[32m+                                .unwrap_or_else(|| "{}".into()),
+[0m[32m+                            scopes_json: serde_json::to_string(
+[0m[32m+                                &creds.scope.split_whitespace().collect::<Vec<_>>(),
+[0m[32m+                            )
+[0m[32m+                            .unwrap_or_else(|_| "[]".into()),
+[0m[32m+                            updated_at_ms: Utc::now().timestamp_millis(),
+[0m[32m+                        });
+[0m 
+                     let is_mcp = entry
+                         .map(|e| {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:917:
+             .unwrap_or("");
+ 
+         if token.is_empty() {
+[31m-            return Err(RpcError::invalid_params("API key or Bearer token is required"));
+[0m[32m+            return Err(RpcError::invalid_params(
+[0m[32m+                "API key or Bearer token is required",
+[0m[32m+            ));
+[0m         }
+ 
+         let catalog = builtin_connector_catalog();
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:930:
+         } else if let Some(c) = entry {
+             c.endpoint_url.clone()
+         } else {
+[31m-            return Err(RpcError::invalid_params("endpointUrl is required for custom connector"));
+[0m[32m+            return Err(RpcError::invalid_params(
+[0m[32m+                "endpointUrl is required for custom connector",
+[0m[32m+            ));
+[0m         };
+ 
+         let cref = Self::credential_ref(cid);
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:943:
+             auth_status: "connected".into(),
+             account_label: account_label.to_string(),
+             endpoint_url: endpoint.clone(),
+[31m-            client_id: existing.as_ref().map(|r| r.client_id.clone()).unwrap_or_default(),
+[0m[32m+            client_id: existing
+[0m[32m+                .as_ref()
+[0m[32m+                .map(|r| r.client_id.clone())
+[0m[32m+                .unwrap_or_default(),
+[0m             policy_json: existing
+                 .as_ref()
+                 .map(|r| r.policy_json.clone())
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:984:
+             .map(str::trim)
+             .filter(|s| s.starts_with("https://") || s.starts_with("http://127.0.0.1"))
+             .ok_or_else(|| {
+[31m-                RpcError::invalid_params("endpointUrl must start with https:// (or http://127.0.0.1 for local dev)")
+[0m[32m+                RpcError::invalid_params(
+[0m[32m+                    "endpointUrl must start with https:// (or http://127.0.0.1 for local dev)",
+[0m[32m+                )
+[0m             })?;
+         let token = payload
+             .get("token")
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:998:
+             .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
+             .collect();
+         let slug = slug.trim_matches('-');
+[31m-        let cid = format!("mcp.custom.{}", if slug.is_empty() { "server" } else { slug });
+[0m[32m+        let cid = format!(
+[0m[32m+            "mcp.custom.{}",
+[0m[32m+            if slug.is_empty() { "server" } else { slug }
+[0m[32m+        );
+[0m 
+         let has_token = !token.is_empty();
+         if has_token {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1010:
+         let rec = ConnectorConfigRecord {
+             connector_id: cid.clone(),
+             enabled: has_token,
+[31m-            auth_status: if has_token { "connected" } else { "disconnected" }.into(),
+[0m[31m-            account_label: if has_token { "Bearer token".into() } else { String::new() },
+[0m[32m+            auth_status: if has_token {
+[0m[32m+                "connected"
+[0m[32m+            } else {
+[0m[32m+                "disconnected"
+[0m[32m+            }
+[0m[32m+            .into(),
+[0m[32m+            account_label: if has_token {
+[0m[32m+                "Bearer token".into()
+[0m[32m+            } else {
+[0m[32m+                String::new()
+[0m[32m+            },
+[0m             endpoint_url: url.to_string(),
+             client_id: String::new(),
+             policy_json: "{}".into(),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1058:
+     /// Queries the official public MCP Registry (`registry.modelcontextprotocol.io/v0/servers`)
+     /// so users can discover & 1-tap connect hundreds of remote MCP servers.
+     pub async fn search_registry(&self, query: &str) -> Result<Value, RpcError> {
+[31m-        let client = OAuthFlowManager::build_http_client()
+[0m[31m-            .map_err(|e| RpcError::internal(e.to_string()))?;
+[0m[32m+        let client =
+[0m[32m+            OAuthFlowManager::build_http_client().map_err(|e| RpcError::internal(e.to_string()))?;
+[0m         let trimmed = query.trim();
+         let mut req = client
+             .get(MCP_REGISTRY_API)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1094:
+             for item in arr {
+                 let srv = item.get("server").unwrap_or(item);
+                 let name = srv.get("name").and_then(Value::as_str).unwrap_or("").trim();
+[31m-                let desc = srv.get("description").and_then(Value::as_str).unwrap_or("").trim();
+[0m[32m+                let desc = srv
+[0m[32m+                    .get("description")
+[0m[32m+                    .and_then(Value::as_str)
+[0m[32m+                    .unwrap_or("")
+[0m[32m+                    .trim();
+[0m                 let remote_url = srv
+                     .get("remotes")
+                     .and_then(Value::as_array)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1139:
+         let start = Utc::now().timestamp_millis();
+         let (tool_name, args) = match cid {
+             "android.calendar" => ("android.calendar.list_events", json!({ "limit": 5 })),
+[31m-            "android.contacts" => ("android.contacts.search", json!({ "query": "", "limit": 5 })),
+[0m[32m+            "android.contacts" => (
+[0m[32m+                "android.contacts.search",
+[0m[32m+                json!({ "query": "", "limit": 5 }),
+[0m[32m+            ),
+[0m             "android.location" => ("android.location.get_current", json!({})),
+             "android.device" => ("android.device.status", json!({})),
+             "android.clipboard" => ("android.clipboard.read", json!({})),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1151:
+             "android.ui" => ("android.ui.snapshot", json!({})),
+             "social.telegram" => ("social.telegram.get_me", json!({})),
+             "social.discord" => ("social.discord.list_guilds", json!({})),
+[31m-            "social.reddit" => ("social.reddit.search", json!({ "query": "rust", "limit": 3 })),
+[0m[32m+            "social.reddit" => (
+[0m[32m+                "social.reddit.search",
+[0m[32m+                json!({ "query": "rust", "limit": 3 }),
+[0m[32m+            ),
+[0m             "social.linkedin" => ("social.linkedin.get_profile", json!({})),
+             "social.facebook" => ("social.facebook.list_posts", json!({})),
+             "social.instagram" => ("social.instagram.list_media", json!({})),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1158:
+             "social.threads" => ("social.threads.list_posts", json!({})),
+[31m-            "social.x" => ("social.x.search_recent", json!({ "query": "android", "limit": 10 })),
+[0m[32m+            "social.x" => (
+[0m[32m+                "social.x.search_recent",
+[0m[32m+                json!({ "query": "android", "limit": 10 }),
+[0m[32m+            ),
+[0m             "google.docs" => ("google.drive.list_files", json!({ "limit": 5 })),
+             "google.sheets" => ("google.drive.list_files", json!({ "limit": 5 })),
+             "google.slides" => ("google.drive.list_files", json!({ "limit": 5 })),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1163:
+[31m-            "google.youtube_api" => ("google.youtube.search", json!({ "query": "android", "limit": 3 })),
+[0m[32m+            "google.youtube_api" => (
+[0m[32m+                "google.youtube.search",
+[0m[32m+                json!({ "query": "android", "limit": 3 }),
+[0m[32m+            ),
+[0m             "google.search_console" => ("google.search_console.list_sites", json!({})),
+             "microsoft.outlook" => ("microsoft.outlook.list_messages", json!({ "limit": 3 })),
+             "microsoft.onedrive" => ("microsoft.onedrive.list_files", json!({ "limit": 5 })),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1183:
+                     .map(|e| e.name.clone())
+                     .unwrap_or_else(|| cid.to_string());
+                 let is_public_mcp = entry
+[31m-                    .map(|e| e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None)
+[0m[32m+                    .map(|e| {
+[0m[32m+                        e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None
+[0m[32m+                    })
+[0m                     .unwrap_or(false);
+ 
+                 if !endpoint.is_empty() {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\connectors_manager.rs:1229:
+                         )
+                     }
+                     Ok(Err(err)) => (false, format!("MCP handshake/list_tools failed: {err}")),
+[31m-                    Err(_) => (false, "Timed out waiting for Remote MCP server (15s)".to_string()),
+[0m[32m+                    Err(_) => (
+[0m[32m+                        false,
+[0m[32m+                        "Timed out waiting for Remote MCP server (15s)".to_string(),
+[0m[32m+                    ),
+[0m                 };
+ 
+                 let _ = self.storage.append_tool_audit(&ToolAuditRecord {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:9:
+     PreviewScreenshotResult, RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig,
+     SessionHandle, SessionRuntimeOverrides, SlashCommandRegistry, UserCommandHook,
+ };
+[31m-use ac_backend::{
+[0m[31m-    build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange,
+[0m[31m-};
+[0m[32m+use ac_backend::{build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange};
+[0m use ac_mcp::{McpServerSpec, McpTransportKind};
+ use ac_ported_zcode::{resolve_all_templates, ZCodeApiType};
+ use ac_protocol::v1::{
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:23:
+     GitFileChange, GitStatusRequest, GitStatusResponse, GoalStartRequest, HelloAck, HelloRequest,
+     McpServerConfig, McpServerListRequest, McpServerListResponse, McpServerUpsertRequest,
+     MemoryEntry, MemoryQueryRequest, MemoryQueryResponse, MemoryUpsertRequest, ModelConfig,
+[31m-    PackInstallProgress, PackStatusListResponse, PreviewConsoleEvent,
+[0m[31m-    PreviewScreenshotReply, PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest,
+[0m[31m-    ProviderCatalogResponse, ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest,
+[0m[31m-    ProviderProfileListResponse, ProviderProfileTestRequest, ProviderProfileTestResponse,
+[0m[31m-    ProviderProfileUpsertRequest, PtyAttachRequest, PtyAttachedAck, PtyCloseRequest,
+[0m[31m-    PtyCreateRequest, PtyInfo, PtyResizeRequest, PtySignalRequest, RuntimePackStatus,
+[0m[31m-    ServerEnvelope, SessionCompactRequest, SessionCreateRequest, SessionInfo, SessionListRequest,
+[0m[31m-    SessionListResponse, SessionState, SkillInfo, SkillListRequest, SkillListResponse,
+[0m[31m-    SlashCommandInfo, SlashCommandListRequest, SlashCommandListResponse, TurnCancelRequest,
+[0m[31m-    WorkspaceCreateRequest, WorkspaceInfo, WorkspaceListResponse,
+[0m[32m+    PackInstallProgress, PackStatusListResponse, PreviewConsoleEvent, PreviewScreenshotReply,
+[0m[32m+    PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest, ProviderCatalogResponse,
+[0m[32m+    ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
+[0m[32m+    ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
+[0m[32m+    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
+[0m[32m+    PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
+[0m[32m+    SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
+[0m[32m+    SkillInfo, SkillListRequest, SkillListResponse, SlashCommandInfo, SlashCommandListRequest,
+[0m[32m+    SlashCommandListResponse, TurnCancelRequest, WorkspaceCreateRequest, WorkspaceInfo,
+[0m[32m+    WorkspaceListResponse,
+[0m };
+ use ac_protocol::{validate_handshake, PROTOCOL_VERSION};
+ use ac_providers::AuthStrategy;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\handlers.rs:39:
+ use ac_sandbox::{ApprovalPolicy, WorkspaceJail};
+[31m-use ac_storage::{
+[0m[31m-    McpServerRecord, ProviderProfileRecord, SessionRecord, Storage,
+[0m[31m-    WorkspaceRecord,
+[0m[31m-};
+[0m[32m+use ac_storage::{McpServerRecord, ProviderProfileRecord, SessionRecord, Storage, WorkspaceRecord};
+[0m use ac_tools::{
+     git_commit, git_diff, git_status, list_workspace_tree, FileDiffStat as ToolFileDiffStat,
+     PreviewConsoleEntry,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\notifications.rs:613:
+             } else {
+                 None
+             };
+[31m-            if self.approval_broker.answer_question(interaction_id, answers) {
+[0m[32m+            if self
+[0m[32m+                .approval_broker
+[0m[32m+                .answer_question(interaction_id, answers)
+[0m[32m+            {
+[0m                 true
+             } else {
+                 let decision = match trimmed_opt {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\notifications.rs:724:
+             .notification_hub
+             .poll_json(Duration::from_millis(50))
+             .expect("resolved event");
+[31m-        let resolved_ev: CoreNotificationEvent = serde_json::from_str(&resolved_raw).expect("parse");
+[0m[32m+        let resolved_ev: CoreNotificationEvent =
+[0m[32m+            serde_json::from_str(&resolved_raw).expect("parse");
+[0m         assert!(matches!(
+             resolved_ev,
+             CoreNotificationEvent::InteractionResolved { ref interaction_id, .. }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\notifications.rs:801:
+             seq_id: 3,
+             turn_id: "turn-2".to_string(),
+             timestamp_ms: 3000,
+[31m-            detail: Some(session_event::Detail::StateChanged(
+[0m[31m-                SessionStateChanged {
+[0m[31m-                    state: ProtoSessionState::Streaming as i32,
+[0m[31m-                },
+[0m[31m-            )),
+[0m[32m+            detail: Some(session_event::Detail::StateChanged(SessionStateChanged {
+[0m[32m+                state: ProtoSessionState::Streaming as i32,
+[0m[32m+            })),
+[0m         });
+         assert_eq!(daemon.notification_hub.active_count(), 1);
+         daemon.handle_session_event_for_notifications(SessionEvent {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\notifications.rs:813:
+             seq_id: 4,
+             turn_id: "turn-2".to_string(),
+             timestamp_ms: 4000,
+[31m-            detail: Some(session_event::Detail::StateChanged(
+[0m[31m-                SessionStateChanged {
+[0m[31m-                    state: ProtoSessionState::Idle as i32,
+[0m[31m-                },
+[0m[31m-            )),
+[0m[32m+            detail: Some(session_event::Detail::StateChanged(SessionStateChanged {
+[0m[32m+                state: ProtoSessionState::Idle as i32,
+[0m[32m+            })),
+[0m         });
+         assert_eq!(daemon.notification_hub.active_count(), 0);
+         let mut saw_completed = false;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:180:
+ }
+ 
+ pub fn parse_catalog(text: &str) -> Result<Catalog, PackFlowError> {
+[31m-    let invalid =
+[0m[31m-        |e: serde_json::Error| PackFlowError::new("CATALOG_INVALID", format!("invalid pack catalog: {e}"));
+[0m[32m+    let invalid = |e: serde_json::Error| {
+[0m[32m+        PackFlowError::new("CATALOG_INVALID", format!("invalid pack catalog: {e}"))
+[0m[32m+    };
+[0m     let value: serde_json::Value = serde_json::from_str(text).map_err(invalid)?;
+     let list = value.get("packs").and_then(|v| v.as_array()).cloned();
+     let (items, single) = match list {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:474:
+         if is_http(&d.download_url) {
+             http_fetch(client, &d.download_url, part, have, total, progress).await?;
+         } else {
+[31m-            let src = d.download_url.strip_prefix("file://").unwrap_or(&d.download_url);
+[0m[32m+            let src = d
+[0m[32m+                .download_url
+[0m[32m+                .strip_prefix("file://")
+[0m[32m+                .unwrap_or(&d.download_url);
+[0m             tokio::fs::copy(src, part).await.map_err(|e| {
+                 PackFlowError::new(
+                     "DOWNLOAD_FAILED",
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:529:
+             .and_then(parse_content_range_start);
+         if start != Some(have) {
+             remove_quiet(part).await;
+[31m-            return Err(failed("server answered with an unexpected Content-Range".into()));
+[0m[32m+            return Err(failed(
+[0m[32m+                "server answered with an unexpected Content-Range".into(),
+[0m[32m+            ));
+[0m         }
+         file = tokio::fs::OpenOptions::new()
+             .append(true)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:766:
+         }
+ 
+         let packs_dir = self.paths.cache_dir.join("packs");
+[31m-        tokio::fs::create_dir_all(&packs_dir).await.map_err(io_err)?;
+[0m[32m+        tokio::fs::create_dir_all(&packs_dir)
+[0m[32m+            .await
+[0m[32m+            .map_err(io_err)?;
+[0m 
+         // Whole-plan free space check BEFORE the first byte is downloaded. Cache and install roots
+         // usually share one volume, so each must hold archives plus extracted files.
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\pack_flow.rs:777:
+                 .saturating_add(d.size_bytes.saturating_sub(kept))
+                 .saturating_add(d.installed_bytes);
+         }
+[31m-        ensure_space(&[packs_dir.as_path(), self.paths.files_dir.as_path()], required)
+[0m[31m-            .map_err(|mut e| {
+[0m[31m-                e.bytes_total = required;
+[0m[31m-                e
+[0m[31m-            })?;
+[0m[32m+        ensure_space(
+[0m[32m+            &[packs_dir.as_path(), self.paths.files_dir.as_path()],
+[0m[32m+            required,
+[0m[32m+        )
+[0m[32m+        .map_err(|mut e| {
+[0m[32m+            e.bytes_total = required;
+[0m[32m+            e
+[0m[32m+        })?;
+[0m 
+         let mut last: Option<ServerEnvelope> = None;
+         for d in todo {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:101:
+     fn save_plugin_configs(&self, map: &Map<String, Value>) -> Result<(), String> {
+         let path = self.plugin_configs_path();
+         if let Some(parent) = path.parent() {
+[31m-            std::fs::create_dir_all(parent).map_err(|e| format!("create plugin config dir: {e}"))?;
+[0m[32m+            std::fs::create_dir_all(parent)
+[0m[32m+                .map_err(|e| format!("create plugin config dir: {e}"))?;
+[0m         }
+         let body = serde_json::to_string_pretty(&Value::Object(map.clone()))
+             .map_err(|e| format!("serialize plugin_configs: {e}"))?;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:202:
+             }
+             let msg = format!("Plugin source '{trimmed}' could not be found on this device.");
+             issues.push(json!({ "severity": "error", "message": msg }));
+[31m-            diagnostics.push(json!({ "severity": "error", "code": "PLUGIN_NOT_FOUND", "message": msg }));
+[0m[32m+            diagnostics
+[0m[32m+                .push(json!({ "severity": "error", "code": "PLUGIN_NOT_FOUND", "message": msg }));
+[0m             return json!({
+                 "ok": false,
+                 "valid": false,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:226:
+             match std::fs::read_to_string(mpath) {
+                 Ok(raw) => match serde_json::from_str::<Value>(&raw) {
+                     Ok(val) => {
+[31m-                        if val.get("name").and_then(Value::as_str).unwrap_or("").trim().is_empty()
+[0m[31m-                            && val.get("id").and_then(Value::as_str).unwrap_or("").trim().is_empty()
+[0m[32m+                        if val
+[0m[32m+                            .get("name")
+[0m[32m+                            .and_then(Value::as_str)
+[0m[32m+                            .unwrap_or("")
+[0m[32m+                            .trim()
+[0m[32m+                            .is_empty()
+[0m[32m+                            && val
+[0m[32m+                                .get("id")
+[0m[32m+                                .and_then(Value::as_str)
+[0m[32m+                                .unwrap_or("")
+[0m[32m+                                .trim()
+[0m[32m+                                .is_empty()
+[0m                         {
+[31m-                            let msg = format!("{} is missing required 'id' or 'name' field", mpath.display());
+[0m[32m+                            let msg = format!(
+[0m[32m+                                "{} is missing required 'id' or 'name' field",
+[0m[32m+                                mpath.display()
+[0m[32m+                            );
+[0m                             issues.push(json!({ "severity": "error", "message": msg }));
+                             diagnostics.push(json!({ "severity": "error", "code": "MANIFEST_MISSING_NAME", "message": msg }));
+                         }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:262:
+                     let bin = spec.command_or_url.trim();
+                     let desktop_bin = matches!(
+                         bin,
+[31m-                        "node" | "npx" | "npm" | "pnpm" | "bun" | "uv" | "uvx" | "python" | "python3" | "docker"
+[0m[32m+                        "node"
+[0m[32m+                            | "npx"
+[0m[32m+                            | "npm"
+[0m[32m+                            | "pnpm"
+[0m[32m+                            | "bun"
+[0m[32m+                            | "uv"
+[0m[32m+                            | "uvx"
+[0m[32m+                            | "python"
+[0m[32m+                            | "python3"
+[0m[32m+                            | "docker"
+[0m                     );
+                     if desktop_bin {
+                         let msg = format!(
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:281:
+                 }
+             }
+         }
+[31m-        if root.join("hooks.json").is_file() || root.join(".androidcode").join("hooks.json").is_file() {
+[0m[32m+        if root.join("hooks.json").is_file()
+[0m[32m+            || root.join(".androidcode").join("hooks.json").is_file()
+[0m[32m+        {
+[0m             runnable.push("hooks".to_string());
+         }
+ 
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:309:
+     }
+ 
+     pub fn load_known_marketplaces(&self) -> Vec<KnownMarketplaceEntry> {
+[31m-        let mut list: Vec<KnownMarketplaceEntry> = std::fs::read_to_string(self.known_marketplaces_path())
+[0m[31m-            .ok()
+[0m[31m-            .and_then(|s| serde_json::from_str(&s).ok())
+[0m[31m-            .unwrap_or_default();
+[0m[32m+        let mut list: Vec<KnownMarketplaceEntry> =
+[0m[32m+            std::fs::read_to_string(self.known_marketplaces_path())
+[0m[32m+                .ok()
+[0m[32m+                .and_then(|s| serde_json::from_str(&s).ok())
+[0m[32m+                .unwrap_or_default();
+[0m 
+         if !list.iter().any(|m| m.id == OFFICIAL_MARKETPLACE_ID) {
+             list.insert(
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:323:
+                     url: OFFICIAL_MARKETPLACE_URL.to_string(),
+                     source_spec: OFFICIAL_MARKETPLACE_URL.to_string(),
+                     description: Some(
+[31m-                        "Official and community plugin marketplace (public CDN catalog).".to_string(),
+[0m[32m+                        "Official and community plugin marketplace (public CDN catalog)."
+[0m[32m+                            .to_string(),
+[0m                     ),
+                     is_official: true,
+                     last_updated: None,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:384:
+     }
+ 
+     /// Fetches a marketplace manifest JSON from a local path, HTTPS URL, or GitHub `owner/repo` shorthand.
+[31m-    pub async fn fetch_manifest_from_source(&self, source_spec: &str) -> Result<(String, Value), String> {
+[0m[32m+    pub async fn fetch_manifest_from_source(
+[0m[32m+        &self,
+[0m[32m+        source_spec: &str,
+[0m[32m+    ) -> Result<(String, Value), String> {
+[0m         let trimmed = source_spec.trim();
+         let local_path = PathBuf::from(trimmed);
+         if local_path.exists() {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:400:
+                 if candidate.is_file() {
+                     let raw = std::fs::read_to_string(&candidate)
+                         .map_err(|e| format!("read local manifest {}: {e}", candidate.display()))?;
+[31m-                    let json: Value = serde_json::from_str(&raw)
+[0m[31m-                        .map_err(|e| format!("parse local manifest {}: {e}", candidate.display()))?;
+[0m[32m+                    let json: Value = serde_json::from_str(&raw).map_err(|e| {
+[0m[32m+                        format!("parse local manifest {}: {e}", candidate.display())
+[0m[32m+                    })?;
+[0m                     if json.get("plugins").and_then(Value::as_array).is_some() {
+                         return Ok((candidate.to_string_lossy().to_string(), json));
+                     }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:408:
+[31m-                    return Err(format!("local manifest {} missing plugins array", candidate.display()));
+[0m[32m+                    return Err(format!(
+[0m[32m+                        "local manifest {} missing plugins array",
+[0m[32m+                        candidate.display()
+[0m[32m+                    ));
+[0m                 }
+             }
+             return Err(format!(
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:420:
+ 
+         for url in candidate_urls {
+             match client.get(&url).send().await {
+[31m-                Ok(resp) if resp.status().is_success() => {
+[0m[31m-                    match resp.json::<Value>().await {
+[0m[31m-                        Ok(json) if json.get("plugins").and_then(Value::as_array).is_some() => {
+[0m[31m-                            return Ok((url, json));
+[0m[31m-                        }
+[0m[31m-                        Ok(_) => last_err = format!("manifest at {url} missing plugins array"),
+[0m[31m-                        Err(e) => last_err = format!("parse manifest JSON from {url}: {e}"),
+[0m[32m+                Ok(resp) if resp.status().is_success() => match resp.json::<Value>().await {
+[0m[32m+                    Ok(json) if json.get("plugins").and_then(Value::as_array).is_some() => {
+[0m[32m+                        return Ok((url, json));
+[0m                     }
+[31m-                }
+[0m[32m+                    Ok(_) => last_err = format!("manifest at {url} missing plugins array"),
+[0m[32m+                    Err(e) => last_err = format!("parse manifest JSON from {url}: {e}"),
+[0m[32m+                },
+[0m                 Ok(resp) => last_err = format!("HTTP {} from {url}", resp.status()),
+                 Err(e) => last_err = format!("request {url} failed: {e}"),
+             }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:586:
+         let dest_dir = self.installed_plugin_dir(target_marketplace, &canonical_name);
+ 
+         // Resolve downloadable zip archive URL + optional sha256.
+[31m-        if let Some((zip_url, expected_sha256)) = resolve_plugin_zip_download(&raw_entry, target_marketplace, &self.load_known_marketplaces()) {
+[0m[32m+        if let Some((zip_url, expected_sha256)) = resolve_plugin_zip_download(
+[0m[32m+            &raw_entry,
+[0m[32m+            target_marketplace,
+[0m[32m+            &self.load_known_marketplaces(),
+[0m[32m+        ) {
+[0m             let client = Self::http_client()?;
+             let resp = client
+                 .get(&zip_url)
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:594:
+                 .await
+                 .map_err(|e| format!("download {zip_url}: {e}"))?;
+             if !resp.status().is_success() {
+[31m-                return Err(format!("download {zip_url} returned HTTP {}", resp.status()));
+[0m[32m+                return Err(format!(
+[0m[32m+                    "download {zip_url} returned HTTP {}",
+[0m[32m+                    resp.status()
+[0m[32m+                ));
+[0m             }
+             let bytes = resp
+                 .bytes()
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:671:
+         Ok(record)
+     }
+ 
+[31m-    pub fn uninstall_plugin(&self, plugin_id: &str) -> Result<Option<InstalledPluginRecord>, String> {
+[0m[32m+    pub fn uninstall_plugin(
+[0m[32m+        &self,
+[0m[32m+        plugin_id: &str,
+[0m[32m+    ) -> Result<Option<InstalledPluginRecord>, String> {
+[0m         let mut records = self.load_installed_records();
+[31m-        let idx = records.iter().position(|r| r.id == plugin_id || r.name == plugin_id);
+[0m[32m+        let idx = records
+[0m[32m+            .iter()
+[0m[32m+            .position(|r| r.id == plugin_id || r.name == plugin_id);
+[0m         let Some(pos) = idx else {
+             return Ok(None);
+         };
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:777:
+         // Add installed marketplace plugins to `plugins` runtime list too.
+         let mut installed_summaries: Vec<Value> = Vec::new();
+         for rec in &installed_records {
+[31m-            let enabled = enabled_overrides.get(&rec.id).copied().unwrap_or(rec.enabled);
+[0m[32m+            let enabled = enabled_overrides
+[0m[32m+                .get(&rec.id)
+[0m[32m+                .copied()
+[0m[32m+                .unwrap_or(rec.enabled);
+[0m             installed_summaries.push(json!({
+                 "id": rec.id,
+                 "name": rec.name,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:798:
+                 let install_dir = PathBuf::from(&rec.install_path);
+                 let discovered_skills = discover_installed_plugin_skills(&install_dir);
+                 let discovered_mcps = discover_installed_plugin_mcp_specs(&install_dir, &rec.id);
+[31m-                let mcp_names: Vec<String> = discovered_mcps.iter().map(|s| s.name.clone()).collect();
+[0m[32m+                let mcp_names: Vec<String> =
+[0m[32m+                    discovered_mcps.iter().map(|s| s.name.clone()).collect();
+[0m                 let mut components: Vec<Value> = Vec::new();
+                 if !discovered_skills.is_empty() {
+                     components.push(json!({
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:864:
+             let mut count = 0usize;
+             if let Some(entries) = raw_plugins {
+                 for raw in entries {
+[31m-                    let Some(name) = raw.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+[0m[32m+                    let Some(name) = raw
+[0m[32m+                        .get("name")
+[0m[32m+                        .and_then(Value::as_str)
+[0m[32m+                        .filter(|s| !s.is_empty())
+[0m[32m+                    else {
+[0m                         continue;
+                     };
+                     let id = format!("{name}@{}", mk.id);
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1041:
+             if !seen_ids.insert(rec.id.clone()) {
+                 continue;
+             }
+[31m-            let enabled = enabled_overrides.get(&rec.id).copied().unwrap_or(rec.enabled);
+[0m[32m+            let enabled = enabled_overrides
+[0m[32m+                .get(&rec.id)
+[0m[32m+                .copied()
+[0m[32m+                .unwrap_or(rec.enabled);
+[0m             let listing = rec.listing.as_ref();
+             let display_name = listing
+                 .and_then(|l| l.get("displayName"))
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1071:
+                 obj.insert("icon".to_string(), json!(icon_url));
+             }
+             obj.insert("displayName".to_string(), json!(display_name));
+[31m-            if let Some(v) = listing.and_then(|l| l.get("displayNameI18n")).and_then(Value::as_object) {
+[0m[32m+            if let Some(v) = listing
+[0m[32m+                .and_then(|l| l.get("displayNameI18n"))
+[0m[32m+                .and_then(Value::as_object)
+[0m[32m+            {
+[0m                 obj.insert("displayNameI18n".to_string(), Value::Object(v.clone()));
+             }
+             obj.insert("description".to_string(), json!(description));
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1078:
+[31m-            if let Some(v) = listing.and_then(|l| l.get("descriptionI18n")).and_then(Value::as_object) {
+[0m[32m+            if let Some(v) = listing
+[0m[32m+                .and_then(|l| l.get("descriptionI18n"))
+[0m[32m+                .and_then(Value::as_object)
+[0m[32m+            {
+[0m                 obj.insert("descriptionI18n".to_string(), Value::Object(v.clone()));
+             }
+             let install_dir = PathBuf::from(&rec.install_path);
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1089:
+                 .collect();
+             obj.insert("enabled".to_string(), json!(enabled));
+             obj.insert("conflictingPluginIds".to_string(), json!([]));
+[31m-            obj.insert("skillQualifiedNames".to_string(), json!(skill_qualified_names));
+[0m[32m+            obj.insert(
+[0m[32m+                "skillQualifiedNames".to_string(),
+[0m[32m+                json!(skill_qualified_names),
+[0m[32m+            );
+[0m             obj.insert("mcpServerNames".to_string(), json!(mcp_names));
+             obj.insert("subagentNames".to_string(), json!([]));
+             entries.push(Value::Object(obj));
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1116:
+                 if icon.starts_with("https://") || icon.starts_with("http://") {
+                     return Some(icon.to_string());
+                 }
+[31m-                return Some(format!("{OFFICIAL_ICON_BASE_URL}{}", icon.trim_start_matches('/')));
+[0m[32m+                return Some(format!(
+[0m[32m+                    "{OFFICIAL_ICON_BASE_URL}{}",
+[0m[32m+                    icon.trim_start_matches('/')
+[0m[32m+                ));
+[0m             }
+         }
+         None
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1123:
+     }
+ 
+[31m-    pub fn describe_plugin(
+[0m[31m-        &self,
+[0m[31m-        plugin_id: &str,
+[0m[31m-        builtin_plugins: &[PluginManifest],
+[0m[31m-    ) -> Value {
+[0m[32m+    pub fn describe_plugin(&self, plugin_id: &str, builtin_plugins: &[PluginManifest]) -> Value {
+[0m         let slug = plugin_id
+             .split('@')
+             .next()
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1211:
+                                 arr.iter()
+                                     .filter_map(Value::as_str)
+                                     .filter(|ct| {
+[31m-                                        matches!(*ct, "agent" | "command" | "skill" | "hook" | "mcp")
+[0m[32m+                                        matches!(
+[0m[32m+                                            *ct,
+[0m[32m+                                            "agent" | "command" | "skill" | "hook" | "mcp"
+[0m[32m+                                        )
+[0m                                     })
+                                     .map(|ct| json!({ "kind": ct, "items": [] }))
+                                     .collect()
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1261:
+     ) -> Vec<(InstalledPluginRecord, Vec<PathBuf>)> {
+         let mut out = Vec::new();
+         for rec in self.load_installed_records() {
+[31m-            let enabled = enabled_overrides.get(&rec.id).copied().unwrap_or(rec.enabled);
+[0m[32m+            let enabled = enabled_overrides
+[0m[32m+                .get(&rec.id)
+[0m[32m+                .copied()
+[0m[32m+                .unwrap_or(rec.enabled);
+[0m             if !enabled {
+                 continue;
+             }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1280:
+     ) -> BTreeSet<String> {
+         let mut out = BTreeSet::new();
+         for rec in self.load_installed_records() {
+[31m-            let enabled = enabled_overrides.get(&rec.id).copied().unwrap_or(rec.enabled);
+[0m[32m+            let enabled = enabled_overrides
+[0m[32m+                .get(&rec.id)
+[0m[32m+                .copied()
+[0m[32m+                .unwrap_or(rec.enabled);
+[0m             if enabled {
+                 continue;
+             }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1298:
+     ) -> Vec<(String, McpServerSpec)> {
+         let mut out = Vec::new();
+         for rec in self.load_installed_records() {
+[31m-            let enabled = enabled_overrides.get(&rec.id).copied().unwrap_or(rec.enabled);
+[0m[32m+            let enabled = enabled_overrides
+[0m[32m+                .get(&rec.id)
+[0m[32m+                .copied()
+[0m[32m+                .unwrap_or(rec.enabled);
+[0m             if !enabled {
+                 continue;
+             }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1371:
+     };
+     for entry in entries.filter_map(Result::ok) {
+         let p = entry.path();
+[31m-        if p.is_file() && entry.file_name().to_string_lossy().eq_ignore_ascii_case("SKILL.md") {
+[0m[32m+        if p.is_file()
+[0m[32m+            && entry
+[0m[32m+                .file_name()
+[0m[32m+                .to_string_lossy()
+[0m[32m+                .eq_ignore_ascii_case("SKILL.md")
+[0m[32m+        {
+[0m             return true;
+         }
+         if p.is_dir() && has_nested_skill_md(&p, depth - 1) {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1390:
+     };
+     for entry in entries.filter_map(Result::ok) {
+         let p = entry.path();
+[31m-        if p.is_file() && entry.file_name().to_string_lossy().eq_ignore_ascii_case("SKILL.md") {
+[0m[32m+        if p.is_file()
+[0m[32m+            && entry
+[0m[32m+                .file_name()
+[0m[32m+                .to_string_lossy()
+[0m[32m+                .eq_ignore_ascii_case("SKILL.md")
+[0m[32m+        {
+[0m             out.push(p);
+         } else if p.is_dir() {
+             let name = entry.file_name().to_string_lossy().to_string();
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1446:
+ }
+ 
+ /// Parses `.mcp.json` / `mcp.json` / `.claude-plugin/plugin.json` inside an extracted plugin folder.
+[31m-pub fn discover_installed_plugin_mcp_specs(install_path: &Path, plugin_id: &str) -> Vec<McpServerSpec> {
+[0m[32m+pub fn discover_installed_plugin_mcp_specs(
+[0m[32m+    install_path: &Path,
+[0m[32m+    plugin_id: &str,
+[0m[32m+) -> Vec<McpServerSpec> {
+[0m     let root = resolve_installed_plugin_root(install_path);
+     if !root.is_dir() {
+         return Vec::new();
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1485:
+             let url = cfg.get("url").and_then(Value::as_str);
+             let command = cfg.get("command").and_then(Value::as_str);
+             let (transport, command_or_url) = if let Some(u) = url {
+[31m-                (McpTransportKind::StreamableHttp, expand_plugin_root_vars(u, &root))
+[0m[32m+                (
+[0m[32m+                    McpTransportKind::StreamableHttp,
+[0m[32m+                    expand_plugin_root_vars(u, &root),
+[0m[32m+                )
+[0m             } else if let Some(c) = command {
+                 (McpTransportKind::Stdio, expand_plugin_root_vars(c, &root))
+             } else {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1547:
+ 
+ fn builtin_category(slug: &str) -> &'static str {
+     match slug {
+[31m-        "pdf" | "presentations" | "spreadsheets" | "documents" | "visualize" | "design" => "productivity",
+[0m[32m+        "pdf" | "presentations" | "spreadsheets" | "documents" | "visualize" | "design" => {
+[0m[32m+            "productivity"
+[0m[32m+        }
+[0m         "android-emulator" | "browser-use" | "safety-core" | "plugin-creator" => "developer-tools",
+         _ => "utilities",
+     }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1684:
+ 
+ fn github_manifest_urls(owner_repo: &str) -> Vec<String> {
+     vec![
+[31m-        format!("https://raw.githubusercontent.com/{owner_repo}/main/.claude-plugin/marketplace.json"),
+[0m[32m+        format!(
+[0m[32m+            "https://raw.githubusercontent.com/{owner_repo}/main/.claude-plugin/marketplace.json"
+[0m[32m+        ),
+[0m         format!("https://raw.githubusercontent.com/{owner_repo}/main/marketplace.json"),
+[31m-        format!("https://raw.githubusercontent.com/{owner_repo}/master/.claude-plugin/marketplace.json"),
+[0m[32m+        format!(
+[0m[32m+            "https://raw.githubusercontent.com/{owner_repo}/master/.claude-plugin/marketplace.json"
+[0m[32m+        ),
+[0m         format!("https://raw.githubusercontent.com/{owner_repo}/master/marketplace.json"),
+     ]
+ }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:1758:
+         }
+     }
+     if let Some(mk) = known.iter().find(|m| m.id == marketplace_id) {
+[31m-        if let Some(repo) = extract_github_owner_repo(&mk.source_spec)
+[0m[31m-            .or_else(|| {
+[0m[31m-                if !mk.source_spec.starts_with("http") && mk.source_spec.contains('/') {
+[0m[31m-                    Some(mk.source_spec.trim_matches('/').to_string())
+[0m[31m-                } else {
+[0m[31m-                    None
+[0m[31m-                }
+[0m[31m-            })
+[0m[31m-        {
+[0m[32m+        if let Some(repo) = extract_github_owner_repo(&mk.source_spec).or_else(|| {
+[0m[32m+            if !mk.source_spec.starts_with("http") && mk.source_spec.contains('/') {
+[0m[32m+                Some(mk.source_spec.trim_matches('/').to_string())
+[0m[32m+            } else {
+[0m[32m+                None
+[0m[32m+            }
+[0m[32m+        }) {
+[0m             return Some((
+                 format!("https://codeload.github.com/{repo}/zip/refs/heads/main"),
+                 None,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\plugin_marketplace.rs:2042:
+         assert_eq!(plugins.len(), 1);
+         assert_eq!(plugins[0]["pluginId"], "pdf@zcode-plugins-official");
+         assert_eq!(plugins[0]["enabled"], true);
+[31m-        assert!(plugins[0]["conflictingPluginIds"].as_array().unwrap().is_empty());
+[0m[31m-        assert!(plugins[0]["icon"].as_str().unwrap().contains("pdf/icon.png"));
+[0m[32m+        assert!(plugins[0]["conflictingPluginIds"]
+[0m[32m+            .as_array()
+[0m[32m+            .unwrap()
+[0m[32m+            .is_empty());
+[0m[32m+        assert!(plugins[0]["icon"]
+[0m[32m+            .as_str()
+[0m[32m+            .unwrap()
+[0m[32m+            .contains("pdf/icon.png"));
+[0m     }
+ 
+     #[test]
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\resource_guard.rs:9:
+ 
+ use ac_backend::LocalPackBackend;
+ use ac_protocol::v1::SystemHealthEvent;
+[31m-use ac_pty::{DEGRADED_RING_BUFFER_BYTES, DEFAULT_RING_BUFFER_BYTES};
+[0m[32m+use ac_pty::{DEFAULT_RING_BUFFER_BYTES, DEGRADED_RING_BUFFER_BYTES};
+[0m use tokio::sync::broadcast;
+ 
+ pub const THERMAL_STATUS_NONE: u32 = 0;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\resource_guard.rs:78:
+     }
+ 
+     pub fn snapshot(&self) -> SystemHealthSnapshot {
+[31m-        self.state
+[0m[31m-            .read()
+[0m[31m-            .map(|s| s.clone())
+[0m[31m-            .unwrap_or_default()
+[0m[32m+        self.state.read().map(|s| s.clone()).unwrap_or_default()
+[0m     }
+ 
+     pub fn evaluate_budget(
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\resource_guard.rs:105:
+         let budget = if degraded {
+             ResourceBudget {
+                 degraded_mode: true,
+[31m-                max_grep_threads: if thermal_status >= THERMAL_STATUS_SEVERE { 1 } else { 2 },
+[0m[32m+                max_grep_threads: if thermal_status >= THERMAL_STATUS_SEVERE {
+[0m[32m+                    1
+[0m[32m+                } else {
+[0m[32m+                    2
+[0m[32m+                },
+[0m                 max_parallel_jobs: 1,
+                 node_max_old_space_mb: 384,
+                 pty_ring_buffer_bytes: DEGRADED_RING_BUFFER_BYTES,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\security.rs:94:
+                 Ok(_) => {
+                     return Err(io::Error::new(
+                         io::ErrorKind::AddrInUse,
+[31m-                        format!("active daemon already listening on {}", socket_path.display()),
+[0m[32m+                        format!(
+[0m[32m+                            "active daemon already listening on {}",
+[0m[32m+                            socket_path.display()
+[0m[32m+                        ),
+[0m                     ));
+                 }
+                 Err(_) => {
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\server.rs:277:
+                         .send(OutgoingFrame::Envelope(ack_envelope(
+                             req_id,
+                             true,
+[31m-                            format!("subscribed:{}:replayed={}", sub_req.session_id, replayed.len()),
+[0m[32m+                            format!(
+[0m[32m+                                "subscribed:{}:replayed={}",
+[0m[32m+                                sub_req.session_id,
+[0m[32m+                                replayed.len()
+[0m[32m+                            ),
+[0m                         )))
+                         .await;
+ 
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\src\server.rs:362:
+                     let sock_fd = unix_raw_fd.unwrap_or(-1);
+                     match ac_pty::PtyManager::create_attach_socketpair() {
+                         Ok((core_end, ui_end)) => {
+[31m-                            match self
+[0m[31m-                                .pty_manager
+[0m[31m-                                .attach_bridge(&attach_req.pty_id, core_end, 64 * 1024)
+[0m[31m-                            {
+[0m[32m+                            match self.pty_manager.attach_bridge(
+[0m[32m+                                &attach_req.pty_id,
+[0m[32m+                                core_end,
+[0m[32m+                                64 * 1024,
+[0m[32m+                            ) {
+[0m                                 Ok(history_replay) => {
+                                     let resp = ServerEnvelope {
+                                         request_id: req_id,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:475:
+     assert_eq!(second.stage, "installed", "err={}", second.error_message);
+     let reqs = srv.requests_for(&base.url_path());
+     assert_eq!(reqs.len(), 2, "{reqs:?}");
+[31m-    assert_eq!(reqs[1].1.as_deref(), Some(format!("bytes={part_len}-").as_str()));
+[0m[32m+    assert_eq!(
+[0m[32m+        reqs[1].1.as_deref(),
+[0m[32m+        Some(format!("bytes={part_len}-").as_str())
+[0m[32m+    );
+[0m     assert_eq!(reqs[1].2 as u64, base.archive.len() as u64 - part_len);
+     let installed = must(
+         std::fs::read(h.paths.prefix_dir().join(&base.file)),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:502:
+     let second = h.install(31, "base", &url).await;
+     assert_failed(&second, "SHA256_MISMATCH");
+     assert_eq!(h.prefix_file_count(), 0, "corrupted pack must not be used");
+[31m-    assert_eq!(h.cache_file_count(), 0, "corrupted temp/archive must be deleted");
+[0m[32m+    assert_eq!(
+[0m[32m+        h.cache_file_count(),
+[0m[32m+        0,
+[0m[32m+        "corrupted temp/archive must be deleted"
+[0m[32m+    );
+[0m     let states = h.states().await;
+     assert_ne!(states.get("base").map(|s| s.0.as_str()), Some("installed"));
+ 
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:517:
+     let base = TestPack::new("base", &[]);
+     let url = h.publish(&srv, &[&base]);
+     let part = h.part_path(&base);
+[31m-    must(std::fs::create_dir_all(must(part.parent().ok_or("parent"), "parent")), "mkdir");
+[0m[31m-    must(std::fs::write(&part, vec![7u8; base.archive.len() + 10]), "stale part");
+[0m[32m+    must(
+[0m[32m+        std::fs::create_dir_all(must(part.parent().ok_or("parent"), "parent")),
+[0m[32m+        "mkdir",
+[0m[32m+    );
+[0m[32m+    must(
+[0m[32m+        std::fs::write(&part, vec![7u8; base.archive.len() + 10]),
+[0m[32m+        "stale part",
+[0m[32m+    );
+[0m 
+     let p = h.install(40, "base", &url).await;
+     assert_eq!(p.stage, "installed", "err={}", p.error_message);
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:525:
+     let reqs = srv.requests_for(&base.url_path());
+     assert_eq!(reqs.len(), 1, "{reqs:?}");
+[31m-    assert_eq!(reqs[0].1, None, "oversized part must be discarded, not resumed");
+[0m[32m+    assert_eq!(
+[0m[32m+        reqs[0].1, None,
+[0m[32m+        "oversized part must be discarded, not resumed"
+[0m[32m+    );
+[0m }
+ 
+ #[tokio::test]
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:537:
+ 
+     let p = h.install(50, "base", &url).await;
+     assert_failed(&p, "INSUFFICIENT_STORAGE");
+[31m-    assert!(srv.archive_requests().is_empty(), "must not download at all");
+[0m[32m+    assert!(
+[0m[32m+        srv.archive_requests().is_empty(),
+[0m[32m+        "must not download at all"
+[0m[32m+    );
+[0m     assert_eq!(h.cache_file_count(), 0);
+     assert_eq!(h.prefix_file_count(), 0);
+ }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:555:
+ 
+     let p = h.install(60, "base", &url).await;
+     assert_failed(&p, "SHA256_MISMATCH");
+[31m-    assert_eq!(h.prefix_file_count(), 0, "tampered pack must never be extracted");
+[0m[32m+    assert_eq!(
+[0m[32m+        h.prefix_file_count(),
+[0m[32m+        0,
+[0m[32m+        "tampered pack must never be extracted"
+[0m[32m+    );
+[0m     assert_eq!(h.cache_file_count(), 0, "tampered archive must be deleted");
+     let states = h.states().await;
+     assert_ne!(states.get("base").map(|s| s.0.as_str()), Some("installed"));
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon\tests\wiring_upgrade_tests.rs:51:
+     let _ack: ServerEnvelope = read_frame(&mut stream).await.expect("ack");
+ 
+     // Simulate PTY output emitting a Vite dev server banner
+[31m-    let detected = daemon
+[0m[31m-        .pty_manager
+[0m[31m-        .feed_output_for_ports("ws-vite", b"  VITE v6.0.0  ready in 180 ms\n  Local: http://localhost:5173/\n");
+[0m[32m+    let detected = daemon.pty_manager.feed_output_for_ports(
+[0m[32m+        "ws-vite",
+[0m[32m+        b"  VITE v6.0.0  ready in 180 ms\n  Local: http://localhost:5173/\n",
+[0m[32m+    );
+[0m     assert_eq!(detected.len(), 1);
+     assert_eq!(detected[0].port, 5173);
+ 
+fmt check exit=1

@@ -43,7 +43,6 @@ pub use hosts::{
     HostsFile, HostsPaths, ProbeReport, KEY_REF_PREFIX,
 };
 pub use local_pack::LocalPackBackend;
-pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
 pub use router::{
     detect_kiri_binary, probe_backends, BackendProbeConfig, BackendRouter, BackendRouterConfig,
     BackendStatus, RouteDecision, RouteIntent, RouteRequest, WorkspaceRoutedBackend,

@@ -6,6 +6,7 @@ pub mod events;
 pub mod handlers;
 pub mod hosts_rpc;
 pub mod notifications;
+pub mod pack_flow;
 pub mod plugin_marketplace;
 pub mod preview;
 pub mod resource_guard;
@@ -91,6 +92,8 @@ pub struct CoreDaemon {
     pub esm_mirror: Arc<EsmMirror>,
     pub preview_host: Arc<tokio::sync::Mutex<Option<Arc<PreviewHost>>>>,
     pub ws_bridge_handle: Arc<Mutex<Option<BridgeHandle>>>,
+    /// Serializes `PackInstall` RPCs so two installs never share the journal or the `.part` files.
+    pub pack_install_lock: tokio::sync::Mutex<()>,
 }
 
 impl CoreDaemon {
@@ -217,6 +220,7 @@ impl CoreDaemon {
             esm_mirror,
             preview_host,
             ws_bridge_handle,
+            pack_install_lock: tokio::sync::Mutex::new(()),
         }))
     }
 

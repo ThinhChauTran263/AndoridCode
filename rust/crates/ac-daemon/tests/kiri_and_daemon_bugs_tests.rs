@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use ac_backend::{
     AndroidRuntimePaths, BackendError, BackendKind as CoreBackendKind, CommandSpec,
-    KiriContainerConfig, LocalKiriBackend, PackInstaller, PackManifest, ProcessLimits,
+    KiriContainerConfig, LocalKiriBackend, ProcessLimits,
 };
 use ac_daemon::CoreDaemon;
 use ac_protocol::v1::{
@@ -15,12 +15,12 @@ use ac_protocol::v1::{
     ServerEnvelope, SessionCreateRequest, SubscribeRequest, WorkspaceCreateRequest,
 };
 use ac_protocol::{read_frame, write_frame, PROTOCOL_VERSION};
-use base64::Engine;
-use ed25519_dalek::{Signer, SigningKey};
-use sha2::{Digest, Sha256};
+use ed25519_dalek::SigningKey;
 use tempfile::TempDir;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_util::sync::CancellationToken;
+
+mod pack_wire_common;
 
 fn create_mock_kiri(dir: &Path) -> PathBuf {
     #[cfg(windows)]
@@ -521,18 +521,14 @@ async fn daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_
 
     let arch_path = tmp.path().join("base.tar.zst");
     std::fs::write(&arch_path, b"dummy").expect("arch");
-    let mut manifest = PackManifest {
-        pack_name: "base".into(),
-        version: "1.0.0".into(),
-        abi: "arm64-v8a".into(),
-        sha256: hex::encode(Sha256::digest(b"dummy")),
-        ed25519_signature_b64: String::new(),
-        download_url: arch_path.to_string_lossy().into_owned(),
-        size_bytes: 5,
-    };
-    let sig = signing_key.sign(&PackInstaller::canonical_signing_payload(&manifest));
-    manifest.ed25519_signature_b64 =
-        base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+    let manifest = pack_wire_common::signed_descriptor(
+        &signing_key,
+        "base",
+        "1.0.0",
+        b"dummy",
+        &arch_path.to_string_lossy(),
+        5,
+    );
     let manifest_path = tmp.path().join("base-manifest.json");
     std::fs::write(
         &manifest_path,

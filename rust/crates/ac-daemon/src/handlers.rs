@@ -9,10 +9,7 @@ use ac_agent::{
     PreviewScreenshotResult, RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig,
     SessionHandle, SessionRuntimeOverrides, SlashCommandRegistry, UserCommandHook,
 };
-use ac_backend::{
-    build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange, PackInstaller,
-    PackManifest,
-};
+use ac_backend::{build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange};
 use ac_mcp::{McpServerSpec, McpTransportKind};
 use ac_ported_zcode::{resolve_all_templates, ZCodeApiType};
 use ac_protocol::v1::{
@@ -24,24 +21,21 @@ use ac_protocol::v1::{
     GitFileChange, GitStatusRequest, GitStatusResponse, GoalStartRequest, HelloAck, HelloRequest,
     McpServerConfig, McpServerListRequest, McpServerListResponse, McpServerUpsertRequest,
     MemoryEntry, MemoryQueryRequest, MemoryQueryResponse, MemoryUpsertRequest, ModelConfig,
-    PackInstallProgress, PackInstallRequest, PackStatusListResponse, PreviewConsoleEvent,
-    PreviewScreenshotReply, PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest,
-    ProviderCatalogResponse, ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest,
-    ProviderProfileListResponse, ProviderProfileTestRequest, ProviderProfileTestResponse,
-    ProviderProfileUpsertRequest, PtyAttachRequest, PtyAttachedAck, PtyCloseRequest,
-    PtyCreateRequest, PtyInfo, PtyResizeRequest, PtySignalRequest, RuntimePackStatus,
-    ServerEnvelope, SessionCompactRequest, SessionCreateRequest, SessionInfo, SessionListRequest,
-    SessionListResponse, SessionState, SkillInfo, SkillListRequest, SkillListResponse,
-    SlashCommandInfo, SlashCommandListRequest, SlashCommandListResponse, TurnCancelRequest,
-    WorkspaceCreateRequest, WorkspaceInfo, WorkspaceListResponse,
+    PackInstallProgress, PackStatusListResponse, PreviewConsoleEvent, PreviewScreenshotReply,
+    PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest, ProviderCatalogResponse,
+    ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
+    ProviderProfileTestRequest, ProviderProfileTestResponse, ProviderProfileUpsertRequest,
+    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
+    PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
+    SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
+    SkillInfo, SkillListRequest, SkillListResponse, SlashCommandInfo, SlashCommandListRequest,
+    SlashCommandListResponse, TurnCancelRequest, WorkspaceCreateRequest, WorkspaceInfo,
+    WorkspaceListResponse,
 };
 use ac_protocol::{validate_handshake, PROTOCOL_VERSION};
 use ac_providers::AuthStrategy;
 use ac_sandbox::{ApprovalPolicy, WorkspaceJail};
-use ac_storage::{
-    McpServerRecord, ProviderProfileRecord, RuntimePackRecord, SessionRecord, Storage,
-    WorkspaceRecord,
-};
+use ac_storage::{McpServerRecord, ProviderProfileRecord, SessionRecord, Storage, WorkspaceRecord};
 use ac_tools::{
     git_commit, git_diff, git_status, list_workspace_tree, FileDiffStat as ToolFileDiffStat,
     PreviewConsoleEntry,
@@ -1305,7 +1299,7 @@ impl CoreDaemon {
         }
     }
 
-    fn emit_pack_progress(&self, progress: PackInstallProgress) -> ServerEnvelope {
+    pub(crate) fn emit_pack_progress(&self, progress: PackInstallProgress) -> ServerEnvelope {
         let env = ServerEnvelope {
             request_id: 0,
             payload: Some(server_envelope::Payload::PackInstallProgress(
@@ -1316,369 +1310,6 @@ impl CoreDaemon {
         ServerEnvelope {
             request_id: 0,
             payload: Some(server_envelope::Payload::PackInstallProgress(progress)),
-        }
-    }
-
-    fn resolve_pack_public_key(&self) -> Option<[u8; 32]> {
-        let hex_str = std::env::var("ANDROIDCODE_PACK_PUBKEY_HEX")
-            .ok()
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| {
-                std::fs::read_to_string(self.paths.files_dir.join("pack-pubkey.hex")).ok()
-            })?;
-        let raw = hex::decode(hex_str.trim()).ok()?;
-        let arr: [u8; 32] = raw.try_into().ok()?;
-        Some(arr)
-    }
-
-    async fn handle_pack_install(&self, req_id: u64, req: PackInstallRequest) -> ServerEnvelope {
-        const VALID_PACKS: &[&str] = &[
-            "base",
-            "node",
-            "python",
-            "lsp-web",
-            "lsp-py",
-            "go",
-            "rust",
-            "jdk17-gradle",
-        ];
-        if !VALID_PACKS.contains(&req.pack_name.as_str()) {
-            return error_envelope(
-                req_id,
-                "INVALID_ARGUMENT",
-                format!("unsupported runtime pack '{}'", req.pack_name),
-                false,
-            );
-        }
-
-        let manifest_src = req.manifest_url_override.trim().to_string();
-        let health = self.resource_guard.snapshot();
-        if !health.network_available && manifest_src.is_empty() {
-            return ServerEnvelope {
-                request_id: req_id,
-                payload: Some(server_envelope::Payload::PackInstallProgress(
-                    PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: 0,
-                        error_message:
-                            "NETWORK_OFFLINE: cannot download runtime pack while offline".into(),
-                    },
-                )),
-            };
-        }
-
-        if manifest_src.is_empty() {
-            let p = PackInstallProgress {
-                pack_name: req.pack_name,
-                stage: "verifying".into(),
-                bytes_done: 0,
-                bytes_total: 0,
-                error_message:
-                    "Configure signed pack manifest URL or provide local signed manifest path."
-                        .into(),
-            };
-            let mut env = self.emit_pack_progress(p);
-            env.request_id = req_id;
-            return env;
-        }
-
-        let Some(pubkey) = self.resolve_pack_public_key() else {
-            let p = PackInstallProgress {
-                pack_name: req.pack_name,
-                stage: "failed".into(),
-                bytes_done: 0,
-                bytes_total: 0,
-                error_message:
-                    "TRUST_KEY_MISSING: Ed25519 pack verifying key not configured (pack-pubkey.hex)"
-                        .into(),
-            };
-            let mut env = self.emit_pack_progress(p);
-            env.request_id = req_id;
-            return env;
-        };
-
-        let _ = self.emit_pack_progress(PackInstallProgress {
-            pack_name: req.pack_name.clone(),
-            stage: "downloading".into(),
-            bytes_done: 0,
-            bytes_total: 0,
-            error_message: String::new(),
-        });
-
-        // 1. Load signed PackManifest from local path / file:// URI or HTTPS URL
-        let manifest_json = if let Some(local_str) = manifest_src.strip_prefix("file://") {
-            match std::fs::read_to_string(local_str) {
-                Ok(s) => s,
-                Err(e) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: 0,
-                        error_message: format!("read local manifest failed: {e}"),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-            }
-        } else if manifest_src.starts_with("https://") || manifest_src.starts_with("http://") {
-            let client = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(60))
-                .build()
-                .unwrap_or_else(|_| reqwest::Client::new());
-            match client.get(&manifest_src).send().await {
-                Ok(resp) if resp.status().is_success() => match resp.text().await {
-                    Ok(t) => t,
-                    Err(e) => {
-                        let mut env = self.emit_pack_progress(PackInstallProgress {
-                            pack_name: req.pack_name,
-                            stage: "failed".into(),
-                            bytes_done: 0,
-                            bytes_total: 0,
-                            error_message: format!("manifest body read error: {e}"),
-                        });
-                        env.request_id = req_id;
-                        return env;
-                    }
-                },
-                Ok(resp) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: 0,
-                        error_message: format!("manifest HTTP {}", resp.status()),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-                Err(e) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: 0,
-                        error_message: format!("manifest download error: {e}"),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-            }
-        } else {
-            match std::fs::read_to_string(&manifest_src) {
-                Ok(s) => s,
-                Err(e) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: 0,
-                        error_message: format!("read manifest path failed: {e}"),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-            }
-        };
-
-        let manifest: PackManifest = match serde_json::from_str(&manifest_json) {
-            Ok(m) => m,
-            Err(e) => {
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: req.pack_name,
-                    stage: "failed".into(),
-                    bytes_done: 0,
-                    bytes_total: 0,
-                    error_message: format!("invalid pack manifest JSON: {e}"),
-                });
-                env.request_id = req_id;
-                return env;
-            }
-        };
-
-        if manifest.pack_name != req.pack_name {
-            let mismatch_msg = format!(
-                "pack manifest mismatch: requested '{}' but manifest declares '{}'",
-                req.pack_name, manifest.pack_name
-            );
-            let mut env = self.emit_pack_progress(PackInstallProgress {
-                pack_name: req.pack_name,
-                stage: "failed".into(),
-                bytes_done: 0,
-                bytes_total: manifest.size_bytes,
-                error_message: mismatch_msg,
-            });
-            env.request_id = req_id;
-            return env;
-        }
-
-        // 2. Obtain archive into cache staging path (never delete caller's source file if local)
-        let staging_root = self.paths.cache_dir.join("packs");
-        let _ = std::fs::create_dir_all(&staging_root);
-        let staged_archive = staging_root.join(format!(
-            "{}-{}.tar.zst",
-            manifest.pack_name, manifest.version
-        ));
-
-        if let Some(local_arch) = manifest.download_url.strip_prefix("file://") {
-            if let Err(e) = std::fs::copy(local_arch, &staged_archive) {
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: req.pack_name,
-                    stage: "failed".into(),
-                    bytes_done: 0,
-                    bytes_total: manifest.size_bytes,
-                    error_message: format!("stage local pack archive failed: {e}"),
-                });
-                env.request_id = req_id;
-                return env;
-            }
-        } else if manifest.download_url.starts_with("https://")
-            || manifest.download_url.starts_with("http://")
-        {
-            let client = reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(120))
-                .build()
-                .unwrap_or_else(|_| reqwest::Client::new());
-            match client.get(&manifest.download_url).send().await {
-                Ok(resp) if resp.status().is_success() => match resp.bytes().await {
-                    Ok(bytes) => {
-                        if let Err(e) = std::fs::write(&staged_archive, &bytes) {
-                            let mut env = self.emit_pack_progress(PackInstallProgress {
-                                pack_name: req.pack_name,
-                                stage: "failed".into(),
-                                bytes_done: 0,
-                                bytes_total: manifest.size_bytes,
-                                error_message: format!("write staged archive failed: {e}"),
-                            });
-                            env.request_id = req_id;
-                            return env;
-                        }
-                    }
-                    Err(e) => {
-                        let mut env = self.emit_pack_progress(PackInstallProgress {
-                            pack_name: req.pack_name,
-                            stage: "failed".into(),
-                            bytes_done: 0,
-                            bytes_total: manifest.size_bytes,
-                            error_message: format!("archive download read error: {e}"),
-                        });
-                        env.request_id = req_id;
-                        return env;
-                    }
-                },
-                Ok(resp) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: manifest.size_bytes,
-                        error_message: format!("archive HTTP {}", resp.status()),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-                Err(e) => {
-                    let mut env = self.emit_pack_progress(PackInstallProgress {
-                        pack_name: req.pack_name,
-                        stage: "failed".into(),
-                        bytes_done: 0,
-                        bytes_total: manifest.size_bytes,
-                        error_message: format!("archive download error: {e}"),
-                    });
-                    env.request_id = req_id;
-                    return env;
-                }
-            }
-        } else if let Err(e) = std::fs::copy(&manifest.download_url, &staged_archive) {
-            let mut env = self.emit_pack_progress(PackInstallProgress {
-                pack_name: req.pack_name,
-                stage: "failed".into(),
-                bytes_done: 0,
-                bytes_total: manifest.size_bytes,
-                error_message: format!("stage archive path failed: {e}"),
-            });
-            env.request_id = req_id;
-            return env;
-        }
-
-        let _ = self.emit_pack_progress(PackInstallProgress {
-            pack_name: req.pack_name.clone(),
-            stage: "verifying".into(),
-            bytes_done: manifest.size_bytes,
-            bytes_total: manifest.size_bytes,
-            error_message: String::new(),
-        });
-
-        // 3. Verify Ed25519 + SHA-256 + safely extract into $PREFIX via PackInstaller
-        let installer = match PackInstaller::new(pubkey, self.paths.prefix_dir(), staging_root) {
-            Ok(i) => i,
-            Err(e) => {
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: req.pack_name,
-                    stage: "failed".into(),
-                    bytes_done: 0,
-                    bytes_total: manifest.size_bytes,
-                    error_message: e.to_string(),
-                });
-                env.request_id = req_id;
-                return env;
-            }
-        };
-
-        let manifest_for_install = manifest.clone();
-        let staged_for_install = staged_archive.clone();
-        let install_res = tokio::task::spawn_blocking(move || {
-            installer.install_from_archive(&manifest_for_install, &staged_for_install)
-        })
-        .await;
-
-        match install_res {
-            Ok(Ok(outcome)) => {
-                let _ = std::fs::remove_file(&staged_archive);
-                let _ = self.storage.upsert_runtime_pack(&RuntimePackRecord {
-                    pack_name: outcome.pack_name.clone(),
-                    version: outcome.version,
-                    abi: manifest.abi,
-                    sha256: outcome.sha256,
-                    signature_verified: true,
-                    install_state: "installed".into(),
-                    installed_bytes: outcome.installed_bytes,
-                    updated_at_ms: Utc::now().timestamp_millis(),
-                });
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: outcome.pack_name,
-                    stage: "installed".into(),
-                    bytes_done: outcome.installed_bytes,
-                    bytes_total: outcome.installed_bytes,
-                    error_message: String::new(),
-                });
-                env.request_id = req_id;
-                env
-            }
-            Ok(Err(e)) => {
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: req.pack_name,
-                    stage: "failed".into(),
-                    bytes_done: 0,
-                    bytes_total: manifest.size_bytes,
-                    error_message: e.to_string(),
-                });
-                env.request_id = req_id;
-                env
-            }
-            Err(join_err) => {
-                let mut env = self.emit_pack_progress(PackInstallProgress {
-                    pack_name: req.pack_name,
-                    stage: "failed".into(),
-                    bytes_done: 0,
-                    bytes_total: manifest.size_bytes,
-                    error_message: format!("pack installer task failed: {join_err}"),
-                });
-                env.request_id = req_id;
-                env
-            }
         }
     }
 

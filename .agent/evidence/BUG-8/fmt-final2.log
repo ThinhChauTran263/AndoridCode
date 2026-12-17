@@ -1,0 +1,10 @@
+crates/ac-daemon/src/pack_flow.rs fmt-check exit=0
+crates/ac-daemon/src/handlers.rs fmt-check exit=0
+crates/ac-daemon/src/lib.rs fmt-check exit=0
+crates/ac-daemon/tests/bug_8_pack_wiring_tests.rs fmt-check exit=0
+crates/ac-daemon/tests/pack_wire_common/mod.rs fmt-check exit=0
+crates/ac-daemon/tests/wiring_upgrade_tests.rs fmt-check exit=0
+crates/ac-daemon/tests/kiri_and_daemon_bugs_tests.rs fmt-check exit=0
+crates/ac-backend/src/pack_installer.rs fmt-check exit=0
+crates/ac-backend/src/lib.rs fmt-check exit=0
+crates/ac-backend/tests/pack_installer_tests.rs fmt-check exit=0
