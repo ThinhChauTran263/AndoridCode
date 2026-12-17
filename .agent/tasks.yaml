@@ -1802,4 +1802,4 @@ tasks:
       - ".agent/evidence/FIX-4/check-invariants.exit"
       - ".agent/evidence/FIX-4/play-compliance.exit"
       - ".agent/evidence/FIX-4/grep-remote-subagent-discovery.log"
-    commits: []
+    commits: ["522b0161"]
