@@ -1556,6 +1556,60 @@ impl ToolDispatcher {
         Ok((canonical, rel))
     }
 
+    /// True when the active backend has no local workspace disk (e.g. `RemoteSshBackend`): workspace
+    /// files must then be accessed only through `ExecutionBackend::workspace_fs` (I-5, BUG-3).
+    fn uses_remote_workspace_fs(&self) -> bool {
+        !self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS)
+    }
+
+    fn active_workspace_fs(&self) -> Arc<dyn ac_backend::WorkspaceFs> {
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
+        self.backend.workspace_fs(&ws_ref)
+    }
+
+    /// Resolves a tool path to a workspace-relative [`ac_backend::WsPath`] WITHOUT touching the
+    /// local disk. `..` escapes are rejected by `WsPath::parse` (I-6); absolute paths are accepted
+    /// only when they point inside the local workspace placeholder root.
+    fn resolve_ws_path_from_cwd(&self, raw_path: &str) -> Result<ac_backend::WsPath, String> {
+        let normalized = raw_path.replace('\\', "/");
+        let roots = [
+            self.jail.workspace_root().to_path_buf(),
+            self.workspace_root.clone(),
+        ];
+        let rel_of = |p: &Path| {
+            roots.iter().find_map(|r| {
+                p.strip_prefix(r)
+                    .ok()
+                    .map(|rel| rel.to_string_lossy().replace('\\', "/"))
+            })
+        };
+        let rel_str = if Path::new(raw_path).is_absolute() {
+            rel_of(Path::new(raw_path)).ok_or_else(|| {
+                format!(
+                    "path error: absolute path '{raw_path}' is outside the remote workspace; use a workspace-relative path"
+                )
+            })?
+        } else if normalized.starts_with('/') {
+            return Err(format!(
+                "path error: absolute path '{raw_path}' is not allowed on a remote workspace"
+            ));
+        } else if normalized == ".androidcode" || normalized.starts_with(".androidcode/") {
+            normalized
+        } else {
+            let cwd_rel = rel_of(&self.current_cwd).unwrap_or_default();
+            if cwd_rel.is_empty() {
+                normalized
+            } else {
+                format!("{cwd_rel}/{normalized}")
+            }
+        };
+        ac_backend::WsPath::parse(&rel_str).map_err(|e| format!("path error: {e}"))
+    }
+
     fn lookup_tool_schema(&self, tool_name: &str) -> Option<Value> {
         if let Some(def) = builtin_tool_definitions()
             .into_iter()
@@ -1607,6 +1661,24 @@ impl ToolDispatcher {
         canonical: &Path,
         op_kind: &str, // "write" | "edit" | "delete"
     ) -> Result<Option<String>, String> {
+        self.check_fs_observation_with(
+            rel_path,
+            op_kind,
+            || std::fs::read(canonical).ok(),
+            || canonical.exists(),
+        )
+    }
+
+    /// Backend-agnostic core of [`Self::check_fs_observation_before_mutate`]: `current` yields the
+    /// file's present bytes (None = unreadable/absent) and `exists` whether it exists, so remote
+    /// (`WorkspaceFs`) workspaces hash the REMOTE file instead of the local placeholder (BUG-3).
+    fn check_fs_observation_with(
+        &self,
+        rel_path: &str,
+        op_kind: &str, // "write" | "edit" | "delete"
+        current: impl FnOnce() -> Option<Vec<u8>>,
+        exists: impl FnOnce() -> bool,
+    ) -> Result<Option<String>, String> {
         let prior = self
             .fs_observations
             .lock()
@@ -1623,8 +1695,8 @@ impl ToolDispatcher {
             let kind = obs.get("kind").and_then(Value::as_str).unwrap_or("");
             if kind == "present" {
                 if let Some(expected_sha) = obs.get("version").and_then(Value::as_str) {
-                    match std::fs::read(canonical) {
-                        Ok(bytes) => {
+                    match current() {
+                        Some(bytes) => {
                             let current_sha = sha256_hex(&bytes);
                             if current_sha != expected_sha {
                                 return Err(format!(
@@ -1632,14 +1704,14 @@ impl ToolDispatcher {
                                 ));
                             }
                         }
-                        Err(_) => {
+                        None => {
                             return Err(format!(
                                 "FS_STALE_VERSION: '{rel_path}' was removed externally since last read_file. Re-read before modifying."
                             ));
                         }
                     }
                 }
-            } else if kind == "absent" && op_kind == "write" && canonical.exists() {
+            } else if kind == "absent" && op_kind == "write" && exists() {
                 return Err(format!(
                     "FS_STALE_VERSION: '{rel_path}' was observed absent but now exists on disk. Re-read '{rel_path}' before overwriting."
                 ));
@@ -2118,6 +2190,31 @@ impl ToolDispatcher {
         pre_injected_contexts.extend(user_pre_injected);
         if let Some(note) = repair_note {
             pre_injected_contexts.push(note);
+        }
+
+        // BUG-3 (I-6): on a remote (WorkspaceFs) workspace a path that `WsPath` rejects can never
+        // be served, even if approved, so fail fast instead of parking on an approval that is
+        // meaningless (and would block the turn until a human answers).
+        if self.uses_remote_workspace_fs()
+            && matches!(eff_name.as_str(), "read_file" | "write_file")
+        {
+            if let Some(raw) = parsed_args.get("path").and_then(Value::as_str) {
+                if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
+                    return self.finish_tool(
+                        turn_id,
+                        call_id,
+                        &eff_name,
+                        &target_summary,
+                        None,
+                        &parsed_args,
+                        &repaired_args_json,
+                        e,
+                        true,
+                        1,
+                        Vec::new(),
+                    );
+                }
+            }
         }
 
         // Determine if candidate path escapes workspace
@@ -3078,10 +3175,6 @@ impl ToolDispatcher {
         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
             return ("missing required argument 'path'".into(), true, 1);
         };
-        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let range = args.get("start_line").and_then(Value::as_u64).map(|s| {
             let lim = args
                 .get("limit_lines")
@@ -3098,6 +3191,13 @@ impl ToolDispatcher {
             .and_then(|(lang, _)| lang)
             .map(|l| format!("lang={l}, "))
             .unwrap_or_default();
+        if self.uses_remote_workspace_fs() {
+            return self.exec_read_file_remote(path_str, range, &lang).await;
+        }
+        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
         match self.backend.read_file(&canonical, range).await {
             Ok(slice) => {
                 self.record_fs_observation_present(&rel_path, &slice.sha256);
@@ -3116,6 +3216,98 @@ impl ToolDispatcher {
                 }
                 (format!("read_file failed: {e}"), true, 1)
             }
+        }
+    }
+
+    /// BUG-3: `read_file` on a workspace without `LOCAL_FS` reads through `WorkspaceFs` (SftpFs).
+    async fn exec_read_file_remote(
+        &self,
+        path_str: &str,
+        range: Option<LineRange>,
+        lang: &str,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let fs = self.active_workspace_fs();
+        match fs.read(&wp).await {
+            Ok(bytes) => {
+                let slice = ac_backend::FileSlice::from_bytes(&bytes, range);
+                self.record_fs_observation_present(&rel_path, &slice.sha256);
+                (
+                    format!(
+                        "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
+                        slice.total_lines, slice.sha256, slice.content
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => {
+                if matches!(e, ac_backend::FsError::NotFound(_)) {
+                    self.record_fs_observation_absent(&rel_path);
+                }
+                (format!("read_file failed: {e}"), true, 1)
+            }
+        }
+    }
+
+    /// BUG-3: `write_file` on a workspace without `LOCAL_FS` writes through `WorkspaceFs` (SftpFs);
+    /// the stale-version guard hashes the REMOTE file, never the local placeholder.
+    async fn exec_write_file_remote(
+        &mut self,
+        path_str: &str,
+        content: &str,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let fs = self.active_workspace_fs();
+        let current = match fs.read(&wp).await {
+            Ok(bytes) => Some(bytes),
+            Err(ac_backend::FsError::NotFound(_)) => None,
+            Err(e) => {
+                return (
+                    format!("write_file failed: cannot read remote '{rel_path}': {e}"),
+                    true,
+                    1,
+                )
+            }
+        };
+        let obs_warn = match self.check_fs_observation_with(
+            &rel_path,
+            "write",
+            || current.clone(),
+            || current.is_some(),
+        ) {
+            Ok(w) => w.unwrap_or_default(),
+            Err(e) => return (e, true, 1),
+        };
+        let before = current
+            .as_deref()
+            .map(|b| String::from_utf8_lossy(b).into_owned())
+            .unwrap_or_default();
+        let (lines_added, lines_removed) = compute_line_add_del(&before, content);
+        let total_lines = content.lines().count();
+        match fs.write_atomic(&wp, content.as_bytes()).await {
+            Ok(()) => {
+                let new_sha = sha256_hex(content.as_bytes());
+                self.record_fs_observation_present(&rel_path, &new_sha);
+                self.record_replay_edit("Write", &rel_path, before, content.to_string());
+                (
+                    format!(
+                        "Wrote {total_lines} lines ({} bytes) to {path_str} (+{lines_added} -{lines_removed} lines){obs_warn}",
+                        content.len()
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => (format!("write_file failed: {e}"), true, 1),
         }
     }
 
@@ -4596,6 +4788,9 @@ impl ToolDispatcher {
                 let Some(content) = args.get("content").and_then(Value::as_str) else {
                     return ("missing required argument 'content'".into(), true, 1);
                 };
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_write_file_remote(path_str, content).await;
+                }
                 let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),

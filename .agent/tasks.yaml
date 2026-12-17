@@ -155,6 +155,39 @@ tasks:
     commits: ["ad0343848bd9e831bd191c89ceeb73d59cd63ce9"]
     flags: []
 
+  - id: BUG-3
+    type: bug
+    severity: S0
+    root_cause: "ĐÃ XÁC NHẬN bằng red-backend.log + red-agent.log (Docker openssh-server thật). Vi phạm I-5 trên workspace SSH (RemoteSshBackend, không có Capabilities::LOCAL_FS): (1) RemoteSshBackend::read_file/write_file (ac-backend/src/backends.rs ~831) gọi read_local_file_slice/write_local_file_atomic -> đọc/ghi Ổ ĐĨA CỤC BỘ theo đường dẫn canonical local; test backend panicked tại bug_3_remote_rw_tests.rs:104 (read_file trả nội dung LOCAL-DISK-CONTENT). (2) ToolDispatcher read_file/write_file (ac-agent/src/tools_dispatch.rs) luôn resolve qua jail của thư mục placeholder cục bộ rồi dùng fs cục bộ, bỏ qua ExecutionBackend::workspace_fs -> agent đọc file local thay vì file remote; test agent panicked tại bug_3_remote_read_write_tool_tests.rs:153. (3) Daemon FileRead/FileWrite (ac-daemon/src/handlers.rs) cũng phục vụ từ ổ đĩa placeholder. Có sẵn từ trước P2-02 (đường I/O legacy), phát hiện khi chuẩn bị P2-03 (luồng D). Sửa: legacy read_file/write_file của RemoteSshBackend fail-closed UnsupportedOnRemoteWorkspace; tool read_file/write_file + daemon FileRead/FileWrite đi qua WorkspaceFs (SftpFs) khi thiếu LOCAL_FS, đường dẫn qua WsPath::parse (I-6); FileSlice::from_bytes dùng chung để sha256/total_lines giống hệt bản local; kiểm tra quan sát-trước-ghi băm file REMOTE."
+    title: "Workspace SSH: read_file/write_file (backend legacy, tool agent, daemon) chạm ổ đĩa cục bộ thay vì SFTP — vi phạm I-5"
+    phase: 2
+    depends: [P2-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 1 (I-5, I-6), 2B (S0)"
+      - "Thiết kế 0.2, 0.3 (WorkspaceFs)"
+    dod:
+      - "before.log: 2 test tích hợp Docker sshd FAIL (backend đọc ổ cục bộ; tool agent đọc file local)"
+      - "Sửa tối thiểu, không đổi chữ ký trait ExecutionBackend (I-9); không sửa test cũ"
+      - "after.log: 2 test PASS; cargo test --workspace PASS; G-FULL; tập lỗi clippy workspace trùng baseline P2-02"
+    evidence:
+      - ".agent/evidence/BUG-3/before.log"
+      - ".agent/evidence/BUG-3/red-backend.log"
+      - ".agent/evidence/BUG-3/red-agent.log"
+      - ".agent/evidence/BUG-3/green-backend.log"
+      - ".agent/evidence/BUG-3/green-agent.log"
+      - ".agent/evidence/BUG-3/after.log"
+      - ".agent/evidence/BUG-3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-3/clippy-set-diff-r2.txt"
+      - ".agent/evidence/BUG-3/gfull-secret-scan-refined.log"
+      - ".agent/evidence/BUG-3/gfull-summary.txt"
+      - ".agent/evidence/BUG-3/invariant-review.md"
+      - ".agent/evidence/BUG-3/fix.diff"
+    commits: []
+    flags: []
+
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
   - id: P0-01
     type: feature

@@ -442,6 +442,32 @@ pub struct FileSlice {
     pub sha256: String,
 }
 
+impl FileSlice {
+    /// Builds a slice (optional 1-based line range + SHA-256 of the FULL content) from raw bytes.
+    /// Shared by local reads and `WorkspaceFs`-backed (remote) reads so both report identical
+    /// `total_lines` / `sha256` values (BUG-3).
+    pub fn from_bytes(bytes: &[u8], range: Option<LineRange>) -> Self {
+        use sha2::Digest;
+        let sha256 = hex::encode(sha2::Sha256::digest(bytes));
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        let all_lines: Vec<&str> = text.lines().collect();
+        let total_lines = all_lines.len();
+        let content = match range {
+            Some(r) => {
+                let start = r.start_line.saturating_sub(1).min(total_lines);
+                let end = start.saturating_add(r.limit_lines).min(total_lines);
+                all_lines[start..end].join("\n")
+            }
+            None => text,
+        };
+        Self {
+            content,
+            total_lines,
+            sha256,
+        }
+    }
+}
+
 #[derive(Debug, Error)]
 pub enum BackendError {
     #[error("io error: {0}")]

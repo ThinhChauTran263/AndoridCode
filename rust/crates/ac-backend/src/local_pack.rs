@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use sha2::{Digest, Sha256};
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
@@ -56,25 +55,7 @@ pub(crate) async fn read_local_file_slice(
     range: Option<LineRange>,
 ) -> Result<FileSlice, BackendError> {
     let bytes = tokio::fs::read(canonical_path).await?;
-    let digest = hex::encode(Sha256::digest(&bytes));
-    let text = String::from_utf8_lossy(&bytes).into_owned();
-    let all_lines: Vec<&str> = text.lines().collect();
-    let total_lines = all_lines.len();
-
-    let content = match range {
-        Some(r) => {
-            let start = r.start_line.saturating_sub(1).min(total_lines);
-            let end = start.saturating_add(r.limit_lines).min(total_lines);
-            all_lines[start..end].join("\n")
-        }
-        None => text,
-    };
-
-    Ok(FileSlice {
-        content,
-        total_lines,
-        sha256: digest,
-    })
+    Ok(FileSlice::from_bytes(&bytes, range))
 }
 
 pub(crate) async fn write_local_file_atomic(

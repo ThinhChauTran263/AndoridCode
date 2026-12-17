@@ -1,0 +1,959 @@
+diff --git a/rust/crates/ac-agent/src/tools_dispatch.rs b/rust/crates/ac-agent/src/tools_dispatch.rs
+index 15d6ce19..5b865ddb 100644
+--- a/rust/crates/ac-agent/src/tools_dispatch.rs
++++ b/rust/crates/ac-agent/src/tools_dispatch.rs
+@@ -1556,6 +1556,60 @@ impl ToolDispatcher {
+         Ok((canonical, rel))
+     }
+ 
++    /// True when the active backend has no local workspace disk (e.g. `RemoteSshBackend`): workspace
++    /// files must then be accessed only through `ExecutionBackend::workspace_fs` (I-5, BUG-3).
++    fn uses_remote_workspace_fs(&self) -> bool {
++        !self
++            .backend
++            .capabilities()
++            .contains(ac_backend::Capabilities::LOCAL_FS)
++    }
++
++    fn active_workspace_fs(&self) -> Arc<dyn ac_backend::WorkspaceFs> {
++        let ws_ref =
++            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
++        self.backend.workspace_fs(&ws_ref)
++    }
++
++    /// Resolves a tool path to a workspace-relative [`ac_backend::WsPath`] WITHOUT touching the
++    /// local disk. `..` escapes are rejected by `WsPath::parse` (I-6); absolute paths are accepted
++    /// only when they point inside the local workspace placeholder root.
++    fn resolve_ws_path_from_cwd(&self, raw_path: &str) -> Result<ac_backend::WsPath, String> {
++        let normalized = raw_path.replace('\\', "/");
++        let roots = [
++            self.jail.workspace_root().to_path_buf(),
++            self.workspace_root.clone(),
++        ];
++        let rel_of = |p: &Path| {
++            roots.iter().find_map(|r| {
++                p.strip_prefix(r)
++                    .ok()
++                    .map(|rel| rel.to_string_lossy().replace('\\', "/"))
++            })
++        };
++        let rel_str = if Path::new(raw_path).is_absolute() {
++            rel_of(Path::new(raw_path)).ok_or_else(|| {
++                format!(
++                    "path error: absolute path '{raw_path}' is outside the remote workspace; use a workspace-relative path"
++                )
++            })?
++        } else if normalized.starts_with('/') {
++            return Err(format!(
++                "path error: absolute path '{raw_path}' is not allowed on a remote workspace"
++            ));
++        } else if normalized == ".androidcode" || normalized.starts_with(".androidcode/") {
++            normalized
++        } else {
++            let cwd_rel = rel_of(&self.current_cwd).unwrap_or_default();
++            if cwd_rel.is_empty() {
++                normalized
++            } else {
++                format!("{cwd_rel}/{normalized}")
++            }
++        };
++        ac_backend::WsPath::parse(&rel_str).map_err(|e| format!("path error: {e}"))
++    }
++
+     fn lookup_tool_schema(&self, tool_name: &str) -> Option<Value> {
+         if let Some(def) = builtin_tool_definitions()
+             .into_iter()
+@@ -1606,6 +1660,24 @@ impl ToolDispatcher {
+         rel_path: &str,
+         canonical: &Path,
+         op_kind: &str, // "write" | "edit" | "delete"
++    ) -> Result<Option<String>, String> {
++        self.check_fs_observation_with(
++            rel_path,
++            op_kind,
++            || std::fs::read(canonical).ok(),
++            || canonical.exists(),
++        )
++    }
++
++    /// Backend-agnostic core of [`Self::check_fs_observation_before_mutate`]: `current` yields the
++    /// file's present bytes (None = unreadable/absent) and `exists` whether it exists, so remote
++    /// (`WorkspaceFs`) workspaces hash the REMOTE file instead of the local placeholder (BUG-3).
++    fn check_fs_observation_with(
++        &self,
++        rel_path: &str,
++        op_kind: &str, // "write" | "edit" | "delete"
++        current: impl FnOnce() -> Option<Vec<u8>>,
++        exists: impl FnOnce() -> bool,
+     ) -> Result<Option<String>, String> {
+         let prior = self
+             .fs_observations
+@@ -1623,8 +1695,8 @@ impl ToolDispatcher {
+             let kind = obs.get("kind").and_then(Value::as_str).unwrap_or("");
+             if kind == "present" {
+                 if let Some(expected_sha) = obs.get("version").and_then(Value::as_str) {
+-                    match std::fs::read(canonical) {
+-                        Ok(bytes) => {
++                    match current() {
++                        Some(bytes) => {
+                             let current_sha = sha256_hex(&bytes);
+                             if current_sha != expected_sha {
+                                 return Err(format!(
+@@ -1632,14 +1704,14 @@ impl ToolDispatcher {
+                                 ));
+                             }
+                         }
+-                        Err(_) => {
++                        None => {
+                             return Err(format!(
+                                 "FS_STALE_VERSION: '{rel_path}' was removed externally since last read_file. Re-read before modifying."
+                             ));
+                         }
+                     }
+                 }
+-            } else if kind == "absent" && op_kind == "write" && canonical.exists() {
++            } else if kind == "absent" && op_kind == "write" && exists() {
+                 return Err(format!(
+                     "FS_STALE_VERSION: '{rel_path}' was observed absent but now exists on disk. Re-read '{rel_path}' before overwriting."
+                 ));
+@@ -2120,6 +2192,31 @@ impl ToolDispatcher {
+             pre_injected_contexts.push(note);
+         }
+ 
++        // BUG-3 (I-6): on a remote (WorkspaceFs) workspace a path that `WsPath` rejects can never
++        // be served, even if approved, so fail fast instead of parking on an approval that is
++        // meaningless (and would block the turn until a human answers).
++        if self.uses_remote_workspace_fs()
++            && matches!(eff_name.as_str(), "read_file" | "write_file")
++        {
++            if let Some(raw) = parsed_args.get("path").and_then(Value::as_str) {
++                if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
++                    return self.finish_tool(
++                        turn_id,
++                        call_id,
++                        &eff_name,
++                        &target_summary,
++                        None,
++                        &parsed_args,
++                        &repaired_args_json,
++                        e,
++                        true,
++                        1,
++                        Vec::new(),
++                    );
++                }
++            }
++        }
++
+         // Determine if candidate path escapes workspace
+         let outside_workspace =
+             check_path_outside_workspace(&self.jail, &self.current_cwd, &eff_name, &parsed_args);
+@@ -3078,10 +3175,6 @@ impl ToolDispatcher {
+         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+             return ("missing required argument 'path'".into(), true, 1);
+         };
+-        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+-            Ok(v) => v,
+-            Err(e) => return (e, true, 1),
+-        };
+         let range = args.get("start_line").and_then(Value::as_u64).map(|s| {
+             let lim = args
+                 .get("limit_lines")
+@@ -3098,6 +3191,13 @@ impl ToolDispatcher {
+             .and_then(|(lang, _)| lang)
+             .map(|l| format!("lang={l}, "))
+             .unwrap_or_default();
++        if self.uses_remote_workspace_fs() {
++            return self.exec_read_file_remote(path_str, range, &lang).await;
++        }
++        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
++            Ok(v) => v,
++            Err(e) => return (e, true, 1),
++        };
+         match self.backend.read_file(&canonical, range).await {
+             Ok(slice) => {
+                 self.record_fs_observation_present(&rel_path, &slice.sha256);
+@@ -3119,6 +3219,98 @@ impl ToolDispatcher {
+         }
+     }
+ 
++    /// BUG-3: `read_file` on a workspace without `LOCAL_FS` reads through `WorkspaceFs` (SftpFs).
++    async fn exec_read_file_remote(
++        &self,
++        path_str: &str,
++        range: Option<LineRange>,
++        lang: &str,
++    ) -> (String, bool, i32) {
++        let wp = match self.resolve_ws_path_from_cwd(path_str) {
++            Ok(p) => p,
++            Err(e) => return (e, true, 1),
++        };
++        let rel_path = wp.as_str().to_string();
++        let fs = self.active_workspace_fs();
++        match fs.read(&wp).await {
++            Ok(bytes) => {
++                let slice = ac_backend::FileSlice::from_bytes(&bytes, range);
++                self.record_fs_observation_present(&rel_path, &slice.sha256);
++                (
++                    format!(
++                        "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
++                        slice.total_lines, slice.sha256, slice.content
++                    ),
++                    false,
++                    0,
++                )
++            }
++            Err(e) => {
++                if matches!(e, ac_backend::FsError::NotFound(_)) {
++                    self.record_fs_observation_absent(&rel_path);
++                }
++                (format!("read_file failed: {e}"), true, 1)
++            }
++        }
++    }
++
++    /// BUG-3: `write_file` on a workspace without `LOCAL_FS` writes through `WorkspaceFs` (SftpFs);
++    /// the stale-version guard hashes the REMOTE file, never the local placeholder.
++    async fn exec_write_file_remote(
++        &mut self,
++        path_str: &str,
++        content: &str,
++    ) -> (String, bool, i32) {
++        let wp = match self.resolve_ws_path_from_cwd(path_str) {
++            Ok(p) => p,
++            Err(e) => return (e, true, 1),
++        };
++        let rel_path = wp.as_str().to_string();
++        let fs = self.active_workspace_fs();
++        let current = match fs.read(&wp).await {
++            Ok(bytes) => Some(bytes),
++            Err(ac_backend::FsError::NotFound(_)) => None,
++            Err(e) => {
++                return (
++                    format!("write_file failed: cannot read remote '{rel_path}': {e}"),
++                    true,
++                    1,
++                )
++            }
++        };
++        let obs_warn = match self.check_fs_observation_with(
++            &rel_path,
++            "write",
++            || current.clone(),
++            || current.is_some(),
++        ) {
++            Ok(w) => w.unwrap_or_default(),
++            Err(e) => return (e, true, 1),
++        };
++        let before = current
++            .as_deref()
++            .map(|b| String::from_utf8_lossy(b).into_owned())
++            .unwrap_or_default();
++        let (lines_added, lines_removed) = compute_line_add_del(&before, content);
++        let total_lines = content.lines().count();
++        match fs.write_atomic(&wp, content.as_bytes()).await {
++            Ok(()) => {
++                let new_sha = sha256_hex(content.as_bytes());
++                self.record_fs_observation_present(&rel_path, &new_sha);
++                self.record_replay_edit("Write", &rel_path, before, content.to_string());
++                (
++                    format!(
++                        "Wrote {total_lines} lines ({} bytes) to {path_str} (+{lines_added} -{lines_removed} lines){obs_warn}",
++                        content.len()
++                    ),
++                    false,
++                    0,
++                )
++            }
++            Err(e) => (format!("write_file failed: {e}"), true, 1),
++        }
++    }
++
+     async fn exec_web_fetch(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+         let Some(url) = args.get("url").and_then(Value::as_str) else {
+             return ("missing required argument 'url'".into(), true, 1);
+@@ -4596,6 +4788,9 @@ impl ToolDispatcher {
+                 let Some(content) = args.get("content").and_then(Value::as_str) else {
+                     return ("missing required argument 'content'".into(), true, 1);
+                 };
++                if self.uses_remote_workspace_fs() {
++                    return self.exec_write_file_remote(path_str, content).await;
++                }
+                 let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+                     Ok(v) => v,
+                     Err(e) => return (e, true, 1),
+diff --git a/rust/crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs b/rust/crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs
+new file mode 100644
+index 00000000..4da0fcd6
+--- /dev/null
++++ b/rust/crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs
+@@ -0,0 +1,280 @@
++//! BUG-3: on an SSH workspace (`RemoteSshBackend`, no `Capabilities::LOCAL_FS`) the agent tools
++//! `read_file` / `write_file` must operate on the REMOTE workspace through `WorkspaceFs` (SftpFs),
++//! never on the local placeholder directory (I-5). Runs against a REAL Docker openssh-server.
++//! Harness env: `ANDROIDCODE_TEST_SSH_PORT`, `ANDROIDCODE_TEST_SSH_KEY`, `ANDROIDCODE_TEST_SSH_REQUIRED=1`.
++
++use std::collections::BTreeMap;
++use std::path::PathBuf;
++use std::sync::Arc;
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++use ac_agent::{ApprovalBroker, EventEmitter, MemoryStore, ToolDispatcher};
++use ac_backend::{
++    EncryptedSshKeyStore, ExecutionBackend, HostKeyPolicy, KnownHostsStore, RemoteSshBackend,
++    SftpFs, SshAuth, SshConnectConfig, SshCore, WorkspaceFs, WsPath,
++};
++use ac_protocol::v1::SessionEvent;
++use ac_sandbox::ApprovalPolicy;
++use ac_storage::Storage;
++use ac_tools::{CheckpointStore, PreviewFeedbackStore};
++use tempfile::TempDir;
++use tokio::sync::broadcast;
++use tokio_util::sync::CancellationToken;
++
++async fn live_core(dir: &TempDir) -> Option<SshCore> {
++    let Ok(port_str) = std::env::var("ANDROIDCODE_TEST_SSH_PORT") else {
++        assert!(
++            std::env::var("ANDROIDCODE_TEST_SSH_REQUIRED").is_err(),
++            "ANDROIDCODE_TEST_SSH_REQUIRED is set but ANDROIDCODE_TEST_SSH_PORT is missing"
++        );
++        return None;
++    };
++    let port: u16 = port_str.parse().expect("valid test ssh port");
++    let host = std::env::var("ANDROIDCODE_TEST_SSH_HOST").unwrap_or_else(|_| "127.0.0.1".into());
++    let user = std::env::var("ANDROIDCODE_TEST_SSH_USER").unwrap_or_else(|_| "acdev".into());
++    let key_path =
++        PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").expect("ANDROIDCODE_TEST_SSH_KEY"));
++
++    let known_hosts =
++        Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).expect("known_hosts"));
++    let probed = SshCore::probe_host_key(&host, port, Duration::from_secs(10))
++        .await
++        .expect("probe host key");
++    known_hosts
++        .pin_host_key(&host, port, &probed.key_type, &probed.fingerprint_sha256)
++        .expect("pin host key");
++
++    let key_pem = std::fs::read_to_string(&key_path).expect("read ephemeral test key");
++    let key_store = Arc::new(EncryptedSshKeyStore::from_keystore_secret(
++        dir.path().join("secrets"),
++        b"bug-3-agent-tool-test-master-key",
++    ));
++    key_store
++        .import_and_store("bug-3-agent", &key_pem, None)
++        .expect("import key");
++
++    let cfg = SshConnectConfig::new(
++        host,
++        port,
++        user,
++        SshAuth::KeyStoreRef {
++            store: key_store,
++            key_id: "bug-3-agent".into(),
++        },
++        known_hosts,
++    )
++    .with_policy(HostKeyPolicy::Strict);
++    let core = SshCore::new(cfg);
++    core.connect().await.expect("connect to docker sshd");
++    Some(core)
++}
++
++async fn sh(core: &SshCore, cmd: &str) -> i32 {
++    core.exec(
++        cmd,
++        &BTreeMap::new(),
++        Duration::from_secs(30),
++        CancellationToken::new(),
++    )
++    .await
++    .expect("remote exec")
++    .exit_code
++}
++
++fn ws(p: &str) -> WsPath {
++    WsPath::parse(p).expect("valid ws path")
++}
++
++fn make_dispatcher(dir: &TempDir, backend: Arc<dyn ExecutionBackend>) -> ToolDispatcher {
++    let local_ws = dir.path().join("ws");
++    std::fs::create_dir_all(&local_ws).expect("mkdir ws");
++    let storage = Storage::open(&dir.path().join("db.sqlite")).expect("open storage");
++    let (tx, _rx) = broadcast::channel::<SessionEvent>(64);
++    let emitter = EventEmitter {
++        session_id: "sess-bug-3".to_string(),
++        storage: storage.clone(),
++        tx,
++    };
++    let cp = Arc::new(CheckpointStore::new(dir.path().join("cp")));
++    let mut disp = ToolDispatcher::new(
++        "ws-bug-3".to_string(),
++        local_ws,
++        Vec::new(),
++        ApprovalPolicy::default(),
++        backend,
++        cp,
++        ApprovalBroker::default(),
++        PreviewFeedbackStore::default(),
++        MemoryStore::new(Some(storage)),
++        None,
++        None,
++        emitter,
++    )
++    .expect("dispatcher");
++    // Approval is not under test here; auto-approve writes so the tool body actually runs.
++    disp.full_access_mode = true;
++    disp
++}
++
++#[tokio::test]
++async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk() {
++    let dir = TempDir::new().expect("tempdir");
++    let Some(core) = live_core(&dir).await else {
++        return;
++    };
++    let nanos = SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map(|d| d.as_nanos())
++        .unwrap_or(0);
++    let root = format!("ac-bug3-agent-{nanos}");
++    assert_eq!(sh(&core, &format!("mkdir -p {root}")).await, 0);
++    let sftp = SftpFs::new(core.clone(), root.clone());
++    sftp.write_atomic(&ws("a.txt"), b"REMOTE-CONTENT line1\nline2\n")
++        .await
++        .expect("seed remote a.txt");
++
++    let backend: Arc<dyn ExecutionBackend> =
++        Arc::new(RemoteSshBackend::with_ssh_core(core.clone(), root.clone()));
++    let mut disp = make_dispatcher(&dir, backend);
++    let local_ws = dir.path().join("ws");
++    std::fs::write(local_ws.join("a.txt"), b"LOCAL-ONLY-CONTENT\n").expect("seed local a.txt");
++
++    // read_file must return REMOTE bytes.
++    let r = disp
++        .execute_tool(
++            "t1",
++            "c1",
++            "read_file",
++            r#"{"path":"a.txt"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(!r.is_error, "read_file failed: {}", r.content);
++    assert!(
++        r.content.contains("REMOTE-CONTENT") && !r.content.contains("LOCAL-ONLY-CONTENT"),
++        "read_file did not read the remote workspace: {}",
++        r.content
++    );
++    assert!(r.content.contains("total_lines=2"), "{}", r.content);
++
++    // Line range on remote.
++    let r2 = disp
++        .execute_tool(
++            "t1",
++            "c2",
++            "read_file",
++            r#"{"path":"a.txt","start_line":2,"limit_lines":1}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(!r2.is_error, "{}", r2.content);
++    assert!(
++        r2.content.contains("line2") && !r2.content.contains("REMOTE-CONTENT"),
++        "{}",
++        r2.content
++    );
++
++    // write_file of a NEW nested file lands on the remote host only.
++    let w = disp
++        .execute_tool(
++            "t1",
++            "c3",
++            "write_file",
++            r#"{"path":"sub/b.txt","content":"written-remote\n"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(!w.is_error, "write_file failed: {}", w.content);
++    assert_eq!(
++        sftp.read(&ws("sub/b.txt")).await.expect("remote b.txt"),
++        b"written-remote\n"
++    );
++    assert!(
++        !local_ws.join("sub").join("b.txt").exists(),
++        "write_file created a LOCAL file"
++    );
++
++    // Overwrite after read: stale-version guard must hash the REMOTE file, then write remote.
++    let w2 = disp
++        .execute_tool(
++            "t1",
++            "c4",
++            "write_file",
++            r#"{"path":"a.txt","content":"REMOTE-V2\n"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(!w2.is_error, "overwrite failed: {}", w2.content);
++    assert_eq!(
++        sftp.read(&ws("a.txt")).await.expect("remote a.txt"),
++        b"REMOTE-V2\n"
++    );
++    assert_eq!(
++        std::fs::read(local_ws.join("a.txt")).expect("local a.txt"),
++        b"LOCAL-ONLY-CONTENT\n",
++        "local placeholder file must stay untouched"
++    );
++
++    // External remote change after read must be detected as stale (remote hash, not local).
++    let r3 = disp
++        .execute_tool(
++            "t1",
++            "c5",
++            "read_file",
++            r#"{"path":"a.txt"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(!r3.is_error, "{}", r3.content);
++    sftp.write_atomic(&ws("a.txt"), b"CHANGED-EXTERNALLY\n")
++        .await
++        .expect("external remote edit");
++    disp.strict_read_before_edit = true;
++    let w3 = disp
++        .execute_tool(
++            "t1",
++            "c6",
++            "write_file",
++            r#"{"path":"a.txt","content":"SHOULD-NOT-LAND\n"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(w3.is_error, "stale remote write must be rejected");
++    assert!(w3.content.contains("FS_STALE_VERSION"), "{}", w3.content);
++    assert_eq!(
++        sftp.read(&ws("a.txt")).await.expect("remote a.txt"),
++        b"CHANGED-EXTERNALLY\n"
++    );
++
++    // Missing remote file -> clean error; path escape -> rejected.
++    let miss = disp
++        .execute_tool(
++            "t1",
++            "c7",
++            "read_file",
++            r#"{"path":"nope.txt"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(miss.is_error);
++    let esc = disp
++        .execute_tool(
++            "t1",
++            "c8",
++            "read_file",
++            r#"{"path":"../../etc/passwd"}"#,
++            CancellationToken::new(),
++        )
++        .await;
++    assert!(
++        esc.is_error,
++        "path escape must be rejected: {}",
++        esc.content
++    );
++    // Must not leak /etc/passwd content (passwd line format `root:x:0:0:`); the standard
++    // error text "path escapes workspace root: ..." legitimately contains the bare token `root:`.
++    assert!(!esc.content.contains("root:x:0:0"), "{}", esc.content);
++    assert!(esc.content.contains("path error"), "{}", esc.content);
++
++    let _ = sh(&core, &format!("rm -rf {root}")).await;
++}
+diff --git a/rust/crates/ac-backend/src/backends.rs b/rust/crates/ac-backend/src/backends.rs
+index 40e11022..cca779a6 100644
+--- a/rust/crates/ac-backend/src/backends.rs
++++ b/rust/crates/ac-backend/src/backends.rs
+@@ -831,19 +831,33 @@ impl ExecutionBackend for RemoteSshBackend {
+         }
+     }
+ 
++    /// BUG-3 (I-5): legacy path-based I/O receives a LOCAL canonical path, which is meaningless for
++    /// a remote workspace. Fail closed instead of silently reading the device disk; callers must use
++    /// [`ExecutionBackend::workspace_fs`] (SFTP) for remote workspace files.
+     async fn read_file(
+         &self,
+         canonical_path: &Path,
+-        range: Option<LineRange>,
++        _range: Option<LineRange>,
+     ) -> Result<FileSlice, BackendError> {
+-        read_local_file_slice(canonical_path, range).await
++        Err(remote_legacy_io_error("read_file", canonical_path))
+     }
+ 
+-    async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
+-        write_local_file_atomic(canonical_path, content).await
++    /// BUG-3 (I-5): see [`Self::read_file`]; never writes the local disk.
++    async fn write_file(&self, canonical_path: &Path, _content: &[u8]) -> Result<(), BackendError> {
++        Err(remote_legacy_io_error("write_file", canonical_path))
+     }
+ }
+ 
++fn remote_legacy_io_error(op: &str, canonical_path: &Path) -> BackendError {
++    BackendError::coded(
++        BackendErrorCode::UnsupportedOnRemoteWorkspace,
++        format!(
++            "{op} on a remote SSH workspace must go through workspace_fs (SFTP); refusing local path {}",
++            canonical_path.display()
++        ),
++    )
++}
++
+ /// Fail-closed backend returned when a requested workspace backend is not configured or reachable.
+ /// Local workspace file inspection still works while command execution returns a clear `Unavailable` error.
+ #[derive(Debug, Clone)]
+diff --git a/rust/crates/ac-backend/src/lib.rs b/rust/crates/ac-backend/src/lib.rs
+index e1f65efe..facee9bf 100644
+--- a/rust/crates/ac-backend/src/lib.rs
++++ b/rust/crates/ac-backend/src/lib.rs
+@@ -442,6 +442,32 @@ pub struct FileSlice {
+     pub sha256: String,
+ }
+ 
++impl FileSlice {
++    /// Builds a slice (optional 1-based line range + SHA-256 of the FULL content) from raw bytes.
++    /// Shared by local reads and `WorkspaceFs`-backed (remote) reads so both report identical
++    /// `total_lines` / `sha256` values (BUG-3).
++    pub fn from_bytes(bytes: &[u8], range: Option<LineRange>) -> Self {
++        use sha2::Digest;
++        let sha256 = hex::encode(sha2::Sha256::digest(bytes));
++        let text = String::from_utf8_lossy(bytes).into_owned();
++        let all_lines: Vec<&str> = text.lines().collect();
++        let total_lines = all_lines.len();
++        let content = match range {
++            Some(r) => {
++                let start = r.start_line.saturating_sub(1).min(total_lines);
++                let end = start.saturating_add(r.limit_lines).min(total_lines);
++                all_lines[start..end].join("\n")
++            }
++            None => text,
++        };
++        Self {
++            content,
++            total_lines,
++            sha256,
++        }
++    }
++}
++
+ #[derive(Debug, Error)]
+ pub enum BackendError {
+     #[error("io error: {0}")]
+diff --git a/rust/crates/ac-backend/src/local_pack.rs b/rust/crates/ac-backend/src/local_pack.rs
+index e7bdf30b..73c44294 100644
+--- a/rust/crates/ac-backend/src/local_pack.rs
++++ b/rust/crates/ac-backend/src/local_pack.rs
+@@ -5,7 +5,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+ use std::sync::Arc;
+ 
+ use async_trait::async_trait;
+-use sha2::{Digest, Sha256};
+ use tokio::process::Command;
+ use tokio_util::sync::CancellationToken;
+ 
+@@ -56,25 +55,7 @@ pub(crate) async fn read_local_file_slice(
+     range: Option<LineRange>,
+ ) -> Result<FileSlice, BackendError> {
+     let bytes = tokio::fs::read(canonical_path).await?;
+-    let digest = hex::encode(Sha256::digest(&bytes));
+-    let text = String::from_utf8_lossy(&bytes).into_owned();
+-    let all_lines: Vec<&str> = text.lines().collect();
+-    let total_lines = all_lines.len();
+-
+-    let content = match range {
+-        Some(r) => {
+-            let start = r.start_line.saturating_sub(1).min(total_lines);
+-            let end = start.saturating_add(r.limit_lines).min(total_lines);
+-            all_lines[start..end].join("\n")
+-        }
+-        None => text,
+-    };
+-
+-    Ok(FileSlice {
+-        content,
+-        total_lines,
+-        sha256: digest,
+-    })
++    Ok(FileSlice::from_bytes(&bytes, range))
+ }
+ 
+ pub(crate) async fn write_local_file_atomic(
+diff --git a/rust/crates/ac-backend/tests/bug_3_remote_rw_tests.rs b/rust/crates/ac-backend/tests/bug_3_remote_rw_tests.rs
+new file mode 100644
+index 00000000..c6262a30
+--- /dev/null
++++ b/rust/crates/ac-backend/tests/bug_3_remote_rw_tests.rs
+@@ -0,0 +1,151 @@
++//! BUG-3: `RemoteSshBackend::read_file` / `write_file` must never touch the LOCAL disk (I-5).
++//! Exercised against a REAL Docker `lscr.io/linuxserver/openssh-server` (same harness env as
++//! `p2_02_sftp_fs_tests.rs`). `ANDROIDCODE_TEST_SSH_REQUIRED=1` turns a missing harness into a failure.
++//!
++//! Errors are propagated with `?` (no `expect()`), so this file adds nothing to the
++//! workspace `clippy::expect_used` set under `-D warnings`.
++
++use std::collections::BTreeMap;
++use std::path::PathBuf;
++use std::sync::Arc;
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++use ac_backend::{
++    BackendError, BackendErrorCode, EncryptedSshKeyStore, ExecutionBackend, HostKeyPolicy,
++    KnownHostsStore, RemoteSshBackend, SshAuth, SshConnectConfig, SshCore,
++};
++use tempfile::TempDir;
++use tokio_util::sync::CancellationToken;
++
++type TestResult<T = ()> = Result<T, String>;
++
++trait Ctx<T> {
++    fn ctx(self, what: &str) -> TestResult<T>;
++}
++
++impl<T, E: std::fmt::Display> Ctx<T> for Result<T, E> {
++    fn ctx(self, what: &str) -> TestResult<T> {
++        self.map_err(|e| format!("{what}: {e}"))
++    }
++}
++
++async fn live_core(dir: &TempDir) -> TestResult<Option<SshCore>> {
++    let Ok(port_str) = std::env::var("ANDROIDCODE_TEST_SSH_PORT") else {
++        if std::env::var("ANDROIDCODE_TEST_SSH_REQUIRED").is_ok() {
++            return Err(
++                "ANDROIDCODE_TEST_SSH_REQUIRED is set but ANDROIDCODE_TEST_SSH_PORT is missing"
++                    .into(),
++            );
++        }
++        return Ok(None);
++    };
++    let port: u16 = port_str.parse().ctx("valid test ssh port")?;
++    let host = std::env::var("ANDROIDCODE_TEST_SSH_HOST").unwrap_or_else(|_| "127.0.0.1".into());
++    let user = std::env::var("ANDROIDCODE_TEST_SSH_USER").unwrap_or_else(|_| "acdev".into());
++    let key_path =
++        PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").ctx("ANDROIDCODE_TEST_SSH_KEY")?);
++
++    let known_hosts =
++        Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).ctx("known_hosts")?);
++    let probed = SshCore::probe_host_key(&host, port, Duration::from_secs(10))
++        .await
++        .ctx("probe host key")?;
++    known_hosts
++        .pin_host_key(&host, port, &probed.key_type, &probed.fingerprint_sha256)
++        .ctx("pin host key")?;
++
++    let key_pem = std::fs::read_to_string(&key_path).ctx("read ephemeral test key")?;
++    let key_store = Arc::new(EncryptedSshKeyStore::from_keystore_secret(
++        dir.path().join("secrets"),
++        b"bug-3-remote-rw-test-master-key",
++    ));
++    key_store
++        .import_and_store("bug-3", &key_pem, None)
++        .ctx("import key")?;
++
++    let cfg = SshConnectConfig::new(
++        host,
++        port,
++        user,
++        SshAuth::KeyStoreRef {
++            store: key_store,
++            key_id: "bug-3".into(),
++        },
++        known_hosts,
++    )
++    .with_policy(HostKeyPolicy::Strict);
++    let core = SshCore::new(cfg);
++    core.connect().await.ctx("connect to docker sshd")?;
++    Ok(Some(core))
++}
++
++fn is_unsupported_remote(err: &BackendError) -> bool {
++    matches!(
++        err,
++        BackendError::Coded {
++            code: BackendErrorCode::UnsupportedOnRemoteWorkspace,
++            ..
++        }
++    )
++}
++
++#[tokio::test]
++async fn live_remote_backend_legacy_read_write_never_touch_local_disk() -> TestResult {
++    let dir = TempDir::new().ctx("tempdir")?;
++    let Some(core) = live_core(&dir).await? else {
++        return Ok(());
++    };
++    let nanos = SystemTime::now()
++        .duration_since(UNIX_EPOCH)
++        .map(|d| d.as_nanos())
++        .unwrap_or(0);
++    let root = format!("ac-bug3-legacy-{nanos}");
++    let out = core
++        .exec(
++            &format!("mkdir -p {root}"),
++            &BTreeMap::new(),
++            Duration::from_secs(30),
++            CancellationToken::new(),
++        )
++        .await
++        .ctx("remote mkdir")?;
++    assert_eq!(out.exit_code, 0);
++    let backend = RemoteSshBackend::with_ssh_core(core.clone(), root.clone());
++
++    let local = dir.path().join("local-only.txt");
++    std::fs::write(&local, b"LOCAL-DISK-CONTENT\n").ctx("write local file")?;
++
++    // Legacy read_file with a LOCAL canonical path must fail closed, not leak local bytes.
++    let read = backend.read_file(&local, None).await;
++    match read {
++        Ok(slice) => panic!(
++            "RemoteSshBackend::read_file read the LOCAL disk (content={:?})",
++            slice.content
++        ),
++        Err(e) => assert!(is_unsupported_remote(&e), "unexpected error: {e}"),
++    }
++
++    // Legacy write_file must fail closed and leave the local file untouched.
++    let write = backend.write_file(&local, b"OVERWRITTEN").await;
++    match write {
++        Ok(()) => panic!("RemoteSshBackend::write_file wrote to the LOCAL disk"),
++        Err(e) => assert!(is_unsupported_remote(&e), "unexpected error: {e}"),
++    }
++    assert_eq!(
++        std::fs::read(&local).ctx("re-read local")?,
++        b"LOCAL-DISK-CONTENT\n"
++    );
++    let fresh = dir.path().join("never-created.txt");
++    assert!(backend.write_file(&fresh, b"x").await.is_err());
++    assert!(!fresh.exists(), "write_file created a LOCAL file");
++
++    let _ = core
++        .exec(
++            &format!("rm -rf {root}"),
++            &BTreeMap::new(),
++            Duration::from_secs(30),
++            CancellationToken::new(),
++        )
++        .await;
++    Ok(())
++}
+diff --git a/rust/crates/ac-daemon/src/handlers.rs b/rust/crates/ac-daemon/src/handlers.rs
+index 12f1c38b..5fca546f 100644
+--- a/rust/crates/ac-daemon/src/handlers.rs
++++ b/rust/crates/ac-daemon/src/handlers.rs
+@@ -2128,6 +2128,18 @@ impl CoreDaemon {
+             Ok(pair) => pair,
+             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
+         };
++        // BUG-3 (I-5): a workspace without LOCAL_FS (RemoteSsh) is served via WorkspaceFs (SFTP),
++        // never via the local placeholder disk.
++        if !backend
++            .capabilities()
++            .contains(ac_backend::Capabilities::LOCAL_FS)
++        {
++            let fs = backend.workspace_fs(&ac_backend::WorkspaceRef::new(
++                ws_rec.id.clone(),
++                PathBuf::from(&ws_rec.root_path),
++            ));
++            return Self::file_read_via_workspace_fs(req_id, fs, req).await;
++        }
+         let ws_root = PathBuf::from(&ws_rec.root_path);
+         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
+             Ok(j) => j,
+@@ -2169,6 +2181,18 @@ impl CoreDaemon {
+             Ok(pair) => pair,
+             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
+         };
++        // BUG-3 (I-5): a workspace without LOCAL_FS (RemoteSsh) is served via WorkspaceFs (SFTP),
++        // never via the local placeholder disk.
++        if !backend
++            .capabilities()
++            .contains(ac_backend::Capabilities::LOCAL_FS)
++        {
++            let fs = backend.workspace_fs(&ac_backend::WorkspaceRef::new(
++                ws_rec.id.clone(),
++                PathBuf::from(&ws_rec.root_path),
++            ));
++            return Self::file_write_via_workspace_fs(req_id, fs, req).await;
++        }
+         let ws_root = PathBuf::from(&ws_rec.root_path);
+         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
+             Ok(j) => j,
+@@ -2194,6 +2218,71 @@ impl CoreDaemon {
+         }
+     }
+ 
++    /// BUG-3 (I-5): `FileRead` for a workspace without LOCAL_FS goes through `WorkspaceFs` (SFTP).
++    /// `WsPath::parse` rejects `..` escapes and absolute paths (I-6).
++    async fn file_read_via_workspace_fs(
++        req_id: u64,
++        fs: std::sync::Arc<dyn ac_backend::WorkspaceFs>,
++        req: FileReadRequest,
++    ) -> ServerEnvelope {
++        let wp = match ac_backend::WsPath::parse(&req.relative_path.replace('\\', "/")) {
++            Ok(p) => p,
++            Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
++        };
++        let range = if req.start_line > 0 || req.limit_lines > 0 {
++            Some(LineRange {
++                start_line: (req.start_line as usize).max(1),
++                limit_lines: if req.limit_lines == 0 {
++                    500
++                } else {
++                    req.limit_lines as usize
++                },
++            })
++        } else {
++            None
++        };
++        match fs.read(&wp).await {
++            Ok(bytes) => {
++                let slice = ac_backend::FileSlice::from_bytes(&bytes, range);
++                ServerEnvelope {
++                    request_id: req_id,
++                    payload: Some(server_envelope::Payload::FileRead(FileReadResponse {
++                        relative_path: req.relative_path,
++                        content: slice.content,
++                        total_lines: slice.total_lines as u32,
++                        sha256: slice.sha256,
++                    })),
++                }
++            }
++            Err(e) => error_envelope(req_id, "IO_ERROR", e.to_string(), false),
++        }
++    }
++
++    /// BUG-3 (I-5): `FileWrite` for a workspace without LOCAL_FS goes through `WorkspaceFs` (SFTP).
++    async fn file_write_via_workspace_fs(
++        req_id: u64,
++        fs: std::sync::Arc<dyn ac_backend::WorkspaceFs>,
++        req: FileWriteRequest,
++    ) -> ServerEnvelope {
++        let wp = match ac_backend::WsPath::parse(&req.relative_path.replace('\\', "/")) {
++            Ok(p) => p,
++            Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
++        };
++        let bytes = req.content.as_bytes();
++        let digest = hex::encode(Sha256::digest(bytes));
++        match fs.write_atomic(&wp, bytes).await {
++            Ok(()) => ServerEnvelope {
++                request_id: req_id,
++                payload: Some(server_envelope::Payload::FileWrite(FileWriteResponse {
++                    relative_path: req.relative_path,
++                    bytes_written: bytes.len() as u64,
++                    sha256: digest,
++                })),
++            },
++            Err(e) => error_envelope(req_id, "IO_ERROR", e.to_string(), false),
++        }
++    }
++
+     fn handle_preview_console(&self, req_id: u64, req: PreviewConsoleEvent) -> ServerEnvelope {
+         self.preview_store.push(
+             &req.workspace_id,

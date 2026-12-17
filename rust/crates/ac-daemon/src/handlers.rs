@@ -2128,6 +2128,18 @@ impl CoreDaemon {
             Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        // BUG-3 (I-5): a workspace without LOCAL_FS (RemoteSsh) is served via WorkspaceFs (SFTP),
+        // never via the local placeholder disk.
+        if !backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS)
+        {
+            let fs = backend.workspace_fs(&ac_backend::WorkspaceRef::new(
+                ws_rec.id.clone(),
+                PathBuf::from(&ws_rec.root_path),
+            ));
+            return Self::file_read_via_workspace_fs(req_id, fs, req).await;
+        }
         let ws_root = PathBuf::from(&ws_rec.root_path);
         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
             Ok(j) => j,
@@ -2169,6 +2181,18 @@ impl CoreDaemon {
             Ok(pair) => pair,
             Err(e) => return error_envelope(req_id, "NOT_FOUND", e, false),
         };
+        // BUG-3 (I-5): a workspace without LOCAL_FS (RemoteSsh) is served via WorkspaceFs (SFTP),
+        // never via the local placeholder disk.
+        if !backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS)
+        {
+            let fs = backend.workspace_fs(&ac_backend::WorkspaceRef::new(
+                ws_rec.id.clone(),
+                PathBuf::from(&ws_rec.root_path),
+            ));
+            return Self::file_write_via_workspace_fs(req_id, fs, req).await;
+        }
         let ws_root = PathBuf::from(&ws_rec.root_path);
         let jail = match WorkspaceJail::new(ws_root, self.forbidden_roots()) {
             Ok(j) => j,
@@ -2182,6 +2206,71 @@ impl CoreDaemon {
         let bytes = req.content.as_bytes();
         let digest = hex::encode(Sha256::digest(bytes));
         match backend.write_file(&canonical, bytes).await {
+            Ok(()) => ServerEnvelope {
+                request_id: req_id,
+                payload: Some(server_envelope::Payload::FileWrite(FileWriteResponse {
+                    relative_path: req.relative_path,
+                    bytes_written: bytes.len() as u64,
+                    sha256: digest,
+                })),
+            },
+            Err(e) => error_envelope(req_id, "IO_ERROR", e.to_string(), false),
+        }
+    }
+
+    /// BUG-3 (I-5): `FileRead` for a workspace without LOCAL_FS goes through `WorkspaceFs` (SFTP).
+    /// `WsPath::parse` rejects `..` escapes and absolute paths (I-6).
+    async fn file_read_via_workspace_fs(
+        req_id: u64,
+        fs: std::sync::Arc<dyn ac_backend::WorkspaceFs>,
+        req: FileReadRequest,
+    ) -> ServerEnvelope {
+        let wp = match ac_backend::WsPath::parse(&req.relative_path.replace('\\', "/")) {
+            Ok(p) => p,
+            Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
+        };
+        let range = if req.start_line > 0 || req.limit_lines > 0 {
+            Some(LineRange {
+                start_line: (req.start_line as usize).max(1),
+                limit_lines: if req.limit_lines == 0 {
+                    500
+                } else {
+                    req.limit_lines as usize
+                },
+            })
+        } else {
+            None
+        };
+        match fs.read(&wp).await {
+            Ok(bytes) => {
+                let slice = ac_backend::FileSlice::from_bytes(&bytes, range);
+                ServerEnvelope {
+                    request_id: req_id,
+                    payload: Some(server_envelope::Payload::FileRead(FileReadResponse {
+                        relative_path: req.relative_path,
+                        content: slice.content,
+                        total_lines: slice.total_lines as u32,
+                        sha256: slice.sha256,
+                    })),
+                }
+            }
+            Err(e) => error_envelope(req_id, "IO_ERROR", e.to_string(), false),
+        }
+    }
+
+    /// BUG-3 (I-5): `FileWrite` for a workspace without LOCAL_FS goes through `WorkspaceFs` (SFTP).
+    async fn file_write_via_workspace_fs(
+        req_id: u64,
+        fs: std::sync::Arc<dyn ac_backend::WorkspaceFs>,
+        req: FileWriteRequest,
+    ) -> ServerEnvelope {
+        let wp = match ac_backend::WsPath::parse(&req.relative_path.replace('\\', "/")) {
+            Ok(p) => p,
+            Err(e) => return error_envelope(req_id, "SANDBOX_ERROR", e.to_string(), false),
+        };
+        let bytes = req.content.as_bytes();
+        let digest = hex::encode(Sha256::digest(bytes));
+        match fs.write_atomic(&wp, bytes).await {
             Ok(()) => ServerEnvelope {
                 request_id: req_id,
                 payload: Some(server_envelope::Payload::FileWrite(FileWriteResponse {

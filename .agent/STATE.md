@@ -27,3 +27,7 @@
 - P2-02 DONE; BUG-2 (S1, đóng B-04) DONE — `cargo test --workspace` 629 pass / 0 fail.
 - Task kế tiếp: **P2-03** (remote_safe chỉ khi có test thật trên SftpFs + grep sạch std::fs/tokio::fs/WalkBuilder/Command::new).
 - Còn mở có sẵn: B-01, B-02 (fmt drift, có check-fmt-regressions chặn drift mới), B-03 (clippy ac-agent type_complexity, ac-ported-economizer expect), B-05, B-06.
+
+## Cập nhật 2026-12-17T14:50+07:00
+- BUG-3 (S0, I-5: workspace SSH đọc/ghi ổ cục bộ) DONE — tool `read_file`/`write_file` + daemon FileRead/FileWrite qua `WorkspaceFs` (SftpFs); legacy I/O của `RemoteSshBackend` fail-closed.
+- Task kế tiếp: **P2-03**. Open BUG/FIX: `BUG-1` (S2, trước P2-10).

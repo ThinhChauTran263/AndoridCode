@@ -171,3 +171,9 @@
 - BUG-2 (S1) đã sửa: sàn `Write` cho tool `mcp__*` + chuyển chế độ `/permission full` vào evaluator connector. B-04 đóng; workspace test 629/0.
 - Bước kế tiếp: P2-03 → P2-04 → P2-05 → P2-09 → P3-01 → P3-03 → P3-04 → P4-01 → P4-03.
 - Lưu ý: clippy `-p ac-agent --lib -D warnings` vẫn exit 101 do B-03 có sẵn (so tập lỗi với HEAD trước khi kết luận hồi quy); `cargo fmt --check` exit 1 do B-02 có sẵn — dùng `scripts/check-fmt-regressions.ps1`.
+
+## CẬP NHẬT 2026-12-17T14:50+07:00 — BUG-3 DONE → tiếp tục từ P2-03
+- BUG-3 (S0): trên workspace không `LOCAL_FS`, `read_file`/`write_file` (tool agent, daemon) giờ đi qua `ExecutionBackend::workspace_fs` (SftpFs); `RemoteSshBackend::read_file/write_file` legacy trả `UnsupportedOnRemoteWorkspace`. Test tích hợp: `ac-backend/tests/bug_3_remote_rw_tests.rs`, `ac-agent/tests/bug_3_remote_read_write_tool_tests.rs` (cần env Docker sshd).
+- P2-03 lưu ý: `read_file`/`write_file` đã có đường remote thật → có thể là ứng viên `remote_safe = true` ĐẦU TIÊN, nhưng vẫn phải grep sạch `std::fs`/`tokio::fs`/`WalkBuilder`/`Command::new` trên đường chạy tool đó (đường local vẫn dùng `std::fs`; chỉ nhánh remote dùng WorkspaceFs).
+- Clippy workspace: so tập (file|message) với `.agent/evidence/BUG-3/clippy-set-BUG-3-r2.txt` (445) trước khi kết luận hồi quy. Gradle từ bash: `./gradlew.bat` trong `android/`, KHÔNG dùng `cmd.exe //c`.
+- Quét secret: dùng phương pháp ở `.agent/evidence/BUG-3/gfull-secret-scan-refined.log` (fixture `pem_scan.rs:105` chỉ có header PEM, sẽ khớp grep thô).

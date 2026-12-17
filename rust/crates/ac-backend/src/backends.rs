@@ -831,17 +831,31 @@ impl ExecutionBackend for RemoteSshBackend {
         }
     }
 
+    /// BUG-3 (I-5): legacy path-based I/O receives a LOCAL canonical path, which is meaningless for
+    /// a remote workspace. Fail closed instead of silently reading the device disk; callers must use
+    /// [`ExecutionBackend::workspace_fs`] (SFTP) for remote workspace files.
     async fn read_file(
         &self,
         canonical_path: &Path,
-        range: Option<LineRange>,
+        _range: Option<LineRange>,
     ) -> Result<FileSlice, BackendError> {
-        read_local_file_slice(canonical_path, range).await
+        Err(remote_legacy_io_error("read_file", canonical_path))
     }
 
-    async fn write_file(&self, canonical_path: &Path, content: &[u8]) -> Result<(), BackendError> {
-        write_local_file_atomic(canonical_path, content).await
+    /// BUG-3 (I-5): see [`Self::read_file`]; never writes the local disk.
+    async fn write_file(&self, canonical_path: &Path, _content: &[u8]) -> Result<(), BackendError> {
+        Err(remote_legacy_io_error("write_file", canonical_path))
     }
+}
+
+fn remote_legacy_io_error(op: &str, canonical_path: &Path) -> BackendError {
+    BackendError::coded(
+        BackendErrorCode::UnsupportedOnRemoteWorkspace,
+        format!(
+            "{op} on a remote SSH workspace must go through workspace_fs (SFTP); refusing local path {}",
+            canonical_path.display()
+        ),
+    )
 }
 
 /// Fail-closed backend returned when a requested workspace backend is not configured or reachable.

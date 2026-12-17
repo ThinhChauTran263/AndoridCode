@@ -211,3 +211,10 @@
 - Red→green: red_unit_exit=101 → green 0; `mcp_live_discovery...` before FAIL → after 0; `/permission full` test 0.
 - G-FULL: `cargo test --workspace` 629 pass / 0 fail / 1 ignored (có sẵn trên HEAD); clippy `-p ac-tools --lib` 0; `-p ac-agent --lib` 101 trùng tập lỗi HEAD (B-03); fmt drift trùng HEAD (B-02), `check-fmt-regressions` 0; NDK 16KB + verify-16kb 4/4; web-ui 15/15 + build 0; Gradle 0; sideloadRelease 0 `libproot`; Play compliance 0; anti-fake 0; secret scan 0.
 - Evidence: `.agent/evidence/BUG-2/`. Kế tiếp: P2-03.
+
+### 2026-12-17T14:50:00+07:00 — [BUG-3] S0 DONE — workspace SSH không còn đọc/ghi ổ đĩa cục bộ (I-5)
+- Phát hiện khi chuẩn bị P2-03 (luồng D): trên workspace `RemoteSshBackend` (không `LOCAL_FS`), legacy `read_file`/`write_file` của backend, tool agent `read_file`/`write_file` và daemon `FileRead`/`FileWrite` đều đọc/ghi thư mục placeholder CỤC BỘ thay vì file remote → vi phạm I-5 → S0.
+- Root cause xác nhận bằng 2 test tích hợp Docker openssh-server thật: `red-backend.log` (panicked `bug_3_remote_rw_tests.rs:104`, đọc được LOCAL-DISK-CONTENT), `red-agent.log` (panicked `bug_3_remote_read_write_tool_tests.rs:153`).
+- Sửa: legacy path-I/O của `RemoteSshBackend` fail-closed `UnsupportedOnRemoteWorkspace`; tool + daemon đi qua `WorkspaceFs` (SftpFs) khi thiếu `LOCAL_FS`, path qua `WsPath::parse` (I-6), fail-fast trước phê duyệt nếu path bị từ chối; `FileSlice::from_bytes` dùng chung cho local/remote; kiểm tra quan sát-trước-ghi băm file remote. Không đổi trait (I-9), không sửa test cũ.
+- G-FULL: `cargo test --workspace` exit 0 (90 suite ok, 0 fail); clippy workspace exit 101 nhưng tập lỗi trùng P2-02 (445=445, diff rỗng; B-03); fmt-regressions 0; NDK 16KB + verify-16kb 0; web-ui 15/15 + build 0; Gradle 0 (lần 1 lỗi gọi `cmd.exe //c gradlew.bat`, không phải lỗi build); sideloadRelease 0 `libproot`; Play compliance 0; anti-fake 0; secret: 0 token, 0 thân khóa (3 file chỉ chứa header PEM mẫu của fixture `pem_scan.rs:105`).
+- Evidence: `.agent/evidence/BUG-3/`. Kế tiếp: P2-03.

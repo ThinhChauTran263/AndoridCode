@@ -48,3 +48,6 @@
 
 ## Cập nhật 2026-12-17T13:45+07:00 (BUG-2)
 - **B-04 ĐÃ ĐÓNG** bởi BUG-2 (S1): `mcp_live_discovery_schema_injection_execution_and_health_diagnostics` PASS; `cargo test --workspace --no-fail-fast` 629/0 fail. Evidence `.agent/evidence/BUG-2/`.
+
+## Cập nhật 2026-12-17T14:50+07:00 (BUG-3)
+- **Quét secret thô báo khớp giả:** mẫu `BEGIN ... PRIVATE KEY` khớp với header PEM của fixture test `rust/crates/ac-ported-kirocrew/src/pem_scan.rs:105` khi `cargo fmt --check` in lại file đó vào log (`BUG-2/cargo-fmt-check*.log`, `BUG-3/gfull-cargo-fmt-check.log`). Không có thân khóa (0 dòng base64 ≥40 ký tự). `BUG-2/gfull-secret-scan.txt` = 0 vì lần đó quét bằng mẫu khác. Từ BUG-3 dùng quét 2 bước (token + thân khóa PEM), xem `.agent/evidence/BUG-3/gfull-secret-scan-refined.log`.
