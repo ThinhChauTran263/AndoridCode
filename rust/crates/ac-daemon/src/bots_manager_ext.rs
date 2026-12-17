@@ -1668,8 +1668,7 @@ impl BotsManager {
     ) -> Result<String, String> {
         let now = Utc::now().timestamp_millis();
         // WS3: Always merge sticky persisted session taint with turn-local taint!
-        let is_tainted = is_tainted
-            || crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
+        let is_tainted = is_tainted || self.is_session_tainted_runtime(&bot.id);
         match tool_name {
             "bot_propose_goal" => {
                 let title = args
@@ -2222,11 +2221,15 @@ impl BotsManager {
                     }
                 }
 
-                // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2 + WS3 Taint):
+                // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2 + WS3 Taint + FX1 RAM):
                 let vault_policy = self.get_vault_security_policy();
                 let vault_key_locked = vault_policy.integrity_status == "integrity_key_unavailable";
-                let taint_blocks_terminal_vault =
-                    vault_key_locked || (cmd_is_tainted && vault_policy.taint_guard_vault);
+                let taint_blocks_terminal_vault = vault_key_locked
+                    || (cmd_is_tainted
+                        && vault_policy.taint_guard_vault
+                        && !crate::vault_security::is_guard_knocked_out("taint_guard"));
+                let phantom_enabled = vault_policy.phantom_terminal_tokens
+                    && !crate::vault_security::is_guard_knocked_out("phantom_terminal_tokens");
                 let requested_raw_vars: std::collections::HashSet<String> = args
                     .get("expose_real_env_vars")
                     .and_then(Value::as_array)
@@ -2239,16 +2242,26 @@ impl BotsManager {
                     })
                     .unwrap_or_default();
 
-                let authorized_vault = self
-                    .storage
-                    .list_bot_vault_items(Some(&bot.id))
-                    .unwrap_or_default();
+                let authorized_vault = self.list_runtime_vault_items(Some(&bot.id));
                 let mut injected_env_vars: Vec<String> = Vec::new();
                 let mut scrub_secrets: Vec<String> = Vec::new();
                 let mut phantom_bindings: Vec<PhantomBinding> = Vec::new();
                 let mut raw_taint_blocked = false;
 
-                for item in &authorized_vault {
+                for rt_item in &authorized_vault {
+                    let item = &rt_item.record;
+                    if !rt_item.integrity_ok {
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            &bot.id,
+                            &bot.name,
+                            crate::vault_security::AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                            &item.id,
+                            &item.label,
+                            "blocked",
+                            format!("Skipped disabled Vault item '{}' in terminal due to failed integrity MAC", item.label),
+                        ));
+                        continue;
+                    }
                     if let Some(secret_val) = self.secrets.get(&item.keystore_ref) {
                         let raw = secret_val.as_str().to_string();
                         if !raw.is_empty() {
@@ -2288,7 +2301,7 @@ impl BotsManager {
                                             "blocked",
                                             format!("WS3 Taint Guard withheld ${candidate_var} from terminal in tainted session"),
                                         ));
-                                    } else if vault_policy.phantom_terminal_tokens
+                                    } else if phantom_enabled
                                         && !vault_policy.is_unsafe_raw_mode_active_for(&item.id, now)
                                     {
                                         let phantom = generate_phantom_token(candidate_var);

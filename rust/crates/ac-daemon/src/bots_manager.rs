@@ -90,6 +90,7 @@ pub struct BotsManager {
     pub(crate) active_runtime_states: Arc<std::sync::RwLock<HashMap<String, BotLiveActivityState>>>,
     pub(crate) model_cooldowns: Arc<std::sync::RwLock<HashMap<String, i64>>>,
     pub(crate) vault_policy_pubkeys: Arc<std::sync::RwLock<crate::vault_security::VaultPolicyPublicKeys>>,
+    pub(crate) vault_runtime_state: Arc<std::sync::RwLock<crate::vault_security::VaultSecurityRuntimeState>>,
 }
 
 impl BotsManager {
@@ -100,6 +101,13 @@ impl BotsManager {
         connectors: Arc<ConnectorsManager>,
         notification_hub: Arc<NotificationHub>,
     ) -> Self {
+        let vault_runtime_state = Arc::new(std::sync::RwLock::new(
+            crate::vault_security::VaultSecurityRuntimeState::default(),
+        ));
+        crate::taint_ledger::register_runtime_state(
+            &storage,
+            Arc::downgrade(&vault_runtime_state),
+        );
         let mgr = Self {
             storage,
             secrets,
@@ -114,6 +122,7 @@ impl BotsManager {
             vault_policy_pubkeys: Arc::new(std::sync::RwLock::new(
                 crate::vault_security::VaultPolicyPublicKeys::default(),
             )),
+            vault_runtime_state,
         };
         mgr.seed_initial_bots_once();
         mgr.ensure_builtin_primary_bot();
@@ -308,6 +317,9 @@ impl BotsManager {
     }
 
     pub fn with_data_dir(mut self, dir: PathBuf) -> Self {
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.data_dir = Some(dir.clone());
+        }
         self.data_dir = Some(dir);
         self.sync_bot_schedules_to_android_workmanager();
         self

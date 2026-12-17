@@ -19,6 +19,10 @@ fn temp_daemon() -> (tempfile::TempDir, std::sync::Arc<CoreDaemon>) {
         app_id: "com.androidcode.test".to_string(),
     };
     let daemon = CoreDaemon::new(paths).expect("daemon init");
+    daemon.put_secret(
+        ac_daemon::vault_security::VAULT_INTEGRITY_HMAC_KEY_REF,
+        "test_bots_surpass_keystore_integrity_key_32b!".to_string(),
+    );
     (dir, daemon)
 }
 

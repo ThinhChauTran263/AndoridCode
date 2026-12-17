@@ -439,6 +439,12 @@ impl Storage {
         self.conn.lock().map_err(|_| StorageError::LockPoisoned)
     }
 
+    /// Stable process-local identity for this `Storage` connection pool (used by `ac-daemon`
+    /// to bind authoritative in-RAM security state to a specific live daemon instance).
+    pub fn instance_id(&self) -> usize {
+        Arc::as_ptr(&self.conn) as usize
+    }
+
     pub fn now_ms() -> i64 {
         Utc::now().timestamp_millis()
     }

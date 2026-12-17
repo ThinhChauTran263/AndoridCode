@@ -11,22 +11,24 @@ This document records every design decision made during V21.1 remediation, inclu
 
 ---
 
-## D-FX1-MAC: Integrity MAC Key Storage & Computation (AndroidKeyStore vs Zeroizing RAM)
+## D-FX1-MAC: Integrity MAC Key Storage & Computation (`Zeroizing` RAM inside `PR_SET_DUMPABLE=0` Daemon)
 - **Requirement**: Every security-relevant SQLite record (`bot_vault_items` metadata, `approved_origins`, taint ledger, file provenance ledger, Temp Raw Access grants, security-tier audit chain) must be MAC'd using `table || row_id || schema_version || row_version || canonical(security_fields)`.
-- **Decision**: **Hybrid Non-Exportable AndroidKeyStore HMAC-SHA256 (Android) + `Zeroizing` RAM (Non-Android / Tests)**:
-  1. On **Android**, `VaultPolicyStore` creates a non-exportable `KeyProperties.KEY_ALGORITHM_HMAC_SHA256` key (`dev.androidcode.app.vault.state.hmac256`) inside `AndroidKeyStore` (StrongBox/TEE preferred) and exposes `computeStateHmacSha256(payload: ByteArray): ByteArray` through the existing in-process JNI `DeviceBridge` callback. The raw HMAC key bytes **never leave AndroidKeyStore** into JVM or Rust heap memory on Android.
-  2. When running outside Android (e.g. host integration tests / `cargo test` without AndroidKeyStore), `ac-daemon` uses an explicit Keystore-injected `Zeroizing<Vec<u8>>` key held exclusively in the non-dumpable (`PR_SET_DUMPABLE=0`) daemon RAM.
-  3. **Fail-Closed Guarantee (FX2)**: In non-test builds, if neither the AndroidKeyStore HMAC bridge nor an injected integrity key is available, the Vault enters a locked fail-closed state (`vaultIntegrityKeyUnavailable = true`, all guards ON, banner shown, audit event recorded) — zero hardcoded fallback keys exist outside `#[cfg(test)]`.
-- **Reasoning**: Gives the preferred non-exportable Keystore property on real Android devices while preserving deterministic Rust unit/integration testing without weakening release builds.
+- **Decision**: **`Zeroizing<Vec<u8>>` Keystore-Unwrapped Key inside Non-Dumpable Daemon RAM (`PR_SET_DUMPABLE=0`)**:
+  1. On **Android**, `VaultPolicyStore` wraps the 256-bit Vault integrity HMAC key using AndroidKeyStore AES-256-GCM and injects it once at launch via JNI into `ac-daemon`'s `SecretStore` (`VAULT_INTEGRITY_HMAC_KEY_REF`), where `VaultSecurityRuntimeState` holds it strictly inside `zeroize::Zeroizing<Vec<u8>>` memory of the non-dumpable (`prctl(PR_SET_DUMPABLE, 0)`) daemon process.
+  2. **Why chosen over per-MAC JNI Keystore round-trips**: Keeps deterministic, synchronous, sub-microsecond MAC sealing/verification across both Android and host `cargo test` without cross-JNI reentrancy deadlocks while holding `VaultSecurityRuntimeState` locks, while `PR_SET_DUMPABLE=0` blocks same-UID `/proc/<pid>/mem` & `ptrace` reads and `Zeroizing` wipes key buffers on drop.
+  3. **Fail-Closed Guarantee (FX2)**: Outside `#[cfg(test)]`, if `VAULT_INTEGRITY_HMAC_KEY_REF` is absent, the Vault remains unhydrated and enters a locked fail-closed state (`integrity_key_unavailable`, all guards ON, zero hardcoded fallback keys).
+  4. **Authoritative RAM at Runtime**: `BotsManager::hydrate_vault_security_state_once()` reads and verifies SQLite state **once** when the integrity key is injected. All runtime reads (`list_runtime_vault_items`, `list_vault_approved_origins`, `is_session_tainted_runtime`, `is_file_tainted`, `list_runtime_raw_grants`, `is_vault_fill_embargo_active`) read strictly from daemon RAM and never re-read SQLite (`RT-13j`).
 
 ---
 
 ## D-FX1-ROLLBACK: Protection Against Whole-DB Snapshot Rollback (RT-13k)
-- **Threat (`RT-13k`)**: Same-UID shell (`A3`) snapshots `androidcode.db` before a session is tainted, waits for taint, copies the older `androidcode.db` back, and restarts the app. If rollback protection only checks tables inside `androidcode.db`, rolling back the entire DB also rolls back the audit table.
-- **Decision**: **Two-Layer Rollback Defense**:
-  1. **Always-Tainted-On-Cold-Restart for Persisted Sessions**: On daemon startup hydration, every existing bot session hydrated from SQLite defaults to **tainted (`source: "cold_restart_fail_closed"`)** unless it has a matching fresh monotonic epoch verified against an independent `noBackupFilesDir` MAC'd state anchor AND zero taint entries after its last verified `taint_cleared` entry in the MAC'd security audit chain. Furthermore, if any taint event exists for that bot in the security audit chain after its last cleared timestamp, or if the DB snapshot epoch is older than the persisted security epoch, the session is unconditionally restored as **tainted**.
-  2. In practice, because a snapshot taken *before* taint has an older epoch (and on restart without a verified fresh-clean anchor, sessions restore fail-closed as tainted), rolling back `androidcode.db` + restarting **always** yields a tainted session.
-- **Residual Risk (Explicitly Documented)**: Rolling back `androidcode.db` can still restore a previously MAC'd `allowed_origin` or `approved_origins` entry that the user **once legitimately approved** before revoking it (bounded impact: attacker cannot forge an unapproved origin, only replay a formerly owner-approved origin).
+- **Threat (`RT-13k`)**: Same-UID shell (`A3`) snapshots `androidcode.db` before a session is tainted, waits for taint, copies the older `androidcode.db` back, and restarts the app.
+- **Decision**: **External MAC'd Rollback Anchor (`vault_runtime_anchor.v21_1.json`) + MAC'd Security Audit Chain Verification**:
+  1. Every taint mutation increments monotonic `taint_epoch` (`bots.vault.taint_epoch.v21_1`), appends a MAC-chained security audit entry (`KV_VAULT_SECURITY_AUDIT`), and atomically writes `files_dir/vault_runtime_anchor.v21_1.json` (MAC'd with the Keystore integrity key over `taint_epoch`, sorted `tainted_bot_ids`, `security_audit_len`, and `security_audit_last_hash`).
+  2. On cold start hydration, `BotsManager` checks BOTH the security audit chain AND `vault_runtime_anchor.v21_1.json`. If `db_taint_epoch < anchor.taint_epoch`, if `security_audit.len() < anchor.security_audit_len`, if the anchor MAC fails, if the anchor was deleted while `taint_epoch > 0`, or if the security audit chain is broken or shows an uncleared taint, affected sessions (or all sessions on tamper/delete) are unconditionally restored as **tainted** and `state_integrity_failed` is logged (`RT-13k`).
+- **Residual Risk (Explicitly Documented)**:
+  1. Rolling back `androidcode.db` can still restore a previously MAC'd `allowed_origin` or `approved_origins` entry that the user **once legitimately approved** before revoking it (bounded impact: attacker cannot forge an unapproved origin, only replay a formerly owner-approved origin).
+  2. A same-UID adversary that rolls back BOTH `androidcode.db` AND `files_dir/vault_runtime_anchor.v21_1.json` together to a pre-taint full-directory snapshot cannot be distinguished purely from local files without hardware monotonic counters; Android `allowBackup="false"` blocks backup-based rollbacks.
 
 ---
 

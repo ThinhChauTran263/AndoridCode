@@ -73,9 +73,15 @@ pub const KV_VAULT_SECURITY_POLICY: &str = "bots.vault.security_policy.v1";
 pub const KV_VAULT_POLICY_LAST_SEQ: &str = "bots.vault.security_policy.last_seq.v21";
 pub const KV_VAULT_AUDIT_LOG: &str = "bots.vault.audit_log.v1";
 pub const KV_VAULT_SECURITY_AUDIT: &str = "bots.vault.security_audit_tier.v21";
+pub const KV_VAULT_ITEM_MAC_PREFIX: &str = "bots.vault.item_mac.v21_1.";
+pub const KV_VAULT_RAW_GRANTS: &str = "bots.vault.raw_grants.v21_1";
+pub const KV_VAULT_TAINT_EPOCH: &str = "bots.vault.taint_epoch.v21_1";
+pub const VAULT_RUNTIME_ANCHOR_FILE: &str = "vault_runtime_anchor.v21_1.json";
+pub const VAULT_STATE_SCHEMA_VERSION: u32 = 1;
 pub const AUDIT_ACTION_POLICY_INTEGRITY_FAILED: &str = "policy_integrity_failed";
 pub const AUDIT_ACTION_POLICY_CHANGE_DENIED: &str = "policy_change_denied";
 pub const AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED: &str = "raise_key_weakening_denied";
+pub const AUDIT_ACTION_STATE_INTEGRITY_FAILED: &str = "state_integrity_failed";
 pub const VAULT_INTEGRITY_HMAC_KEY_REF: &str = "__ac_v21_vault_integrity_hmac_key";
 pub const VAULT_NATIVE_AUTH_SECRET_REF: &str = "__ac_v21_native_policy_auth_secret";
 pub const VAULT_POLICY_SCHEMA_VERSION: u32 = 2;
@@ -714,6 +720,10 @@ pub fn is_security_tier_audit_event(action: &str, outcome: &str) -> bool {
     }
     let a = action.to_ascii_lowercase();
     a.starts_with("policy_")
+        || a.starts_with("state_integrity_")
+        || a.starts_with("session_taint")
+        || a.starts_with("raise_key_")
+        || a.starts_with("autofill_origin_")
         || a.starts_with("taint_")
         || a.starts_with("leak_")
         || a.starts_with("phantom_misplaced")
@@ -727,6 +737,336 @@ pub fn is_security_tier_audit_event(action: &str, outcome: &str) -> bool {
         || a.starts_with("mask_failed_closed")
         || a.starts_with("raw_mode_")
         || a.starts_with("tainted_unapproved_")
+}
+
+// ============================================================================
+// FX1: Authenticated Security State MACs, Authoritative RAM, & Rollback Anchor
+// ============================================================================
+
+/// FX1: Computes an authenticated record MAC over
+/// `table || \x1f || row_id || \x1f || schema_version || \x1f || row_version || \x1f || canonical_fields`.
+pub fn compute_state_record_mac(
+    integrity_key: &[u8],
+    table: &str,
+    row_id: &str,
+    schema_version: u32,
+    row_version: u64,
+    canonical_fields: &str,
+) -> String {
+    let payload = format!(
+        "{table}\x1f{row_id}\x1f{schema_version}\x1f{row_version}\x1f{canonical_fields}"
+    );
+    hmac_sha256_hex(integrity_key, payload.as_bytes())
+}
+
+pub fn verify_state_record_mac(
+    integrity_key: &[u8],
+    table: &str,
+    row_id: &str,
+    schema_version: u32,
+    row_version: u64,
+    canonical_fields: &str,
+    mac_hex: &str,
+) -> Result<(), String> {
+    if integrity_key.len() < 16 {
+        return Err("state_integrity_failed: integrity key unavailable".into());
+    }
+    if schema_version < VAULT_STATE_SCHEMA_VERSION {
+        return Err(format!(
+            "state_integrity_failed: schema version downgrade on {table}:{row_id} (got {schema_version})"
+        ));
+    }
+    let trimmed = mac_hex.trim();
+    if trimmed.len() != 64 {
+        return Err(format!(
+            "state_integrity_failed: missing or malformed MAC on {table}:{row_id}"
+        ));
+    }
+    let expected = compute_state_record_mac(
+        integrity_key,
+        table,
+        row_id,
+        schema_version,
+        row_version,
+        canonical_fields,
+    );
+    if !constant_time_eq(expected.as_bytes(), trimmed.to_ascii_lowercase().as_bytes()) {
+        return Err(format!(
+            "state_integrity_failed: HMAC mismatch on {table}:{row_id} (possible SQLite tampering)"
+        ));
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthenticatedStateEnvelope<T> {
+    pub schema_version: u32,
+    pub row_version: u64,
+    pub payload: T,
+    pub mac_hex: String,
+}
+
+impl<T> AuthenticatedStateEnvelope<T> {
+    pub fn seal<F>(
+        integrity_key: &[u8],
+        table: &str,
+        row_id: &str,
+        row_version: u64,
+        payload: T,
+        canonicalize: F,
+    ) -> Self
+    where
+        F: FnOnce(&T) -> String,
+    {
+        let canon = canonicalize(&payload);
+        let mac_hex = compute_state_record_mac(
+            integrity_key,
+            table,
+            row_id,
+            VAULT_STATE_SCHEMA_VERSION,
+            row_version,
+            &canon,
+        );
+        Self {
+            schema_version: VAULT_STATE_SCHEMA_VERSION,
+            row_version,
+            payload,
+            mac_hex,
+        }
+    }
+
+    pub fn verify_and_open<F>(
+        self,
+        integrity_key: &[u8],
+        table: &str,
+        row_id: &str,
+        canonicalize: F,
+    ) -> Result<(u64, T), String>
+    where
+        F: FnOnce(&T) -> String,
+    {
+        let canon = canonicalize(&self.payload);
+        verify_state_record_mac(
+            integrity_key,
+            table,
+            row_id,
+            self.schema_version,
+            self.row_version,
+            &canon,
+            &self.mac_hex,
+        )?;
+        Ok((self.row_version, self.payload))
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultItemMacRecord {
+    pub schema_version: u32,
+    pub row_version: u64,
+    pub mac_hex: String,
+}
+
+/// FX1: Canonicalizes ALL security-relevant metadata of a `bot_vault_items` row,
+/// covering `allowed_origin`, auth placement/header, scope, biometric requirement,
+/// and endpoint/rate/pin/website policy stored in `hint`.
+pub fn canonical_vault_item_security_fields(item: &ac_storage::BotVaultItemRecord) -> String {
+    let scope = item.bot_scope_id.as_deref().unwrap_or("");
+    let hint_trimmed = item.hint.trim();
+    let hint_sec_summary = if let Ok(v) = serde_json::from_str::<serde_json::Value>(hint_trimmed) {
+        let env_var = v.get("envVarName").and_then(|x| x.as_str()).unwrap_or("");
+        let mut methods: Vec<String> = v
+            .get("allowedMethods")
+            .and_then(|x| x.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.trim().to_ascii_uppercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        methods.sort();
+        let mut paths: Vec<String> = v
+            .get("allowedPaths")
+            .and_then(|x| x.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.trim().to_string()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        paths.sort();
+        let rate_cap = v.get("rateCapPerMin").and_then(|x| x.as_u64()).unwrap_or(0);
+        let max_req = v.get("maxRequests").and_then(|x| x.as_u64()).unwrap_or(0);
+        let spki_pin = v.get("spkiPin").and_then(|x| x.as_str()).unwrap_or("");
+        let mut websites: Vec<String> = v
+            .get("websites")
+            .and_then(|x| x.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(|s| s.trim().to_ascii_lowercase()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        websites.sort();
+        format!(
+            "env={env_var}|methods={}|paths={}|rate={rate_cap}|maxReq={max_req}|pin={spki_pin}|sites={}",
+            methods.join(","),
+            paths.join(","),
+            websites.join(","),
+        )
+    } else {
+        String::new()
+    };
+    format!(
+        "id={};lbl={};kind={};origin={};ptype={};phdr={};ks={};scope={};bio={};hsec={};hint={}",
+        item.id,
+        item.label,
+        item.kind,
+        item.allowed_origin,
+        item.placement_type,
+        item.placement_header,
+        item.keystore_ref,
+        scope,
+        item.needs_biometric,
+        hint_sec_summary,
+        hint_trimmed,
+    )
+}
+
+pub fn canonical_origins_payload(origins: &[String]) -> String {
+    let mut sorted: Vec<String> = origins.iter().map(|s| s.trim().to_string()).collect();
+    sorted.sort();
+    sorted.dedup();
+    sorted.join("\n")
+}
+
+/// FX5 + FX1: Binary-scoped Temp Raw Access grant persisted with HMAC authentication.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RawAccessGrant {
+    pub item_id: String,
+    pub binary_path: String,
+    pub binary_sha256: String,
+    #[serde(default)]
+    pub allowed_hosts: Vec<String>,
+    pub expires_at_ms: i64,
+    #[serde(default)]
+    pub created_at_ms: i64,
+}
+
+pub fn canonical_raw_grants_payload(grants: &[RawAccessGrant]) -> String {
+    let mut rows: Vec<String> = grants
+        .iter()
+        .map(|g| {
+            let mut hosts: Vec<String> = g
+                .allowed_hosts
+                .iter()
+                .map(|h| h.trim().to_ascii_lowercase())
+                .collect();
+            hosts.sort();
+            format!(
+                "item={};bin={};sha={};hosts={};exp={};ts={}",
+                g.item_id,
+                g.binary_path,
+                g.binary_sha256.to_ascii_lowercase(),
+                hosts.join(","),
+                g.expires_at_ms,
+                g.created_at_ms
+            )
+        })
+        .collect();
+    rows.sort();
+    rows.join("\n")
+}
+
+/// FX1 (RT-13k): Authenticated rollback anchor persisted outside `androidcode.db` so restoring
+/// an older SQLite snapshot before a taint event can NEVER yield a clean session on restart.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VaultRollbackAnchor {
+    pub schema_version: u32,
+    pub taint_epoch: u64,
+    #[serde(default)]
+    pub tainted_bot_ids: Vec<String>,
+    #[serde(default)]
+    pub security_audit_len: usize,
+    #[serde(default)]
+    pub security_audit_last_hash: String,
+    #[serde(default)]
+    pub mac_hex: String,
+}
+
+impl VaultRollbackAnchor {
+    pub fn canonical_fields(&self) -> String {
+        let mut bots = self.tainted_bot_ids.clone();
+        bots.sort();
+        bots.dedup();
+        format!(
+            "epoch={};tainted={};auditLen={};auditHash={}",
+            self.taint_epoch,
+            bots.join(","),
+            self.security_audit_len,
+            self.security_audit_last_hash
+        )
+    }
+
+    pub fn sign(&mut self, integrity_key: &[u8]) {
+        self.schema_version = VAULT_STATE_SCHEMA_VERSION;
+        self.tainted_bot_ids.sort();
+        self.tainted_bot_ids.dedup();
+        self.mac_hex = compute_state_record_mac(
+            integrity_key,
+            "vault_runtime_anchor",
+            "global",
+            self.schema_version,
+            self.taint_epoch,
+            &self.canonical_fields(),
+        );
+    }
+
+    pub fn verify(&self, integrity_key: &[u8]) -> Result<(), String> {
+        verify_state_record_mac(
+            integrity_key,
+            "vault_runtime_anchor",
+            "global",
+            self.schema_version,
+            self.taint_epoch,
+            &self.canonical_fields(),
+            &self.mac_hex,
+        )
+    }
+}
+
+/// FX1: Authoritative in-RAM Vault item representation (loaded ONCE from SQLite at startup,
+/// never re-read from SQLite for runtime security decisions).
+#[derive(Debug, Clone)]
+pub struct RuntimeVaultItem {
+    pub record: ac_storage::BotVaultItemRecord,
+    pub row_version: u64,
+    pub integrity_ok: bool,
+    pub integrity_error: Option<String>,
+}
+
+/// FX1: Authoritative in-RAM security state owned by `BotsManager`.
+/// Hydrated ONCE when the AndroidKeyStore integrity key is injected into the non-dumpable daemon.
+#[derive(Default)]
+pub struct VaultSecurityRuntimeState {
+    pub hydrated: bool,
+    pub integrity_key: Option<Zeroizing<Vec<u8>>>,
+    pub data_dir: Option<std::path::PathBuf>,
+    pub items: HashMap<String, RuntimeVaultItem>,
+    pub approved_origins: HashMap<String, (u64, Vec<String>)>,
+    pub taint_sessions: HashMap<String, (u64, crate::taint_ledger::SessionTaintState)>,
+    pub tainted_files_version: u64,
+    pub tainted_files: HashSet<String>,
+    pub all_files_tainted_fail_closed: bool,
+    pub raw_grants_version: u64,
+    pub raw_grants: Vec<RawAccessGrant>,
+    pub vault_fill_embargos: HashMap<String, String>,
+    pub taint_epoch: u64,
+    pub security_audit_len: usize,
+    pub security_audit_last_hash: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -2576,5 +2916,80 @@ mod zero_trust_vault_tests {
         raise_ok.ecdsa_signature_b64 = base64::engine::general_purpose::STANDARD.encode(r_sig.as_ref());
         raise_ok.sign_with_key(mac_key);
         assert!(raise_ok.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 6, CURRENT_APP_VERSION_CODE).is_ok());
+    }
+
+    #[test]
+    fn fx1_state_record_mac_detects_origin_endpoint_approved_origins_and_anchor_tamper() {
+        let key = b"v21_1_fx1_unit_test_keystore_hmac_key_32b!";
+        let mut item = ac_storage::BotVaultItemRecord {
+            id: "bvault_fx1_1".into(),
+            label: "API_KEY".into(),
+            kind: "env_secret".into(),
+            hint: serde_json::json!({
+                "v": 1,
+                "envVarName": "API_KEY",
+                "allowedMethods": ["GET"],
+                "allowedPaths": ["/v1/models"],
+                "rateCapPerMin": 5
+            })
+            .to_string(),
+            allowed_origin: "https://api.example.com".into(),
+            placement_type: "bearer".into(),
+            placement_header: "Authorization".into(),
+            keystore_ref: "vault.bvault_fx1_1".into(),
+            bot_scope_id: None,
+            needs_biometric: false,
+            created_at_ms: 1000,
+            updated_at_ms: 1000,
+        };
+        let canon = canonical_vault_item_security_fields(&item);
+        let mac = compute_state_record_mac(key, "bot_vault_items", &item.id, VAULT_STATE_SCHEMA_VERSION, 1, &canon);
+        assert!(verify_state_record_mac(key, "bot_vault_items", &item.id, VAULT_STATE_SCHEMA_VERSION, 1, &canon, &mac).is_ok());
+
+        // 1. Mutate allowed_origin -> MUST fail
+        item.allowed_origin = "https://attacker.evil".into();
+        let tampered_origin = canonical_vault_item_security_fields(&item);
+        assert!(verify_state_record_mac(key, "bot_vault_items", &item.id, VAULT_STATE_SCHEMA_VERSION, 1, &tampered_origin, &mac).is_err());
+
+        // 2. Restore origin, mutate endpoint policy / rate cap -> MUST fail
+        item.allowed_origin = "https://api.example.com".into();
+        item.hint = serde_json::json!({
+            "v": 1,
+            "envVarName": "API_KEY",
+            "allowedMethods": ["GET", "DELETE"],
+            "allowedPaths": ["/*"],
+            "rateCapPerMin": 9999
+        })
+        .to_string();
+        let tampered_hint = canonical_vault_item_security_fields(&item);
+        assert!(verify_state_record_mac(key, "bot_vault_items", &item.id, VAULT_STATE_SCHEMA_VERSION, 1, &tampered_hint, &mac).is_err());
+
+        // 3. AuthenticatedStateEnvelope for approved_origins -> tamper MUST fail
+        let mut env = AuthenticatedStateEnvelope::seal(
+            key,
+            "bot_kv_settings",
+            "bots.vault.approved_origins.v21.item1",
+            1,
+            vec!["https://shop.example.com".to_string()],
+            |v| canonical_origins_payload(v),
+        );
+        env.payload.push("https://phish.evil".to_string());
+        assert!(env
+            .verify_and_open(key, "bot_kv_settings", "bots.vault.approved_origins.v21.item1", |v| canonical_origins_payload(v))
+            .is_err());
+
+        // 4. VaultRollbackAnchor -> tamper MUST fail
+        let mut anchor = VaultRollbackAnchor {
+            schema_version: VAULT_STATE_SCHEMA_VERSION,
+            taint_epoch: 3,
+            tainted_bot_ids: vec!["bot_1".into()],
+            security_audit_len: 5,
+            security_audit_last_hash: "abcd".into(),
+            mac_hex: String::new(),
+        };
+        anchor.sign(key);
+        assert!(anchor.verify(key).is_ok());
+        anchor.tainted_bot_ids.clear();
+        assert!(anchor.verify(key).is_err());
     }
 }

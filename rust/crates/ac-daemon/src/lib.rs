@@ -322,6 +322,9 @@ impl CoreDaemon {
 
     pub fn put_secret(&self, credential_ref: &str, secret: String) {
         self.secrets.put(credential_ref, secret);
+        if credential_ref == crate::vault_security::VAULT_INTEGRITY_HMAC_KEY_REF {
+            self.bots.hydrate_vault_security_state_once();
+        }
     }
 
     /// FX3: Registers AndroidKeyStore ECDSA P-256 verification public keys (65-byte uncompressed

@@ -57,14 +57,19 @@ use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
     append_audit_ring, append_security_audit_chained, build_vault_upstream_client,
-    canonical_policy_patch_digest, is_guard_knocked_out, is_security_tier_audit_event,
-    scrub_upstream_reflection, validate_known_policy_param_fields, verify_audit_chain,
-    verify_ecdsa_p256_asn1, verify_native_policy_auth_proof, verify_origin_strict_v21,
-    verify_raise_tier_non_weakening, write_policy_file_atomic, VaultAuditEntry,
-    VaultPolicyPublicKeys, VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
-    CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ,
-    KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES,
-    VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
+    canonical_origins_payload, canonical_policy_patch_digest, canonical_raw_grants_payload,
+    canonical_vault_item_security_fields, compute_state_record_mac, is_guard_knocked_out,
+    is_security_tier_audit_event, scrub_upstream_reflection, validate_known_policy_param_fields,
+    verify_audit_chain, verify_ecdsa_p256_asn1, verify_native_policy_auth_proof,
+    verify_origin_strict_v21, verify_raise_tier_non_weakening, verify_state_record_mac,
+    write_policy_file_atomic, AuthenticatedStateEnvelope, RawAccessGrant, RuntimeVaultItem,
+    VaultAuditEntry, VaultItemMacRecord, VaultPolicyPublicKeys, VaultRollbackAnchor,
+    VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
+    AUDIT_ACTION_STATE_INTEGRITY_FAILED, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG,
+    KV_VAULT_ITEM_MAC_PREFIX, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_RAW_GRANTS,
+    KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, KV_VAULT_TAINT_EPOCH,
+    MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
+    VAULT_POLICY_SCHEMA_VERSION, VAULT_RUNTIME_ANCHOR_FILE, VAULT_STATE_SCHEMA_VERSION,
 };
 
 fn used_native_policy_nonces() -> &'static std::sync::Mutex<HashSet<String>> {
@@ -886,7 +891,11 @@ impl BotsManager {
             }
             "bot_vault_save_contact" => {
                 let policy = self.get_vault_security_policy();
-                if is_tainted && policy.taint_guard_vault {
+                let eff_tainted = is_tainted || self.is_session_tainted_runtime(&bot.id);
+                if eff_tainted
+                    && policy.taint_guard_vault
+                    && !is_guard_knocked_out("vault_mutation_guard")
+                {
                     self.record_vault_audit(VaultAuditEntry::new(
                         &bot.id,
                         &bot.name,
@@ -960,7 +969,11 @@ impl BotsManager {
             }
             "bot_vault_generate_login" => {
                 let policy = self.get_vault_security_policy();
-                if is_tainted && policy.taint_guard_vault {
+                let eff_tainted = is_tainted || self.is_session_tainted_runtime(&bot.id);
+                if eff_tainted
+                    && policy.taint_guard_vault
+                    && !is_guard_knocked_out("vault_mutation_guard")
+                {
                     self.record_vault_audit(VaultAuditEntry::new(
                         &bot.id,
                         &bot.name,
@@ -1483,12 +1496,30 @@ impl BotsManager {
                 }
             }
         }
-        // 2. Delete Bot-scoped vault secrets from Keystore & SecretStore
+        // 2. Delete Bot-scoped vault secrets from Keystore, SecretStore, KV MACs, & authoritative RAM
         if let Ok(refs) = self.storage.delete_vault_items_for_bot(&bot.id) {
             let bridge = self.connectors.device_bridge();
             for ks_ref in refs {
                 self.secrets.delete(&ks_ref);
                 let _ = bridge.delete_persisted_secret(&ks_ref);
+            }
+        }
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            let removed_ids: Vec<String> = rt
+                .items
+                .iter()
+                .filter(|(_, it)| it.record.bot_scope_id.as_deref() == Some(bot.id.as_str()))
+                .map(|(id, _)| id.clone())
+                .collect();
+            for id in removed_ids {
+                rt.items.remove(&id);
+                rt.approved_origins.remove(&id);
+                let _ = self
+                    .storage
+                    .delete_bot_kv(&format!("{KV_VAULT_ITEM_MAC_PREFIX}{id}"));
+                let _ = self
+                    .storage
+                    .delete_bot_kv(&format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{id}"));
             }
         }
         self.sync_bot_schedules_to_android_workmanager();
@@ -3187,6 +3218,661 @@ impl BotsManager {
         self.get_bot_detail(bot_id).await
     }
 
+    // ── FX1: Authoritative In-RAM Security State & Authenticated Persistence ──
+
+    /// Hydrates ALL security-relevant Vault state from SQLite ONCE when the Keystore integrity
+    /// HMAC key becomes available in daemon RAM. Once hydrated, runtime security decisions read
+    /// exclusively from authoritative daemon RAM and NEVER re-read SQLite (closes F1 / RT-13h..l).
+    pub fn hydrate_vault_security_state_once(&self) {
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            return;
+        };
+        if let Ok(rt) = self.vault_runtime_state.read() {
+            if rt.hydrated
+                && rt
+                    .integrity_key
+                    .as_ref()
+                    .map(|k| k.as_slice() == key_guard.as_slice())
+                    .unwrap_or(false)
+            {
+                return;
+            }
+        }
+
+        let key = key_guard.as_slice();
+        let mut pending_audits: Vec<VaultAuditEntry> = Vec::new();
+        let skip_item_mac = is_guard_knocked_out("state_mac_item_metadata")
+            || is_guard_knocked_out("state_mac_endpoint_and_raw");
+        let skip_approved_mac = is_guard_knocked_out("state_mac_approved_origins");
+        let skip_raw_mac = is_guard_knocked_out("state_mac_endpoint_and_raw");
+        let skip_rollback_check = is_guard_knocked_out("cold_restart_rollback_taint");
+
+        // 1. Load & verify `bot_vault_items` against `bots.vault.item_mac.v21_1.<id>`
+        let mut items_map: HashMap<String, RuntimeVaultItem> = HashMap::new();
+        let db_items = self.storage.list_bot_vault_items(None).unwrap_or_default();
+        for rec in db_items {
+            let mac_key = format!("{KV_VAULT_ITEM_MAC_PREFIX}{}", rec.id);
+            let mac_raw = self.storage.get_bot_kv(&mac_key).ok().flatten();
+            if skip_item_mac {
+                items_map.insert(
+                    rec.id.clone(),
+                    RuntimeVaultItem {
+                        record: rec,
+                        row_version: 1,
+                        integrity_ok: true,
+                        integrity_error: None,
+                    },
+                );
+                continue;
+            }
+            let canon = canonical_vault_item_security_fields(&rec);
+            let verified = match mac_raw {
+                Some(raw) => match serde_json::from_str::<VaultItemMacRecord>(&raw) {
+                    Ok(mrec) => verify_state_record_mac(
+                        key,
+                        "bot_vault_items",
+                        &rec.id,
+                        mrec.schema_version,
+                        mrec.row_version,
+                        &canon,
+                        &mrec.mac_hex,
+                    )
+                    .map(|_| mrec.row_version),
+                    Err(e) => Err(format!("state_integrity_failed: corrupt item MAC JSON ({e})")),
+                },
+                None => Err(format!(
+                    "state_integrity_failed: missing metadata MAC for Vault item '{}'",
+                    rec.id
+                )),
+            };
+            match verified {
+                Ok(rv) => {
+                    items_map.insert(
+                        rec.id.clone(),
+                        RuntimeVaultItem {
+                            record: rec,
+                            row_version: rv,
+                            integrity_ok: true,
+                            integrity_error: None,
+                        },
+                    );
+                }
+                Err(reason) => {
+                    pending_audits.push(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        &rec.id,
+                        &rec.label,
+                        "blocked",
+                        format!(
+                            "Disabled Vault item '{}' — {reason}. Native biometric re-confirm required.",
+                            rec.label
+                        ),
+                    ));
+                    items_map.insert(
+                        rec.id.clone(),
+                        RuntimeVaultItem {
+                            record: rec,
+                            row_version: 0,
+                            integrity_ok: false,
+                            integrity_error: Some(reason),
+                        },
+                    );
+                }
+            }
+        }
+
+        // 2. Load & verify `bots.vault.approved_origins.v21.<id>`
+        let mut approved_map: HashMap<String, (u64, Vec<String>)> = HashMap::new();
+        let approved_rows = self
+            .storage
+            .list_bot_kv_by_prefix(KV_VAULT_APPROVED_ORIGINS_PREFIX)
+            .unwrap_or_default();
+        for (kv_key, raw) in approved_rows {
+            let vid = kv_key
+                .strip_prefix(KV_VAULT_APPROVED_ORIGINS_PREFIX)
+                .unwrap_or("")
+                .to_string();
+            if vid.is_empty() || raw.trim().is_empty() {
+                continue;
+            }
+            if skip_approved_mac {
+                if let Ok(env) =
+                    serde_json::from_str::<AuthenticatedStateEnvelope<Vec<String>>>(&raw)
+                {
+                    approved_map.insert(vid, (env.row_version, env.payload));
+                } else if let Ok(list) = serde_json::from_str::<Vec<String>>(&raw) {
+                    approved_map.insert(vid, (1, list));
+                }
+                continue;
+            }
+            let verified = serde_json::from_str::<AuthenticatedStateEnvelope<Vec<String>>>(&raw)
+                .map_err(|_| {
+                    format!("state_integrity_failed: unauthenticated approved_origins row for {vid}")
+                })
+                .and_then(|env| {
+                    env.verify_and_open(key, "bot_kv_settings", &kv_key, |v| {
+                        canonical_origins_payload(v)
+                    })
+                });
+            match verified {
+                Ok((rv, list)) => {
+                    approved_map.insert(vid, (rv, list));
+                }
+                Err(reason) => {
+                    // Fail-closed: treat approved_origins as EMPTY!
+                    approved_map.insert(vid.clone(), (0, Vec::new()));
+                    pending_audits.push(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        &vid,
+                        &vid,
+                        "blocked",
+                        format!("Reset tampered approved_origins to empty: {reason}"),
+                    ));
+                }
+            }
+        }
+
+        // 3. Load & verify `bots.vault.taint_session.v21.<bot_id>`
+        let mut taint_map: HashMap<String, (u64, crate::taint_ledger::SessionTaintState)> =
+            HashMap::new();
+        let taint_rows = self
+            .storage
+            .list_bot_kv_by_prefix(crate::taint_ledger::KV_TAINT_SESSION_PREFIX)
+            .unwrap_or_default();
+        for (kv_key, raw) in taint_rows {
+            let bid = kv_key
+                .strip_prefix(crate::taint_ledger::KV_TAINT_SESSION_PREFIX)
+                .unwrap_or("")
+                .to_string();
+            if bid.is_empty() || raw.trim().is_empty() {
+                continue;
+            }
+            let verified = serde_json::from_str::<
+                AuthenticatedStateEnvelope<crate::taint_ledger::SessionTaintState>,
+            >(&raw)
+            .map_err(|_| {
+                format!("state_integrity_failed: unauthenticated taint_session row for {bid}")
+            })
+            .and_then(|env| {
+                env.verify_and_open(
+                    key,
+                    "bot_kv_settings",
+                    &kv_key,
+                    crate::taint_ledger::canonical_session_taint,
+                )
+            });
+            match verified {
+                Ok((rv, st)) => {
+                    taint_map.insert(bid, (rv, st));
+                }
+                Err(reason) => {
+                    // Fail-closed: tampered/unauthenticated taint record -> session TAINTED!
+                    let now_ms = Utc::now().timestamp_millis();
+                    let forced = crate::taint_ledger::SessionTaintState {
+                        is_tainted: true,
+                        sources: vec![crate::taint_ledger::TaintSourceEntry {
+                            source: "state_integrity_failed:taint_row_tampered".into(),
+                            ts_ms: now_ms,
+                        }],
+                        tainted_at_ms: now_ms,
+                        cleared_at_ms: 0,
+                    };
+                    taint_map.insert(bid.clone(), (1, forced));
+                    pending_audits.push(VaultAuditEntry::new(
+                        &bid,
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        "",
+                        "Session Taint Ledger",
+                        "blocked",
+                        format!("Forced session tainted after SQLite tamper: {reason}"),
+                    ));
+                }
+            }
+        }
+
+        // 4. Load & verify `bots.vault.tainted_files.v21`
+        let mut tainted_files: HashSet<String> = HashSet::new();
+        let mut tainted_files_ver: u64 = 0;
+        let mut all_files_tainted_fail_closed = false;
+        if let Some(raw) = self
+            .storage
+            .get_bot_kv(crate::taint_ledger::KV_TAINTED_FILES_LEDGER)
+            .ok()
+            .flatten()
+            .filter(|s| !s.trim().is_empty())
+        {
+            let verified = serde_json::from_str::<AuthenticatedStateEnvelope<Vec<String>>>(&raw)
+                .map_err(|_| {
+                    "state_integrity_failed: unauthenticated tainted_files ledger".to_string()
+                })
+                .and_then(|env| {
+                    env.verify_and_open(
+                        key,
+                        "bot_kv_settings",
+                        crate::taint_ledger::KV_TAINTED_FILES_LEDGER,
+                        |v| crate::taint_ledger::canonical_tainted_files(v),
+                    )
+                });
+            match verified {
+                Ok((rv, list)) => {
+                    tainted_files_ver = rv;
+                    tainted_files = list
+                        .into_iter()
+                        .map(|p| crate::taint_ledger::normalize_ledger_path(&p))
+                        .collect();
+                }
+                Err(reason) => {
+                    // Fail-closed: treat ALL files as tainted!
+                    all_files_tainted_fail_closed = true;
+                    pending_audits.push(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        "",
+                        "File Provenance Ledger",
+                        "blocked",
+                        format!("Treated all workspace files as tainted after ledger tamper: {reason}"),
+                    ));
+                }
+            }
+        }
+
+        // 5. Load & verify `bots.vault.raw_grants.v21_1`
+        let mut raw_grants: Vec<RawAccessGrant> = Vec::new();
+        let mut raw_grants_ver: u64 = 0;
+        if let Some(raw) = self
+            .storage
+            .get_bot_kv(KV_VAULT_RAW_GRANTS)
+            .ok()
+            .flatten()
+            .filter(|s| !s.trim().is_empty())
+        {
+            if skip_raw_mac {
+                if let Ok(env) =
+                    serde_json::from_str::<AuthenticatedStateEnvelope<Vec<RawAccessGrant>>>(&raw)
+                {
+                    raw_grants_ver = env.row_version;
+                    raw_grants = env.payload;
+                } else if let Ok(list) = serde_json::from_str::<Vec<RawAccessGrant>>(&raw) {
+                    raw_grants = list;
+                }
+            } else {
+                let verified =
+                    serde_json::from_str::<AuthenticatedStateEnvelope<Vec<RawAccessGrant>>>(&raw)
+                        .map_err(|_| {
+                            "state_integrity_failed: unauthenticated Temp Raw Access grants row"
+                                .to_string()
+                        })
+                        .and_then(|env| {
+                            env.verify_and_open(
+                                key,
+                                "bot_kv_settings",
+                                KV_VAULT_RAW_GRANTS,
+                                |v| canonical_raw_grants_payload(v),
+                            )
+                        });
+                match verified {
+                    Ok((rv, list)) => {
+                        let now_ms = Utc::now().timestamp_millis();
+                        raw_grants_ver = rv;
+                        raw_grants = list
+                            .into_iter()
+                            .filter(|g| g.expires_at_ms > now_ms)
+                            .collect();
+                    }
+                    Err(reason) => {
+                        // Fail-closed: revoke ALL Temp Raw Access grants!
+                        raw_grants.clear();
+                        pending_audits.push(VaultAuditEntry::new(
+                            "system",
+                            "Zero-Trust Guard",
+                            AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                            "",
+                            "Temp Raw Access Grants",
+                            "blocked",
+                            format!("Revoked all Temp Raw Access grants after tamper: {reason}"),
+                        ));
+                    }
+                }
+            }
+        }
+
+        // 6. Rollback freshness check (RT-13k): verify DB taint_epoch + security audit chain +
+        // external MAC'd anchor file (`vault_runtime_anchor.v21_1.json`) so restoring an older
+        // pre-taint SQLite snapshot NEVER yields a clean untainted session on cold restart!
+        let mut taint_epoch: u64 = self
+            .storage
+            .get_bot_kv(KV_VAULT_TAINT_EPOCH)
+            .ok()
+            .flatten()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+        let mut sec_audit_len: usize = 0;
+        let mut sec_audit_last_hash = String::new();
+        let all_bot_ids: Vec<String> = self
+            .storage
+            .list_bots()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|b| b.id)
+            .collect();
+
+        if !skip_rollback_check {
+            // 6a. Verify security audit chain & reconstruct taint state if chain shows later taint
+            if let Some(sec_raw) = self
+                .storage
+                .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
+                .ok()
+                .flatten()
+                .filter(|s| !s.trim().is_empty() && s.trim() != "[]")
+            {
+                match serde_json::from_str::<Vec<VaultAuditEntry>>(&sec_raw)
+                    .map_err(|e| e.to_string())
+                    .and_then(|entries| verify_audit_chain(&entries, key).map(|_| entries))
+                {
+                    Ok(entries) => {
+                        sec_audit_len = entries.len();
+                        if let Some(last) = entries.last() {
+                            sec_audit_last_hash = last.entry_hash.clone();
+                        }
+                        let mut chain_tainted: HashMap<String, bool> = HashMap::new();
+                        for e in &entries {
+                            if e.bot_id.is_empty() || e.bot_id == "system" {
+                                continue;
+                            }
+                            if e.action == "session_tainted" || e.action == "taint_blocked" {
+                                chain_tainted.insert(e.bot_id.clone(), true);
+                            } else if e.action == "session_taint_cleared" {
+                                chain_tainted.insert(e.bot_id.clone(), false);
+                            }
+                        }
+                        let now_ms = Utc::now().timestamp_millis();
+                        for (bid, is_t) in chain_tainted {
+                            if is_t {
+                                let entry = taint_map.entry(bid).or_insert_with(|| {
+                                    (0, crate::taint_ledger::SessionTaintState::default())
+                                });
+                                if !entry.1.is_tainted {
+                                    entry.1.is_tainted = true;
+                                    entry.1.tainted_at_ms = now_ms;
+                                    entry.1.sources.insert(
+                                        0,
+                                        crate::taint_ledger::TaintSourceEntry {
+                                            source: "audit_chain_rollback_guard".into(),
+                                            ts_ms: now_ms,
+                                        },
+                                    );
+                                }
+                            }
+                        }
+                    }
+                    Err(err) => {
+                        let now_ms = Utc::now().timestamp_millis();
+                        for bid in &all_bot_ids {
+                            let entry = taint_map.entry(bid.clone()).or_insert_with(|| {
+                                (0, crate::taint_ledger::SessionTaintState::default())
+                            });
+                            entry.1.is_tainted = true;
+                            entry.1.tainted_at_ms = now_ms;
+                        }
+                        pending_audits.push(VaultAuditEntry::new(
+                            "system",
+                            "Zero-Trust Guard",
+                            AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                            "",
+                            "Security Audit Chain",
+                            "blocked",
+                            format!("Security audit chain verification failed ({err}); restored all sessions tainted"),
+                        ));
+                    }
+                }
+            }
+
+            // 6b. Check external MAC'd rollback anchor file (`vault_runtime_anchor.v21_1.json`)
+            if let Some(ref dir) = self.data_dir {
+                let anchor_path = dir.join(VAULT_RUNTIME_ANCHOR_FILE);
+                if anchor_path.exists() {
+                    let anchor_res = std::fs::read_to_string(&anchor_path)
+                        .map_err(|e| format!("read anchor: {e}"))
+                        .and_then(|s| {
+                            serde_json::from_str::<VaultRollbackAnchor>(&s)
+                                .map_err(|e| format!("parse anchor: {e}"))
+                        })
+                        .and_then(|a| a.verify(key).map(|_| a));
+                    match anchor_res {
+                        Ok(anchor) => {
+                            let rolled_back = taint_epoch < anchor.taint_epoch
+                                || sec_audit_len < anchor.security_audit_len;
+                            let now_ms = Utc::now().timestamp_millis();
+                            for bid in &anchor.tainted_bot_ids {
+                                let entry = taint_map.entry(bid.clone()).or_insert_with(|| {
+                                    (0, crate::taint_ledger::SessionTaintState::default())
+                                });
+                                entry.1.is_tainted = true;
+                                if entry.1.tainted_at_ms == 0 {
+                                    entry.1.tainted_at_ms = now_ms;
+                                }
+                                if !entry
+                                    .1
+                                    .sources
+                                    .iter()
+                                    .any(|s| s.source == "rollback_anchor_restored_taint")
+                                {
+                                    entry.1.sources.insert(
+                                        0,
+                                        crate::taint_ledger::TaintSourceEntry {
+                                            source: "rollback_anchor_restored_taint".into(),
+                                            ts_ms: now_ms,
+                                        },
+                                    );
+                                }
+                            }
+                            if rolled_back {
+                                taint_epoch = taint_epoch.max(anchor.taint_epoch);
+                                if anchor.tainted_bot_ids.is_empty() {
+                                    for bid in &all_bot_ids {
+                                        let entry =
+                                            taint_map.entry(bid.clone()).or_insert_with(|| {
+                                                (0, crate::taint_ledger::SessionTaintState::default())
+                                            });
+                                        entry.1.is_tainted = true;
+                                        entry.1.tainted_at_ms = now_ms;
+                                    }
+                                }
+                                pending_audits.push(VaultAuditEntry::new(
+                                    "system",
+                                    "Zero-Trust Guard",
+                                    AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                                    "",
+                                    "Rollback Guard",
+                                    "blocked",
+                                    format!(
+                                        "SQLite snapshot rollback detected (db_epoch={}, anchor_epoch={}); restored tainted sessions fail-closed",
+                                        taint_epoch, anchor.taint_epoch
+                                    ),
+                                ));
+                            }
+                        }
+                        Err(reason) => {
+                            let now_ms = Utc::now().timestamp_millis();
+                            for bid in &all_bot_ids {
+                                let entry = taint_map.entry(bid.clone()).or_insert_with(|| {
+                                    (0, crate::taint_ledger::SessionTaintState::default())
+                                });
+                                entry.1.is_tainted = true;
+                                entry.1.tainted_at_ms = now_ms;
+                            }
+                            pending_audits.push(VaultAuditEntry::new(
+                                "system",
+                                "Zero-Trust Guard",
+                                AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                                "",
+                                "Rollback Anchor",
+                                "blocked",
+                                format!("Rollback anchor tampered ({reason}); restored all sessions tainted"),
+                            ));
+                        }
+                    }
+                } else if taint_epoch > 0 {
+                    // Anchor file was deleted after taint activity -> fail-closed: all bots tainted!
+                    let now_ms = Utc::now().timestamp_millis();
+                    for bid in &all_bot_ids {
+                        let entry = taint_map.entry(bid.clone()).or_insert_with(|| {
+                            (0, crate::taint_ledger::SessionTaintState::default())
+                        });
+                        entry.1.is_tainted = true;
+                        entry.1.tainted_at_ms = now_ms;
+                    }
+                    pending_audits.push(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        "",
+                        "Rollback Anchor",
+                        "blocked",
+                        "Rollback anchor deleted while taint_epoch > 0; restored all sessions tainted",
+                    ));
+                }
+            }
+        }
+
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.hydrated = true;
+            rt.integrity_key = Some(key_guard);
+            if rt.data_dir.is_none() {
+                rt.data_dir = self.data_dir.clone();
+            }
+            rt.items = items_map;
+            rt.approved_origins = approved_map;
+            rt.taint_sessions = taint_map;
+            rt.tainted_files_version = tainted_files_ver;
+            rt.tainted_files = tainted_files;
+            rt.all_files_tainted_fail_closed = all_files_tainted_fail_closed;
+            rt.raw_grants_version = raw_grants_ver;
+            rt.raw_grants = raw_grants;
+            rt.taint_epoch = taint_epoch;
+            rt.security_audit_len = sec_audit_len;
+            rt.security_audit_last_hash = sec_audit_last_hash;
+        }
+
+        for ev in pending_audits {
+            self.record_vault_audit(ev);
+        }
+    }
+
+    pub(crate) fn ensure_vault_runtime_hydrated(&self) {
+        let already = self
+            .vault_runtime_state
+            .read()
+            .map(|rt| rt.hydrated)
+            .unwrap_or(false);
+        if !already {
+            self.hydrate_vault_security_state_once();
+        }
+    }
+
+    pub fn is_session_tainted_runtime(&self, bot_id: &str) -> bool {
+        self.ensure_vault_runtime_hydrated();
+        crate::taint_ledger::load_session_taint(&self.storage, bot_id).is_tainted
+    }
+
+    pub fn list_runtime_vault_items(&self, bot_id: Option<&str>) -> Vec<RuntimeVaultItem> {
+        self.ensure_vault_runtime_hydrated();
+        if is_guard_knocked_out("state_mac_item_metadata")
+            || is_guard_knocked_out("state_mac_endpoint_and_raw")
+        {
+            return self
+                .storage
+                .list_bot_vault_items(bot_id)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|record| RuntimeVaultItem {
+                    record,
+                    row_version: 1,
+                    integrity_ok: true,
+                    integrity_error: None,
+                })
+                .collect();
+        }
+        let Ok(rt) = self.vault_runtime_state.read() else {
+            return Vec::new();
+        };
+        if !rt.hydrated {
+            return Vec::new();
+        }
+        let mut out: Vec<RuntimeVaultItem> = rt
+            .items
+            .values()
+            .filter(|it| match bot_id {
+                Some(bid) => {
+                    it.record.bot_scope_id.is_none()
+                        || it.record.bot_scope_id.as_deref() == Some(bid)
+                }
+                None => true,
+            })
+            .cloned()
+            .collect();
+        out.sort_by(|a, b| b.record.updated_at_ms.cmp(&a.record.updated_at_ms));
+        out
+    }
+
+    pub fn get_runtime_vault_item_by_label(&self, label: &str) -> Option<RuntimeVaultItem> {
+        let low = label.trim().to_ascii_lowercase();
+        self.list_runtime_vault_items(None)
+            .into_iter()
+            .find(|it| it.record.label.to_ascii_lowercase() == low)
+    }
+
+    pub fn list_runtime_raw_grants(&self) -> Vec<RawAccessGrant> {
+        self.ensure_vault_runtime_hydrated();
+        let now_ms = Utc::now().timestamp_millis();
+        self.vault_runtime_state
+            .read()
+            .map(|rt| {
+                if !rt.hydrated {
+                    Vec::new()
+                } else {
+                    rt.raw_grants
+                        .iter()
+                        .filter(|g| g.expires_at_ms > now_ms)
+                        .cloned()
+                        .collect()
+                }
+            })
+            .unwrap_or_default()
+    }
+
+    pub fn save_runtime_raw_grants(&self, grants: Vec<RawAccessGrant>) -> Result<(), String> {
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            return Err("Vault integrity key unavailable — Vault locked fail-closed".into());
+        };
+        self.ensure_vault_runtime_hydrated();
+        let mut rt = self
+            .vault_runtime_state
+            .write()
+            .map_err(|_| "vault runtime lock poisoned".to_string())?;
+        rt.raw_grants_version = rt.raw_grants_version.saturating_add(1);
+        rt.raw_grants = grants.clone();
+        let env = AuthenticatedStateEnvelope::seal(
+            key_guard.as_slice(),
+            "bot_kv_settings",
+            KV_VAULT_RAW_GRANTS,
+            rt.raw_grants_version,
+            grants,
+            |v| canonical_raw_grants_payload(v),
+        );
+        let raw = serde_json::to_string(&env).map_err(|e| e.to_string())?;
+        self.storage
+            .put_bot_kv(KV_VAULT_RAW_GRANTS, &raw)
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
     // ── Mediated Secret Vault (Bot NEVER Sees Secret Value!) ─────────────
 
     /// WS1.5: Resolves Contact PII from Hardware Keystore-encrypted SecretStore (never stored plaintext in SQLite).
@@ -3203,25 +3889,27 @@ impl BotsManager {
     }
 
     pub async fn list_vault_items(&self, bot_id: Option<&str>) -> Result<Value, RpcError> {
-        let items = self
-            .storage
-            .list_bot_vault_items(bot_id)
-            .map_err(|e| RpcError::internal(e.to_string()))?;
+        let items = self.list_runtime_vault_items(bot_id);
         Ok(json!({
-            "items": items.iter().map(|v| json!({
-                "id": v.id,
-                "label": v.label,
-                "kind": v.kind,
-                "hint": self.resolve_vault_contact_json(v),
-                "allowedOrigin": v.allowed_origin,
-                "placementType": v.placement_type,
-                "placementHeader": v.placement_header,
-                "botScopeId": v.bot_scope_id,
-                "needsBiometric": v.needs_biometric,
-                "hasSecret": self.secrets.get(&v.keystore_ref).is_some(),
-                "createdAtMs": v.created_at_ms,
-                "updatedAtMs": v.updated_at_ms,
-            })).collect::<Vec<_>>()
+            "items": items.iter().map(|rt| {
+                let v = &rt.record;
+                json!({
+                    "id": v.id,
+                    "label": v.label,
+                    "kind": v.kind,
+                    "hint": self.resolve_vault_contact_json(v),
+                    "allowedOrigin": v.allowed_origin,
+                    "placementType": v.placement_type,
+                    "placementHeader": v.placement_header,
+                    "botScopeId": v.bot_scope_id,
+                    "needsBiometric": v.needs_biometric,
+                    "hasSecret": self.secrets.get(&v.keystore_ref).is_some(),
+                    "integrityStatus": if rt.integrity_ok { "ok" } else { "integrity_failed_reconfirm" },
+                    "disabled": !rt.integrity_ok,
+                    "createdAtMs": v.created_at_ms,
+                    "updatedAtMs": v.updated_at_ms,
+                })
+            }).collect::<Vec<_>>()
         }))
     }
 
@@ -3345,9 +4033,55 @@ impl BotsManager {
             created_at_ms: existing_created,
             updated_at_ms: now,
         };
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            return Err(RpcError::internal(
+                "Vault integrity key unavailable — Vault locked fail-closed",
+            ));
+        };
+        self.ensure_vault_runtime_hydrated();
         self.storage
             .upsert_bot_vault_item(&rec)
             .map_err(|e| RpcError::internal(e.to_string()))?;
+
+        // FX1: Compute authenticated record MAC over canonical security fields & update authoritative RAM
+        let next_row_version = self
+            .vault_runtime_state
+            .read()
+            .ok()
+            .and_then(|rt| rt.items.get(&rec.id).map(|it| it.row_version))
+            .unwrap_or(0)
+            .saturating_add(1);
+        let canon = canonical_vault_item_security_fields(&rec);
+        let mac_hex = compute_state_record_mac(
+            key_guard.as_slice(),
+            "bot_vault_items",
+            &rec.id,
+            VAULT_STATE_SCHEMA_VERSION,
+            next_row_version,
+            &canon,
+        );
+        let mac_rec = VaultItemMacRecord {
+            schema_version: VAULT_STATE_SCHEMA_VERSION,
+            row_version: next_row_version,
+            mac_hex,
+        };
+        if let Ok(mac_json) = serde_json::to_string(&mac_rec) {
+            let _ = self
+                .storage
+                .put_bot_kv(&format!("{KV_VAULT_ITEM_MAC_PREFIX}{}", rec.id), &mac_json);
+        }
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.items.insert(
+                rec.id.clone(),
+                RuntimeVaultItem {
+                    record: rec,
+                    row_version: next_row_version,
+                    integrity_ok: true,
+                    integrity_error: None,
+                },
+            );
+        }
+
         let mut resp = self.list_vault_items(bot_scope_id.as_deref()).await?;
         if let Some(obj) = resp.as_object_mut() {
             obj.insert("savedId".into(), json!(id));
@@ -3356,12 +4090,23 @@ impl BotsManager {
     }
 
     pub async fn delete_vault_item(&self, id: &str, bot_id: Option<&str>) -> Result<Value, RpcError> {
+        self.ensure_vault_runtime_hydrated();
         if let Ok(Some(ks_ref)) = self.storage.delete_bot_vault_item(id) {
             self.secrets.delete(&ks_ref);
             let _ = self
                 .connectors
                 .device_bridge()
                 .delete_persisted_secret(&ks_ref);
+        }
+        let _ = self
+            .storage
+            .delete_bot_kv(&format!("{KV_VAULT_ITEM_MAC_PREFIX}{id}"));
+        let _ = self
+            .storage
+            .delete_bot_kv(&format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{id}"));
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.items.remove(id);
+            rt.approved_origins.remove(id);
         }
         self.list_vault_items(bot_id).await
     }
@@ -3906,6 +4651,15 @@ impl BotsManager {
             if let Ok(raw) = serde_json::to_string(&sec_next) {
                 let _ = self.storage.put_bot_kv(KV_VAULT_SECURITY_AUDIT, &raw);
             }
+            if let Ok(mut rt) = self.vault_runtime_state.write() {
+                if rt.hydrated {
+                    rt.security_audit_len = sec_next.len();
+                    if let Some(last) = sec_next.last() {
+                        rt.security_audit_last_hash = last.entry_hash.clone();
+                    }
+                    crate::taint_ledger::persist_rollback_anchor_locked(&rt);
+                }
+            }
         }
     }
 
@@ -4025,11 +4779,34 @@ impl BotsManager {
             return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
         }
         let method_upper = method.trim().to_ascii_uppercase();
-        let item = self
-            .storage
-            .get_bot_vault_item_by_label(vault_label)
-            .map_err(|e| e.to_string())?
+        let rt_item = self
+            .get_runtime_vault_item_by_label(vault_label)
             .ok_or_else(|| format!("Vault item not found: '{vault_label}'"))?;
+        if !rt_item.integrity_ok {
+            let reason = rt_item
+                .integrity_error
+                .clone()
+                .unwrap_or_else(|| "state_integrity_failed: metadata MAC mismatch".into());
+            self.record_vault_audit(VaultAuditEntry::new(
+                &bot.id,
+                &bot.name,
+                AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                &rt_item.record.id,
+                &rt_item.record.label,
+                "blocked",
+                format!(
+                    "Refused mediated HTTP call on disabled Vault item '{}' ({reason})",
+                    rt_item.record.label
+                ),
+            ));
+            return Err(format!(
+                "state_integrity_failed: Vault item '{}' is disabled due to failed metadata integrity verification — re-confirm item with biometric authentication.",
+                rt_item.record.label
+            ));
+        }
+        let item = rt_item.record;
+        let is_tainted = (is_tainted || self.is_session_tainted_runtime(&bot.id))
+            && !is_guard_knocked_out("taint_guard");
         if let Some(scope) = item.bot_scope_id.as_deref() {
             if scope != bot.id {
                 self.record_vault_audit(VaultAuditEntry::new(
@@ -4269,10 +5046,12 @@ impl BotsManager {
         bot: &BotRecord,
         kind_filter: &str,
     ) -> Result<String, String> {
-        let items = self
-            .storage
-            .list_bot_vault_items(Some(&bot.id))
-            .map_err(|e| e.to_string())?;
+        let items: Vec<BotVaultItemRecord> = self
+            .list_runtime_vault_items(Some(&bot.id))
+            .into_iter()
+            .filter(|rt| rt.integrity_ok)
+            .map(|rt| rt.record)
+            .collect();
         let mut out = Vec::new();
         for item in &items {
             if kind_filter != "all" && !kind_filter.is_empty() {
@@ -4358,7 +5137,8 @@ impl BotsManager {
         if policy.integrity_status == "integrity_key_unavailable" {
             return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
         }
-        if is_tainted && policy.taint_guard_vault {
+        let effective_tainted = is_tainted || self.is_session_tainted_runtime(&bot.id);
+        if effective_tainted && policy.taint_guard_vault && !is_guard_knocked_out("taint_guard") {
             self.record_vault_audit(VaultAuditEntry::new(
                 &bot.id,
                 &bot.name,
@@ -4370,12 +5150,11 @@ impl BotsManager {
             ));
             return Err("Vault Taint Guard: reading personal contact info is blocked during a turn that processed untrusted external content.".into());
         }
-        let items = self
-            .storage
-            .list_bot_vault_items(Some(&bot.id))
-            .map_err(|e| e.to_string())?;
-        let contacts: Vec<&BotVaultItemRecord> =
-            items.iter().filter(|i| i.kind == "contact").collect();
+        let runtime_items = self.list_runtime_vault_items(Some(&bot.id));
+        let contacts: Vec<&RuntimeVaultItem> = runtime_items
+            .iter()
+            .filter(|i| i.record.kind == "contact")
+            .collect();
         if contacts.is_empty() {
             return Ok(json!({
                 "ok": false,
@@ -4383,19 +5162,32 @@ impl BotsManager {
             })
             .to_string());
         }
-        let target = if !vault_id.is_empty() {
-            contacts.iter().copied().find(|c| c.id == vault_id)
+        let target_rt = if !vault_id.is_empty() {
+            contacts.iter().copied().find(|c| c.record.id == vault_id)
         } else if !label.is_empty() {
             let low = label.to_ascii_lowercase();
-            contacts
-                .iter()
-                .copied()
-                .find(|c| c.label.to_ascii_lowercase() == low || c.label.to_ascii_lowercase().contains(&low))
+            contacts.iter().copied().find(|c| {
+                c.record.label.to_ascii_lowercase() == low
+                    || c.record.label.to_ascii_lowercase().contains(&low)
+            })
         } else {
             contacts.first().copied()
         }
         .or_else(|| contacts.first().copied())
         .ok_or_else(|| "Contact info entry not found".to_string())?;
+        if !target_rt.integrity_ok {
+            self.record_vault_audit(VaultAuditEntry::new(
+                &bot.id,
+                &bot.name,
+                AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                &target_rt.record.id,
+                &target_rt.record.label,
+                "blocked",
+                "Refused contact read on disabled Vault item with invalid metadata MAC",
+            ));
+            return Err("state_integrity_failed: Vault contact item is disabled — re-confirm with biometric authentication.".into());
+        }
+        let target = &target_rt.record;
 
         if policy.zero_pii_contacts {
             self.record_vault_audit(VaultAuditEntry::new(
@@ -4535,12 +5327,30 @@ impl BotsManager {
     }
 
     pub fn list_vault_approved_origins(&self, vault_id: &str) -> Vec<String> {
-        let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
-        self.storage
-            .get_bot_kv(&key)
+        self.ensure_vault_runtime_hydrated();
+        // Phase E knockout ONLY: prove RT-13i fails if approved_origins is re-read unverified from SQLite!
+        if is_guard_knocked_out("state_mac_approved_origins") {
+            let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
+            let Some(raw) = self.storage.get_bot_kv(&key).ok().flatten() else {
+                return Vec::new();
+            };
+            if let Ok(env) =
+                serde_json::from_str::<AuthenticatedStateEnvelope<Vec<String>>>(&raw)
+            {
+                return env.payload;
+            }
+            return serde_json::from_str::<Vec<String>>(&raw).unwrap_or_default();
+        }
+        self.vault_runtime_state
+            .read()
             .ok()
-            .flatten()
-            .and_then(|raw| serde_json::from_str::<Vec<String>>(&raw).ok())
+            .and_then(|rt| {
+                if rt.hydrated {
+                    rt.approved_origins.get(vault_id).map(|(_, list)| list.clone())
+                } else {
+                    None
+                }
+            })
             .unwrap_or_default()
     }
 
@@ -4548,8 +5358,9 @@ impl BotsManager {
     /// so `KnownValueScrubber` can scrub EVERY tool output before it reaches the external LLM.
     pub fn collect_known_vault_pii_and_pan_values(&self, bot_id: &str) -> Vec<String> {
         let mut values: Vec<String> = Vec::new();
-        let items = self.storage.list_bot_vault_items(Some(bot_id)).unwrap_or_default();
-        for item in &items {
+        let items = self.list_runtime_vault_items(Some(bot_id));
+        for rt in &items {
+            let item = &rt.record;
             match item.kind.as_str() {
                 "contact" => {
                     let resolved = self.resolve_vault_contact_json(item);
@@ -4594,11 +5405,33 @@ impl BotsManager {
     }
 
     pub fn scrub_known_vault_values_for_bot(&self, bot_id: &str, text: &str) -> (String, usize) {
+        if is_guard_knocked_out("post_fill_embargo") {
+            return (text.to_string(), 0);
+        }
         let vals = self.collect_known_vault_pii_and_pan_values(bot_id);
         crate::vault_security::scrub_known_vault_values(text, &vals)
     }
 
+    pub fn set_vault_fill_embargo(&self, bot_id: &str, target_origin: &str) {
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.vault_fill_embargos
+                .insert(bot_id.to_string(), target_origin.to_string());
+        }
+        let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
+        let _ = self.storage.put_bot_kv(&key, target_origin);
+    }
+
     pub fn is_vault_fill_embargo_active(&self, bot_id: &str) -> Option<String> {
+        if is_guard_knocked_out("post_fill_embargo") {
+            return None;
+        }
+        if let Ok(rt) = self.vault_runtime_state.read() {
+            if let Some(origin) = rt.vault_fill_embargos.get(bot_id) {
+                if !origin.trim().is_empty() {
+                    return Some(origin.clone());
+                }
+            }
+        }
         let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
         self.storage
             .get_bot_kv(&key)
@@ -4609,19 +5442,48 @@ impl BotsManager {
     }
 
     pub fn clear_vault_fill_embargo(&self, bot_id: &str) {
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.vault_fill_embargos.remove(bot_id);
+        }
         let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
         let _ = self.storage.put_bot_kv(&key, "");
     }
 
     /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1).
     pub fn approve_vault_autofill_origin(&self, vault_id: &str, raw_url: &str) -> Result<Vec<String>, String> {
+        let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
+            return Err("Vault integrity key unavailable — Vault locked fail-closed".into());
+        };
+        self.ensure_vault_runtime_hydrated();
         let (origin, _, _) = Self::canonical_autofill_origin(raw_url)?;
-        let mut list = self.list_vault_approved_origins(vault_id);
-        if !list.iter().any(|o| o == &origin) {
-            list.push(origin.clone());
-        }
+        let (next_ver, list) = {
+            let mut rt = self
+                .vault_runtime_state
+                .write()
+                .map_err(|_| "vault runtime lock poisoned".to_string())?;
+            let (prev_ver, mut list) = rt
+                .approved_origins
+                .get(vault_id)
+                .cloned()
+                .unwrap_or((0, Vec::new()));
+            if !list.iter().any(|o| o == &origin) {
+                list.push(origin.clone());
+            }
+            let next_ver = prev_ver.saturating_add(1);
+            rt.approved_origins
+                .insert(vault_id.to_string(), (next_ver, list.clone()));
+            (next_ver, list)
+        };
         let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
-        let encoded = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
+        let env = AuthenticatedStateEnvelope::seal(
+            key_guard.as_slice(),
+            "bot_kv_settings",
+            &key,
+            next_ver,
+            list.clone(),
+            |v| canonical_origins_payload(v),
+        );
+        let encoded = serde_json::to_string(&env).map_err(|e| e.to_string())?;
         self.storage.put_bot_kv(&key, &encoded).map_err(|e| e.to_string())?;
         self.record_vault_audit(VaultAuditEntry::new(
             "native_ui",
@@ -4645,8 +5507,8 @@ impl BotsManager {
         if policy.integrity_status == "integrity_key_unavailable" {
             return Err("Vault integrity key unavailable — Vault is locked fail-closed.".into());
         }
-        let persisted_tainted = crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
-        let effective_tainted = is_tainted || persisted_tainted;
+        let persisted_tainted = self.is_session_tainted_runtime(&bot.id);
+        let effective_tainted = (is_tainted || persisted_tainted) && !is_guard_knocked_out("taint_guard");
         let force_confirm = effective_tainted && policy.taint_guard_vault;
         let vault_id = args.get("vault_id").and_then(Value::as_str).unwrap_or("").trim();
         let vault_label = args.get("vault_label").and_then(Value::as_str).unwrap_or("").trim();
@@ -4654,25 +5516,23 @@ impl BotsManager {
         let frame_url = args.get("frame_url").and_then(Value::as_str).unwrap_or("").trim();
         let order_summary = args.get("order_summary").and_then(Value::as_str).unwrap_or("").trim();
 
-        let items = self
-            .storage
-            .list_bot_vault_items(Some(&bot.id))
-            .map_err(|e| e.to_string())?;
-        let item = if !vault_id.is_empty() {
-            items.iter().find(|it| it.id == vault_id)
+        let runtime_items = self.list_runtime_vault_items(Some(&bot.id));
+        let items: Vec<&BotVaultItemRecord> = runtime_items.iter().map(|rt| &rt.record).collect();
+        let item_rt = if !vault_id.is_empty() {
+            runtime_items.iter().find(|it| it.record.id == vault_id)
         } else if !vault_label.is_empty() {
             let low = vault_label.to_ascii_lowercase();
-            items.iter().find(|it| {
-                it.label.to_ascii_lowercase() == low
-                    || it.allowed_origin.to_ascii_lowercase().contains(&low)
-                    || it.label.to_ascii_lowercase().contains(&low)
+            runtime_items.iter().find(|it| {
+                it.record.label.to_ascii_lowercase() == low
+                    || it.record.allowed_origin.to_ascii_lowercase().contains(&low)
+                    || it.record.label.to_ascii_lowercase().contains(&low)
             })
         } else if !requested_url.is_empty() {
             let target_host = Self::extract_url_host(requested_url).unwrap_or_default();
-            items.iter().find(|it| {
-                it.kind == "login"
-                    && (!it.allowed_origin.is_empty()
-                        && Self::vault_domain_matches(&target_host, &it.allowed_origin))
+            runtime_items.iter().find(|it| {
+                it.record.kind == "login"
+                    && (!it.record.allowed_origin.is_empty()
+                        && Self::vault_domain_matches(&target_host, &it.record.allowed_origin))
             })
         } else {
             None
@@ -4680,6 +5540,25 @@ impl BotsManager {
         .ok_or_else(|| {
             "Matching Vault entry not found. Call `bot_vault_list_available` first or `bot_vault_request_secure_form` to ask the user.".to_string()
         })?;
+        if !item_rt.integrity_ok {
+            self.record_vault_audit(VaultAuditEntry::new(
+                &bot.id,
+                &bot.name,
+                AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                &item_rt.record.id,
+                &item_rt.record.label,
+                "blocked",
+                format!(
+                    "Refused autofill on disabled Vault item '{}' due to failed integrity MAC",
+                    item_rt.record.label
+                ),
+            ));
+            return Err(format!(
+                "state_integrity_failed: Vault item '{}' is disabled — re-confirm item with biometric authentication.",
+                item_rt.record.label
+            ));
+        }
+        let item = &item_rt.record;
 
         if let Some(scope) = item.bot_scope_id.as_deref() {
             if scope != bot.id {
@@ -4819,7 +5698,8 @@ impl BotsManager {
                         ));
                     }
                 }
-                let origin_approved = !policy.autofill_origin_binding
+                let origin_approved = is_guard_knocked_out("autofill_origin_binding")
+                    || !policy.autofill_origin_binding
                     || approved_origins.iter().any(|o| o == &target_origin)
                     || (!item.allowed_origin.is_empty()
                         && Self::canonical_autofill_origin(&item.allowed_origin)
@@ -4852,10 +5732,7 @@ impl BotsManager {
                 }
 
                 // Mark WS7 post-fill embargo active for this bot until browser navigates away
-                let _ = self.storage.put_bot_kv(
-                    &format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{}", bot.id),
-                    &target_origin,
-                );
+                self.set_vault_fill_embargo(&bot.id, &target_origin);
 
                 self.record_vault_audit(VaultAuditEntry::new(
                     &bot.id,
@@ -4949,7 +5826,8 @@ impl BotsManager {
                         ));
                     }
                 }
-                let origin_approved = !policy.autofill_origin_binding
+                let origin_approved = is_guard_knocked_out("autofill_origin_binding")
+                    || !policy.autofill_origin_binding
                     || approved_origins.iter().any(|o| o == &target_origin)
                     || (!item.allowed_origin.is_empty()
                         && Self::canonical_autofill_origin(&item.allowed_origin)
@@ -4980,10 +5858,7 @@ impl BotsManager {
                     ));
                 }
 
-                let _ = self.storage.put_bot_kv(
-                    &format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{}", bot.id),
-                    &target_origin,
-                );
+                self.set_vault_fill_embargo(&bot.id, &target_origin);
                 let brand = meta_opt
                     .as_ref()
                     .and_then(|m| m.get("brand"))

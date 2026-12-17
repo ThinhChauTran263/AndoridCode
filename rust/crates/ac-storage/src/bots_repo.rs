@@ -842,4 +842,30 @@ impl StorageRepo {
         )?;
         Ok(())
     }
+
+    pub fn delete_bot_kv(&self, key: &str) -> StorageResult<()> {
+        let conn = self.lock()?;
+        conn.execute("DELETE FROM bot_kv_settings WHERE key = ?1", params![key])?;
+        Ok(())
+    }
+
+    pub fn list_bot_kv_by_prefix(&self, prefix: &str) -> StorageResult<Vec<(String, String)>> {
+        let conn = self.lock()?;
+        let escaped = prefix
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        let pattern = format!("{escaped}%");
+        let mut stmt = conn.prepare(
+            "SELECT key, value_json FROM bot_kv_settings WHERE key LIKE ?1 ESCAPE '\\' ORDER BY key ASC",
+        )?;
+        let rows = stmt.query_map(params![pattern], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row?);
+        }
+        Ok(out)
+    }
 }
