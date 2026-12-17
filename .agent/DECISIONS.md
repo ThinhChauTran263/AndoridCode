@@ -349,3 +349,11 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **Da lam:** them `discover_subagent_profiles_remote` / `resolve_subagent_profile_remote` trong `subagents.rs` (WorkspaceFs, toi da 100 file); `SubagentRunner` dung chung khi backend khong co `LOCAL_FS`. Profile dung san va thu muc agent cua plugin van lay phia app. Test moi `fix_4_remote_delegate_subagent_tests.rs` tren Docker sshd :22229 voi LLM kich ban (before 101, after 0). Khong TEST_CHANGED.
 - **Luu y:** `cargo test -p ac-daemon` lan dau exit 101 do E0786 paging file too small (loi tai nguyen, khong test nao chay); chay lai `-j 2` exit 0. O D: day 100 phan tram (5.6 GB trong), nen don `target/` truoc G-FULL cuoi.
 - **Chua lam:** `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03. Con lai trong AUDIT-TABLES: cac diem khac chua xu ly; con 5 tool connector/khac chua co test live (UNVERIFIED).
+
+
+## D-029 (2026-12-17T20:55:00+07:00) - FIX-5 (S2): ralph verify ton trong cwd remote; xem xet tiep diem 3 va 11 cua AUDIT-TABLES
+- **root_cause:** backend SSH bo qua `CommandSpec::cwd`; `ralph verify` truyen cwd cuc bo nen sau `cd` lenh van chay o goc workspace host (A3 cua P2-03).
+- **Da lam:** `remote_cwd_rel()` + tien to `cd ./<rel> &&` trong `ralph verify`, cung co che voi `shell_exec`. Test moi `fix_5_remote_ralph_verify_tests.rs` tren Docker sshd :22229 (before 101, after 0). Khong TEST_CHANGED.
+- **Da doc, khong can sua (diem 11):** `work_brief`, `work_report`, `propose_change`, `preview`, `get_preview_errors`, `preview_console_logs`, `runtime_status` chi dung bo nho, preview_store hoac WorkspaceFs. `is_dir` o dong 5673, 6383, 7228 nam sau cong remote.
+- **Mo, muc S3, chua sua (diem 3):** `spill_dir`, `economizer_state_path`, `economizer_transcript_path` va `CrewCoordinator` (`crew_state.json`, `cron_schedules.json`) lay tu `workspace_root/.androidcode`; tren workspace remote day la thu muc placeholder cuc bo, khong phai file host. Thiet ke 0.3 nhom (b) muon thu muc du lieu app. Can quyet dinh dua duong dan vao files_dir cua app (doi hop dong ToolDispatcher::new), nen de sau cung.
+- **Chua lam:** diem 4 (`formatters`), diem 13 (`check_fs_observation_before_mutate` tren nhanh remote), `clippy -D warnings` ac-agent 101 do baseline B-03.

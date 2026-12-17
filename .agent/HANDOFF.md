@@ -218,3 +218,6 @@
 
 
 > **CAP NHAT 2026-12-17T20:45+07:00:** FIX-4 DONE (D-028). Viec tiep: xu ly cac diem dang ngo con lai trong `.agent/AUDIT-TABLES.md`, don `target/` (o D: 100 phan tram) roi chay G-FULL cuoi + bao cao cuoi; don container `ac-test-sshd` (:22229) va `ac-p3-01-gw`.
+
+
+> **CAP NHAT 2026-12-17T20:55+07:00:** FIX-5 DONE (D-029). Viec tiep (S3): dua spill/economizer/crew ra files_dir cua app neu con quota, xem formatters (diem 4) va check_fs_observation_before_mutate tren nhanh remote (diem 13); don `target/` (o D: 100 phan tram), chay G-FULL cuoi + bao cao cuoi; don container `ac-test-sshd` (:22229) va `ac-p3-01-gw`.

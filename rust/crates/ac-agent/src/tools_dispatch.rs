@@ -1733,6 +1733,21 @@ impl ToolDispatcher {
         }
     }
 
+    /// FIX-5 (I-5): the SSH backend ignores `CommandSpec::cwd` and starts at the workspace root, so
+    /// the directory chosen with `cd` must be applied inside the remote shell. `None` on local
+    /// workspaces and when the cwd is the workspace root.
+    fn remote_cwd_rel(&self) -> Option<String> {
+        if !self.uses_remote_workspace_fs() {
+            return None;
+        }
+        self.current_cwd
+            .strip_prefix(&self.workspace_root)
+            .or_else(|_| self.current_cwd.strip_prefix(self.jail.workspace_root()))
+            .ok()
+            .map(|r| r.to_string_lossy().replace('\\', "/"))
+            .filter(|r| !r.is_empty())
+    }
+
     fn active_workspace_fs(&self) -> Arc<dyn ac_backend::WorkspaceFs> {
         let ws_ref =
             ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
@@ -7522,7 +7537,15 @@ judgement, and ask again only if it is essential."
                         }));
                         break;
                     }
-                    let (prog, prog_args) = self.shell_invocation(cmd, true);
+                    let script = match self.remote_cwd_rel() {
+                        Some(rel) => format!(
+                            "cd {} && {}",
+                            ac_backend::ssh::shell_escape(&format!("./{rel}")),
+                            cmd
+                        ),
+                        None => cmd.to_string(),
+                    };
+                    let (prog, prog_args) = self.shell_invocation(&script, true);
                     let spec = CommandSpec {
                         program: prog,
                         args: prog_args,

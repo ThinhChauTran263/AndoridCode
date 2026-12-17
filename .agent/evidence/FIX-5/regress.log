@@ -1,0 +1,146 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 21.51s
+     Running unittests src\lib.rs (target\debug\build\ac-agent/beaa1bf419dbc3b2\out\ac_agent-beaa1bf419dbc3b2.exe)
+
+running 10 tests
+test remote_jobs::tests::finish_is_recorded_once ... ok
+test remote_jobs::tests::job_ids_are_validated_before_use ... ok
+test remote_jobs::tests::exit_code_and_output_slicing ... ok
+test skills::canonical_mention_tests::renders_clean_plain_text_for_session_titles ... ok
+test remote_jobs::tests::scripts_quote_command_and_workdir_as_single_arguments ... ok
+test tools_dispatch::ask_user_tests::answers_render_per_question_with_unanswered_gaps ... ok
+test skills::canonical_mention_tests::extracts_canonical_skill_plugin_file_session_and_ignores_web_links ... ok
+test tools_dispatch::ask_user_tests::parse_validates_and_caps_model_input ... ok
+test ported_engines::tests::all_five_ported_crates_interoperate_cleanly_in_ac_agent ... ok
+test tools_dispatch::glob_miss_tests::glob_miss_suggests_close_files_and_stays_plain_without_a_query ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\agent_loop_tests.rs (target\debug\build\ac-agent/4c9bdd1e1ffea6f7\out\agent_loop_tests-4c9bdd1e1ffea6f7.exe)
+
+running 8 tests
+test repeat_tool_reminder_triggers_at_3_5_8 ... ok
+test optional_live_proxy_session_actor_e2e_when_env_test_present ... ok
+test tool_call_recovery_repairs_unknown_and_not_started_markers ... ok
+test explore_subagent_is_strictly_read_only ... ok
+test durable_inbox_steer_queue_and_cancel ... ok
+test full_tool_execution_checkpoint_creation_and_rollback ... ok
+test goal_mode_iterates_until_verification_passes_and_respects_budget ... ok
+test shell_approval_flow_allow_once_deny_and_allow_session_with_sel_audit ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests\bug_3_remote_read_write_tool_tests.rs (target\debug\build\ac-agent/3c9cf8f06da75292\out\bug_3_remote_read_write_tool_tests-3c9cf8f06da75292.exe)
+
+running 1 test
+test live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_background_never_runs_locally ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests\fix_2_remote_plan_present_tests.rs (target\debug\build\ac-agent/a668bc5909267e27\out\fix_2_remote_plan_present_tests-a668bc5909267e27.exe)
+
+running 2 tests
+test plan_and_present_stay_remote_safe ... ok
+test live_remote_plan_mode_and_present_never_touch_the_local_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests\fix_3_remote_use_skill_tests.rs (target\debug\build\ac-agent/eb4d575ad0fe8fbd\out\fix_3_remote_use_skill_tests-eb4d575ad0fe8fbd.exe)
+
+running 2 tests
+test use_skill_stays_remote_safe ... ok
+test live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests\fix_4_remote_delegate_subagent_tests.rs (target\debug\build\ac-agent/694fb85cd34c53cd\out\fix_4_remote_delegate_subagent_tests-694fb85cd34c53cd.exe)
+
+running 2 tests
+test delegate_subagent_stays_remote_safe ... ok
+test live_remote_delegate_subagent_reads_profiles_from_the_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests\fix_5_remote_ralph_verify_tests.rs (target\debug\build\ac-agent/09aa0c933f993815\out\fix_5_remote_ralph_verify_tests-09aa0c933f993815.exe)
+
+running 2 tests
+test ralph_stays_remote_safe ... ok
+test live_remote_ralph_verify_runs_in_the_remote_cwd ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\p2_03_remote_cd_tests.rs (target\debug\build\ac-agent/13ba33b3a56b3c31\out\p2_03_remote_cd_tests-13ba33b3a56b3c31.exe)
+
+running 2 tests
+test remote_caps_expose_cd ... ok
+test live_remote_cd_validates_on_host_and_scopes_relative_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/70b74a0d46c1bfe3\out\p2_03_remote_jobs_tests-70b74a0d46c1bfe3.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... ok
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+
+     Running tests\production_features_tests.rs (target\debug\build\ac-agent/45dd0abbfa014ee2\out\production_features_tests-45dd0abbfa014ee2.exe)
+
+running 18 tests
+test live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku ... ignored, live: needs the .env.test proxy; run with --ignored
+test workflow_dag_validator_rejects_cycles_unknown_deps_empty_and_budget_overflow ... ok
+test economizer_microskills_toolprune_persistence_and_memory_eviction_in_sqlite ... ok
+test wired_hook_matcher_dialects_zcode_hook_trust_digest_and_skill_scan_policy ... ok
+test subagents_custom_frontmatter_parallel_fanout_depth_and_cancellation ... ok
+test ask_user_tool_shows_a_question_form_and_feeds_the_answers_back ... ok
+test wired_compact_policy_circuit_breaker_context_usage_hud_and_live_steer_ack_strip ... ok
+test skills_discovery_sanitization_slash_command_and_use_skill_tool ... ok
+test editing_a_sent_prompt_cuts_the_conversation_back_and_resends ... ok
+test plugins_and_lifecycle_hooks_deny_redact_inject_audit_and_slash_commands ... ok
+test session_actor_delegates_custom_subagent_and_enforces_preprompt_deny_and_oncompact_hooks ... ok
+test builtin_12_plugins_and_all_bundled_skills_discovery_override_activation_and_guide ... ok
+test workflow_runner_executes_topological_dag_checkpoints_verification_gates_and_cancels ... ok
+test agent_modes_strict_permissions_and_unified_apply_patch_with_rollback ... ok
+test compaction_vietnamese_cjk_emoji_utf8_safety_alternating_roles_and_economizer ... ok
+test permission_full_session_ask_readonly_and_effort_extra_high_enforce_safety_hooks ... ok
+test mcp_live_discovery_schema_injection_execution_and_health_diagnostics ... ok
+test goal_mode_cancellation_stops_loop_cleanly ... ok
+
+test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.27s
+
+     Running tests\wave_b_runtime_tests.rs (target\debug\build\ac-agent/55e9fce917b93075\out\wave_b_runtime_tests-55e9fce917b93075.exe)
+
+running 4 tests
+test plan_mode_tool_search_form_engine_present_read_image_and_web_tools ... ok
+test actor_replay_theater_token_weather_action_cards_undo_redo_fork_and_session_fts ... ok
+test compaction_image_offload_auto_resume_read_aloud_action_cards_and_cron ... ok
+test tool_input_repair_fs_observation_shell_ast_blast_radius_and_jobs_cd_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+

@@ -1803,3 +1803,36 @@ tasks:
       - ".agent/evidence/FIX-4/play-compliance.exit"
       - ".agent/evidence/FIX-4/grep-remote-subagent-discovery.log"
     commits: ["522b0161"]
+
+  - id: FIX-5
+    type: bug
+    severity: S2
+    root_cause: "ralph verify chay lenh qua ExecutionBackend voi cwd cuc bo, nhung backend SSH bo qua CommandSpec::cwd nen sau cd sub lenh verify van chay o goc workspace tren host. Vi pham A3 cua P2-03 (diem 11 AUDIT-TABLES)."
+    title: "ralph verify ton trong cwd remote sau cd"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 11"
+      - "DECISIONS.md D-029"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_5_remote_ralph_verify_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2/3/4/5 + production_features + wave_b + agent_loop + p1_05 gate + p2_03 cd/jobs + bug_3 + bug_4 exit 0"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; spill/economizer/crew dung workspace_root/.androidcode (S3, xem D-029); chua kiem tren thiet bi that"
+    evidence:
+      - ".agent/evidence/FIX-5/REPORT.md"
+      - ".agent/evidence/FIX-5/before.log"
+      - ".agent/evidence/FIX-5/before.exit"
+      - ".agent/evidence/FIX-5/after.log"
+      - ".agent/evidence/FIX-5/after.exit"
+      - ".agent/evidence/FIX-5/regress.exit"
+      - ".agent/evidence/FIX-5/fmt-regressions.exit"
+      - ".agent/evidence/FIX-5/anti-fake.exit"
+      - ".agent/evidence/FIX-5/check-invariants.exit"
+      - ".agent/evidence/FIX-5/play-compliance.exit"
+    commits: []
