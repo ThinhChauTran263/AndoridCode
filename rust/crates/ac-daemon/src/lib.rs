@@ -4,6 +4,7 @@
 pub mod connectors_manager;
 pub mod events;
 pub mod handlers;
+pub mod hosts_rpc;
 pub mod notifications;
 pub mod plugin_marketplace;
 pub mod preview;

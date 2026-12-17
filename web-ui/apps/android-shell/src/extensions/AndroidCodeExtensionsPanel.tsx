@@ -9,6 +9,7 @@ import {
   Globe,
   Mic,
   RefreshCw,
+  Server,
   ShieldCheck,
   Sparkles,
   Terminal as TerminalIcon,
@@ -29,6 +30,7 @@ import {
 } from "../bridge/androidPlatform.js";
 import { AbovePromptModsBand } from "./AbovePromptModsBand.js";
 import { CrewAndTeamsTab } from "./CrewAndTeamsTab.js";
+import { HostsTab } from "./HostsTab.js";
 import { SecurityMemoryTab } from "./SecurityMemoryTab.js";
 import { TokenEconomizerTab } from "./TokenEconomizerTab.js";
 import {
@@ -83,7 +85,7 @@ export type {
   YoloOverrideStatus,
 } from "./types.js";
 
-export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "native";
+export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "hosts" | "native";
 
 export interface AndroidCodeExtensionsPanelProps {
   channel: IChannel | null;
@@ -683,6 +685,11 @@ export function AndroidCodeExtensionsPanel({
       badge: securityBadgeCount || undefined,
     },
     {
+      id: "hosts",
+      label: "Hosts",
+      icon: Server,
+    },
+    {
       id: "native",
       label: "Native Tools",
       icon: TerminalIcon,
@@ -877,6 +884,8 @@ export function AndroidCodeExtensionsPanel({
                   onDeleteAutomation={handleDeleteAutomation}
                 />
               )}
+
+              {activeTab === "hosts" && <HostsTab channel={channel} />}
 
               {activeTab === "native" && (
                 <NativeSwitcherTab

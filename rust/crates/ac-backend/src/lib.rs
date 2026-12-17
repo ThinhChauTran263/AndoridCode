@@ -1,6 +1,7 @@
 pub mod backends;
 pub mod detect;
 pub mod fs;
+pub mod hosts;
 pub mod local_pack;
 pub mod pack_installer;
 pub mod router;
@@ -29,6 +30,11 @@ pub use detect::{DetectionReport, ProjectDetector, ProjectKind, SubprojectDetect
 pub use fs::{
     FsEntry, FsError, FsWatchEvent, FsWatchStream, LocalFs, SearchMatch, SearchQuery,
     UnavailableWorkspaceFs, WorkspaceFs, WsPath,
+};
+pub use hosts::{
+    build_connect_config, check_host_key, host_public_key, parse_probe_output, probe_command,
+    test_host_connection, HostConfig, HostKeyCheck, HostKeyState, HostTestReport, HostsConfigStore,
+    HostsFile, HostsPaths, ProbeReport, KEY_REF_PREFIX,
 };
 pub use local_pack::LocalPackBackend;
 pub use pack_installer::{PackInstallOutcome, PackInstaller, PackManifest};
