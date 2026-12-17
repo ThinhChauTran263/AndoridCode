@@ -1,25 +1,24 @@
 /**
  * Zero-Trust Vault Security & Tamper-evident Audit Log Modal (V21)
  *
- * Clean, GPU-composited bottom sheet giving the owner full control over all 6 Zero-Trust layers:
- * 1. Phantom Terminal Tokens & Proxy v2 (always enforced + optional biometric time-boxed Temp Raw Access)
- * 2. Multi-Encoding Leak Blocker (best-effort defense-in-depth)
- * 3. Sticky Vault Taint Guard v2
- * 4. Zero-PII Contact & Origin-Bound Autofill Protection
- * 5. Hardware Biometric / Device PIN Gate (`BiometricPrompt.CryptoObject`)
- * 6. Browser Post-Fill Embargo & Fail-Closed Privacy Veil
+ * Gives the owner full visibility and control over all 6 Zero-Trust layers protecting
+ * Vault credentials from external cloud LLMs and prompt-injection exfiltration:
+ * 1. Phantom Terminal Tokens & Local Mediated Proxy
+ * 2. Multi-Encoding Leak Blocker (Raw + Base64 + Hex + Reverse + URL + Split + Slice)
+ * 3. Vault Taint Guard (blocks Vault mutations after untrusted web/email reads)
+ * 4. Zero-PII Contact Protection (withholds personal address/phone/email from external LLMs)
+ * 5. Hardware Biometric / Device PIN Gate (Android BiometricPrompt)
+ * 6. Browser Sensitive DOM & Vision Screenshot Masking
  */
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import {
   CheckCircle2,
-  Clock,
   EyeOff,
   Fingerprint,
   History,
   KeyRound,
-  Lock,
   ShieldAlert,
   ShieldCheck,
   Terminal,
@@ -116,11 +115,7 @@ export async function verifyVaultBiometric(
   };
 
   if (typeof win.__androidCodeAuthenticateVaultBiometric !== "function") {
-    return {
-      authenticated: false,
-      method: "bridge_unavailable",
-      reason: "Native biometric bridge unavailable",
-    };
+    return { authenticated: false, method: "bridge_unavailable", reason: "Native biometric bridge unavailable" };
   }
 
   try {
@@ -145,61 +140,6 @@ export async function verifyVaultBiometric(
   }
 }
 
-async function requestNativeSignedPolicyEnvelope(
-  patchObj: Record<string, unknown>,
-  title: string,
-  subtitle: string,
-): Promise<
-  | {
-      ok: true;
-      nativeAuthNonce: string;
-      nativeAuthProofHex: string;
-      ecdsaSignatureB64?: string;
-    }
-  | { ok: false; reason: string }
-> {
-  const reqFn = (
-    window as unknown as {
-      __androidCodeRequestVaultPolicyChange?: (
-        patchJson: string,
-        t: string,
-        s: string,
-      ) => Promise<string>;
-    }
-  ).__androidCodeRequestVaultPolicyChange;
-  if (!reqFn) {
-    return {
-      ok: false,
-      reason: "Native security authorization bridge unavailable — guard kept enabled.",
-    };
-  }
-  try {
-    const raw = await reqFn(JSON.stringify(patchObj), title, subtitle);
-    const env = JSON.parse(String(raw || "{}")) as {
-      authorized?: boolean;
-      nativeAuthNonce?: string;
-      nativeAuthProofHex?: string;
-      ecdsaSignatureB64?: string;
-      reason?: string;
-    };
-    if (!env.authorized || !env.nativeAuthNonce || !env.nativeAuthProofHex) {
-      return { ok: false, reason: env.reason || "Verification cancelled — guard kept enabled." };
-    }
-    return {
-      ok: true,
-      nativeAuthNonce: env.nativeAuthNonce,
-      nativeAuthProofHex: env.nativeAuthProofHex,
-      ecdsaSignatureB64: env.ecdsaSignatureB64,
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      reason:
-        err instanceof Error ? err.message : "Native policy signing failed — guard kept enabled.",
-    };
-  }
-}
-
 function formatAuditTime(tsMs: number): string {
   try {
     const d = new Date(tsMs);
@@ -207,13 +147,6 @@ function formatAuditTime(tsMs: number): string {
   } catch {
     return "";
   }
-}
-
-function formatCountdown(remainingMs: number): string {
-  const totalSecs = Math.max(0, Math.ceil(remainingMs / 1000));
-  const m = Math.floor(totalSecs / 60);
-  const s = totalSecs % 60;
-  return `${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
 function formatAuditOutcomeBadge(outcome: string): { label: string; cls: string } {
@@ -241,15 +174,9 @@ function formatAuditOutcomeBadge(outcome: string): { label: string; cls: string 
   }
 }
 
-export interface VaultSecretOption {
-  id: string;
-  label: string;
-}
-
 export interface BotVaultSecurityModalProps {
   open: boolean;
   policy: VaultSecurityPolicy;
-  secretItems?: VaultSecretOption[];
   onPolicyChange: (next: VaultSecurityPolicy) => void;
   onClose: () => void;
 }
@@ -257,7 +184,6 @@ export interface BotVaultSecurityModalProps {
 export function BotVaultSecurityModal({
   open,
   policy,
-  secretItems = [],
   onPolicyChange,
   onClose,
 }: BotVaultSecurityModalProps) {
@@ -267,13 +193,6 @@ export function BotVaultSecurityModal({
   const [loadingAudit, setLoadingAudit] = useState(false);
   const [hwStatus, setHwStatus] = useState<HardwareSecurityInfo>(() => readHardwareSecurityInfo());
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
-
-  // Temp Raw Access (Cách 2): clean opt-in drawer for legacy CLIs (10m / 30m / 60m)
-  const [rawDrawerOpen, setRawDrawerOpen] = useState(false);
-  const [rawSelectedId, setRawSelectedId] = useState<string>("");
-  const [rawMinutes, setRawMinutes] = useState<10 | 30 | 60>(10);
-  const [rawBusy, setRawBusy] = useState(false);
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const loadAudit = useCallback(async () => {
     setLoadingAudit(true);
@@ -289,60 +208,55 @@ export function BotVaultSecurityModal({
     }
   }, [onPolicyChange]);
 
-  // Defer RPC refresh until after the 280ms slide-up finishes so entrance runs at a locked 120Hz!
   useEffect(() => {
     if (!open) return;
     setHwStatus(readHardwareSecurityInfo());
     setStatusNotice(null);
-    setRawDrawerOpen(false);
-    setNowMs(Date.now());
-    const timer = window.setTimeout(() => {
-      void loadAudit();
-    }, 260);
-    return () => window.clearTimeout(timer);
+    void loadAudit();
   }, [open, loadAudit]);
-
-  // Default selected secret when user opens Temp Raw Access drawer
-  useEffect(() => {
-    if (!rawSelectedId && secretItems.length > 0) {
-      setRawSelectedId(secretItems[0].id);
-    }
-  }, [rawSelectedId, secretItems]);
-
-  const rawRemainingMs =
-    policy.unsafeRawModeUntilMs && policy.unsafeRawModeUntilMs > nowMs
-      ? policy.unsafeRawModeUntilMs - nowMs
-      : 0;
-  const rawModeActive = rawRemainingMs > 0;
-
-  useEffect(() => {
-    if (!open || !rawModeActive) return;
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [open, rawModeActive]);
-
-  const activeRawLabel =
-    secretItems.find((s) => s.id === policy.unsafeRawModeItemId)?.label ||
-    policy.unsafeRawModeItemId ||
-    "Secret";
 
   const handleToggleGuard = async (key: keyof VaultSecurityPolicy, nextVal: boolean) => {
     setStatusNotice(null);
     const patchObj: Record<string, unknown> = { [key]: nextVal };
 
+    // WS2/WS8: Lowering ANY guard MUST obtain a native-signed authorization envelope
+    // from Kotlin VaultPolicyStore (BiometricPrompt + CryptoObject) — JS booleans are NEVER trusted!
     if (!nextVal) {
-      const auth = await requestNativeSignedPolicyEnvelope(
-        patchObj,
-        "Confirm lowering Vault security",
-        "Biometric or device PIN verification is required to sign a lower Vault policy",
-      );
-      if (!auth.ok) {
-        setStatusNotice(auth.reason);
+      const reqFn = (
+        window as unknown as {
+          __androidCodeRequestVaultPolicyChange?: (
+            patchJson: string,
+            title: string,
+            subtitle: string,
+          ) => Promise<string>;
+        }
+      ).__androidCodeRequestVaultPolicyChange;
+      if (!reqFn) {
+        setStatusNotice("Native security authorization bridge unavailable — guard kept enabled.");
         return;
       }
-      patchObj.nativeAuthNonce = auth.nativeAuthNonce;
-      patchObj.nativeAuthProofHex = auth.nativeAuthProofHex;
-      if (auth.ecdsaSignatureB64) patchObj.ecdsaSignatureB64 = auth.ecdsaSignatureB64;
+      try {
+        const raw = await reqFn(
+          JSON.stringify(patchObj),
+          "Confirm lowering Vault security",
+          "Hardware biometric verification is required to sign a lower Vault policy",
+        );
+        const env = JSON.parse(String(raw || "{}"));
+        if (!env.authorized || !env.nativeAuthNonce || !env.nativeAuthProofHex) {
+          setStatusNotice(env.reason || "Verification cancelled — guard kept enabled.");
+          return;
+        }
+        patchObj.nativeAuthNonce = env.nativeAuthNonce;
+        patchObj.nativeAuthProofHex = env.nativeAuthProofHex;
+        if (env.ecdsaSignatureB64) {
+          patchObj.ecdsaSignatureB64 = env.ecdsaSignatureB64;
+        }
+      } catch (err) {
+        setStatusNotice(
+          err instanceof Error ? err.message : "Native policy signing failed — guard kept enabled.",
+        );
+        return;
+      }
     }
 
     const optimistic: VaultSecurityPolicy = { ...policy, [key]: nextVal };
@@ -359,71 +273,10 @@ export function BotVaultSecurityModal({
     }
   };
 
-  const handleEnableTempRawMode = async () => {
-    if (!rawSelectedId) {
-      setStatusNotice("Save an Env secret or API key in Vault first.");
-      return;
-    }
-    setStatusNotice(null);
-    setRawBusy(true);
-    try {
-      const targetLabel =
-        secretItems.find((s) => s.id === rawSelectedId)?.label || rawSelectedId;
-      const patchObj: Record<string, unknown> = {
-        unsafeRawModeMinutes: rawMinutes,
-        unsafeRawModeItemId: rawSelectedId,
-      };
-      const auth = await requestNativeSignedPolicyEnvelope(
-        patchObj,
-        `Unlock ${targetLabel} (${rawMinutes}m)`,
-        "Temporary raw terminal access for legacy CLIs. Auto-locks when timer expires.",
-      );
-      if (!auth.ok) {
-        setStatusNotice(auth.reason);
-        return;
-      }
-      patchObj.nativeAuthNonce = auth.nativeAuthNonce;
-      patchObj.nativeAuthProofHex = auth.nativeAuthProofHex;
-      if (auth.ecdsaSignatureB64) patchObj.ecdsaSignatureB64 = auth.ecdsaSignatureB64;
-
-      const res = await botsApi.setVaultSecurityPolicy(patchObj);
-      if (res?.policy) onPolicyChange(res.policy);
-      setNowMs(Date.now());
-      setRawDrawerOpen(false);
-      void loadAudit();
-    } catch (err) {
-      setStatusNotice(
-        err instanceof Error ? err.message : "Could not enable temporary raw access.",
-      );
-    } finally {
-      setRawBusy(false);
-    }
-  };
-
-  const handleRevokeTempRawMode = async () => {
-    setStatusNotice(null);
-    setRawBusy(true);
-    try {
-      const res = await botsApi.setVaultSecurityPolicy({
-        unsafeRawModeUntilMs: 0,
-        unsafeRawModeItemId: "",
-      });
-      if (res?.policy) onPolicyChange(res.policy);
-      setNowMs(Date.now());
-      void loadAudit();
-    } catch (err) {
-      setStatusNotice(
-        err instanceof Error ? err.message : "Could not revoke temporary raw access.",
-      );
-    } finally {
-      setRawBusy(false);
-    }
-  };
-
   const handleClearAudit = async () => {
     try {
-      const res = await botsApi.clearVaultAuditLogs();
-      setAuditEntries(res?.entries ?? []);
+      await botsApi.clearVaultAuditLogs();
+      setAuditEntries([]);
     } catch {
       // ignore
     }
@@ -437,40 +290,24 @@ export function BotVaultSecurityModal({
     <AnimatePresence>
       {open ? (
         <motion.div
-          key="vault-security-backdrop"
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }}
-          exit={{ opacity: 0, transition: { duration: 0.17, ease: [0.4, 0, 1, 1] } }}
-          style={{ willChange: "opacity" }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
           data-testid="vault-security-modal"
-          className="fixed inset-0 z-[185] flex items-end justify-center bg-black/48 p-0 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[185] flex items-end justify-center bg-black/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
         >
           <motion.div
-            key="vault-security-sheet"
-            initial={{ y: "100%", opacity: 0.96 }}
-            animate={{
-              y: 0,
-              opacity: 1,
-              transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
-            }}
-            exit={{
-              y: "100%",
-              opacity: 0.92,
-              transition: { duration: 0.21, ease: [0.32, 0.72, 0, 1] },
-            }}
-            style={{ willChange: "transform, opacity" }}
-            className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] border border-border/80 bg-background text-foreground shadow-[0_18px_48px_rgba(0,0,0,0.3)] sm:rounded-[24px]"
+            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 18, scale: 0.98 }}
+            transition={botSprings.sheet}
+            className="flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[26px] border border-border/80 bg-background text-foreground shadow-[0_24px_70px_rgba(0,0,0,0.34)] sm:rounded-[24px]"
           >
-            {/* Mobile grab handle */}
-            <div className="flex shrink-0 justify-center pt-2.5 pb-0.5 sm:hidden">
-              <span className="h-1 w-9 rounded-full bg-border/80" />
-            </div>
-
             {/* Header */}
-            <div className="shrink-0 border-b border-border/55 px-5 pt-2.5 pb-3 sm:pt-4">
+            <div className="shrink-0 border-b border-border/55 px-5 pt-4 pb-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/14 text-emerald-600 dark:text-emerald-400">
@@ -481,7 +318,8 @@ export function BotVaultSecurityModal({
                       Zero-Trust Vault Security
                     </h3>
                     <p className="text-[12px] text-foreground-subtle">
-                      {activeCount}/6 guards enforced · External AI models never see raw secrets
+                      {activeCount}/6 protection layers active · External AI models never see raw
+                      secrets
                     </p>
                   </div>
                 </div>
@@ -490,35 +328,26 @@ export function BotVaultSecurityModal({
                   aria-label="Close Vault Security"
                   data-testid="vault-security-close"
                   onClick={onClose}
-                  className="flex size-8 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground active:scale-95"
+                  className="flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:bg-surface hover:text-foreground"
                 >
                   <X className="size-4.5" />
                 </button>
               </div>
 
-              {/* Sub-tabs with smooth sliding pill */}
+              {/* Sub-tabs: Protection | Audit log */}
               <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-border/70 bg-surface/65 p-1">
                 <button
                   type="button"
                   data-testid="vault-security-tab-protection"
                   onClick={() => setTab("protection")}
-                  className={`relative flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold transition-all ${
                     tab === "protection"
-                      ? "text-foreground"
+                      ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
                       : "text-foreground-subtle hover:text-foreground"
                   }`}
                 >
-                  {tab === "protection" ? (
-                    <motion.span
-                      layoutId="vault-sec-tab-pill"
-                      transition={botSprings.snappy}
-                      className="absolute inset-0 rounded-lg bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-                    />
-                  ) : null}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    <ShieldCheck className="size-3.5" />
-                    <span>Protection</span>
-                  </span>
+                  <ShieldCheck className="size-3.5" />
+                  <span>Protection</span>
                 </button>
                 <button
                   type="button"
@@ -527,28 +356,19 @@ export function BotVaultSecurityModal({
                     setTab("audit");
                     void loadAudit();
                   }}
-                  className={`relative flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold transition-colors ${
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-semibold transition-all ${
                     tab === "audit"
-                      ? "text-foreground"
+                      ? "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
                       : "text-foreground-subtle hover:text-foreground"
                   }`}
                 >
-                  {tab === "audit" ? (
-                    <motion.span
-                      layoutId="vault-sec-tab-pill"
-                      transition={botSprings.snappy}
-                      className="absolute inset-0 rounded-lg bg-card shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-                    />
-                  ) : null}
-                  <span className="relative z-10 flex items-center gap-1.5">
-                    <History className="size-3.5" />
-                    <span>Audit log</span>
-                    <span
-                      data-testid="vault-audit-count"
-                      className="rounded-full bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-foreground-subtle"
-                    >
-                      {auditEntries.length}
-                    </span>
+                  <History className="size-3.5" />
+                  <span>Audit log</span>
+                  <span
+                    data-testid="vault-audit-count"
+                    className="rounded-full bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold tabular-nums text-foreground-subtle"
+                  >
+                    {auditEntries.length}
                   </span>
                 </button>
               </div>
@@ -562,7 +382,7 @@ export function BotVaultSecurityModal({
                   <div
                     data-testid="vault-hardware-posture"
                     className={`flex items-start gap-2.5 rounded-2xl border px-3.5 py-3 text-[12.5px] ${
-                      hwStatus.isHardwareBacked
+                      hwStatus.deviceSecure
                         ? "border-emerald-500/30 bg-emerald-500/8 text-emerald-800 dark:text-emerald-200"
                         : "border-amber-500/30 bg-amber-500/8 text-amber-800 dark:text-amber-200"
                     }`}
@@ -577,166 +397,20 @@ export function BotVaultSecurityModal({
                     </div>
                   ) : null}
 
-                  {/* Active Temporary Raw Mode red alert bar (only visible when unlocked) */}
-                  <AnimatePresence initial={false}>
-                    {rawModeActive ? (
-                      <motion.div
-                        key="raw-active-banner"
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: "auto" }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <div
-                          data-testid="vault-temp-raw-active"
-                          className="flex items-center justify-between gap-2.5 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-rose-700 dark:text-rose-300">
-                              <Clock className="size-3.5 shrink-0" />
-                              <span className="truncate">
-                                Temp raw access: {activeRawLabel} ({formatCountdown(rawRemainingMs)})
-                              </span>
-                            </div>
-                            <p className="mt-0.5 text-[11px] text-rose-600/90 dark:text-rose-300/80">
-                              Direct terminal env active for this secret only. Auto-locks on expiry.
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={rawBusy}
-                            data-testid="vault-temp-raw-revoke"
-                            onClick={() => void handleRevokeTempRawMode()}
-                            className="shrink-0 whitespace-nowrap rounded-full bg-rose-600 px-3 py-1 text-[11.5px] font-semibold text-white transition-transform hover:bg-rose-700 active:scale-95 disabled:opacity-50"
-                          >
-                            Turn off
-                          </button>
-                        </div>
-                      </motion.div>
-                    ) : null}
-                  </AnimatePresence>
-
-                  {/* 6 Zero-Trust Guard Rows */}
+                  {/* 6 Zero-Trust Guard Switches */}
                   <div className="divide-y divide-border/55 overflow-hidden rounded-2xl border border-border/75 bg-card">
-                    {/* Layer 1: Always On + optional Temp Raw Access drawer (Cách 2) */}
-                    <div className="px-4 py-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex min-w-0 items-start gap-2.5">
-                          <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-[#2563EB]/10 text-[#2563EB] dark:bg-[#2563EB]/20 dark:text-[#60A5FA]">
-                            <Terminal className="size-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="text-[13.5px] font-medium text-foreground">
-                              Phantom terminal tokens & Proxy v2
-                            </div>
-                            <p className="mt-0.5 text-[11.5px] leading-snug text-foreground-subtle">
-                              Shell commands only receive temporary placeholders swapped inside the
-                              local Rust proxy for locked HTTPS origins.
-                            </p>
-                            <div className="mt-2 flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                data-testid="vault-temp-raw-toggle"
-                                onClick={() => setRawDrawerOpen((v) => !v)}
-                                className="inline-flex items-center gap-1 rounded-full border border-border/80 bg-surface/75 px-2.5 py-1 text-[11px] font-medium text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground active:scale-95"
-                              >
-                                <Clock className="size-3" />
-                                <span>{rawDrawerOpen ? "Hide temp raw access" : "Temp raw access"}</span>
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                        <span
-                          data-testid="vault-guard-phantom-always-on"
-                          className="mt-0.5 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/14 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"
-                        >
-                          <Lock className="size-3" />
-                          Always on
-                        </span>
-                      </div>
-
-                      <AnimatePresence initial={false}>
-                        {rawDrawerOpen ? (
-                          <motion.div
-                            key="temp-raw-drawer"
-                            initial={{ opacity: 0, height: 0 }}
-                            animate={{ opacity: 1, height: "auto" }}
-                            exit={{ opacity: 0, height: 0 }}
-                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                            className="overflow-hidden"
-                          >
-                            <div
-                              data-testid="vault-temp-raw-drawer"
-                              className="mt-3 space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/6 p-3"
-                            >
-                              <div className="text-[11.5px] leading-snug text-foreground-subtle">
-                                For legacy CLIs (like <code className="font-mono">gh</code> or{" "}
-                                <code className="font-mono">vercel</code>) that cannot route through
-                                the local proxy. Unlocks 1 secret temporarily with biometric check
-                                and auto-locks on expiry.
-                              </div>
-                              {secretItems.length === 0 ? (
-                                <div className="text-[11.5px] font-medium text-amber-700 dark:text-amber-300">
-                                  No Env secrets or API keys saved in Vault yet.
-                                </div>
-                              ) : (
-                                <>
-                                  <div className="flex flex-col gap-1.5">
-                                    <label className="text-[11px] font-medium text-foreground-subtle">
-                                      Secret to unlock
-                                    </label>
-                                    <select
-                                      value={rawSelectedId}
-                                      onChange={(e) => setRawSelectedId(e.target.value)}
-                                      className="h-9 w-full rounded-lg border border-border/80 bg-background px-2.5 text-[12.5px] text-foreground outline-none focus:border-[#2563EB]"
-                                    >
-                                      {secretItems.map((it) => (
-                                        <option key={it.id} value={it.id}>
-                                          {it.label}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </div>
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-1.5">
-                                      {([10, 30, 60] as const).map((mins) => (
-                                        <button
-                                          key={mins}
-                                          type="button"
-                                          onClick={() => setRawMinutes(mins)}
-                                          className={`rounded-full px-2.5 py-1 text-[11.5px] font-semibold transition-colors ${
-                                            rawMinutes === mins
-                                              ? "bg-[#2563EB] text-white"
-                                              : "bg-surface text-foreground-subtle hover:text-foreground"
-                                          }`}
-                                        >
-                                          {mins}m
-                                        </button>
-                                      ))}
-                                    </div>
-                                    <button
-                                      type="button"
-                                      disabled={rawBusy}
-                                      data-testid="vault-temp-raw-confirm"
-                                      onClick={() => void handleEnableTempRawMode()}
-                                      className="rounded-full bg-amber-600 px-3.5 py-1.5 text-[12px] font-semibold text-white transition-transform hover:bg-amber-700 active:scale-95 disabled:opacity-50"
-                                    >
-                                      {rawBusy ? "Verifying…" : `Unlock (${rawMinutes}m)`}
-                                    </button>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </motion.div>
-                        ) : null}
-                      </AnimatePresence>
-                    </div>
-
+                    <GuardRow
+                      icon={<Terminal className="size-4" />}
+                      title="Phantom terminal tokens & Proxy v2 (always enforced)"
+                      description="Injects single-command AC_PHANTOM_* placeholders swapped only inside the authenticated local Rust proxy for locked HTTPS origins. Permanent Phantom OFF is disabled; use time-boxed Unsafe Raw Mode (10–60m, biometric, denied when tainted) only when strictly necessary."
+                      checked={policy.phantomTerminalTokens}
+                      testId="vault-guard-phantom"
+                      onChange={(v) => void handleToggleGuard("phantomTerminalTokens", v)}
+                    />
                     <GuardRow
                       icon={<ShieldAlert className="size-4" />}
-                      title="Multi-encoding leak blocker"
-                      description="Best-effort defense-in-depth scanner for Base64, Base32, ROT13, gzip, Hex, decimal bytes, ANSI/zero-width tricks, and cross-turn slicing."
+                      title="Multi-encoding leak blocker (best-effort defense-in-depth)"
+                      description="Best-effort output scanner for Base64, Base32, ROT13, gzip+Base64, Hex/spaced-hex, decimal bytes, Reverse, URL, ANSI/zero-width obfuscation, and cross-turn slice tracking."
                       checked={policy.multiEncodingLeakBlocker}
                       testId="vault-guard-multienc"
                       onChange={(v) => void handleToggleGuard("multiEncodingLeakBlocker", v)}
@@ -744,15 +418,15 @@ export function BotVaultSecurityModal({
                     <GuardRow
                       icon={<KeyRound className="size-4" />}
                       title="Vault taint guard"
-                      description="Blocks secret reads, raw mode, and unapproved autofill after a Bot reads untrusted web, email, or external network data."
+                      description="Blocks raw secrets, PII reads, and mutating Vault API calls after a Bot reads untrusted web or email content."
                       checked={policy.taintGuardVault}
                       testId="vault-guard-taint"
                       onChange={(v) => void handleToggleGuard("taintGuardVault", v)}
                     />
                     <GuardRow
                       icon={<UserCheck className="size-4" />}
-                      title="Zero-PII contact & origin lock"
-                      description="Keeps personal name, address, phone, and email off cloud AI servers; fills visible fields locally only on approved origins."
+                      title="Zero-PII contact protection"
+                      description="Keeps personal name, street address, phone, and email off external AI servers; Bots fill forms locally on-device."
                       checked={policy.zeroPiiContacts}
                       testId="vault-guard-zeropii"
                       onChange={(v) => void handleToggleGuard("zeroPiiContacts", v)}
@@ -760,15 +434,15 @@ export function BotVaultSecurityModal({
                     <GuardRow
                       icon={<Fingerprint className="size-4" />}
                       title="Biometric / PIN verification"
-                      description="Requires Fingerprint, Face, or device PIN via CryptoObject before card autofill or lowering security guards."
+                      description="Requires Fingerprint, Face, or device PIN before decrypting payment cards or lowering security guards."
                       checked={policy.biometricRequiredSensitive}
                       testId="vault-guard-biometric"
                       onChange={(v) => void handleToggleGuard("biometricRequiredSensitive", v)}
                     />
                     <GuardRow
                       icon={<EyeOff className="size-4" />}
-                      title="Browser post-fill embargo & veil"
-                      description="Blocks Vision screenshots on Vault-filled pages by default and verifies CSS veil integrity before any opt-in capture."
+                      title="Browser post-fill embargo & fail-closed veil"
+                      description="Blocks Vision screenshots on Vault-filled pages by default (visionCaptureBlocked) and verifies CSS veil integrity before any opt-in masked capture."
                       checked={policy.maskSensitiveBrowserDom}
                       testId="vault-guard-dommask"
                       onChange={(v) => void handleToggleGuard("maskSensitiveBrowserDom", v)}
@@ -857,7 +531,7 @@ export function BotVaultSecurityModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-full bg-[#2563EB] px-5 py-2 text-[13px] font-semibold text-white transition-transform hover:bg-[#1D4ED8] active:scale-95"
+                className="rounded-full bg-[#2563EB] px-5 py-2 text-[13px] font-semibold text-white hover:bg-[#1D4ED8]"
               >
                 Done
               </button>
