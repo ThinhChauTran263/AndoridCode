@@ -305,3 +305,7 @@
 
 ### 2026-12-17T20:15:00+07:00 - [BUG-8] DONE, commit 9f470036, gop da95fb56; gop swarm/audit ebd5f3bf
 - Noi AtomicPackInstaller vao daemon PackInstall RPC, xoa PackInstaller cu, P4-01 WIRING_PENDING da go. 9/9 test bug_8 xanh (doc lap + tren cay gop), docker-live 0, anti-fake/invariants/play-compliance/fmt 0. clippy -D warnings 101 = baseline B-03 ac-agent (khong hoi quy). Xem D-025; evidence: BUG-8, MERGE-6.
+
+
+### 2026-12-17T20:25:00+07:00 - [FIX-2] DONE
+- Plan mode va present tren workspace remote da di qua WorkspaceFs. Test live Docker before 101, after 0; 11 target remote + wave_b + production_features khong hoi quy; fmt/anti-fake/invariants 0. clippy 101 = baseline B-03. Xem D-026; evidence: FIX-2.

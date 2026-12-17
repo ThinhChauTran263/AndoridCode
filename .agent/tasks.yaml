@@ -1170,7 +1170,7 @@ tasks:
       - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
       - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
       - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
-    commits: ["174acbdf8b0f", "977db019"]
+    commits: ["174acbdf6f7cf5dddd2c40f45e2741658c7f03fa", "977db019"]
     flags: []
 
   - id: P2-05
@@ -1697,3 +1697,38 @@ tasks:
       - ".agent/evidence/MERGE-6/fmt-regressions.exit"
       - ".agent/evidence/MERGE-6/clippy-baseline-note.txt"
     commits: ["9f470036", "da95fb56"]
+
+  - id: FIX-2
+    type: bug
+    severity: S2
+    root_cause: "enter_plan_mode, exit_plan_mode va present khai bao remote_safe=true nhung nhanh trong tools_dispatch.rs van chạm dia cuc bo tren workspace SSH (create_dir_all, backend.write_file duong dan local, read_to_string, canonical.exists()). Vi pham I-5 va rang buoc A3 cua P2-03."
+    title: "Chuyen plan mode va present sang WorkspaceFs tren workspace remote"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 1"
+      - "DECISIONS.md D-026"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_2_remote_plan_present_tests exit 101 truoc sua (before.log), exit 0 sau sua (after.log, final-fix2.log)"
+      - "11 target test remote + p1_05_remote_safe_tests + wave_b + production_features exit 0 (khong hoi quy)"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; use_skill/delegate_subagent (diem 3) UNVERIFIED, chua doi"
+    evidence:
+      - ".agent/evidence/FIX-2/REPORT.md"
+      - ".agent/evidence/FIX-2/before.log"
+      - ".agent/evidence/FIX-2/before.exit"
+      - ".agent/evidence/FIX-2/after.log"
+      - ".agent/evidence/FIX-2/after.exit"
+      - ".agent/evidence/FIX-2/final-fix2.log"
+      - ".agent/evidence/FIX-2/final-fix2.exit"
+      - ".agent/evidence/FIX-2/regress-remote.exit"
+      - ".agent/evidence/FIX-2/fmt-regressions.exit"
+      - ".agent/evidence/FIX-2/anti-fake.exit"
+      - ".agent/evidence/FIX-2/check-invariants.exit"
+      - ".agent/evidence/FIX-2/grep-plan-present.log"
+    commits: []

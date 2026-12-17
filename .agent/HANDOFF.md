@@ -209,3 +209,6 @@
 > **CAP NHAT 2026-12-17T19:55+07:00:** da gop `swarm/p301` (P3-01, D-024) -> b77b3eb4. Test Docker that can gateway `ac-p3-01-gw` (xem D-024 cach dung; Git Bash can `MSYS2_ENV_CONV_EXCL=ANDROIDCODE_TEST_DOCKER_WS_BASE`). Kiri da bo khoi `ContainerRuntime`; `LocalKiri` o router/backends van con (task rieng). Con chay: swarm `audit`, `bug8` (chi gop khi co REPORT va worktree sach, kiem doc lap truoc). Cuoi cung: don container `ac-p3-01-gw` bang `-Action Down`.
 
 > **CAP NHAT 2026-12-17T20:15+07:00:** BUG-8 DONE (D-025): da gop `swarm/bug8` -> da95fb56 va `swarm/audit` -> ebd5f3bf. P4-01 da noi vao daemon (WIRING_PENDING go), PackInstaller cu da xoa. Khong con BUG mo. clippy -D warnings 101 la baseline B-03 (ac-agent type_complexity x3), khong phai hoi quy. Viec con: doc `.agent/AUDIT-TABLES.md` (14 diem dang ngo) va xu ly tung diem; kiem P4-01 tren thiet bi that (NEEDS_DEVICE); chay G-FULL cuoi + bao cao cuoi; don container `ac-p3-01-gw`.
+
+
+> **CAP NHAT 2026-12-17T20:25+07:00:** FIX-2 DONE (D-026). Tiep tuc xu ly cac diem dang ngo con lai trong `.agent/AUDIT-TABLES.md` (diem 3 use_skill/delegate_subagent: doc nguon thu muc skill/subagent de biet doc dia app hay workspace). Docker `ac-test-sshd` :22229 va `ac-p3-01-gw` van chay, don khi ket thuc.

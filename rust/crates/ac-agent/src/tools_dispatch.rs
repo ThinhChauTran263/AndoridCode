@@ -6449,8 +6449,12 @@ judgement, and ask again only if it is essential."
                     .unwrap_or("planning changes before implementation");
                 self.active_mode = "plan".to_string();
                 self.policy.read_only_mode = true;
-                let plans_dir = self.workspace_root.join(".androidcode").join("plans");
-                let _ = std::fs::create_dir_all(&plans_dir);
+                // FIX-2: a remote workspace has no local disk. The plans dir is created on the host by
+                // WorkspaceFs::write_atomic (ensure_parent_dirs) when exit_plan_mode writes the plan.
+                if !self.uses_remote_workspace_fs() {
+                    let plans_dir = self.workspace_root.join(".androidcode").join("plans");
+                    let _ = std::fs::create_dir_all(&plans_dir);
+                }
                 (
                     format!(
                         "Entered plan mode ({reason}). Edits are now restricted strictly to '.androidcode/plans/*'; call exit_plan_mode when ready for review."
@@ -6540,17 +6544,40 @@ judgement, and ask again only if it is essential."
                             1,
                         );
                     }
-                    let (canonical, rel_saved) = match self.resolve_path_from_cwd(&target_rel) {
-                        Ok(v) => v,
-                        Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                    // FIX-2 (I-5): on a remote workspace the plan is written on the host through WorkspaceFs.
+                    let rel_saved = if self.uses_remote_workspace_fs() {
+                        let wp = match self.resolve_ws_path_from_cwd(&target_rel) {
+                            Ok(wp) => wp,
+                            Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                        };
+                        if let Err(e) = self
+                            .active_workspace_fs()
+                            .write_atomic(&wp, body.as_bytes())
+                            .await
+                        {
+                            return (format!("exit_plan_mode write failed: {e}"), true, 1);
+                        }
+                        wp.as_str().to_string()
+                    } else {
+                        let (canonical, rel_saved) = match self.resolve_path_from_cwd(&target_rel) {
+                            Ok(v) => v,
+                            Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                        };
+                        if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
+                            return (format!("exit_plan_mode write failed: {e}"), true, 1);
+                        }
+                        rel_saved
                     };
-                    if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
-                        return (format!("exit_plan_mode write failed: {e}"), true, 1);
-                    }
                     final_plan_path = Some(rel_saved);
                     final_content = body;
                 } else if let Some(ref p) = final_plan_path {
-                    if let Ok((canonical, _)) = self.resolve_path_from_cwd(p) {
+                    if self.uses_remote_workspace_fs() {
+                        if let Ok(wp) = self.resolve_ws_path_from_cwd(p) {
+                            if let Ok(bytes) = self.active_workspace_fs().read(&wp).await {
+                                final_content = String::from_utf8_lossy(&bytes).into_owned();
+                            }
+                        }
+                    } else if let Ok((canonical, _)) = self.resolve_path_from_cwd(p) {
                         final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
                     }
                 }
@@ -6602,13 +6629,28 @@ judgement, and ask again only if it is essential."
                     let path_opt = item.get("path").and_then(Value::as_str);
                     let mut entry = item.clone();
                     if let Some(p) = path_opt {
-                        match self.resolve_path_from_cwd(p) {
-                            Ok((canonical, rel_path)) => {
+                        // FIX-2 (I-5): `exists` is answered by the host that owns the workspace.
+                        let resolved: Result<(String, bool), String> = if self
+                            .uses_remote_workspace_fs()
+                        {
+                            match self.resolve_ws_path_from_cwd(p) {
+                                Ok(wp) => {
+                                    let exists = self.active_workspace_fs().stat(&wp).await.is_ok();
+                                    Ok((wp.as_str().to_string(), exists))
+                                }
+                                Err(e) => Err(e),
+                            }
+                        } else {
+                            self.resolve_path_from_cwd(p)
+                                .map(|(canonical, rel)| (rel, canonical.exists()))
+                        };
+                        match resolved {
+                            Ok((rel_path, exists)) => {
                                 let (mime, kind) = gated_classify_artifact(&rel_path)
                                     .unwrap_or((None, "file".to_string()));
                                 if let Some(obj) = entry.as_object_mut() {
                                     obj.insert("path".into(), Value::String(rel_path));
-                                    obj.insert("exists".into(), Value::Bool(canonical.exists()));
+                                    obj.insert("exists".into(), Value::Bool(exists));
                                     obj.insert("kind".into(), Value::String(kind));
                                     if let Some(m) = mime {
                                         obj.insert("mime".into(), Value::String(m));

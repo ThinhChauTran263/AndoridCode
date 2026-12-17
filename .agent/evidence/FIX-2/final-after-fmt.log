@@ -1,0 +1,44 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.82s
+     Running tests\fix_2_remote_plan_present_tests.rs (target\debug\build\ac-agent/a668bc5909267e27\out\fix_2_remote_plan_present_tests-a668bc5909267e27.exe)
+
+running 2 tests
+test plan_and_present_stay_remote_safe ... ok
+test live_remote_plan_mode_and_present_never_touch_the_local_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests\production_features_tests.rs (target\debug\build\ac-agent/45dd0abbfa014ee2\out\production_features_tests-45dd0abbfa014ee2.exe)
+
+running 18 tests
+test live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku ... ignored, live: needs the .env.test proxy; run with --ignored
+test workflow_dag_validator_rejects_cycles_unknown_deps_empty_and_budget_overflow ... ok
+test wired_hook_matcher_dialects_zcode_hook_trust_digest_and_skill_scan_policy ... ok
+test economizer_microskills_toolprune_persistence_and_memory_eviction_in_sqlite ... ok
+test subagents_custom_frontmatter_parallel_fanout_depth_and_cancellation ... ok
+test editing_a_sent_prompt_cuts_the_conversation_back_and_resends ... ok
+test wired_compact_policy_circuit_breaker_context_usage_hud_and_live_steer_ack_strip ... ok
+test ask_user_tool_shows_a_question_form_and_feeds_the_answers_back ... ok
+test skills_discovery_sanitization_slash_command_and_use_skill_tool ... ok
+test plugins_and_lifecycle_hooks_deny_redact_inject_audit_and_slash_commands ... ok
+test session_actor_delegates_custom_subagent_and_enforces_preprompt_deny_and_oncompact_hooks ... ok
+test builtin_12_plugins_and_all_bundled_skills_discovery_override_activation_and_guide ... ok
+test workflow_runner_executes_topological_dag_checkpoints_verification_gates_and_cancels ... ok
+test agent_modes_strict_permissions_and_unified_apply_patch_with_rollback ... ok
+test compaction_vietnamese_cjk_emoji_utf8_safety_alternating_roles_and_economizer ... ok
+test permission_full_session_ask_readonly_and_effort_extra_high_enforce_safety_hooks ... ok
+test mcp_live_discovery_schema_injection_execution_and_health_diagnostics ... ok
+test goal_mode_cancellation_stops_loop_cleanly ... ok
+
+test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.30s
+
+     Running tests\wave_b_runtime_tests.rs (target\debug\build\ac-agent/55e9fce917b93075\out\wave_b_runtime_tests-55e9fce917b93075.exe)
+
+running 4 tests
+test plan_mode_tool_search_form_engine_present_read_image_and_web_tools ... ok
+test actor_replay_theater_token_weather_action_cards_undo_redo_fork_and_session_fts ... ok
+test compaction_image_offload_auto_resume_read_aloud_action_cards_and_cron ... ok
+test tool_input_repair_fs_observation_shell_ast_blast_radius_and_jobs_cd_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+

@@ -329,3 +329,10 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **Cay gop (evidence MERGE-6):** test-daemon-backend 0, docker-live 0, anti-fake 0, check-invariants 0, play-compliance 0, fmt-regressions 0. `clippy -D warnings` = 101 do `ac-agent` `type_complexity` x3 (tools_dispatch.rs va lib.rs); day la baseline B-03 (blame e5b16e544, cung 3 vi tri trong log BUG-2/BUG-3, bug8 khong dung vao file ac-agent nao), khong phai hoi quy cua MERGE-6. Xem `MERGE-6/clippy-baseline-note.txt`.
 - **Chua lam / rui ro con lai:** chua chay `cargo clippy -D warnings` sach (bi B-03 chan); chua chay `cargo test --workspace`; duong RPC chua kiem tren thiet bi Android that / pack that, chi voi server HTTP cuc bo va tar.zst nho. P4-01 giu DONE nhung can NEEDS_DEVICE kiem tren may that o dot cuoi.
 - **Viec tiep theo:** AUDIT-TABLES neu 14 diem dang ngo; xu ly tung diem sau khi gop (tao FIX-<n> cho diem la loi that, theo 2B). Don container `ac-p3-01-gw` bang `-Action Down` khi xong.
+
+
+## D-026 (2026-12-17T20:25:00+07:00) - FIX-2 (S2): plan mode va present tren workspace remote di qua WorkspaceFs
+- **root_cause:** `enter_plan_mode`, `exit_plan_mode`, `present` la `remote_safe=true` nhung nhanh dispatcher van goi `std::fs::create_dir_all`, `backend.write_file(local)`, `std::fs::read_to_string`, `canonical.exists()` tren dia placeholder cuc bo (AUDIT-TABLES (c) diem 1; A3 cua P2-03; I-5).
+- **Da lam:** khi `uses_remote_workspace_fs()`: ghi plan bang `WorkspaceFs::write_atomic` (tu tao thu muc cha tren host), doc lai bang `read`, `exists` bang `stat`; khong con tao `.androidcode` o may cuc bo. Workspace local giu nguyen code cu. Test moi `fix_2_remote_plan_present_tests.rs` chay that tren Docker sshd :22229 (before exit 101, after exit 0).
+- **Khong TEST_CHANGED:** chi them test moi, khong sua test cu.
+- **Chua lam:** `use_skill` va `delegate_subagent` (diem 3) van UNVERIFIED, chua doc nguon thu muc skill/subagent. `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03.
