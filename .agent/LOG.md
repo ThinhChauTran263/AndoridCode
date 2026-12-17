@@ -155,3 +155,12 @@
   - Cả 4 lượt chứng minh: `esbuild.wasm` tải từ `https://appassets.androidplatform.net` (`application/wasm`, `streamingOk=true`, `arrayBufOk=true`), `importmap` & `shim` có `nonce`, cookie `ac_preview_token` xác thực `/__ac/events`, `fetch` và `WebSocket` tới `ws_bridge` đều bị từ chối.
   - G-FULL PASS (`preview-engine` 15/15, `ac-daemon` tests, NDK 16KB 4/4, Gradle dual-flavor, `check-play-compliance` 0, `check-anti-fake` 0).
 - **Bằng chứng:** `.agent/evidence/BUG-WV/`.
+
+
+### 2026-12-17T11:25:00+07:00 — [P1-13] Đợt 1 Acceptance DONE trên Samsung Galaxy S10 (RF8M718CK6F)
+- Chạy `scripts/spike/p1-13-device-acceptance.ps1 -DeviceSerial RF8M718CK6F -DeviceTag SCV41_RF8M718CK6F` (Android 12 / API 31, arm64-v8a, 4KB, SCV41):
+  - `sideload` (`dev.androidcode.app.sideload`): install PASS, `REAL_CRASH_LINES=0`.
+  - `play` (`dev.androidcode.app`): install PASS, `REAL_CRASH_LINES=0`.
+  - Live Tier 0: `coldFirstPaintMs=1199ms` (≤ 2000ms), `warmOfflinePaintMs=240ms` (≤ 1000ms), `reactInstanceCount=1`, `warmReactInstanceCount=1`, `tailwindApplied=true`, `corruptRedownloadDetected=true`, `cspViolations=[]`, `runtimeErrors=[]`, `P1_13_LIVE_VERDICT=PASS`.
+- Kết hợp với `BUG-WV` (4/4 real dual-WebView instrumentation PASS trên cả `emulator-5554` và `RF8M718CK6F`), nâng `P1-13` -> `DONE`.
+- **Bằng chứng:** `.agent/evidence/P1-13/SCV41_RF8M718CK6F/` và `.agent/evidence/BUG-WV/`.
