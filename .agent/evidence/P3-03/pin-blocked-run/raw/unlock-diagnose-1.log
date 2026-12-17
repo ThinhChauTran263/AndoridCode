@@ -1,0 +1,20 @@
+--- wm size
+Physical size: 1080x2400
+--- locksettings
+false
+Error while executing command: verify
+java.lang.IllegalArgumentException: Credential can't be null or empty
+	at com.android.server.locksettings.LockSettingsService.doVerifyCredential(LockSettingsService.java:2372)
+--- keyguard detail
+    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
+    KeyguardServiceDelegate
+      showing=true
+      occluded=false
+      deviceHasKeyguard=true
+      KeyguardStateMonitor
+        mIsShowing=true
+--- trust/lock
+    mKeyguardDrawComplete=false mWindowManagerDrawComplete=false
+    mKeyguardShowing=true
+    mKeyguardGoingAway=false
+   KeyguardShowing=true AodShowing=false KeyguardGoingAway=false DismissalRequested=false  Occluded=false DismissingKeyguardActivity=null TurnScreenOnActivity=null at display=0

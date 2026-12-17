@@ -37,6 +37,7 @@ import { CrewAndTeamsTab } from "./CrewAndTeamsTab.js";
 import { HostsTab } from "./HostsTab.js";
 import { SecurityMemoryTab } from "./SecurityMemoryTab.js";
 import { TokenEconomizerTab } from "./TokenEconomizerTab.js";
+import { WasmReplTab } from "./WasmReplTab.js";
 import {
   EMPTY_SNAPSHOT,
   hasActiveAbovePromptMods,
@@ -89,7 +90,7 @@ export type {
   YoloOverrideStatus,
 } from "./types.js";
 
-export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "hosts" | "native";
+export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "hosts" | "wasm" | "native";
 
 export interface AndroidCodeExtensionsPanelProps {
   channel: IChannel | null;
@@ -694,6 +695,11 @@ export function AndroidCodeExtensionsPanel({
       icon: Server,
     },
     {
+      id: "wasm",
+      label: "WASM REPL",
+      icon: Cpu,
+    },
+    {
       id: "native",
       label: "Native Tools",
       icon: TerminalIcon,
@@ -890,6 +896,8 @@ export function AndroidCodeExtensionsPanel({
               )}
 
               {activeTab === "hosts" && <HostsTab channel={channel} />}
+
+              {activeTab === "wasm" && <WasmReplTab />}
 
               {activeTab === "native" && (
                 <NativeSwitcherTab

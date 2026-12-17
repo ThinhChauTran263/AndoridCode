@@ -1,0 +1,1 @@
+pnpm test o goc web-ui: root package.json khong co script test (exit 1, log rong); chay test theo tung package theo COMMANDS.md muc 3

@@ -1,0 +1,12 @@
+=== before ===
+  mWakefulness=Asleep
+  mMinimumScreenOffTimeoutConfig=10000
+  mScreenOffTimeoutSetting=3600000
+3600000
+=== wake ===
+  mWakefulness=Awake
+=== swipe up (1080x2400) ===
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+-rw-r--r-- 1 User 197609   77718 Dec 17 21:04 .agent/evidence/P3-03/raw/keyguard-after-swipe.png
+-rw-r--r-- 1 User 197609 1373574 Dec 17 21:04 .agent/evidence/P3-03/raw/keyguard-after-wake.png

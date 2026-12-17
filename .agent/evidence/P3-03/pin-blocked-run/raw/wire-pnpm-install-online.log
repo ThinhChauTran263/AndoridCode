@@ -1,0 +1,22 @@
+Scope: all 13 workspace projects
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 13, reused 0, downloaded 0, added 0
+Progress: resolved 35, reused 0, downloaded 0, added 0
+Progress: resolved 102, reused 0, downloaded 0, added 0
+Progress: resolved 176, reused 0, downloaded 0, added 0
+Progress: resolved 266, reused 0, downloaded 0, added 0
+Progress: resolved 357, reused 0, downloaded 0, added 0
+Progress: resolved 452, reused 0, downloaded 0, added 0
+Progress: resolved 638, reused 0, downloaded 0, added 0
+Progress: resolved 773, reused 0, downloaded 0, added 0
+Progress: resolved 990, reused 0, downloaded 0, added 0
+Progress: resolved 1040, reused 0, downloaded 0, added 0
+Progress: resolved 1042, reused 0, downloaded 0, added 0
+ WARN  1 deprecated subdependencies found: node-domexception@1.0.0
+
+Progress: resolved 1045, reused 0, downloaded 0, added 0
+Packages: +31 -63
+++++++++++++++++++++++++++------------------------------------------------------
+Progress: resolved 1045, reused 77, downloaded 0, added 31, done
+Done in 15s using pnpm v10.6.2
+EXIT_CODE=0

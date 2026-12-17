@@ -1,0 +1,4 @@
+
+> @androidcode/wasm-runtime@0.1.0 typecheck D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\web-ui\packages\wasm-runtime
+> tsc --noEmit -p tsconfig.json
+

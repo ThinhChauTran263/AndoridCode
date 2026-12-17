@@ -54,6 +54,15 @@ importers:
       '@androidcode/preview-engine':
         specifier: workspace:*
         version: link:../../packages/preview-engine
+      '@androidcode/wasm-runtime':
+        specifier: workspace:*
+        version: link:../../packages/wasm-runtime
+      '@xterm/addon-fit':
+        specifier: ^0.10.0
+        version: 0.10.0(@xterm/xterm@5.5.0)
+      '@xterm/xterm':
+        specifier: ^5.5.0
+        version: 5.5.0
       '@zcode/client':
         specifier: workspace:*
         version: link:../../packages/client

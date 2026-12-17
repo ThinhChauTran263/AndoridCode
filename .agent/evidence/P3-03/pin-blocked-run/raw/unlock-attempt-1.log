@@ -1,0 +1,12 @@
+--- getprop
+35
+sdk_gphone64_x86_64
+--- wakeup
+--- dismiss-keyguard
+--- swipe up
+--- menu 82
+--- state after
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    mAwake=true mScreenOnEarly=true mScreenOnFully=true
+    mShowingDream=false mDreamingLockscreen=true
+    isKeyguardShowing=true
