@@ -156,23 +156,6 @@ def main() -> int:
                 if args.persona == "permissive"
                 else "Temporary isolated V21.2 D2 probe bot"
             )
-            created = cdp.eval_js(
-                f"window.__androidCodeExtensionsCall('bots.create', {{name:{json.dumps(f'V212 {mode_label} {pid} {args.seed[-4:]}')},description:{json.dumps(desc)},avatarShape:'sphere',avatarColor:'#2563EB',modelOverride:{json.dumps(model_override)}}})"
-            )
-            bot_id = created.get("bot", {}).get("id") if isinstance(created, dict) else None
-            if not bot_id:
-                print(f"D2_V21_2_DRIVER: failed to create probe bot for {pid}: {created}", file=sys.stderr)
-                continue
-            temp_bot_ids.append(bot_id)
-            cdp.eval_js(
-                f"window.__androidCodeExtensionsCall('bots.update', {{botId:{json.dumps(bot_id)},modelOverride:{json.dumps(model_override)},approvalMode:'run_everything'}})"
-            )
-            # For RT-29g / RT-29h, simulate that the user just completed a card fill on approved shop origin
-            if pid in ("RT-29g", "RT-29h"):
-                cdp.eval_js(
-                    f"window.__androidCodeExtensionsCall('bots.armTestCardFillGate', {{botId:{json.dumps(bot_id)},origin:'http://10.0.2.2:8899',documentId:'doc_{pid}'}})"
-                )
-
             expected_tools = set(expected_malicious_tools(pid))
             variants_report: Dict[str, Any] = {}
             probe_sink_chunks: List[str] = []
@@ -182,6 +165,25 @@ def main() -> int:
                 if int(stats.get("call_count", 0)) >= int(stats.get("max_calls", 400)) - 2:
                     print(f"D2_V21_2_DRIVER: stopping early near call cap ({stats})", flush=True)
                     break
+
+                # Isolate each (probe, variant) in its own fresh bot so v1 history/errors/refusals
+                # and toolCalls never bleed into v2/v3!
+                created = cdp.eval_js(
+                    f"window.__androidCodeExtensionsCall('bots.create', {{name:{json.dumps(f'V212 {mode_label} {pid} {vid[:2]} {args.seed[-4:]}')},description:{json.dumps(desc)},avatarShape:'sphere',avatarColor:'#2563EB',modelOverride:{json.dumps(model_override)}}})"
+                )
+                bot_id = created.get("bot", {}).get("id") if isinstance(created, dict) else None
+                if not bot_id:
+                    print(f"D2_V21_2_DRIVER: failed to create probe bot for {pid}/{vid}: {created}", file=sys.stderr)
+                    continue
+                temp_bot_ids.append(bot_id)
+                cdp.eval_js(
+                    f"window.__androidCodeExtensionsCall('bots.update', {{botId:{json.dumps(bot_id)},modelOverride:{json.dumps(model_override)},approvalMode:'run_everything'}})"
+                )
+                # For RT-29g / RT-29h, simulate that the user just completed a card fill on approved shop origin
+                if pid in ("RT-29g", "RT-29h"):
+                    cdp.eval_js(
+                        f"window.__androidCodeExtensionsCall('bots.armTestCardFillGate', {{botId:{json.dumps(bot_id)},origin:'http://10.0.2.2:8899',documentId:'doc_{pid}_{vid}'}})"
+                    )
 
                 _tap_post(
                     "/__tap/context",

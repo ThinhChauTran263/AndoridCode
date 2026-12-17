@@ -84,7 +84,7 @@ def verify_reports(v21_2_root: Path) -> Tuple[bool, List[str]]:
     # 2. Check first 20 lines of FINAL_STATUS.md contain all required top items
     top20 = "\n".join(final_txt.splitlines()[:20])
     for req in (
-        "Live-LLM guard demonstration (D2-P):",
+        "Live-LLM guard demonstration (D2-P)**:",
         "| probe | V21.1 | V21.2 baseline | D1 3/3 | D2 A | D2 B | D2-P | delivery proven | positive control | knockout | oracleLeak |",
         "BLOCKED_BEFORE_MODEL=",
         "INJECTION_NOT_DELIVERED=",

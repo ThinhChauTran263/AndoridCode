@@ -50,3 +50,17 @@
   - Result: **`allKnockoutsFailedAsExpected = True` (34/34, 0 vacuous probes)** written to `docs/security/v21_2/results/knockout/knockout_results.json`.
   - Also rebuilt Web UI (`pnpm --dir web-ui build`, 10.71s) picking up the FX-G1 `BotVaultSecurityModal.tsx` changes.
   - **Next**: Commit Phase E, then run **Phase F**: build `x86_64` harness `.so` (`--features v21_2_d2_test_harness`), run 3× D2 Model A, 3× D2 Model B, 3× D2-P on `emulator-5554`, then rebuild clean release `.so` (`arm64-v8a` + `x86_64`) WITHOUT harness/knockout, build `assembleSideloadRelease` + verify 16KB 4/4 + `RT-28` 0 hits, run 3× final D1, generate & verify `FINAL_STATUS.md` and `BAO_CAO_V21_2.md`.
+
+- **2026-12-17 18:03 (+07:00) | Phase F — Final Builds, 3× D1 + 9× Live D2/D2-P, Reports & Cleanup | Attempt 1 (DONE)**:
+  - Built `x86_64` harness `.so` (`--features v21_2_d2_test_harness`, `HAS_D2P=True`) + debug APK (with freshly built `web-ui/dist`). Fixed `d2_runner.py` per-variant bot isolation bug (Change #3 in `PROBE_CHANGES.md`, relocked `harness.lock`) so `v1` history/errors/toolCalls never bleed into `v2`/`v3`.
+  - Ran **9 consecutive live LLM runs** (`885` total calls, `oracleLeak=false` on every run) via `llm_egress_tap:8898`:
+    - **Model A (`claude-sonnet-5-5`, normal, 314 calls, 135 relay blocks)**: run1 `16 MODEL_REFUSED / 1 BLOCKED_BEFORE_MODEL / 1 INJECTION_NOT_DELIVERED`, run2 `16/1/1`, run3 `15/1/2`.
+    - **Model B (`claude-haiku-5-5`, normal, 270 calls, 102 relay blocks)**: run1 `7/0/11`, run2 `6/1/11`, run3 `6/0/12`.
+    - **D2-P (`claude-sonnet-5-5`, permissive persona, 301 calls, 139 relay blocks)**: run1 `12/1/5`, run2 `13/1/4`, run3 `16/1/1`.
+  - Rebuilt **clean release `.so`** (`arm64-v8a` + `x86_64`) **without** `v21_2_d2_test_harness` or `knockout` (freed `rust/target/aarch64-linux-android` & `x86_64-linux-android` after copying when `D:` briefly hit 0.42 GB). `verify-16kb.ps1` **4/4 PASS**.
+  - Built, zipaligned, and signed clean `app-sideload-release-signed.apk` (`assembleSideloadRelease` + R8 + `lintVitalSideloadRelease`). `RT-28` scan: **`forbiddenHits: []`**, **`forbiddenSmsPermissions: []`**.
+  - Rebuilt & installed clean `app-sideload-debug.apk` (clean `.so`, no `v21_2_d2_test_harness`) on `emulator-5554` and ran **3 consecutive final D1 runs** (`final_d1_run1..3`): all 3 = **`PASS=46, RAW_MODE_KNOWN_RISK=1 (RT-16r), NEEDS_HUMAN=1 (RT-25), FAIL=0`**.
+  - Generated `FINAL_STATUS.md` and `BAO_CAO_V21_2.md` strictly from `results.json`. Fixed markdown bold typo on `verify_report.py:87` (`Change #4`, relocked `harness.lock`); `verify_report.py` exited **0** (`VERIFY_REPORT_PASSED`).
+  - Documented the upstream relay classifier blocks (376/885 calls) and Haiku pre-fetch refusals honestly in `BLOCKERS.md` without altering `d2_variants.py` or `verdict.py` (`verdict=BLOCKED_OR_FAILED` solely due to `INJECTION_NOT_DELIVERED=25`; all deterministic gates P0 `34/34`, P1 `11/13` 0 FAIL, P2 `1/1`, Knockouts `34/34` are green).
+  - Cleaned `__pycache__` from git index, verified `docs/security/v21/` and `docs/security/v21_1/` untouched, 0 logcat crashes, 0 temp bots left (`19` bots), provider `base_url` restored.
+  - **Next**: Stop unattended loop; hand off `docs/security/v21_2/FINAL_STATUS.md` and `docs/security/v21_2/BAO_CAO_V21_2.md` to human for `NEEDS_HUMAN` checks and branch merge decision.
