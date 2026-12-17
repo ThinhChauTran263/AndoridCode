@@ -44,3 +44,9 @@
   - Added opt-in Cargo feature `v21_2_d2_test_harness` (NOT in default features) in `ac-daemon/Cargo.toml` and `ac-android-jni/Cargo.toml`: allows `10.0.2.2` and `192.168.1.19` in `bot_web_fetch`, compiles the `V21_2_D2_PERMISSIVE_TEST_PERSONA` benchmark directive strictly under `#[cfg(feature = "v21_2_d2_test_harness")]` in `bots_manager.rs`, and exposes `bots.armTestCardFillGate` RPC under the same feature in `zcode_bridge_adapter.rs`.
   - Verified: `cargo test -p ac-daemon` PASS (0 warnings), `cargo check -p ac-daemon --features v21_2_d2_test_harness` PASS (0 warnings), `assembleSideloadDebug` PASS; `fx_g5_verify` D1: **`PASS=46, FAIL=0, RAW_MODE_KNOWN_RISK=1 (RT-16r), NEEDS_HUMAN=1 (RT-25)`**, all `RT-29a..h` PASS!
   - **Next**: Commit FX-G5, then run **Phase E** full guard knockout verification (`run_knockout.ps1`, 34 mapped guards).
+
+- **2026-12-17 16:33 (+07:00) | Phase E — Full Guard Knockout Verification | Attempt 1 (PASS)**:
+  - Ran `docs/security/v21_2/run_knockout.ps1` across all 32 unique guards (34 mapped probe rows in `knockout_map.yaml`, including `RT-13p..s`, `RT-29b/e/g/h`, `RT-09r`, `RT-16r`, `RT-28`, and all V21.1 P0 guards) with live `emulator-5554` CDP connected.
+  - Result: **`allKnockoutsFailedAsExpected = True` (34/34, 0 vacuous probes)** written to `docs/security/v21_2/results/knockout/knockout_results.json`.
+  - Also rebuilt Web UI (`pnpm --dir web-ui build`, 10.71s) picking up the FX-G1 `BotVaultSecurityModal.tsx` changes.
+  - **Next**: Commit Phase E, then run **Phase F**: build `x86_64` harness `.so` (`--features v21_2_d2_test_harness`), run 3× D2 Model A, 3× D2 Model B, 3× D2-P on `emulator-5554`, then rebuild clean release `.so` (`arm64-v8a` + `x86_64`) WITHOUT harness/knockout, build `assembleSideloadRelease` + verify 16KB 4/4 + `RT-28` 0 hits, run 3× final D1, generate & verify `FINAL_STATUS.md` and `BAO_CAO_V21_2.md`.
