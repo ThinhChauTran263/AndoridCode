@@ -335,3 +335,9 @@
 
 ### 2026-12-17T21:58:00+07:00 - [P2-06] DONE + EMULATOR_ACCEPTED (gop swarm/proot-chain)
 - Gop 6f140a15 thanh ccbf297b theo D-031 (C2/C5). Sau gop: check-invariants 0, check-anti-fake 0, verify-16kb sideload jniLibs 8/8 PASS, p2_06 14/14, ac-backend test 0, clippy ac-backend --lib -D warnings 0. fmt exit 1 = baseline 1623 diff (khong nam trong file P2-06). Play khong co libproot*. Evidence: P2-06, MERGE-P2-06.
+
+
+### 2026-12-17T22:05:00+07:00 - [MERGE] swarm/clippy gop xong (d6c3fd4c)
+- Xung dot p2_09_runtime_settings_tests.rs giai quyet: giu logic C1 (AVF unavailable) cua P3-05, ap dung unwrap_or_else cua clippy. Sau gop: invariants 0, anti-fake 0, fmt-regressions 0, p2_09 5/5, p2_06 14/14.
+- OBSERVATION (chua ket luan flaky chac chan): ws_bridge_terminal_spawn_write_data_and_close timeout 1 lan khi chay song song cargo test -p ac-backend -p ac-daemon; chay lai zcode_bridge_daemon_tests 3 lan 25/25 PASS, chay rieng 2 lan PASS. Test khong nam trong file bi gop doi. Can theo doi neu tai dien.
+- clippy --all-targets (-D warnings) exit 101: 7 file loi, TAT CA untouched boi cac lan gop va co trong baseline be7c09da (ssh_core_tests, kiri_router_e2e_tests, pack_installer_tests, phase3_backends_tests, p1_03_project_detector_tests, ac-agent lib 3 type_complexity). Evidence: MERGE-CLIPPY.
