@@ -6,7 +6,7 @@
 ## 0. HIEN TRANG HIEN TAI (uu tien hon cac muc 1-7 ben duoi, la lich su)
 
 - Quyet dinh: D-031 - DROPPED P0-05, P2-08, P3-02; T2A = GO co dieu kien (EMULATOR_ACCEPTED); P0-04 va P0-08 DONE; bo php-wasm/kiri; baseline clippy+fmt duoc duyet.
-- Task: ACCEPTED_BASELINE 1, DONE 45, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 2. TODO da mo khoa: P2-10, P4-05.
+- Task: ACCEPTED_BASELINE 1, DONE 45, DROPPED 3, NEEDS_DEVICE 7, OPEN 1, TODO 1. TODO da mo khoa: P4-05.
 - BUG/FIX chua DONE: BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE). BUG-9 CHUA SUA, can con nguoi chap nhan.
 - Con nguoi can lam: xem `.agent/HUMAN_REQUEST.md`.
 - **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
@@ -252,3 +252,6 @@
 
 ## Cap nhat 2026-12-17T22:19
 - P2-05 va P2-09 DONE theo C7 (EMULATOR_UI_VERIFIED; P2-05 WIRING_PENDING, P2-09 UI_PARTIAL). swarm/ui da gop. swarm/p2-10 dang co thay doi chua commit trong worktree swarm-p2-10 + container ac-p2-10-sshd: KHONG xoa khi chua xac minh tien trinh swarm da dung.
+
+## Cap nhat 2026-12-17T22:27
+- P2-10 NEEDS_DEVICE (PARTIAL_ACCEPTANCE): gop swarm/p2-10 (e329bee4), p2_10 wiring 5/5 tren Docker sshd that. Thieu FastAPI/Go/Rust trong PRoot, HMR that trong Browser app, S10. Chi tiet: .agent/evidence/P2-10/ACCEPTANCE.md. Con TODO: P4-05 (phu thuoc P4-02 NEEDS_CI_RUN).

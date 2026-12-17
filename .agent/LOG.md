@@ -366,3 +366,6 @@
 
 ### 2026-12-17T22:25:58+0700 - [P2-10] live test voi Docker sshd that
 - Gop swarm/p2-10 (e329bee4). Chay p2_10_wiring_tests voi ANDROIDCODE_TEST_SSH_REQUIRED=1 tren container ac-test-sshd:22229 that: 5 passed, 0 failed, 4.46s, exit 0 (lan chay khong harness truoc do 0.14s chi la skip, khong tinh la bang chung). Da go container. Evidence: MERGE-P2-10/test-p2_10-live-sshd.log.
+
+### 2026-12-17T22:27:21 - [P2-10] nghiem thu Dot 2: PARTIAL, NEEDS_DEVICE
+- Lap ma tran tieu chi vs bang chung. Khong co bang chung FastAPI/Go/Rust trong PRoot; S10 khong cam. Khong danh dau DONE.

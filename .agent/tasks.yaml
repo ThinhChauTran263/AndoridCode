@@ -1400,15 +1400,20 @@ tasks:
     phase: 2
     depends: [P2-03, P2-05, P2-06, P2-07, P2-09]
     gate: HG-2
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Kế hoạch Đợt 2", "Thiết kế 3.3, 4.5"]
     dod:
       - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 2 cho các nhánh Go"
-    evidence: []
-    commits: []
-    flags: []
-    notes: "Mo khoa theo D-031. Da bo P2-08 khoi depends (DROPPED); nghiem thu chi cho nhanh T2A + SSH."
+    evidence:
+      - ".agent/evidence/P2-10/ACCEPTANCE.md"
+      - ".agent/evidence/MERGE-P2-10/test-p2_10-live-sshd.log"
+      - ".agent/evidence/MERGE-P2-10/check-invariants.log"
+      - ".agent/evidence/MERGE-P2-10/check-anti-fake.log"
+      - "docs/spike/REPORT-dot0.md"
+    commits: ["e329bee4"]
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "FASTAPI_GO_RUST_UNVERIFIED"]
+    notes: "KHONG DONE: xem .agent/evidence/P2-10/ACCEPTANCE.md. Dat: SSH host-level (Docker sshd that, p2_10 5/5), UI Hosts/Runtime tren emulator, verify-16kb. Thieu: FastAPI + Go/Rust trong PRoot (khong co log), HMR that trong Browser app, S10 khong cam (chay lai Vite voi kiem chat), may A16/17 that. Da gop wiring swarm/p2-10 (e329bee4)."
 
   # ==================== ĐỢT 3 ====================
   - id: P3-01
