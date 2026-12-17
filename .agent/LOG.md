@@ -184,3 +184,13 @@
 - Xóa hoàn toàn `Command::new("ssh")` & `run_ssh_command()` khỏi `backends.rs`; nối `RemoteSshBackend` & `AvfLinuxBackend` sang `SshCore`.
 - Kiểm chứng: `cargo clippy --lib -D warnings` PASS, 30/30 test `ac-backend` PASS trên Docker `openssh-server` thật, `cargo ndk` arm64-v8a + x86_64 16KB PASS (4/4 ELF), `check-anti-fake` 0 vi phạm.
 - **Bằng chứng:** `.agent/evidence/P2-01/`.
+
+
+### 2026-12-17T12:48:00+07:00 — [TAKEOVER A0/A1 + FIX-1] Tiếp quản tại be7c09da, sửa hồi quy rustfmt trước mọi task
+- A0: sao lưu `.agent/tasks.backup-handoff.yaml` (SHA-256 khớp bản gốc), lưu bộ luật `AndroidCode-Prompt-Trien-khai.md` (commit `9a837169`).
+- A1: HEAD = `be7c09da` khớp HANDOFF; Docker `lscr.io/linuxserver/openssh-server:latest` có; `RF8M718CK6F` + `emulator-5554` = device.
+- Baseline đỏ ở `cargo fmt`. Đối chiếu số hunk `Diff in` với `e164df20`: 13 file nhánh làm lệch THÊM (hồi quy) + drift có sẵn B-02 → mở **FIX-1 (S1)**. Nguyên nhân gốc: chú thích ALLOWLIST (P1-05) vượt max_width 100 + code mới chưa format; lọt qua vì fmt theo crate đã đỏ sẵn do B-02.
+- Sửa: rút gọn mã ALLOWLIST (bảng tra D-006), tách 2 helper cấp hàm trong `ac-tools/src/git.rs`, format nguyên 20 file nhánh chạm (stdin, không đệ quy module). Thêm `scripts/check-fmt-regressions.ps1` (FAIL trên be7c09da: 13 file; PASS sau sửa).
+- Phát hiện: `rustfmt --check` qua stdin luôn exit 0 kể cả có diff (rustfmt 1.11.0 & 1.9.0) — một kết luận trung gian sai ("20 file sạch ở gốc") đã được rút lại và ghi D-006.
+- G-FULL: xem `.agent/evidence/FIX-1/after.log` — mọi bước PASS, chỉ còn B-02/B-03/B-04 có sẵn. emulator-5554 REAL_CRASH_LINES=0. Secret scan 0.
+- Mở **BUG-1 (S2)**: `#[allow(deprecated)]` vô hiệu trên `assert_eq!` ở `ac-backend/tests/kiri_router_e2e_tests.rs:102` (từ P1-01).

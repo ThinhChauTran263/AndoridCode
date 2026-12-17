@@ -5,10 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ac_agent::{
-    scan_skills_with_extra_dirs, GoalConfig, InboxMode, PluginRegistry,
-    PreviewScreenshotRequester, PreviewScreenshotResult, RouterLlmClient, SessionActor,
-    SessionActorDeps, SessionConfig, SessionHandle, SessionRuntimeOverrides,
-    SlashCommandRegistry, UserCommandHook,
+    scan_skills_with_extra_dirs, GoalConfig, InboxMode, PluginRegistry, PreviewScreenshotRequester,
+    PreviewScreenshotResult, RouterLlmClient, SessionActor, SessionActorDeps, SessionConfig,
+    SessionHandle, SessionRuntimeOverrides, SlashCommandRegistry, UserCommandHook,
 };
 use ac_backend::{
     build_kiri_argv, detect_kiri_binary, BackendKind as CoreBackendKind, LineRange, PackInstaller,
@@ -26,16 +25,15 @@ use ac_protocol::v1::{
     McpServerConfig, McpServerListRequest, McpServerListResponse, McpServerUpsertRequest,
     MemoryEntry, MemoryQueryRequest, MemoryQueryResponse, MemoryUpsertRequest, ModelConfig,
     PackInstallProgress, PackInstallRequest, PackStatusListResponse, PreviewConsoleEvent,
-    PreviewScreenshotReply, PreviewScreenshotRequest, PromptSubmitRequest, ProviderCatalogResponse,
-    ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest, ProviderProfileListResponse,
-    PromptEditRequest, ProviderProfileTestRequest, ProviderProfileTestResponse,
-    ProviderProfileUpsertRequest,
-    PtyAttachRequest, PtyAttachedAck, PtyCloseRequest, PtyCreateRequest, PtyInfo, PtyResizeRequest,
-    PtySignalRequest, RuntimePackStatus, ServerEnvelope, SessionCompactRequest,
-    SessionCreateRequest, SessionInfo, SessionListRequest, SessionListResponse, SessionState,
-    SkillInfo, SkillListRequest, SkillListResponse, SlashCommandInfo, SlashCommandListRequest,
-    SlashCommandListResponse, TurnCancelRequest, WorkspaceCreateRequest, WorkspaceInfo,
-    WorkspaceListResponse,
+    PreviewScreenshotReply, PreviewScreenshotRequest, PromptEditRequest, PromptSubmitRequest,
+    ProviderCatalogResponse, ProviderPreset, ProviderProfile, ProviderProfileDeleteRequest,
+    ProviderProfileListResponse, ProviderProfileTestRequest, ProviderProfileTestResponse,
+    ProviderProfileUpsertRequest, PtyAttachRequest, PtyAttachedAck, PtyCloseRequest,
+    PtyCreateRequest, PtyInfo, PtyResizeRequest, PtySignalRequest, RuntimePackStatus,
+    ServerEnvelope, SessionCompactRequest, SessionCreateRequest, SessionInfo, SessionListRequest,
+    SessionListResponse, SessionState, SkillInfo, SkillListRequest, SkillListResponse,
+    SlashCommandInfo, SlashCommandListRequest, SlashCommandListResponse, TurnCancelRequest,
+    WorkspaceCreateRequest, WorkspaceInfo, WorkspaceListResponse,
 };
 use ac_protocol::{validate_handshake, PROTOCOL_VERSION};
 use ac_providers::AuthStrategy;
@@ -356,7 +354,10 @@ impl PreviewScreenshotRequester for DaemonScreenshotBridge {
 /// Supports `InboxMode::Steer` when either:
 /// - `agent_mode` is `"steer"`, `"<mode>:steer"`, or `"<mode>+steer"`, OR
 /// - `text` begins with a steer prefix (`"/steer "` or `"[steer]"`).
-pub fn parse_prompt_delivery_and_mode(text: String, agent_mode: String) -> (String, String, InboxMode) {
+pub fn parse_prompt_delivery_and_mode(
+    text: String,
+    agent_mode: String,
+) -> (String, String, InboxMode) {
     let mode_trimmed = agent_mode.trim();
     let mode_lower = mode_trimmed.to_ascii_lowercase();
 
@@ -534,9 +535,11 @@ impl CoreDaemon {
             rec.model_id.clone()
         };
 
-        let context_window = model_context_window(&profile.models_json, &resolved_model).max(16_384);
+        let context_window =
+            model_context_window(&profile.models_json, &resolved_model).max(16_384);
 
-        self.sync_persisted_mcp_servers(Some(&rec.workspace_id)).await;
+        self.sync_persisted_mcp_servers(Some(&rec.workspace_id))
+            .await;
         let (extra_skill_dirs, disabled_skills) = self.effective_skill_overrides(&ws_root);
 
         let cfg = SessionConfig {
@@ -731,9 +734,11 @@ impl CoreDaemon {
                 )
             }
             client_envelope::Payload::QuestionAnswer(req) => {
-                let answers = (!req.dismissed)
-                    .then(|| req.answers.into_iter().map(|a| a.selected).collect());
-                let ok = self.approval_broker.answer_question(&req.request_id, answers);
+                let answers =
+                    (!req.dismissed).then(|| req.answers.into_iter().map(|a| a.selected).collect());
+                let ok = self
+                    .approval_broker
+                    .answer_question(&req.request_id, answers);
                 ack_envelope(
                     req_id,
                     ok,
@@ -989,7 +994,12 @@ impl CoreDaemon {
     async fn handle_prompt_edit(&self, req_id: u64, req: PromptEditRequest) -> ServerEnvelope {
         let text = req.text.trim().to_string();
         if text.is_empty() || req.user_prompt_index >= req.user_prompt_count {
-            return error_envelope(req_id, "INVALID_ARGUMENT", "edited prompt is empty or out of range", false);
+            return error_envelope(
+                req_id,
+                "INVALID_ARGUMENT",
+                "edited prompt is empty or out of range",
+                false,
+            );
         }
         let handle = match self.ensure_session_handle(&req.session_id).await {
             Ok(h) => h,
@@ -1152,12 +1162,8 @@ impl CoreDaemon {
         if routed_backend.kind() == CoreBackendKind::LocalKiri {
             if let Some(kiri_cfg) = self.backend_router.local_kiri_config() {
                 if let Some(bin) = detect_kiri_binary(Some(&kiri_cfg.binary_path)) {
-                    let argv = build_kiri_argv(
-                        &kiri_cfg,
-                        &ws_root.to_string_lossy(),
-                        &program,
-                        &args,
-                    );
+                    let argv =
+                        build_kiri_argv(&kiri_cfg, &ws_root.to_string_lossy(), &program, &args);
                     program = bin.to_string_lossy().into_owned();
                     args = argv.into_iter().skip(1).collect();
                 }
@@ -2704,8 +2710,7 @@ impl CoreDaemon {
 
         let mut disabled_subagents = BTreeSet::new();
         let mut subagent_model_overrides = BTreeMap::new();
-        let sub_state =
-            ZCodeBridgeState::load_json_file(&self.zcode_state.subagents_state_path());
+        let sub_state = ZCodeBridgeState::load_json_file(&self.zcode_state.subagents_state_path());
         if let Some(enabled_map) = sub_state
             .get("enabled")
             .and_then(serde_json::Value::as_object)
@@ -2769,8 +2774,7 @@ impl CoreDaemon {
                     let norm = agent_id.trim().to_ascii_lowercase();
                     if let Some((_, tail)) = norm.rsplit_once(':') {
                         if !tail.is_empty() {
-                            subagent_model_overrides
-                                .insert(tail.to_string(), model_id.to_string());
+                            subagent_model_overrides.insert(tail.to_string(), model_id.to_string());
                         }
                     }
                     subagent_model_overrides.insert(norm, model_id.to_string());

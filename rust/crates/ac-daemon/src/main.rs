@@ -31,9 +31,9 @@ fn parse_args() -> Result<CliArgs, String> {
                 socket = Some(PathBuf::from(v));
             }
             "--tcp" => {
-                let v = args
-                    .next()
-                    .ok_or_else(|| "--tcp requires a host:port address (e.g. 127.0.0.1:7420)".to_string())?;
+                let v = args.next().ok_or_else(|| {
+                    "--tcp requires a host:port address (e.g. 127.0.0.1:7420)".to_string()
+                })?;
                 tcp = Some(v);
             }
             "--data-dir" => {
@@ -124,7 +124,10 @@ async fn main() -> anyhow::Result<()> {
     } else if let Some(ref sock_path) = cli.socket {
         #[cfg(unix)]
         {
-            tracing::info!("androidcode-cored listening on unix://{}", sock_path.display());
+            tracing::info!(
+                "androidcode-cored listening on unix://{}",
+                sock_path.display()
+            );
             daemon
                 .clone()
                 .serve_unix(sock_path, shutdown.clone())

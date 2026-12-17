@@ -132,3 +132,15 @@ CHỐT 5 ĐIỂM — ghi nguyên văn vào .agent/DECISIONS.md, sau đó chạy 
 
 CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo cáo giữa chừng. Chỉ dừng khi chỉ còn task chờ cổng con người / thiết bị chưa có, hoặc BUG S0/S1 BLOCKED. PASS/FAIL lấy từ exit code và log thô. Báo cáo một lần theo mẫu mục 9.
 ```
+
+## D-006 (2026-12-17) — FIX-1: hồi quy rustfmt do nhánh, mã ALLOWLIST rút gọn, format nguyên file đã chạm
+- **Bối cảnh:** Baseline tiếp quản (`HANDOFF-BASELINE/fmt-all.log`) báo `cargo fmt --all -- --check` exit 1. Đối chiếu theo số hunk `Diff in` với `e164df20`: 13 file do nhánh làm lệch THÊM (vd. `ac-tools/src/checkpoint.rs` 3 → 14 hunk; `jobs.rs`/`search.rs`/`spill.rs` 0 → >0), 7 file chỉ có drift có sẵn (B-02). Nguyên nhân chính: chú thích `// ALLOWLIST(runtime-4-tier): group (x) ...` (P1-05) làm dòng vượt `max_width = 100`, rustfmt tách chú thích xuống dòng riêng → nếu chạy rustfmt sẽ phá luật cùng-dòng của `check-anti-fake.ps1:56`; ngoài ra code mới ở P1-05/P1-12/P2-01 chưa được format.
+- **Quyết định:**
+  1. Rút gọn chú thích thành mã ngắn, giữ nguyên tiền tố bắt buộc `ALLOWLIST(runtime-4-tier):`. Bảng tra (thay cho D-003, ý nghĩa không đổi):
+     - `(a) P2-03 fs` = nhóm (a), chờ P2-03 chuyển sang `WorkspaceFs`
+     - `(a) P2-03 list` / `search` / `git` / `spawn` = nhóm (a), chờ `WorkspaceFs::list` / `WorkspaceFs::search_text` / `WorkspaceFs::git_exec` / `ExecutionBackend::spawn`
+     - `(b) ckpt blobs` / `ckpt manifests` / `ckpt store` / `spill cache` = nhóm (b), kho nội bộ của app (checkpoint blob / manifest / store, spill cache)
+  2. `ac-tools/src/git.rs`: 2 lời gọi lồng sâu (`create_dir_all`, `copy` cho `.worktreeinclude`) tách thành 2 hàm nhỏ `worktree_include_create_parent` / `worktree_include_copy` mang attribute ở cấp hàm, để dòng attribute ≤ 100 ký tự. Hành vi không đổi; vẫn là nhóm (a) chờ P2-03.
+  3. Format **nguyên file** cho 20 file nhánh đã chạm (qua stdin, không đệ quy module con) — gồm cả drift có sẵn trong các file đó. Lý do: format từng hunk không khả thi với rustfmt; file đã bị nhánh sửa thì làm sạch luôn là an toàn (chỉ đổi khoảng trắng/xuống dòng, test xác nhận). File nhánh KHÔNG chạm giữ nguyên (B-02).
+  4. Thêm cổng `scripts/check-fmt-regressions.ps1` vào G-FAST/G-FULL: file mới phải 0 hunk; file có sẵn không được nhiều hunk hơn `e164df20`. `cargo fmt --all -- --check` toàn workspace vẫn exit 1 do B-02 — không dùng làm tiêu chí PASS cho tới khi B-02 được xử lý.
+- **Phát hiện kỹ thuật (đã xác minh, rustfmt 1.11.0 và 1.9.0):** `rustfmt --check` đọc từ stdin **luôn exit 0** kể cả khi in diff; chỉ chế độ đường dẫn file trả exit 1. Mọi kiểm tra qua stdin phải đếm dòng `Diff in`.

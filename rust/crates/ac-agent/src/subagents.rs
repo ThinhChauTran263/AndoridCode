@@ -357,7 +357,10 @@ pub fn parse_custom_agent_markdown(
         ro
     } else if matches!(mode_hint.as_deref(), Some("code" | "build" | "write")) {
         false
-    } else if matches!(mode_hint.as_deref(), Some("explore" | "plan" | "review" | "readonly")) {
+    } else if matches!(
+        mode_hint.as_deref(),
+        Some("explore" | "plan" | "review" | "readonly")
+    ) {
         true
     } else if !parsed_tools.is_empty() {
         !parsed_tools.iter().any(|t| is_tool_mutating(t))
@@ -368,9 +371,15 @@ pub fn parse_custom_agent_markdown(
 
     let allowed_tools: Vec<String> = if parsed_tools.is_empty() {
         if read_only {
-            PLAN_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect()
+            PLAN_ALLOWED_TOOLS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect()
         } else {
-            CODE_ALLOWED_TOOLS.iter().map(|s| (*s).to_string()).collect()
+            CODE_ALLOWED_TOOLS
+                .iter()
+                .map(|s| (*s).to_string())
+                .collect()
         }
     } else if read_only {
         parsed_tools
@@ -582,10 +591,7 @@ impl SubagentRunner {
         self
     }
 
-    pub fn with_adaptive_concurrency(
-        mut self,
-        concurrency: AdaptiveConcurrencyController,
-    ) -> Self {
+    pub fn with_adaptive_concurrency(mut self, concurrency: AdaptiveConcurrencyController) -> Self {
         self.concurrency = concurrency;
         self
     }
@@ -768,7 +774,9 @@ impl SubagentRunner {
             read_only_mode: profile.read_only,
         };
 
-        let dispatcher_emitter = child_emitter.clone().unwrap_or_else(|| self.emitter.clone());
+        let dispatcher_emitter = child_emitter
+            .clone()
+            .unwrap_or_else(|| self.emitter.clone());
         let mut dispatcher = match ToolDispatcher::new(
             self.workspace_id.clone(),
             self.workspace_root.clone(),

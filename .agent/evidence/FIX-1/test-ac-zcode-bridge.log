@@ -1,0 +1,37 @@
+   Compiling ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-zcode-bridge)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.92s
+     Running unittests src\lib.rs (rust\target\debug\build\ac-zcode-bridge/5188eee279b4bdd3\out\ac_zcode_bridge-5188eee279b4bdd3.exe)
+
+running 1 test
+test v4_protocol::latest_file_changes_serde_tests::latest_file_changes_serializes_with_turn_header_kind_and_roundtrips ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bridge_integration_tests.rs (rust\target\debug\build\ac-zcode-bridge/e502091262bb49eb\out\bridge_integration_tests-e502091262bb49eb.exe)
+
+running 9 tests
+test proxy_channel_helpers_and_auth_utilities_behave_accurately ... ok
+test nested_uint8array_marker_roundtrip_and_strict_detection ... ok
+test frame_decoder_handles_byte_by_byte_fragmentation_coalescing_and_limits ... ok
+test channel_envelopes_and_socket_protocol_frames_match_golden_vectors ... ok
+test rpc_codec_matches_golden_wire_vectors_byte_for_byte ... ok
+test v4_rows_range_and_row_actions_serialize_with_exact_camel_case_keys ... ok
+test all_local_and_offline_channels_are_registered_and_crash_free ... ok
+test v4_crc32_matches_golden_vectors_and_fragmentation_reassembles_losslessly ... ok
+test ws_server_enforces_401_auth_and_runs_full_v4_rpc_and_event_stream_e2e ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\p1_11_security_isolation_tests.rs (rust\target\debug\build\ac-zcode-bridge/4ec3cf0c76d59e4b\out\p1_11_security_isolation_tests-4ec3cf0c76d59e4b.exe)
+
+running 1 test
+test ws_bridge_rejects_preview_origin_even_with_valid_token_and_supports_bearer_auth ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests ac_zcode_bridge
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

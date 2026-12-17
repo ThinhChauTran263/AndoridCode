@@ -22,10 +22,7 @@ pub fn parse_office_anchor(anchor: &str) -> Result<Value, String> {
 /// Formats an office document path and optional canonical locator into `<path>#<at>` via
 /// `ac_ported_zcode::gated::office_anchor::format_anchor`.
 pub fn format_office_anchor(path: &str, at: Option<&str>) -> Result<String, String> {
-    ac_ported_zcode::gated::office_anchor::format_anchor(
-        path.to_string(),
-        at.map(str::to_string),
-    )
+    ac_ported_zcode::gated::office_anchor::format_anchor(path.to_string(), at.map(str::to_string))
 }
 
 /// Splits an anchor into `{ path, at }` without locator parsing.
@@ -131,7 +128,8 @@ fn strip_xml_tags(xml: &str) -> String {
 
 /// Reads uncompressed (stored, method 0) XML entries directly from a vetted OOXML ZIP buffer.
 fn extract_stored_zip_entries(bytes: &[u8]) -> (Vec<String>, Vec<(String, String)>) {
-    let Ok(eocd) = vet_zip_inventory_bytes(bytes, WORKBOOK_MAX_MEMBERS, DEFAULT_MAX_CDIR_ENTRY_BYTES)
+    let Ok(eocd) =
+        vet_zip_inventory_bytes(bytes, WORKBOOK_MAX_MEMBERS, DEFAULT_MAX_CDIR_ENTRY_BYTES)
     else {
         return (Vec::new(), Vec::new());
     };
@@ -157,7 +155,9 @@ fn extract_stored_zip_entries(bytes: &[u8]) -> (Vec<String>, Vec<(String, String
         let name_len = u16::from_le_bytes([bytes[pos + 26], bytes[pos + 27]]) as usize;
         let extra_len = u16::from_le_bytes([bytes[pos + 28], bytes[pos + 29]]) as usize;
         let name_start = pos + 30;
-        let data_start = name_start.saturating_add(name_len).saturating_add(extra_len);
+        let data_start = name_start
+            .saturating_add(name_len)
+            .saturating_add(extra_len);
         let data_end = data_start.saturating_add(comp_size);
         if data_end > bytes.len() {
             break;
@@ -411,11 +411,12 @@ pub fn open_document_anchor(
         }
     };
 
-    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
     let bytes = std::fs::read(canonical_file_path)
         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
     let file_bytes = bytes.len();
-    let (archive_entries, all_sections) = extract_sections_for_file(display_rel_path, &kind, &bytes);
+    let (archive_entries, all_sections) =
+        extract_sections_for_file(display_rel_path, &kind, &bytes);
     let selected = filter_sections_by_locator(all_sections, locator.as_ref());
 
     let budget = max_chars.max(256);
@@ -469,7 +470,7 @@ pub fn search_document_content(
         .ok()
         .flatten()
         .unwrap_or_else(|| "text".to_string());
-    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
     let bytes = std::fs::read(canonical_file_path)
         .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
     let (_, sections) = extract_sections_for_file(display_rel_path, &kind, &bytes);

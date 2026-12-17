@@ -3,9 +3,10 @@
 - **Branch:** `runtime-4-tier` (linked worktree: `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`, branched from `bots` @ `e164df20`)
 - **HEAD at Handoff:** `1e0f513e` (+ handoff doc commit)
 - **Current Phase:** Đợt 1 DONE 100% (G-FULL + emulator-5554 + Galaxy S10 RF8M718CK6F + BUG-WV dual-WebView); Đợt 0 S10 spikes DONE (`P0-04` Android 12/4KB + `P0-06` default/unlimited/restored); Đợt 2 `P2-01` (`SshCore`) DONE & NDK 16KB verified.
-- **Active Task:** `HANDOFF -> next task is P2-02 (SftpFs)`
-- **Loop Iteration:** 22
-- **Last Updated:** 2026-12-17T11:54:00+07:00
+- **Takeover:** tiếp quản tại `be7c09da` (2026-12-17 12:19 +07); A0 commit `9a837169`; FIX-1 (S1, hồi quy rustfmt) DONE; BUG-1 (S2) mở — sửa trong Đợt 2 trước P2-10.
+- **Active Task:** `P2-02 (SftpFs)`
+- **Loop Iteration:** 23
+- **Last Updated:** 2026-12-17T12:49:00+07:00
 - **Completed Tasks (20 DONE):** `HG0-01`, `BUG-WV`, `P0-01`, `P0-02`, `P0-03`, `P0-07`, `P1-01`, `P1-02`, `P1-03`, `P1-04`, `P1-05`, `P1-06`, `P1-07`, `P1-08`, `P1-09`, `P1-10`, `P1-11`, `P1-12`, `P1-13`, `P2-01`
 - **NEEDS_DEVICE (3):** `P0-04` (S10 Android 12/4KB DONE; giữ `NEEDS_DEVICE` cho Android 17 / 16KB thật), `P0-05` (chờ Pixel có Linux Terminal AVF), `P0-06` (đã đo xong Galaxy S10 Android 12; còn thiếu Pixel AVF nếu muốn so sánh 3 backend)
 - **Next Unlocked Tasks for Handoff Agent (10 tasks, theo thứ tự):**

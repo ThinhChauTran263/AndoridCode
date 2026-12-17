@@ -272,9 +272,9 @@ async fn daemon_concurrent_ensure_session_handle_spawns_single_actor() {
     for _ in 0..8 {
         let d = Arc::clone(&daemon);
         let sid = sess.id.clone();
-        tasks.push(tokio::spawn(async move {
-            d.ensure_session_handle(&sid).await
-        }));
+        tasks.push(tokio::spawn(
+            async move { d.ensure_session_handle(&sid).await },
+        ));
     }
     for t in tasks {
         t.await.expect("join").expect("ensure handle");
@@ -410,7 +410,12 @@ async fn daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_heal
     let mut help_delta_count = 0usize;
     let deadline = tokio::time::Instant::now() + Duration::from_millis(600);
     while tokio::time::Instant::now() < deadline {
-        match tokio::time::timeout(Duration::from_millis(120), read_frame::<_, ServerEnvelope>(&mut stream)).await {
+        match tokio::time::timeout(
+            Duration::from_millis(120),
+            read_frame::<_, ServerEnvelope>(&mut stream),
+        )
+        .await
+        {
             Ok(Ok(env)) => {
                 if let Some(server_envelope::Payload::SessionEvent(se)) = env.payload {
                     if let Some(session_event::Detail::AssistantDelta(ad)) = se.detail {
@@ -444,7 +449,10 @@ async fn daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_heal
     .await
     .expect("hello2");
     let ack2: ServerEnvelope = read_frame(&mut stream2).await.expect("ack2");
-    assert!(matches!(ack2.payload, Some(server_envelope::Payload::HelloAck(_))));
+    assert!(matches!(
+        ack2.payload,
+        Some(server_envelope::Payload::HelloAck(_))
+    ));
 
     daemon.shutdown_sessions().await;
     shutdown.cancel();
@@ -523,7 +531,8 @@ async fn daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_
         size_bytes: 5,
     };
     let sig = signing_key.sign(&PackInstaller::canonical_signing_payload(&manifest));
-    manifest.ed25519_signature_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+    manifest.ed25519_signature_b64 =
+        base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
     let manifest_path = tmp.path().join("base-manifest.json");
     std::fs::write(
         &manifest_path,

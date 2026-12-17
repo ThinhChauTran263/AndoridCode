@@ -78,7 +78,11 @@ pub struct BridgeHandle {
 impl BridgeHandle {
     /// Registers an origin (such as `http://127.0.0.1:<preview-port>`) to be rejected by `ws_bridge`.
     pub fn block_preview_origin(&self, origin: impl Into<String>) {
-        let norm = origin.into().trim().trim_end_matches('/').to_ascii_lowercase();
+        let norm = origin
+            .into()
+            .trim()
+            .trim_end_matches('/')
+            .to_ascii_lowercase();
         if !norm.is_empty() {
             if let Ok(mut guard) = self.blocked_origins.write() {
                 guard.insert(norm);
@@ -166,7 +170,10 @@ impl ZCodeBridgeServer {
         let max_payload = config.max_frame_payload_bytes;
 
         tokio::spawn(async move {
-            info!(port = bound_addr.port(), "ac-zcode-bridge WS server listening on 127.0.0.1");
+            info!(
+                port = bound_addr.port(),
+                "ac-zcode-bridge WS server listening on 127.0.0.1"
+            );
             loop {
                 tokio::select! {
                     _ = accept_shutdown.cancelled() => {
@@ -365,7 +372,10 @@ impl ConnectionState {
                 return false;
             }
         };
-        let msg_id = self.outgoing_msg_id.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+        let msg_id = self
+            .outgoing_msg_id
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_add(1);
         let ack = self.incoming_ack_id.load(Ordering::Relaxed);
         let frame = ProtocolMessage::regular(msg_id, ack, payload);
         self.send_protocol_frame(&frame).await
@@ -427,11 +437,13 @@ async fn handle_connection(
     blocked_origins: Arc<RwLock<HashSet<String>>>,
 ) -> anyhow::Result<()> {
     let mut peek_buf = [0u8; 40];
-    if let Ok(Ok(n)) = tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.peek(&mut peek_buf)).await
+    if let Ok(Ok(n)) =
+        tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.peek(&mut peek_buf)).await
     {
         let head = &peek_buf[..n];
         if head.starts_with(b"GET /local-preview/") || head.starts_with(b"HEAD /local-preview/") {
-            return handle_local_preview_http(stream, expected_token, router, blocked_origins).await;
+            return handle_local_preview_http(stream, expected_token, router, blocked_origins)
+                .await;
         }
         if head.starts_with(b"GET /oauth/callback") {
             return handle_oauth_callback_http(stream, router).await;
@@ -440,14 +452,10 @@ async fn handle_connection(
 
     let expected = Arc::clone(&expected_token);
     let blocked_for_ws = Arc::clone(&blocked_origins);
-    let ws_stream = tokio_tungstenite::accept_hdr_async(
-        stream,
-        move |req: &Request, response: Response| {
+    let ws_stream =
+        tokio_tungstenite::accept_hdr_async(stream, move |req: &Request, response: Response| {
             if let Some(origin) = req.headers().get("origin").and_then(|v| v.to_str().ok()) {
-                let blocked_set = blocked_for_ws
-                    .read()
-                    .map(|g| g.clone())
-                    .unwrap_or_default();
+                let blocked_set = blocked_for_ws.read().map(|g| g.clone()).unwrap_or_default();
                 if is_blocked_preview_origin(origin, &blocked_set) {
                     return Err(forbidden_origin_response());
                 }
@@ -471,15 +479,18 @@ async fn handle_connection(
                 }
                 _ => Err(unauthorized_response()),
             }
-        },
-    )
-    .await
-    .context("WebSocket upgrade failed or rejected")?;
+        })
+        .await
+        .context("WebSocket upgrade failed or rejected")?;
 
     let (mut ws_sink, mut ws_rx) = ws_stream.split();
     let (out_tx, mut out_rx) = mpsc::channel::<Message>(OUTGOING_QUEUE_CAPACITY);
 
-    let state = Arc::new(ConnectionState::new(router, out_tx.clone(), conn_cancel.clone()));
+    let state = Arc::new(ConnectionState::new(
+        router,
+        out_tx.clone(),
+        conn_cancel.clone(),
+    ));
 
     let writer_cancel = conn_cancel.clone();
     let writer_task = tokio::spawn(async move {
@@ -579,7 +590,9 @@ async fn handle_protocol_frame(state: &Arc<ConnectionState>, frame: ProtocolMess
         }
         ProtocolMessageType::KeepAlive => {
             let ack = state.incoming_ack_id.load(Ordering::Relaxed);
-            let _ = state.send_protocol_frame(&ProtocolMessage::keep_alive(ack)).await;
+            let _ = state
+                .send_protocol_frame(&ProtocolMessage::keep_alive(ack))
+                .await;
             true
         }
         ProtocolMessageType::Ack => true,
@@ -866,7 +879,11 @@ async fn handle_local_preview_http(
     }
     let clean_rel_path = clean_segments.join("/");
 
-    match router.backend().read_local_preview_file(&clean_rel_path).await {
+    match router
+        .backend()
+        .read_local_preview_file(&clean_rel_path)
+        .await
+    {
         Ok(Some(file)) => {
             let header = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",

@@ -38,8 +38,8 @@ use tokio::sync::{broadcast, oneshot, RwLock};
 
 pub use connectors_manager::ConnectorsManager;
 pub use events::{
-    EventBus, EventLocation, EventSeverity, RuntimeEvent, RuntimeEventKind,
-    EVENT_DEDUP_WINDOW_MS, MAX_AGENT_CONTEXT_EVENTS, MAX_STACK_LINES, MAX_TERMINAL_TAIL_BYTES,
+    EventBus, EventLocation, EventSeverity, RuntimeEvent, RuntimeEventKind, EVENT_DEDUP_WINDOW_MS,
+    MAX_AGENT_CONTEXT_EVENTS, MAX_STACK_LINES, MAX_TERMINAL_TAIL_BYTES,
     RUNTIME_EVENT_SCHEMA_VERSION,
 };
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
@@ -400,7 +400,13 @@ impl CoreDaemon {
         if let Some(host) = self.preview_host.lock().await.take() {
             host.shutdown();
         }
-        let handles: Vec<SessionHandle> = self.sessions.write().await.drain().map(|(_, h)| h).collect();
+        let handles: Vec<SessionHandle> = self
+            .sessions
+            .write()
+            .await
+            .drain()
+            .map(|(_, h)| h)
+            .collect();
         for h in handles {
             h.shutdown().await;
         }

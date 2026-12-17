@@ -36,10 +36,7 @@ pub fn is_git_missing_error(err: &str) -> bool {
 }
 
 /// Probes whether a usable `git` executable is available on the target backend.
-pub async fn probe_git_available(
-    backend: &dyn ExecutionBackend,
-    workspace_root: &Path,
-) -> bool {
+pub async fn probe_git_available(backend: &dyn ExecutionBackend, workspace_root: &Path) -> bool {
     let spec = CommandSpec {
         program: "git".into(),
         args: vec!["--version".into()],
@@ -315,7 +312,11 @@ impl WorktreeRemovalGate {
         Ok(out)
     }
 
-    pub fn relax(&mut self, worktree_root: &Path, released_session_ids: &[String]) -> Result<(), String> {
+    pub fn relax(
+        &mut self,
+        worktree_root: &Path,
+        released_session_ids: &[String],
+    ) -> Result<(), String> {
         let out = worktree_policy::relax_removal_lease(
             self.leases.clone(),
             worktree_root.to_string_lossy().into_owned(),
@@ -378,10 +379,7 @@ pub async fn git_worktree_list(
         }
         entries.push(WorktreeEntry {
             path,
-            head: rec
-                .get("head")
-                .and_then(Value::as_str)
-                .map(str::to_string),
+            head: rec.get("head").and_then(Value::as_str).map(str::to_string),
             branch: rec
                 .get("branchName")
                 .and_then(Value::as_str)
@@ -396,10 +394,17 @@ pub async fn git_worktree_list(
     Ok(entries)
 }
 
-fn collect_worktree_include_files(
-    source_root: &Path,
-    rules: &[Value],
-) -> Vec<(PathBuf, String)> {
+#[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+fn worktree_include_create_parent(parent: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(parent)
+}
+
+#[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+fn worktree_include_copy(src: &Path, dest: &Path) -> std::io::Result<u64> {
+    std::fs::copy(src, dest)
+}
+
+fn collect_worktree_include_files(source_root: &Path, rules: &[Value]) -> Vec<(PathBuf, String)> {
     let mut matched = Vec::new();
     let mut stack = vec![source_root.to_path_buf()];
     let mut visited = 0usize;
@@ -409,7 +414,7 @@ fn collect_worktree_include_files(
             break;
         }
         visited += 1;
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
         let Ok(entries) = std::fs::read_dir(&dir) else {
             continue;
         };
@@ -466,7 +471,7 @@ pub async fn git_worktree_create(
     opts: &WorktreeCreateOptions,
 ) -> Result<WorktreeCreateResult, String> {
     if let Some(parent) = opts.worktree_path.parent() {
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs/git_exec migration
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 git
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("create worktree parent directory: {e}"))?;
     }
@@ -532,7 +537,7 @@ pub async fn git_worktree_create(
     if opts.apply_worktree_include {
         let include_file = workspace_root.join(".worktreeinclude");
         if include_file.is_file() {
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
             match std::fs::read_to_string(&include_file) {
                 Ok(raw) => match worktree_policy::parse_worktree_include_rules(raw) {
                     Ok(rules) if !rules.is_empty() => {
@@ -544,16 +549,14 @@ pub async fn git_worktree_create(
                                 continue;
                             }
                             if let Some(parent) = dest.parent() {
-                                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
-                                if let Err(e) = std::fs::create_dir_all(parent) {
+                                if let Err(e) = worktree_include_create_parent(parent) {
                                     warnings.push(format!(
                                         "failed creating parent for .worktreeinclude '{rel_norm}': {e}"
                                     ));
                                     continue;
                                 }
                             }
-                            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
-                            match std::fs::copy(&src_path, &dest) {
+                            match worktree_include_copy(&src_path, &dest) {
                                 Ok(_) => copied_included_files.push(rel_norm),
                                 Err(e) => warnings.push(format!(
                                     "failed copying .worktreeinclude '{rel_norm}': {e}"

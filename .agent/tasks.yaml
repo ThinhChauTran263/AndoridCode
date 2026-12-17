@@ -70,6 +70,60 @@ tasks:
       - "5a4bdb5c"
     flags: []
 
+  - id: FIX-1
+    type: fix
+    severity: S1
+    root_cause: "P1-05 thêm chú thích '// ALLOWLIST(runtime-4-tier): group (x) ...' cùng dòng với #[allow(clippy::disallowed_methods)] làm dòng vượt max_width=100, nên rustfmt muốn tách chú thích xuống dòng riêng (sẽ phá luật cùng-dòng của check-anti-fake); đồng thời code mới của P1-05/P1-12/P2-01 commit mà chưa chạy rustfmt. Kết quả: 13 file nhánh chạm có thêm drift so với e164df20 (vd. checkpoint.rs 3 -> 14 hunk). Việc này lọt qua vì G-FAST trước đó chỉ chạy fmt theo crate, mà crate nào cũng đã đỏ sẵn do B-02, nên mọi drift mới bị che."
+    title: "Hồi quy rustfmt trên các file nhánh runtime-4-tier đã chạm (phát hiện ở HANDOFF-BASELINE)"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luồng B), 7 (G-FAST #1)"
+      - "DECISIONS.md D-003, D-006"
+    dod:
+      - "before.log: scripts/check-fmt-regressions.ps1 FAIL trên HEAD be7c09da (13 file REGRESSED)"
+      - "after: check-fmt-regressions PASS; 20 file nhánh chạm 0 hunk; check-anti-fake 0 vi phạm (ALLOWLIST vẫn cùng dòng)"
+      - "clippy -D warnings ac-tools/ac-zcode-bridge PASS; test ac-tools/ac-zcode-bridge/ac-daemon PASS; ac-agent chỉ còn B-03/B-04 có sẵn"
+      - "G-FULL PASS; regression guard giữ lại trong G-FAST"
+    evidence:
+      - ".agent/evidence/FIX-1/before.log"
+      - ".agent/evidence/FIX-1/attribution.log"
+      - ".agent/evidence/FIX-1/regression-guard-after.log"
+      - ".agent/evidence/FIX-1/fmt-all-after.log"
+      - ".agent/evidence/FIX-1/check-anti-fake.log"
+      - ".agent/evidence/FIX-1/cargo-check-workspace.log"
+      - ".agent/evidence/FIX-1/after.log"
+      - ".agent/evidence/FIX-1/invariant-review.md"
+      - ".agent/evidence/FIX-1/gfull/"
+      - "scripts/check-fmt-regressions.ps1 (regression test, giữ trong G-FAST)"
+    commits:
+      - "PENDING_SHA"
+    flags: []
+
+  - id: BUG-1
+    type: bug
+    severity: S2
+    root_cause: "P1-01 (e6cb351a) đặt #[allow(deprecated)] lên lời gọi macro assert_eq! tại rust/crates/ac-backend/tests/kiri_router_e2e_tests.rs:102; rustc bỏ qua attribute trên macro invocation nên sinh warning 'unused attribute allow' (và cảnh báo deprecated LocalKiri không thật sự bị chặn)."
+    title: "Warning 'unused attribute allow' + deprecated LocalKiri trong ac-backend test kiri_router_e2e_tests"
+    phase: 2
+    depends: []
+    gate: null
+    status: TODO
+    attempts: 0
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luồng D)"
+    dod:
+      - "before.log: cargo clippy -p ac-backend --tests -- -D warnings FAIL với 2 warning trên"
+      - "Sửa tối thiểu (đặt allow ở cấp item/let hợp lệ), không thêm #[allow(clippy::...)] mới"
+      - "after.log: clippy -p ac-backend --all-targets -D warnings PASS; test ac-backend PASS"
+    evidence:
+      - ".agent/evidence/FIX-1/cargo-check-workspace.log"
+    commits: []
+    flags: []
+
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
   - id: P0-01
     type: feature

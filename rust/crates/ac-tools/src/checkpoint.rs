@@ -49,9 +49,11 @@ impl CheckpointStore {
         self.store_root.join("manifests")
     }
 
-    fn collect_workspace_files(workspace_root: &Path) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
+    fn collect_workspace_files(
+        workspace_root: &Path,
+    ) -> std::io::Result<BTreeMap<String, Vec<u8>>> {
         let mut map = BTreeMap::new();
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
         let walker = WalkBuilder::new(workspace_root)
             .hidden(false)
             .git_ignore(true)
@@ -82,7 +84,7 @@ impl CheckpointStore {
                 .unwrap_or(dent.path())
                 .to_string_lossy()
                 .replace('\\', "/");
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
             if let Ok(bytes) = std::fs::read(dent.path()) {
                 map.insert(rel, bytes);
             }
@@ -96,7 +98,7 @@ impl CheckpointStore {
         workspace_root: &Path,
         turn_id: &str,
     ) -> std::io::Result<CheckpointManifest> {
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint store
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt store
         {
             std::fs::create_dir_all(self.blobs_dir())?;
             std::fs::create_dir_all(self.manifests_dir())?;
@@ -109,7 +111,7 @@ impl CheckpointStore {
             let oid = hex::encode(Sha256::digest(&bytes));
             let blob_path = self.blobs_dir().join(&oid);
             if !blob_path.exists() {
-                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint blob store
+                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
                 std::fs::write(&blob_path, &bytes)?;
             }
             index.insert(rel, oid);
@@ -125,14 +127,14 @@ impl CheckpointStore {
             .join(format!("{}.json", manifest.checkpoint_id));
         let json = serde_json::to_vec_pretty(&manifest)
             .map_err(|e| std::io::Error::other(format!("serialize manifest: {e}")))?;
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint manifest store
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt manifests
         std::fs::write(manifest_path, json)?;
         Ok(manifest)
     }
 
     pub fn load_manifest(&self, checkpoint_id: &str) -> std::io::Result<CheckpointManifest> {
         let path = self.manifests_dir().join(format!("{checkpoint_id}.json"));
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint manifest store
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt manifests
         let bytes = std::fs::read(path)?;
         serde_json::from_slice(&bytes)
             .map_err(|e| std::io::Error::other(format!("parse manifest: {e}")))
@@ -158,7 +160,7 @@ impl CheckpointStore {
         let mut unified = String::new();
 
         for rel in all_paths {
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint blob store
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
             let old_bytes = before
                 .files
                 .get(&rel)
@@ -226,11 +228,7 @@ impl CheckpointStore {
 
     /// 1-Tap Rollback: restores the exact pre-turn file tree (reverting edits, restoring deleted
     /// files, and deleting newly added files) without touching `.git`.
-    pub fn rollback(
-        &self,
-        checkpoint_id: &str,
-        workspace_root: &Path,
-    ) -> std::io::Result<u32> {
+    pub fn rollback(&self, checkpoint_id: &str, workspace_root: &Path) -> std::io::Result<u32> {
         let before = self.load_manifest(checkpoint_id)?;
         let current = Self::collect_workspace_files(workspace_root)?;
         let mut restored_count = 0u32;
@@ -240,7 +238,7 @@ impl CheckpointStore {
             if !before.files.contains_key(rel) {
                 let p = workspace_root.join(rel);
                 if p.exists() {
-                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
                     std::fs::remove_file(&p)?;
                     restored_count += 1;
                 }
@@ -249,16 +247,16 @@ impl CheckpointStore {
 
         // Restore modified or deleted files to exact pre-turn bytes
         for (rel, oid) in &before.files {
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint blob store
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
             let blob = std::fs::read(self.blobs_dir().join(oid))?;
             let needs_write = current.get(rel).map(|cur| cur != &blob).unwrap_or(true);
             if needs_write {
                 let p = workspace_root.join(rel);
                 if let Some(parent) = p.parent() {
-                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+                    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
                     std::fs::create_dir_all(parent)?;
                 }
-                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+                #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
                 std::fs::write(&p, &blob)?;
                 restored_count += 1;
             }
@@ -279,9 +277,9 @@ impl CheckpointStore {
         let manifest = self.load_manifest(checkpoint_id)?;
         let target = workspace_root.join(&normalized);
         if let Some(oid) = manifest.files.get(&normalized) {
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (b) app-internal checkpoint blob store
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
             let blob = std::fs::read(self.blobs_dir().join(oid))?;
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
             {
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;
@@ -298,7 +296,7 @@ impl CheckpointStore {
             }
             Ok(true)
         } else if target.exists() {
-            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
             std::fs::remove_file(&target)?;
             Ok(true)
         } else {
@@ -325,7 +323,13 @@ fn simple_line_diff(rel: &str, old_lines: &[&str], new_lines: &[&str]) -> (u32, 
 
     let removed_slice = &old_lines[prefix..old_lines.len() - suffix];
     let added_slice = &new_lines[prefix..new_lines.len() - suffix];
-    let mut out = format!("--- a/{rel}\n+++ b/{rel}\n@@ -{},{} +{},{} @@\n", prefix + 1, removed_slice.len(), prefix + 1, added_slice.len());
+    let mut out = format!(
+        "--- a/{rel}\n+++ b/{rel}\n@@ -{},{} +{},{} @@\n",
+        prefix + 1,
+        removed_slice.len(),
+        prefix + 1,
+        added_slice.len()
+    );
     for l in removed_slice {
         out.push_str(&format!("-{l}\n"));
     }

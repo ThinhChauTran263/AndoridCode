@@ -1,0 +1,105 @@
+   Compiling tokio v1.54.1
+   Compiling ssh-encoding v0.4.2
+   Compiling rustls v0.23.48
+   Compiling parking_lot_core v0.9.12
+   Compiling chrono v0.4.45
+   Compiling ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+   Compiling ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+   Compiling uuid v1.29.3
+   Compiling dashmap v6.2.1
+   Compiling ssh-cipher v0.4.0
+   Compiling russh-cryptovec v0.66.2
+   Compiling ssh-key v0.7.0
+   Compiling ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+   Compiling ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+   Compiling tokio-util v0.7.20
+   Compiling russh-util v0.66.0
+   Compiling async-compression v0.4.54
+   Compiling tower v0.5.3
+   Compiling tokio-rustls v0.26.6
+   Compiling pageant v0.2.5
+   Compiling russh v0.66.2
+   Compiling h2 v0.4.21
+   Compiling russh-sftp v4.0.0
+   Compiling tower-http v0.6.11
+   Compiling hyper v1.13.1
+   Compiling hyper-util v0.1.21
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.93s
+     Running unittests src\lib.rs (rust\target\debug\build\ac-tools/07af489472c7d98d\out\ac_tools-07af489472c7d98d.exe)
+
+running 11 tests
+test connectors::tests::taint_rule_forces_approval_for_external_and_money_even_in_full_access ... ok
+test jobs::tests::ring_buffer_tracks_dropped_bytes_on_wrap ... ok
+test ported_integration_tests::opencode_artifact_path_patch_and_deepseek_language_work_through_ac_tools ... ok
+test connectors::tests::redact_audit_args_masks_message_body_and_tokens ... ok
+test connectors::tests::catalog_covers_on_device_social_google_microsoft_and_remote_mcp ... ok
+test ported_integration_tests::zcode_edit_matcher_and_file_search_work_through_ac_tools ... ok
+test web_fetch::tests::webfetch_guard_blocks_ssrf_and_upgrades_http ... ok
+test web_fetch::tests::web_search_reports_actionable_error_when_unconfigured ... ok
+test connectors::tests::hard_otp_blocker_catches_vietnamese_and_english_codes_without_false_positives ... ok
+test web_fetch::tests::html_to_markdown_extracts_clean_content_and_strips_scripts ... ok
+test jobs::tests::spawns_reads_incremental_cursors_lists_and_kills_jobs ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\checkpoint_tests.rs (rust\target\debug\build\ac-tools/d3abd70999d72f4f\out\checkpoint_tests-d3abd70999d72f4f.exe)
+
+running 4 tests
+test fuzzy_4pass_patch_handles_trailing_whitespace_and_unicode_quotes ... ok
+test glob_grep_and_preview_console_store_work ... ok
+test checkpoint_rollback_restores_edits_deletions_and_removes_new_files_without_git ... ok
+test spill_policy_spills_oversized_output_and_preserves_head_tail ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\p1_05_remote_safe_tests.rs (rust\target\debug\build\ac-tools/198e812523a0244e\out\p1_05_remote_safe_tests-198e812523a0244e.exe)
+
+running 4 tests
+test direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace ... ok
+test connector_tools_declare_remote_safe_true ... ok
+test builtin_definitions_remote_safe_field_matches_helper ... ok
+test every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\upgrade_tests.rs (rust\target\debug\build\ac-tools/194923a630f11ae9\out\upgrade_tests-194923a630f11ae9.exe)
+
+running 5 tests
+test patcher_8stage_handles_indent_whitespace_escape_unicode_and_block_anchor ... ok
+test multi_edit_is_atomic_all_or_nothing ... ok
+test ported_matcher_recovers_search_pasted_with_read_file_line_numbers ... ok
+test ported_matcher_keeps_crlf_and_still_reports_not_found ... ok
+test repo_map_ranks_referenced_symbols_and_respects_budget ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\wave_b_tools_tests.rs (rust\target\debug\build\ac-tools/c0da811c71d0fbbc\out\wave_b_tools_tests-c0da811c71d0fbbc.exe)
+
+running 3 tests
+test web_search_byok_supports_tavily_brave_exa_searxng_and_errors_cleanly_when_empty ... ok
+test web_fetch_blocks_ssrf_private_ips_schemes_and_credentials ... ok
+test job_registry_lifecycle_and_builtin_tool_definitions_complete ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests\wave_cd_tools_tests.rs (rust\target\debug\build\ac-tools/31bc1229b3c2a3d6\out\wave_cd_tools_tests-31bc1229b3c2a3d6.exe)
+
+running 5 tests
+test lsp_jsonrpc_session_supports_definition_references_hover_and_diagnostics ... ok
+test latex_mermaid_patchmark_and_all_16_wave_cd_tools_are_wired ... ok
+test office_anchor_open_document_and_search_document_work_for_docx_pdf_and_text ... ok
+test git_worktree_lifecycle_respects_worktreeinclude_and_removal_policy ... ok
+test formatter_match_discovers_workspace_config_npm_bins_and_custom_layers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+   Doc-tests ac_tools
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

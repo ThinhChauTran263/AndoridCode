@@ -5,6 +5,8 @@
 > **Nhánh git:** `runtime-4-tier` (rẽ từ `bots` @ `e164df20`)
 > **TUYỆT ĐỐI KHÔNG sửa** repo gốc `D:\VibeCodeProject\AndroidCode`.
 
+> **CẬP NHẬT TIẾP QUẢN 2026-12-17T12:49+07:00:** đã đóng **FIX-1** (hồi quy rustfmt, `DECISIONS.md` D-006). G-FAST nay BẮT BUỘC chạy `scripts/check-fmt-regressions.ps1`. Chú thích allowlist dùng mã ngắn `ALLOWLIST(runtime-4-tier): (a) P2-03 fs|list|search|git|spawn` / `(b) ckpt blobs|ckpt manifests|ckpt store|spill cache` (giữ cùng dòng, ≤ 100 ký tự). `rustfmt --check` qua stdin luôn exit 0 — phải đếm dòng `Diff in`. Mở **BUG-1 (S2)**. Task kế tiếp: **P2-02**.
+
 ---
 
 ## 1. Tài liệu nguồn sự thật (BẮT BUỘC đọc trước khi viết dòng code đầu tiên)

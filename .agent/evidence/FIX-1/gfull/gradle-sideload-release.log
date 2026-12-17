@@ -1,0 +1,114 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preReleaseBuild UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:writeReleaseAarMetadata
+> Task :terminal-emulator-ext:generateReleaseResValues FROM-CACHE
+> Task :terminal-emulator-ext:generateReleaseResources
+> Task :terminal-emulator-ext:packageReleaseResources
+> Task :terminal-emulator-ext:extractDeepLinksRelease FROM-CACHE
+> Task :terminal-emulator-ext:processReleaseManifest FROM-CACHE
+> Task :terminal-emulator-ext:parseReleaseLocalResources FROM-CACHE
+> Task :terminal-emulator-ext:generateReleaseRFile FROM-CACHE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preSideloadReleaseBuild UP-TO-DATE
+> Task :app:generateSideloadReleaseBuildConfig
+> Task :terminal-emulator-ext:javaPreCompileRelease FROM-CACHE
+> Task :terminal-emulator-ext:extractProguardFiles
+> Task :terminal-emulator-ext:prepareLintJarForPublish
+> Task :terminal-emulator-ext:mergeReleaseJniLibFolders
+> Task :terminal-emulator-ext:mergeReleaseNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:stripReleaseDebugSymbols NO-SOURCE
+> Task :terminal-emulator-ext:extractDeepLinksForAarRelease
+> Task :terminal-emulator-ext:copyReleaseJniLibsProjectAndLocalJars
+> Task :terminal-emulator-ext:mergeReleaseShaders
+> Task :terminal-emulator-ext:compileReleaseShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateReleaseAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageReleaseAssets
+> Task :terminal-emulator-ext:prepareReleaseArtProfile
+> Task :terminal-emulator-ext:writeReleaseLintModelMetadata
+> Task :terminal-emulator-ext:copyReleaseJniLibsProjectOnly
+> Task :app:generateSideloadReleaseProtos
+> Task :app:generateSideloadReleaseResValues FROM-CACHE
+> Task :app:mapSideloadReleaseSourceSetPaths
+> Task :app:generateSideloadReleaseResources
+> Task :app:checkSideloadReleaseAarMetadata
+> Task :app:packageSideloadReleaseResources
+> Task :app:parseSideloadReleaseLocalResources FROM-CACHE
+> Task :app:createSideloadReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksSideloadRelease FROM-CACHE
+> Task :app:processSideloadReleaseMainManifest
+> Task :app:processSideloadReleaseManifest
+> Task :app:javaPreCompileSideloadRelease FROM-CACHE
+> Task :app:extractProguardFiles
+> Task :app:mergeSideloadReleaseJniLibFolders
+> Task :app:mergeSideloadReleaseNativeLibs
+> Task :app:mergeSideloadReleaseStartupProfile
+> Task :app:mergeSideloadReleaseShaders
+> Task :app:compileSideloadReleaseShaders NO-SOURCE
+> Task :app:generateSideloadReleaseAssets UP-TO-DATE
+
+> Task :app:stripSideloadReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so, libandroidcode_pty_helper.so, libandroidx.graphics.path.so.
+
+> Task :app:mergeSideloadReleaseArtProfile
+> Task :app:mergeSideloadReleaseResources
+> Task :app:checkSideloadReleaseDuplicateClasses
+> Task :app:mergeSideloadReleaseAssets
+> Task :app:extractSideloadReleaseNativeSymbolTables
+> Task :app:mergeSideloadReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:expandSideloadReleaseL8ArtProfileWildcards
+> Task :app:extractSideloadReleaseVersionControlInfo
+> Task :app:collectSideloadReleaseDependencies
+> Task :app:sdkSideloadReleaseDependencyData
+> Task :app:writeSideloadReleaseAppMetadata
+> Task :app:writeSideloadReleaseSigningConfigVersions
+> Task :app:processSideloadReleaseManifestForPackage
+> Task :app:processSideloadReleaseResources
+> Task :app:convertLinkedResourcesToProtoSideloadRelease
+> Task :terminal-emulator-ext:compileReleaseKotlin
+> Task :terminal-emulator-ext:compileReleaseJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarRelease
+> Task :terminal-emulator-ext:processReleaseJavaRes
+> Task :terminal-emulator-ext:bundleLibCompileToJarRelease
+> Task :terminal-emulator-ext:createFullJarRelease
+> Task :terminal-emulator-ext:generateReleaseLintModel
+> Task :terminal-emulator-ext:extractReleaseAnnotations
+> Task :terminal-emulator-ext:mergeReleaseGeneratedProguardFiles
+> Task :terminal-emulator-ext:mergeReleaseConsumerProguardFiles
+> Task :terminal-emulator-ext:generateReleaseLintVitalModel
+> Task :terminal-emulator-ext:exportReleaseConsumerProguardFiles
+> Task :terminal-emulator-ext:mergeReleaseJavaResource
+> Task :terminal-emulator-ext:syncReleaseLibJars
+> Task :terminal-emulator-ext:bundleReleaseLocalLintAar
+> Task :app:compressSideloadReleaseAssets
+> Task :terminal-emulator-ext:lintVitalAnalyzeRelease
+> Task :app:compileSideloadReleaseKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:compileSideloadReleaseJavaWithJavac
+> Task :app:generateSideloadReleaseLintVitalReportModel
+> Task :app:mergeSideloadReleaseGeneratedProguardFiles
+> Task :app:processSideloadReleaseJavaRes
+> Task :app:mergeSideloadReleaseJavaResource
+> Task :app:expandSideloadReleaseArtProfileWildcards
+> Task :app:lintVitalAnalyzeSideloadRelease
+> Task :app:minifySideloadReleaseWithR8
+> Task :app:lintVitalReportSideloadRelease
+> Task :app:lintVitalSideloadRelease
+> Task :app:l8DexDesugarLibSideloadRelease
+> Task :app:compileSideloadReleaseArtProfile
+> Task :app:shrinkSideloadReleaseRes
+> Task :app:convertShrunkResourcesToBinarySideloadRelease
+> Task :app:optimizeSideloadReleaseResources
+> Task :app:packageSideloadRelease
+> Task :app:createSideloadReleaseApkListingFileRedirect
+> Task :app:assembleSideloadRelease
+
+BUILD SUCCESSFUL in 3m 18s
+88 actionable tasks: 77 executed, 10 from cache, 1 up-to-date

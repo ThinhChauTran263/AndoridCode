@@ -177,7 +177,7 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
     let budget_chars = budget_tokens * 4;
     let file_cap = max_files.clamp(5, 120);
 
-    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
     let mut walker = WalkBuilder::new(workspace_root);
     walker
         .hidden(false)
@@ -214,7 +214,7 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
         if meta.len() == 0 || meta.len() > MAX_FILE_BYTES {
             continue;
         }
-        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): group (a) tracked for P2-03 WorkspaceFs migration
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
         let Ok(content) = std::fs::read_to_string(path) else {
             continue;
         };
@@ -262,7 +262,11 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
         .map(|f| {
             let mut score = 1.0 + (f.symbols.len() as f64 * 0.25);
             for sym in &f.symbols {
-                let refs = doc_freq.get(&sym.name).copied().unwrap_or(1).saturating_sub(1);
+                let refs = doc_freq
+                    .get(&sym.name)
+                    .copied()
+                    .unwrap_or(1)
+                    .saturating_sub(1);
                 score += (refs as f64) * 1.5;
             }
             let lower = f.rel.to_ascii_lowercase();

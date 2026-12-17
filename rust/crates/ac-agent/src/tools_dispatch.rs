@@ -20,15 +20,15 @@ use ac_ported_deepseek::repeat_guard::{
     canonicalize_tool_arguments, RepeatToolGuard, RepeatToolGuardConfig,
 };
 use ac_ported_economizer::{
-    approx_tokens, EnvelopeTracker, EnvFactsDistiller, GuardAction, LoopGuardLevel, SpiralState,
+    approx_tokens, EnvFactsDistiller, EnvelopeTracker, GuardAction, LoopGuardLevel, SpiralState,
     ToolPruneConfig, ToolPruneState, TurnGuard,
 };
 use ac_ported_opencode::patch::{bom_join, derive_typed, Hunk};
 use ac_protocol::v1::{
     session_event, ApprovalDecision, ApprovalRequested, ApprovalResolved, CheckpointCreated,
-    FileDiffStat as ProtoFileDiffStat, QuestionPrompt, QuestionRequested, RiskLevel as ProtoRiskLevel,
-    SessionEvent, SessionState,
-    SessionStateChanged, ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
+    FileDiffStat as ProtoFileDiffStat, QuestionPrompt, QuestionRequested,
+    RiskLevel as ProtoRiskLevel, SessionEvent, SessionState, SessionStateChanged,
+    ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
 };
 use ac_providers::{CanonicalContentBlock, ToolSchema};
 use ac_sandbox::{
@@ -43,17 +43,16 @@ use ac_tools::{
     apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions,
     classify_connector_tool_risk, connector_tool_definitions_for_enabled,
     evaluate_connector_policy, execute_google_rest_tool, execute_microsoft_graph_tool,
-    execute_social_api_tool, gated_classify_artifact,
-    gated_language_for_path, gated_parse_apply_patch, gated_rank_workspace_files, git_diff,
-    git_status, git_worktree_create, git_worktree_remove, glob_files, grep_workspace,
-    is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, redact_audit_args,
-    retain_or_spill, run_lsp_operation, search_document_content, sha256_args_hex,
-    tool_produces_untrusted_content, web_fetch, web_search, web_search_with_config,
-    BackgroundJobInfo, CheckpointStore, ConnectorPolicyDecision, ConnectorRisk, DeviceBridge,
-    DeviceBridgeError, JobRegistry, JobStatus, LspOperation, LspRequest, PreviewFeedbackStore,
-    SearchReplaceEdit, TurnTaintTracker, WebFetchRequest, WebSearchConfig, WebSearchRequest,
-    WorktreeCreateOptions, WorktreeRemovalGate, WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS,
-    DEFAULT_MAX_INLINE_CHARS,
+    execute_social_api_tool, gated_classify_artifact, gated_language_for_path,
+    gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_status, git_worktree_create,
+    git_worktree_remove, glob_files, grep_workspace, is_concurrency_safe_tool, list_workspace_tree,
+    open_document_anchor, redact_audit_args, retain_or_spill, run_lsp_operation,
+    search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
+    web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore,
+    ConnectorPolicyDecision, ConnectorRisk, DeviceBridge, DeviceBridgeError, JobRegistry,
+    JobStatus, LspOperation, LspRequest, PreviewFeedbackStore, SearchReplaceEdit, TurnTaintTracker,
+    WebFetchRequest, WebSearchConfig, WebSearchRequest, WorktreeCreateOptions, WorktreeRemovalGate,
+    WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS, DEFAULT_MAX_INLINE_CHARS,
 };
 use base64::Engine;
 use chrono::Utc;
@@ -485,7 +484,12 @@ pub struct EventEmitter {
 }
 
 impl EventEmitter {
-    pub fn emit(&self, turn_id: &str, event_kind: &str, detail: session_event::Detail) -> SessionEvent {
+    pub fn emit(
+        &self,
+        turn_id: &str,
+        event_kind: &str,
+        detail: session_event::Detail,
+    ) -> SessionEvent {
         if let session_event::Detail::UserPrompt(ref u) = detail {
             let _ = self.storage.index_session_event_text(
                 &self.session_id,
@@ -522,7 +526,9 @@ impl EventEmitter {
             SessionState::Error => "error",
             SessionState::Unspecified => "idle",
         };
-        let _ = self.storage.update_session_state(&self.session_id, state_str);
+        let _ = self
+            .storage
+            .update_session_state(&self.session_id, state_str);
         self.emit(
             turn_id,
             "state_changed",
@@ -1032,7 +1038,10 @@ impl ToolDispatcher {
                 continue;
             }
             let mut env = BTreeMap::new();
-            env.insert("ANDROIDCODE_HOOK_EVENT".to_string(), event.as_str().to_string());
+            env.insert(
+                "ANDROIDCODE_HOOK_EVENT".to_string(),
+                event.as_str().to_string(),
+            );
             env.insert(
                 "ANDROIDCODE_WORKSPACE".to_string(),
                 self.workspace_root.to_string_lossy().to_string(),
@@ -1092,12 +1101,7 @@ impl ToolDispatcher {
                             format!("Blocked by user hook '{}'", hook.id)
                         };
                         let safe_reason = redact_secrets(&reason_raw);
-                        self.log_sel(
-                            "user_hook_denied",
-                            &hook.id,
-                            &safe_reason,
-                            "denied",
-                        );
+                        self.log_sel("user_hook_denied", &hook.id, &safe_reason, "denied");
                         return (false, Some(hook.id.clone()), Some(safe_reason), injected);
                     } else if out.exit_code == 0 {
                         let trimmed = out.stdout.trim();
@@ -1331,8 +1335,16 @@ impl ToolDispatcher {
             return;
         };
         let intent = attrs.get("intent").and_then(Value::as_str).unwrap_or("");
-        let form = attrs.get("form").and_then(Value::as_str).unwrap_or("").trim();
-        let head = attrs.get("head").and_then(Value::as_str).unwrap_or("").trim();
+        let form = attrs
+            .get("form")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let head = attrs
+            .get("head")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
         let outcome = attrs.get("outcome").and_then(Value::as_str);
         let not_found = attrs
             .get("not_found")
@@ -1381,12 +1393,11 @@ impl ToolDispatcher {
         if self.env_distiller.forgotten.contains(&fact_id) {
             return;
         }
-        let lint_pass = ac_ported_economizer::gated::microskills::lint_ok(Value::String(
-            claim.clone(),
-        ))
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+        let lint_pass =
+            ac_ported_economizer::gated::microskills::lint_ok(Value::String(claim.clone()))
+                .ok()
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
         if !lint_pass {
             return;
         }
@@ -1488,10 +1499,8 @@ impl ToolDispatcher {
         let cum_turns = self.turn_guard.whole.turns;
         let unresolved_verify =
             self.last_verify_failed && self.last_verify_step > self.last_edit_step;
-        let resolved = !self.turn_aborted
-            && !self.turn_had_fatal_error
-            && cum_turns > 0
-            && !unresolved_verify;
+        let resolved =
+            !self.turn_aborted && !self.turn_had_fatal_error && cum_turns > 0 && !unresolved_verify;
         if resolved {
             let snap = self.turn_guard.whole.snapshot();
             self.envelope_tracker.record_resolved(cum_turns, snap);
@@ -1562,7 +1571,11 @@ impl ToolDispatcher {
         None
     }
 
-    fn repair_incoming_call(&self, raw_name: &str, raw_arguments: &str) -> ported_engines::RepairedToolCall {
+    fn repair_incoming_call(
+        &self,
+        raw_name: &str,
+        raw_arguments: &str,
+    ) -> ported_engines::RepairedToolCall {
         // Resolve alias first so schema lookup finds the canonical built-in tool schema (e.g. bash -> shell_exec)
         let probe = ported_engines::repair_tool_call_input(raw_name, "{}", None);
         let schema = self.lookup_tool_schema(&probe.effective_name);
@@ -1647,7 +1660,13 @@ impl ToolDispatcher {
         }
     }
 
-    fn record_replay_edit(&mut self, tool_kind: &str, rel_path: &str, before: String, after: String) {
+    fn record_replay_edit(
+        &mut self,
+        tool_kind: &str,
+        rel_path: &str,
+        before: String,
+        after: String,
+    ) {
         if ac_ported_deepseek::replay_theater::is_edit_tool(tool_kind.to_string()).unwrap_or(false)
         {
             if tool_kind == "Write" {
@@ -1924,7 +1943,8 @@ impl ToolDispatcher {
             .diff_against_workspace(&cp_id, &self.workspace_root)
             .ok()?;
 
-        let diff_summary_json = serde_json::to_string(&report.files).unwrap_or_else(|_| "[]".into());
+        let diff_summary_json =
+            serde_json::to_string(&report.files).unwrap_or_else(|_| "[]".into());
         let rec = CheckpointRecord {
             id: cp_id.clone(),
             session_id: self.emitter.session_id.clone(),
@@ -2078,8 +2098,8 @@ impl ToolDispatcher {
             )
             .await;
         if !user_pre_ok {
-            let reason = user_pre_reason
-                .unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
+            let reason =
+                user_pre_reason.unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
             let hook_name = user_pre_hook_id.unwrap_or_else(|| "user-hook".to_string());
             return self.finish_tool(
                 turn_id,
@@ -2135,7 +2155,9 @@ impl ToolDispatcher {
                 session_approved,
             ) {
                 ConnectorPolicyDecision::AutoAllow => ApprovalRequirement::AutoApprove,
-                ConnectorPolicyDecision::Deny { reason } => ApprovalRequirement::Forbidden { reason },
+                ConnectorPolicyDecision::Deny { reason } => {
+                    ApprovalRequirement::Forbidden { reason }
+                }
                 ConnectorPolicyDecision::RequireApproval {
                     risk,
                     require_biometric,
@@ -2237,7 +2259,8 @@ impl ToolDispatcher {
                 self.log_sel("approval_requested", &eff_name, &safe_reason, "pending");
 
                 let rx = self.approval_broker.register(req_id.clone());
-                self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
+                self.emitter
+                    .emit_state(turn_id, SessionState::WaitingApproval);
                 self.emitter.emit(
                     turn_id,
                     "approval_requested",
@@ -2374,7 +2397,8 @@ impl ToolDispatcher {
             );
         }
 
-        self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+        self.emitter
+            .emit_state(turn_id, SessionState::ExecutingTool);
         self.turn_step_counter = self.turn_step_counter.saturating_add(1);
 
         if Self::is_mutating_tool(&eff_name) {
@@ -2436,7 +2460,12 @@ impl ToolDispatcher {
             .await;
         pre_injected_contexts.extend(user_post_injected);
 
-        if !is_error && matches!(eff_name.as_str(), "write_file" | "apply_patch" | "multi_edit") {
+        if !is_error
+            && matches!(
+                eff_name.as_str(),
+                "write_file" | "apply_patch" | "multi_edit"
+            )
+        {
             self.last_edit_step = self.turn_step_counter;
             if let Some(path_str) = parsed_args.get("path").and_then(Value::as_str) {
                 self.append_economizer_transcript_line(json!({
@@ -2541,8 +2570,8 @@ impl ToolDispatcher {
                     let repaired = self.repair_incoming_call(name, raw_args);
                     let eff_name = repaired.effective_name;
                     let parsed_args = repaired.parsed_args;
-                    let repaired_args_json = serde_json::to_string(&parsed_args)
-                        .unwrap_or_else(|_| raw_args.clone());
+                    let repaired_args_json =
+                        serde_json::to_string(&parsed_args).unwrap_or_else(|_| raw_args.clone());
                     let target_summary = extract_target_summary(&eff_name, &parsed_args);
                     if let Err(err) =
                         ac_tools::check_tool_remote_safety(&eff_name, self.backend.capabilities())
@@ -2564,11 +2593,8 @@ impl ToolDispatcher {
                         &eff_name,
                         &parsed_args,
                     );
-                    let extra_rules: &[PermissionRule] = if outside_workspace {
-                        &[]
-                    } else {
-                        &saved_rules
-                    };
+                    let extra_rules: &[PermissionRule] =
+                        if outside_workspace { &[] } else { &saved_rules };
                     let req = self.policy.evaluate_with_mode_and_rules(
                         &eff_name,
                         &target_summary,
@@ -2645,7 +2671,9 @@ impl ToolDispatcher {
                             raw_args: repaired_args_json,
                             parsed_args,
                             target_summary,
-                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            output: format!(
+                                "Hook '{hook_name}' denied tool '{eff_name}': {reason}"
+                            ),
                             exit_code: 126,
                         });
                         continue;
@@ -2704,7 +2732,9 @@ impl ToolDispatcher {
                             raw_args: repaired_args_json,
                             parsed_args,
                             target_summary,
-                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            output: format!(
+                                "Hook '{hook_name}' denied tool '{eff_name}': {reason}"
+                            ),
                             exit_code: 126,
                         });
                         continue;
@@ -2725,7 +2755,8 @@ impl ToolDispatcher {
                 }
 
                 if any_concurrent {
-                    self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                    self.emitter
+                        .emit_state(turn_id, SessionState::ExecutingTool);
                 }
 
                 // Execute all concurrent read-only tools simultaneously using immutable `&self`
@@ -2770,9 +2801,10 @@ impl ToolDispatcher {
                             pre_injected,
                         } => {
                             self.turn_step_counter = self.turn_step_counter.saturating_add(1);
-                            let (raw_output, is_error, exit_code, extra_blocks) = outputs_by_plan
-                                .remove(&i)
-                                .unwrap_or_else(|| ("tool execution missing".into(), true, 1, Vec::new()));
+                            let (raw_output, is_error, exit_code, extra_blocks) =
+                                outputs_by_plan.remove(&i).unwrap_or_else(|| {
+                                    ("tool execution missing".into(), true, 1, Vec::new())
+                                });
                             let mut all_injected = pre_injected;
                             let (_, _, _, user_post_injected) = self
                                 .evaluate_user_command_hooks(
@@ -2832,7 +2864,13 @@ impl ToolDispatcher {
                             raw_args,
                         } => {
                             let out = self
-                                .execute_tool(turn_id, &call_id, &tool_name, &raw_args, cancel.clone())
+                                .execute_tool(
+                                    turn_id,
+                                    &call_id,
+                                    &tool_name,
+                                    &raw_args,
+                                    cancel.clone(),
+                                )
                                 .await;
                             results.push((call_id, out));
                         }
@@ -2874,7 +2912,10 @@ impl ToolDispatcher {
                         Vec::new(),
                     );
                 };
-                match requester.request_screenshot(&self.workspace_id, max_w).await {
+                match requester
+                    .request_screenshot(&self.workspace_id, max_w)
+                    .await
+                {
                     Ok(res) if !res.jpeg_bytes.is_empty() => {
                         let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
                         let summary = format!(
@@ -3081,7 +3122,10 @@ impl ToolDispatcher {
                 .get("max_bytes")
                 .and_then(Value::as_u64)
                 .map(|n| n as usize),
-            format: args.get("format").and_then(Value::as_str).map(str::to_string),
+            format: args
+                .get("format")
+                .and_then(Value::as_str)
+                .map(str::to_string),
         };
         let res = tokio::select! {
             _ = cancel.cancelled() => return ("web_fetch cancelled.".into(), true, 130),
@@ -3113,7 +3157,11 @@ impl ToolDispatcher {
         }
     }
 
-    async fn exec_web_search(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+    async fn exec_web_search(
+        &self,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
         let Some(query) = args.get("query").and_then(Value::as_str) else {
             return ("missing required argument 'query'".into(), true, 1);
         };
@@ -3143,7 +3191,10 @@ impl ToolDispatcher {
             Ok(resp) => {
                 if resp.results.is_empty() {
                     return (
-                        format!("No web search results found via '{}' for '{}'.", resp.provider, resp.query),
+                        format!(
+                            "No web search results found via '{}' for '{}'.",
+                            resp.provider, resp.query
+                        ),
                         false,
                         0,
                     );
@@ -3228,7 +3279,11 @@ impl ToolDispatcher {
     fn exec_job_list(&self) -> (String, bool, i32) {
         let jobs = self.job_registry.list_jobs();
         if jobs.is_empty() {
-            return ("No background jobs recorded in this session.".into(), false, 0);
+            return (
+                "No background jobs recorded in this session.".into(),
+                false,
+                0,
+            );
         }
         let lines: Vec<String> = jobs
             .into_iter()
@@ -3286,10 +3341,9 @@ impl ToolDispatcher {
 
         if let Ok(deferred) = self.deferred_tool_catalog.lock() {
             for tool in deferred.iter() {
-                let is_mcp = ac_ported_zcode::gated::tool_search::is_mcp_tool_name(
-                    tool.name.clone(),
-                )
-                .unwrap_or(false);
+                let is_mcp =
+                    ac_ported_zcode::gated::tool_search::is_mcp_tool_name(tool.name.clone())
+                        .unwrap_or(false);
                 let mut entry = json!({
                     "name": tool.name,
                     "description": tool.description,
@@ -3371,7 +3425,12 @@ impl ToolDispatcher {
 
     fn exec_read_image(&self, args: &Value) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-            return ("missing required argument 'path'".into(), true, 1, Vec::new());
+            return (
+                "missing required argument 'path'".into(),
+                true,
+                1,
+                Vec::new(),
+            );
         };
         let max_bytes = args
             .get("max_bytes")
@@ -3384,10 +3443,22 @@ impl ToolDispatcher {
         };
         let bytes = match std::fs::read(&canonical) {
             Ok(b) => b,
-            Err(e) => return (format!("read_image failed for '{path_str}': {e}"), true, 1, Vec::new()),
+            Err(e) => {
+                return (
+                    format!("read_image failed for '{path_str}': {e}"),
+                    true,
+                    1,
+                    Vec::new(),
+                )
+            }
         };
         if bytes.is_empty() {
-            return (format!("read_image failed: '{path_str}' is empty"), true, 1, Vec::new());
+            return (
+                format!("read_image failed: '{path_str}' is empty"),
+                true,
+                1,
+                Vec::new(),
+            );
         }
         if bytes.len() > max_bytes {
             return (
@@ -3497,7 +3568,11 @@ impl ToolDispatcher {
             if let Ok(decoded) = SessionEvent::decode(row.payload_proto.as_slice()) {
                 match decoded.detail {
                     Some(session_event::Detail::UserPrompt(u)) if !u.text.trim().is_empty() => {
-                        lines.push(format!("[seq {}] User: {}", row.seq_id, redact_secrets(u.text.trim())));
+                        lines.push(format!(
+                            "[seq {}] User: {}",
+                            row.seq_id,
+                            redact_secrets(u.text.trim())
+                        ));
                         emitted += 1;
                     }
                     Some(session_event::Detail::AssistantDelta(a))
@@ -3861,10 +3936,8 @@ impl ToolDispatcher {
             .get("network_blocked")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        let ws_ref = ac_backend::WorkspaceRef::new(
-            self.workspace_id.clone(),
-            self.workspace_root.clone(),
-        );
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
         let fs = self.backend.workspace_fs(&ws_ref);
         let detector = ac_backend::ProjectDetector::new();
         let report = match detector.detect(fs.as_ref()).await {
@@ -3877,22 +3950,20 @@ impl ToolDispatcher {
             active_kind,
             ac_backend::ProjectKind::WebSpa | ac_backend::ProjectKind::StaticSite
         );
-        let preferred_sideload: Vec<&'static str> =
-            ac_backend::ProjectDetector::preferred_tiers(
-                active_kind,
-                ac_backend::DistributionFlavor::Sideload,
-            )
-            .into_iter()
-            .map(|k| k.as_str())
-            .collect();
-        let preferred_play: Vec<&'static str> =
-            ac_backend::ProjectDetector::preferred_tiers(
-                active_kind,
-                ac_backend::DistributionFlavor::Play,
-            )
-            .into_iter()
-            .map(|k| k.as_str())
-            .collect();
+        let preferred_sideload: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Sideload,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
+        let preferred_play: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Play,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
 
         let payload = if supported_in_tier0 {
             json!({
@@ -3968,10 +4039,8 @@ impl ToolDispatcher {
 
     async fn exec_runtime_status(&self, args: &Value) -> (String, bool, i32) {
         let cwd = args.get("cwd").and_then(Value::as_str).unwrap_or("");
-        let ws_ref = ac_backend::WorkspaceRef::new(
-            self.workspace_id.clone(),
-            self.workspace_root.clone(),
-        );
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
         let fs = self.backend.workspace_fs(&ws_ref);
         let detector = ac_backend::ProjectDetector::new();
         let report = detector.detect(fs.as_ref()).await.ok();
@@ -4018,7 +4087,11 @@ impl ToolDispatcher {
             .clamp(1, 100) as usize;
         let logs = self.preview_store.recent(&self.workspace_id, limit);
         if logs.is_empty() {
-            ("No WebView preview console entries recorded.".into(), false, 0)
+            (
+                "No WebView preview console entries recorded.".into(),
+                false,
+                0,
+            )
         } else {
             let lines: Vec<String> = logs
                 .into_iter()
@@ -4190,7 +4263,11 @@ impl ToolDispatcher {
         match res {
             Ok(Ok(contents)) => {
                 if contents.is_empty() {
-                    return (format!("MCP resource '{uri}' returned empty content."), false, 0);
+                    return (
+                        format!("MCP resource '{uri}' returned empty content."),
+                        false,
+                        0,
+                    );
                 }
                 let mut parts = Vec::new();
                 for c in contents {
@@ -4246,7 +4323,10 @@ impl ToolDispatcher {
                     Vec::new(),
                 );
             };
-            return match requester.request_screenshot(&self.workspace_id, max_w).await {
+            return match requester
+                .request_screenshot(&self.workspace_id, max_w)
+                .await
+            {
                 Ok(res) if !res.jpeg_bytes.is_empty() => {
                     let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
                     let summary = format!(
@@ -4454,15 +4534,28 @@ impl ToolDispatcher {
                     }
                     let summary = res.text_summary();
                     let display = if summary.is_empty() && !extra.is_empty() {
-                        format!("MCP tool '{tool_name}' returned {} image block(s).", extra.len())
+                        format!(
+                            "MCP tool '{tool_name}' returned {} image block(s).",
+                            extra.len()
+                        )
                     } else if summary.is_empty() {
                         format!("MCP tool '{tool_name}' succeeded with empty output.")
                     } else {
                         summary
                     };
-                    (display, res.is_error, if res.is_error { 1 } else { 0 }, extra)
+                    (
+                        display,
+                        res.is_error,
+                        if res.is_error { 1 } else { 0 },
+                        extra,
+                    )
                 }
-                Ok(Err(e)) => (format!("MCP tool '{tool_name}' failed: {e}"), true, 1, Vec::new()),
+                Ok(Err(e)) => (
+                    format!("MCP tool '{tool_name}' failed: {e}"),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
                 Err(_) => (
                     format!("MCP tool '{tool_name}' timed out after 35s (isolated safely)."),
                     true,
@@ -4499,14 +4592,19 @@ impl ToolDispatcher {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "write") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "write") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let before = std::fs::read_to_string(&canonical).unwrap_or_default();
                 let (lines_added, lines_removed) = compute_line_add_del(&before, content);
                 let total_lines = content.lines().count();
-                match self.backend.write_file(&canonical, content.as_bytes()).await {
+                match self
+                    .backend
+                    .write_file(&canonical, content.as_bytes())
+                    .await
+                {
                     Ok(()) => {
                         let new_sha = sha256_hex(content.as_bytes());
                         self.record_fs_observation_present(&rel_path, &new_sha);
@@ -4528,7 +4626,11 @@ impl ToolDispatcher {
                     return self.execute_unified_patch(patch_text).await;
                 }
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-                    return ("missing required argument 'patch' or 'path'".into(), true, 1);
+                    return (
+                        "missing required argument 'patch' or 'path'".into(),
+                        true,
+                        1,
+                    );
                 };
                 let Some(search) = args.get("search").and_then(Value::as_str) else {
                     return ("missing required argument 'search'".into(), true, 1);
@@ -4540,10 +4642,11 @@ impl ToolDispatcher {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
                     Err(e) => return (format!("apply_patch read failed: {e}"), true, 1),
@@ -4605,10 +4708,11 @@ impl ToolDispatcher {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
                     Err(e) => return (format!("multi_edit read failed: {e}"), true, 1),
@@ -4686,10 +4790,11 @@ impl ToolDispatcher {
                 self.log_sel("shell_exec", "shell_exec", command, "allowed");
 
                 if run_in_background {
-                    return match self
-                        .job_registry
-                        .spawn_background(command, &effective_cwd, BTreeMap::new())
-                    {
+                    return match self.job_registry.spawn_background(
+                        command,
+                        &effective_cwd,
+                        BTreeMap::new(),
+                    ) {
                         Ok(info) => {
                             self.emit_background_jobs_changed();
                             self.spawn_background_job_watcher(info.job_id.clone());
@@ -4710,9 +4815,15 @@ impl ToolDispatcher {
                 }
 
                 let (program, shell_args) = if cfg!(windows) {
-                    ("cmd".to_string(), vec!["/C".to_string(), command.to_string()])
+                    (
+                        "cmd".to_string(),
+                        vec!["/C".to_string(), command.to_string()],
+                    )
                 } else {
-                    ("sh".to_string(), vec!["-c".to_string(), command.to_string()])
+                    (
+                        "sh".to_string(),
+                        vec!["-c".to_string(), command.to_string()],
+                    )
                 };
 
                 let spec = CommandSpec {
@@ -4763,17 +4874,20 @@ impl ToolDispatcher {
                         self.observe_and_fold_microskills();
 
                         // 2. Gated LoopGuard shell edit / revert target tracking
-                        let edit_targets =
-                            ported_engines::gated_loopguard_shell_targets(command)
-                                .unwrap_or_default();
+                        let edit_targets = ported_engines::gated_loopguard_shell_targets(command)
+                            .unwrap_or_default();
                         let revert_targets =
                             ported_engines::gated_loopguard_shell_revert_targets(command)
                                 .unwrap_or_default();
                         if !edit_targets.is_empty() || !revert_targets.is_empty() {
                             self.last_edit_step = self.turn_step_counter;
                             for target in edit_targets.iter().chain(revert_targets.iter()) {
-                                *self.turn_guard.st.edit_counts.entry(target.clone()).or_insert(0) +=
-                                    1;
+                                *self
+                                    .turn_guard
+                                    .st
+                                    .edit_counts
+                                    .entry(target.clone())
+                                    .or_insert(0) += 1;
                                 *self
                                     .turn_guard
                                     .whole
@@ -4940,8 +5054,8 @@ impl ToolDispatcher {
                                         .collect()
                                 })
                                 .unwrap_or_default();
-                            let multiple = f.get("type").and_then(Value::as_str)
-                                == Some("multiselect");
+                            let multiple =
+                                f.get("type").and_then(Value::as_str) == Some("multiselect");
                             QuestionPrompt {
                                 question: prompt,
                                 header: key.chars().take(24).collect(),
@@ -4978,9 +5092,9 @@ impl ToolDispatcher {
                                     obj
                                 })
                                 .collect();
-                            if let Err(err) =
-                                ported_engines::validate_form_fields(&Value::Array(projected_fields))
-                            {
+                            if let Err(err) = ported_engines::validate_form_fields(&Value::Array(
+                                projected_fields,
+                            )) {
                                 return (format!("Invalid ask_user questions: {err}"), true, 1);
                             }
                             q
@@ -4990,7 +5104,8 @@ impl ToolDispatcher {
                 };
                 let req_id = Uuid::now_v7().to_string();
                 let rx = self.approval_broker.register_question(req_id.clone());
-                self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
+                self.emitter
+                    .emit_state(turn_id, SessionState::WaitingApproval);
                 self.emitter.emit(
                     turn_id,
                     "question_requested",
@@ -5007,7 +5122,8 @@ impl ToolDispatcher {
                     }
                     res = rx => res.unwrap_or(None),
                 };
-                self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                self.emitter
+                    .emit_state(turn_id, SessionState::ExecutingTool);
                 match answers {
                     Some(a) => {
                         if let Some(ref fields) = structured_fields {
@@ -5075,7 +5191,11 @@ judgement, and ask again only if it is essential."
                     .or_else(|| args.get("plan"))
                     .and_then(Value::as_array);
                 let Some(items) = items else {
-                    return ("missing required array 'items' (or 'todos')".into(), true, 1);
+                    return (
+                        "missing required array 'items' (or 'todos')".into(),
+                        true,
+                        1,
+                    );
                 };
                 let now_ms = Utc::now().timestamp_millis();
                 self.todos.clear();
@@ -5305,8 +5425,7 @@ judgement, and ask again only if it is essential."
                     &extra_dirs,
                 ) {
                     Ok(content) => {
-                        self.activated_skills
-                            .insert(norm, content.clone());
+                        self.activated_skills.insert(norm, content.clone());
                         (content, false, 0)
                     }
                     Err(e) => (format!("use_skill failed: {e}"), true, 1),
@@ -5354,7 +5473,11 @@ judgement, and ask again only if it is essential."
                             );
                         }
                         self.current_cwd = canonical;
-                        let display_rel = if rel_path.is_empty() { "." } else { rel_path.as_str() };
+                        let display_rel = if rel_path.is_empty() {
+                            "."
+                        } else {
+                            rel_path.as_str()
+                        };
                         (
                             format!("Changed working directory to '{display_rel}'."),
                             false,
@@ -5481,10 +5604,20 @@ judgement, and ask again only if it is essential."
                     let target_rel = final_plan_path.clone().unwrap_or_else(|| {
                         let slug: String = title
                             .chars()
-                            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+                            .map(|c| {
+                                if c.is_ascii_alphanumeric() {
+                                    c.to_ascii_lowercase()
+                                } else {
+                                    '-'
+                                }
+                            })
                             .collect();
                         let clean_slug = slug.trim_matches('-');
-                        let fname = if clean_slug.is_empty() { "plan" } else { clean_slug };
+                        let fname = if clean_slug.is_empty() {
+                            "plan"
+                        } else {
+                            clean_slug
+                        };
                         format!(".androidcode/plans/{fname}.md")
                     });
                     if !is_plan_artifact_path(&target_rel) {
@@ -5630,7 +5763,11 @@ judgement, and ask again only if it is essential."
 
     async fn exec_lsp(&self, args: &Value) -> (String, bool, i32) {
         let Some(op_raw) = args.get("operation").and_then(Value::as_str) else {
-            return ("lsp requires 'operation' (goToDefinition|findReferences|hover|diagnostics)".into(), true, 1);
+            return (
+                "lsp requires 'operation' (goToDefinition|findReferences|hover|diagnostics)".into(),
+                true,
+                1,
+            );
         };
         let Some(operation) = LspOperation::parse(op_raw) else {
             return (format!("unsupported lsp operation '{op_raw}'"), true, 1);
@@ -5677,7 +5814,11 @@ judgement, and ask again only if it is essential."
             .or_else(|| args.get("path"))
             .and_then(Value::as_str)
         else {
-            return ("open_document requires 'anchor' (e.g. 'doc.docx#p:1-5')".into(), true, 1);
+            return (
+                "open_document requires 'anchor' (e.g. 'doc.docx#p:1-5')".into(),
+                true,
+                1,
+            );
         };
         let path_part = anchor.split('#').next().unwrap_or(anchor).trim();
         let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
@@ -5690,8 +5831,13 @@ judgement, and ask again only if it is essential."
             .unwrap_or(16_384) as usize;
         match open_document_anchor(&canonical, &rel, anchor, max_chars) {
             Ok(view) => (
-                serde_json::to_string_pretty(&view)
-                    .unwrap_or_else(|_| format!("Opened {} ({} section(s))", view.anchor, view.sections.len())),
+                serde_json::to_string_pretty(&view).unwrap_or_else(|_| {
+                    format!(
+                        "Opened {} ({} section(s))",
+                        view.anchor,
+                        view.sections.len()
+                    )
+                }),
                 false,
                 0,
             ),
@@ -5757,8 +5903,9 @@ judgement, and ask again only if it is essential."
                             preview: rec.preview.clone(),
                         });
                         (
-                            serde_json::to_string_pretty(&rec)
-                                .unwrap_or_else(|_| format!("Proposed change card {}", rec.card_id)),
+                            serde_json::to_string_pretty(&rec).unwrap_or_else(|_| {
+                                format!("Proposed change card {}", rec.card_id)
+                            }),
                             false,
                             0,
                         )
@@ -5794,7 +5941,11 @@ judgement, and ask again only if it is essential."
                     Err(e) => (format!("propose_change undo failed: {e}"), true, 1),
                 }
             }
-            other => (format!("unsupported propose_change action '{other}'"), true, 1),
+            other => (
+                format!("unsupported propose_change action '{other}'"),
+                true,
+                1,
+            ),
         }
     }
 
@@ -5901,7 +6052,11 @@ judgement, and ask again only if it is essential."
             .or_else(|| args.get("expectedRevision"))
             .and_then(Value::as_i64)
         else {
-            return ("team_task_update requires 'expected_revision'".into(), true, 1);
+            return (
+                "team_task_update requires 'expected_revision'".into(),
+                true,
+                1,
+            );
         };
         let inferred_action = args
             .get("action")
@@ -6067,7 +6222,9 @@ judgement, and ask again only if it is essential."
             || name.starts_with('.')
         {
             return (
-                format!("invalid worktree name '{raw_name}': use a simple alphanumeric/hyphen name"),
+                format!(
+                    "invalid worktree name '{raw_name}': use a simple alphanumeric/hyphen name"
+                ),
                 true,
                 1,
             );
@@ -6089,7 +6246,9 @@ judgement, and ask again only if it is essential."
                     "reused": true,
                     "path": target_path.display().to_string(),
                 }))
-                .unwrap_or_else(|_| format!("Entered existing worktree '{}'", target_path.display())),
+                .unwrap_or_else(|_| {
+                    format!("Entered existing worktree '{}'", target_path.display())
+                }),
                 false,
                 0,
             );
@@ -6235,7 +6394,8 @@ judgement, and ask again only if it is essential."
                     r.history.clear();
                 });
                 (
-                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop started.".into()),
+                    serde_json::to_string_pretty(&st)
+                        .unwrap_or_else(|_| "Ralph loop started.".into()),
                     false,
                     0,
                 )
@@ -6243,7 +6403,11 @@ judgement, and ask again only if it is essential."
             "verify" => {
                 let state = self.crew.ralph_state();
                 if !state.active {
-                    return ("Ralph loop is not active; call ralph(action='start') first.".into(), true, 1);
+                    return (
+                        "Ralph loop is not active; call ralph(action='start') first.".into(),
+                        true,
+                        1,
+                    );
                 }
                 if state.current_iteration >= state.max_iterations {
                     let st = self.crew.ralph_update(|r| {
@@ -6337,14 +6501,18 @@ judgement, and ask again only if it is essential."
                 )
             }
             "stop" => {
-                let note = args.get("note").and_then(Value::as_str).unwrap_or("stopped");
+                let note = args
+                    .get("note")
+                    .and_then(Value::as_str)
+                    .unwrap_or("stopped");
                 let st = self.crew.ralph_update(|r| {
                     r.active = false;
                     r.last_status = "stopped".to_string();
                     r.history.push(format!("stopped: {note}"));
                 });
                 (
-                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop stopped.".into()),
+                    serde_json::to_string_pretty(&st)
+                        .unwrap_or_else(|_| "Ralph loop stopped.".into()),
                     false,
                     0,
                 )
@@ -6370,7 +6538,11 @@ judgement, and ask again only if it is essential."
             Err(e) => return (format!("apply_patch parse failed: {e}"), true, 1),
         };
         if hunks.is_empty() {
-            return ("apply_patch failed: patch contained no hunks".into(), true, 1);
+            return (
+                "apply_patch failed: patch contained no hunks".into(),
+                true,
+                1,
+            );
         }
 
         enum StagedOp {
@@ -6537,7 +6709,11 @@ judgement, and ask again only if it is essential."
                     kind,
                 } => {
                     if let Err(e) = self.backend.write_file(&canonical, &bytes).await {
-                        return (format!("apply_patch write failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     let new_sha = sha256_hex(&bytes);
                     self.record_fs_observation_present(&rel, &new_sha);
@@ -6564,7 +6740,11 @@ judgement, and ask again only if it is essential."
                     before,
                 } => {
                     if let Err(e) = std::fs::remove_file(&canonical) {
-                        return (format!("apply_patch delete failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch delete failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     self.record_fs_observation_absent(&rel);
                     let (la, lr) = compute_line_add_del(&before, "");
@@ -6583,7 +6763,11 @@ judgement, and ask again only if it is essential."
                     bytes,
                 } => {
                     if let Err(e) = self.backend.write_file(&to, &bytes).await {
-                        return (format!("apply_patch move write failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch move write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     if from != to && from.exists() {
                         let _ = std::fs::remove_file(&from);
@@ -7513,10 +7697,16 @@ mod glob_miss_tests {
         std::fs::write(dir.path().join("README.md"), "").unwrap();
 
         let msg = glob_miss_message(dir.path(), "**/sess*.rs");
-        assert!(msg.starts_with("No matching files found. Closest files:"), "{msg}");
+        assert!(
+            msg.starts_with("No matching files found. Closest files:"),
+            "{msg}"
+        );
         assert!(msg.contains("src/agent/session.rs"), "{msg}");
 
-        assert_eq!(glob_miss_message(dir.path(), "**/*"), "No matching files found.");
+        assert_eq!(
+            glob_miss_message(dir.path(), "**/*"),
+            "No matching files found."
+        );
     }
 }
 

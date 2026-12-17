@@ -34,11 +34,12 @@ use serde_json::{json, Value};
 
 pub use checkpoint::{CheckpointDiffReport, CheckpointManifest, CheckpointStore, FileDiffStat};
 pub use connectors::{
-    builtin_connector_catalog, classify_connector_tool_risk, connector_tool_definitions_for_enabled,
-    contains_otp_or_verification_code, evaluate_connector_policy, execute_microsoft_graph_tool,
-    redact_audit_args, sha256_args_hex, tool_produces_untrusted_content, ConnectorAuthMode,
-    ConnectorCatalogEntry, ConnectorCategory, ConnectorKind, ConnectorPolicyDecision,
-    ConnectorRisk, DeviceBridge, DeviceBridgeError, TurnTaintTracker, UnavailableDeviceBridge,
+    builtin_connector_catalog, classify_connector_tool_risk,
+    connector_tool_definitions_for_enabled, contains_otp_or_verification_code,
+    evaluate_connector_policy, execute_microsoft_graph_tool, redact_audit_args, sha256_args_hex,
+    tool_produces_untrusted_content, ConnectorAuthMode, ConnectorCatalogEntry, ConnectorCategory,
+    ConnectorKind, ConnectorPolicyDecision, ConnectorRisk, DeviceBridge, DeviceBridgeError,
+    TurnTaintTracker, UnavailableDeviceBridge,
 };
 pub use connectors_executors::{execute_google_rest_tool, execute_social_api_tool};
 pub use document::{
@@ -76,7 +77,9 @@ pub use patch::{
 pub use preview::{PreviewConsoleEntry, PreviewFeedbackStore};
 pub use repo_map::{build_repo_map, FileSymbolSummary, RepoMapReport, SymbolEntry};
 pub use search::{glob_files, grep_workspace, list_workspace_tree, FileTreeEntry, GrepMatch};
-pub use spill::{prune_historical_tool_result, retain_or_spill, SpillOutcome, DEFAULT_MAX_INLINE_CHARS};
+pub use spill::{
+    prune_historical_tool_result, retain_or_spill, SpillOutcome, DEFAULT_MAX_INLINE_CHARS,
+};
 pub use web_fetch::{
     html_to_markdown, validate_web_fetch_url, web_fetch, web_search, web_search_with_config,
     WebFetchError, WebFetchRequest, WebFetchResponse, WebSearchConfig, WebSearchError,
@@ -1154,8 +1157,12 @@ mod ported_integration_tests {
 
     #[test]
     fn zcode_edit_matcher_and_file_search_work_through_ac_tools() {
-        let m = gated_find_edit_match("fn main() {\n    println!(\"hi\");\n}\n", "println!(\"hi\");", false)
-            .unwrap();
+        let m = gated_find_edit_match(
+            "fn main() {\n    println!(\"hi\");\n}\n",
+            "println!(\"hi\");",
+            false,
+        )
+        .unwrap();
         assert_eq!(m["strategy"], json!("exact"));
 
         let ranked = gated_rank_workspace_files(

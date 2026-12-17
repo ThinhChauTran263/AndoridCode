@@ -1,0 +1,12 @@
+fmt ac-backend exit=0
+fmt ac-tools exit=1
+fmt ac-zcode-bridge exit=1
+fmt ac-pty exit=1
+---- A1 verification (2026-12-17 12:47 +07)
+git rev-parse HEAD at takeover = be7c09da (matches HANDOFF); git status clean except takeover files
+docker image lscr.io/linuxserver/openssh-server:latest present
+adb devices: RF8M718CK6F=device, emulator-5554=device (emulator-5580 offline, ignored)
+---- Baseline verdict
+fmt: RED -> root-caused as branch regression on 13 files + pre-existing B-02 -> FIX-1 (S1) opened and fixed before any task
+remaining G-FAST/G-FULL baseline steps were executed on the FIX-1 tree: see .agent/evidence/FIX-1/after.log
+pre-existing only (unchanged vs P0-02): B-02 fmt drift in untouched files, B-03 ac-agent type_complexity x3, B-04 1 ac-agent test

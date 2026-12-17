@@ -15,6 +15,12 @@ $env:ANDROID_NDK_HOME = "D:\Android\Sdk\ndk\28.2.13676358"
 
 ## 1. Rust Host (Format / Clippy / Test)
 
+- **Cổng hồi quy rustfmt (FIX-1 / D-006) — BẮT BUỘC trong G-FAST & G-FULL:**
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\check-fmt-regressions.ps1"   # exit 0 = không có drift mới so với e164df20
+  ```
+  Lưu ý: `rustfmt --check` qua stdin luôn exit 0 kể cả có diff — phải đếm dòng `Diff in`. `cargo fmt -p <crate> -- --check` vẫn đỏ ở ac-tools/ac-zcode-bridge/ac-pty do B-02 (file nhánh chưa chạm), không dùng làm tiêu chí PASS.
+
 - **Format check (crate bị sửa — tránh nhiễu từ format drift có sẵn ở crate khác):**
   ```powershell
   cargo fmt --manifest-path "$wt\rust\Cargo.toml" -p <crate> -- --check
