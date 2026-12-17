@@ -46,9 +46,9 @@ use ac_tools::{
     execute_social_api_tool, gated_classify_artifact, gated_language_for_path,
     gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_diff_args, git_status,
     git_status_args, git_worktree_create, git_worktree_remove, glob_files, glob_match_paths,
-    grep_workspace, is_concurrency_safe_tool, list_workspace_tree, open_document_anchor,
+    grep_workspace, is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, open_document_bytes,
     parse_git_status_porcelain_v2, redact_audit_args, retain_or_spill, run_lsp_operation,
-    search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
+    search_document_bytes, search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
     web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore,
     ConnectorPolicyDecision, ConnectorRisk, DeviceBridge, DeviceBridgeError, JobRegistry,
     JobStatus, LspOperation, LspRequest, PreviewFeedbackStore, SearchReplaceEdit, TurnTaintTracker,
@@ -1738,6 +1738,28 @@ impl ToolDispatcher {
         self.backend.workspace_fs(&ws_ref)
     }
 
+    /// P2-03 lát 5: reads a tool-addressed file's bytes. Remote workspaces (no `LOCAL_FS`) go
+    /// through `WorkspaceFs` (I-5, path checked by `WsPath`, I-6); local workspaces keep the jailed
+    /// local read. Outer `Err` = path rejected; inner `Err` = read failure (message only).
+    async fn read_tool_file_bytes(
+        &self,
+        raw_path: &str,
+    ) -> Result<(Result<Vec<u8>, String>, String), String> {
+        if self.uses_remote_workspace_fs() {
+            let wp = self.resolve_ws_path_from_cwd(raw_path)?;
+            let rel = wp.as_str().to_string();
+            let read = self
+                .active_workspace_fs()
+                .read(&wp)
+                .await
+                .map_err(|e| e.to_string());
+            Ok((read, rel))
+        } else {
+            let (canonical, rel) = self.resolve_path_from_cwd(raw_path)?;
+            Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+        }
+    }
+
     /// Resolves a tool path to a workspace-relative [`ac_backend::WsPath`] WITHOUT touching the
     /// local disk. `..` escapes are rejected by `WsPath::parse` (I-6); absolute paths are accepted
     /// only when they point inside the local workspace placeholder root.
@@ -3382,7 +3404,7 @@ impl ToolDispatcher {
                 let (t, e, c) = self.exec_tool_search(args).await;
                 (t, e, c, Vec::new())
             }
-            "read_image" => self.exec_read_image(args),
+            "read_image" => self.exec_read_image(args).await,
             "session_search" => {
                 let (t, e, c) = self.exec_session_search(args);
                 (t, e, c, Vec::new())
@@ -3396,11 +3418,11 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "open_document" => {
-                let (t, e, c) = self.exec_open_document(args);
+                let (t, e, c) = self.exec_open_document(args).await;
                 (t, e, c, Vec::new())
             }
             "search_document" => {
-                let (t, e, c) = self.exec_search_document(args);
+                let (t, e, c) = self.exec_search_document(args).await;
                 (t, e, c, Vec::new())
             }
             "team_task_list" => {
@@ -3970,7 +3992,10 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_read_image(&self, args: &Value) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+    async fn exec_read_image(
+        &self,
+        args: &Value,
+    ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
             return (
                 "missing required argument 'path'".into(),
@@ -3984,11 +4009,12 @@ impl ToolDispatcher {
             .and_then(Value::as_u64)
             .unwrap_or(5 * 1024 * 1024)
             .clamp(1024, 10 * 1024 * 1024) as usize;
-        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+        // P2-03 lát 5: a workspace without LOCAL_FS reads the image through WorkspaceFs (I-5).
+        let (read_res, rel_path) = match self.read_tool_file_bytes(path_str).await {
             Ok(v) => v,
             Err(e) => return (e, true, 1, Vec::new()),
         };
-        let bytes = match std::fs::read(&canonical) {
+        let bytes = match read_res {
             Ok(b) => b,
             Err(e) => {
                 return (
@@ -5118,7 +5144,7 @@ impl ToolDispatcher {
         cancel: CancellationToken,
     ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
         if tool_name == "read_image" {
-            return self.exec_read_image(args);
+            return self.exec_read_image(args).await;
         }
 
         if tool_name == "preview_screenshot" {
@@ -6606,8 +6632,8 @@ judgement, and ask again only if it is essential."
                 Err(e) => (e, true, 1),
             },
             "lsp" => self.exec_lsp(args).await,
-            "open_document" => self.exec_open_document(args),
-            "search_document" => self.exec_search_document(args),
+            "open_document" => self.exec_open_document(args).await,
+            "search_document" => self.exec_search_document(args).await,
             "propose_change" => self.exec_propose_change(turn_id, args),
             "work_brief" => self.exec_work_brief(args),
             "work_report" => self.exec_work_report(args),
@@ -6672,7 +6698,7 @@ judgement, and ask again only if it is essential."
         }
     }
 
-    fn exec_open_document(&self, args: &Value) -> (String, bool, i32) {
+    async fn exec_open_document(&self, args: &Value) -> (String, bool, i32) {
         let Some(anchor) = args
             .get("anchor")
             .or_else(|| args.get("path"))
@@ -6685,15 +6711,25 @@ judgement, and ask again only if it is essential."
             );
         };
         let path_part = anchor.split('#').next().unwrap_or(anchor).trim();
-        let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let max_chars = args
             .get("max_chars")
             .and_then(Value::as_u64)
             .unwrap_or(16_384) as usize;
-        match open_document_anchor(&canonical, &rel, anchor, max_chars) {
+        let opened = if self.uses_remote_workspace_fs() {
+            // P2-03 lát 5: read the REMOTE document through WorkspaceFs (I-5).
+            match self.read_tool_file_bytes(path_part).await {
+                Ok((Ok(bytes), rel)) => open_document_bytes(&bytes, &rel, anchor, max_chars),
+                Ok((Err(e), rel)) => Err(format!("failed to read document '{rel}': {e}")),
+                Err(e) => return (e, true, 1),
+            }
+        } else {
+            let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
+                Ok(v) => v,
+                Err(e) => return (e, true, 1),
+            };
+            open_document_anchor(&canonical, &rel, anchor, max_chars)
+        };
+        match opened {
             Ok(view) => (
                 serde_json::to_string_pretty(&view).unwrap_or_else(|_| {
                     format!(
@@ -6709,22 +6745,38 @@ judgement, and ask again only if it is essential."
         }
     }
 
-    fn exec_search_document(&self, args: &Value) -> (String, bool, i32) {
+    async fn exec_search_document(&self, args: &Value) -> (String, bool, i32) {
         let Some(path_raw) = args.get("path").and_then(Value::as_str) else {
             return ("search_document requires 'path'".into(), true, 1);
         };
         let Some(query) = args.get("query").and_then(Value::as_str) else {
             return ("search_document requires 'query'".into(), true, 1);
         };
-        let (canonical, rel) = match self.resolve_path_from_cwd(path_raw) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let max_matches = args
             .get("max_matches")
             .and_then(Value::as_u64)
             .unwrap_or(20) as usize;
-        match search_document_content(&canonical, &rel, query, max_matches) {
+        let searched = if self.uses_remote_workspace_fs() {
+            // P2-03 lát 5: search the REMOTE document read through WorkspaceFs (I-5).
+            if query.trim().is_empty() {
+                Err("search_document query must not be empty".to_string())
+            } else {
+                match self.read_tool_file_bytes(path_raw).await {
+                    Ok((Ok(bytes), rel)) => {
+                        search_document_bytes(&bytes, &rel, query, max_matches)
+                    }
+                    Ok((Err(e), rel)) => Err(format!("failed to read document '{rel}': {e}")),
+                    Err(e) => return (e, true, 1),
+                }
+            }
+        } else {
+            let (canonical, rel) = match self.resolve_path_from_cwd(path_raw) {
+                Ok(v) => v,
+                Err(e) => return (e, true, 1),
+            };
+            search_document_content(&canonical, &rel, query, max_matches)
+        };
+        match searched {
             Ok(res) => (
                 serde_json::to_string_pretty(&res)
                     .unwrap_or_else(|_| format!("{} match(es)", res.hits.len())),

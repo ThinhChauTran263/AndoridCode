@@ -44,7 +44,8 @@ pub use connectors::{
 pub use connectors_executors::{execute_google_rest_tool, execute_social_api_tool};
 pub use document::{
     document_kind_of, format_office_anchor, format_office_locator, office_column_name,
-    open_document_anchor, parse_office_anchor, parse_office_locator, search_document_content,
+    open_document_anchor, open_document_bytes, parse_office_anchor, parse_office_locator,
+    search_document_bytes, search_document_content,
     split_office_anchor, DocumentSearchHit, DocumentSearchResult, DocumentSection,
     OpenedDocumentView,
 };
@@ -675,7 +676,8 @@ you can answer by reading the workspace."
                 "required": ["path"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            // P2-03 lát 5: reads through WorkspaceFs on remote workspaces (D-012).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "session_search".into(),
@@ -758,7 +760,8 @@ you can answer by reading the workspace."
                 "required": ["anchor"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            // P2-03 lát 5: reads through WorkspaceFs on remote workspaces (D-012).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "search_document".into(),
@@ -773,7 +776,8 @@ you can answer by reading the workspace."
                 "required": ["path", "query"]
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            // P2-03 lát 5: reads through WorkspaceFs on remote workspaces (D-012).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "propose_change".into(),
@@ -995,17 +999,15 @@ you can answer by reading the workspace."
 /// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`),
 /// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`),
 /// `repo_map` (`WorkspaceFs::list` + `read`, pure core `build_repo_map_from_sources`),
-/// `revert_stage`, `revert_redo` (checkpoint restore through `WorkspaceFs`).
+/// `revert_stage`, `revert_redo` (checkpoint restore through `WorkspaceFs`),
+/// `read_image`, `open_document`, `search_document` (bytes via `WorkspaceFs::read`, pure cores).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
         "apply_patch"
             | "multi_edit"
             | "cd"
-            | "read_image"
             | "lsp"
-            | "open_document"
-            | "search_document"
             | "enter_worktree"
             | "exit_worktree"
     )

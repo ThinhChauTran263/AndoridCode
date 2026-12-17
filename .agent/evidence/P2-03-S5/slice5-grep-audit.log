@@ -1,0 +1,19 @@
+== remote branch bodies (read_tool_file_bytes / exec_open_document / exec_search_document / exec_read_image)
+read_tool_file_bytes lines 1744-1761 forbidden_hits=1
+  1759: Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+exec_open_document lines 6701-6746 forbidden_hits=0
+exec_search_document lines 6748-6788 forbidden_hits=0
+exec_read_image lines 3995-4074 forbidden_hits=0
+== document.rs pure cores (open_document_bytes / search_document_bytes)
+open_document_bytes forbidden_hits=0 []
+search_document_bytes forbidden_hits=0 []
+extract_sections_for_file forbidden_hits=0 []
+== diff added lines: stubs / new allow / ignore
+warning: in the working copy of 'rust/crates/ac-agent/src/tools_dispatch.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/document.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs', LF will be replaced by CRLF the next time Git touches it
+92:+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+109:+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+diff_grep_exit=0 (1 = none)

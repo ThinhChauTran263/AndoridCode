@@ -187,3 +187,5 @@
 > **CẬP NHẬT 2026-12-17T16:16+07:00:** P2-03 lát 3 (repo_map, D-010) đã commit. Kế tiếp: lát 4 `checkpoint.rs`. Ghi chú: KHÔNG chạy `cargo fmt -p <crate>` (sẽ định dạng lại hàng chục file có drift sẵn, B-01/B-02); chỉ `rustfmt --edition 2021 <file>` cho file mình sửa rồi chạy `scripts/check-fmt-regressions.ps1`.
 
 > **CẬP NHẬT 2026-12-17T16:30+07:00:** P2-03 lát 4 (checkpoint, D-011) đã commit (SHA trong `tasks.yaml` → `P2-03.commits`). Kế tiếp: lát 5 (`formatters.rs`/`document.rs`/`lsp.rs`), sau đó G-FULL. Swarm: 4 agent đang chạy (P4-01, P2-05, P3-01, P2-09). Mỗi agent có `.agent/evidence/<ID>/REPORT.md` trong worktree `swarm-*` của nó. Supervisor gộp từng nhánh vào `runtime-4-tier` sau khi kiểm `git merge-tree` + chạy lại test.
+
+> **CẬP NHẬT 2026-12-17T16:42+07:00:** P2-03 lát 5 (D-012) đã commit. Kế tiếp: lát 6 `apply_patch`/`multi_edit` (đọc/ghi qua `WorkspaceFs`, giữ quan sát fs + replay), rồi `cd`/`enter_worktree`/`exit_worktree` (chuyển hoặc ghi lý do), sau đó G-FULL. Chú ý: `read_image` + đường dẫn ngoài workspace sẽ chờ phê duyệt (có sẵn), test live đừng dùng tổ hợp này.

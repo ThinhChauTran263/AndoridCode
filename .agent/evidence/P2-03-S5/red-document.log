@@ -1,0 +1,38 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_document_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_document_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.85s
+     Running tests\p2_03_remote_document_tests.rs (target\debug\build\ac-agent/31627f1d2f304d04\out\p2_03_remote_document_tests-31627f1d2f304d04.exe)
+
+running 2 tests
+test remote_caps_expose_document_tools_but_not_lsp ... FAILED
+test live_remote_document_and_image_tools_read_remote_tree ... FAILED
+
+failures:
+
+---- remote_caps_expose_document_tools_but_not_lsp stdout ----
+
+thread 'remote_caps_expose_document_tools_but_not_lsp' (26480) panicked at crates\ac-agent\tests\p2_03_remote_document_tests.rs:166:9:
+open_document must be remote_safe after P2-03 slice 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- live_remote_document_and_image_tools_read_remote_tree stdout ----
+
+thread 'live_remote_document_and_image_tools_read_remote_tree' (12220) panicked at crates\ac-agent\tests\p2_03_remote_document_tests.rs:226:5:
+open_document failed: backend error [UnsupportedOnRemoteWorkspace]: UnsupportedOnRemoteWorkspace: tool 'open_document' requires local workspace filesystem (Capabilities::LOCAL_FS) and is not supported on this remote workspace yet
+
+
+failures:
+    live_remote_document_and_image_tools_read_remote_tree
+    remote_caps_expose_document_tools_but_not_lsp
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_document_tests`

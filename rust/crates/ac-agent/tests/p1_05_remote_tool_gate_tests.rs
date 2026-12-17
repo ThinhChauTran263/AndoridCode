@@ -117,8 +117,10 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
     // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status migrated to WorkspaceFs → now visible;
     // examples switched to tools still pending migration. See DECISIONS.md.
     // P2-03 lát 3 TEST_CHANGED: repo_map migrated to WorkspaceFs (D-010) → now visible; its role
-    // as the local-only example is taken by `search_document`, also concurrency-safe.)
-    for hidden in ["search_document", "apply_patch", "lsp", "open_document"] {
+    // as the local-only example is taken by `search_document`, also concurrency-safe.
+    // P2-03 lát 5 TEST_CHANGED: open_document/search_document migrated to WorkspaceFs (D-012) →
+    // now visible; the concurrency-safe local-only example is `lsp` (needs interactive stdio).)
+    for hidden in ["apply_patch", "multi_edit", "lsp", "enter_worktree"] {
         assert!(
             !names.contains(hidden),
             "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"
@@ -137,6 +139,9 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         "git_status",
         "git_diff",
         "repo_map",
+        "open_document",
+        "search_document",
+        "read_image",
     ] {
         assert!(
             names.contains(visible),
@@ -149,15 +154,14 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         .execute_tool(
             "t1",
             "c1",
-            "search_document",
-            r#"{"path":"a.pdf","query":"x"}"#,
+            "lsp",
+            r#"{"operation":"diagnostics","path":"a.rs"}"#,
             CancellationToken::new(),
         )
         .await;
     assert!(res.is_error, "direct local-only tool call must error");
     assert!(
-        res.content.contains("UnsupportedOnRemoteWorkspace")
-            && res.content.contains("search_document"),
+        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("lsp"),
         "unexpected error output: {}",
         res.content
     );
@@ -169,8 +173,8 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
             vec![
                 (
                     "c2".to_string(),
-                    "search_document".to_string(),
-                    r#"{"path":"a.pdf","query":"x"}"#.to_string(),
+                    "lsp".to_string(),
+                    r#"{"operation":"hover","path":"a.rs","line":1,"character":1}"#.to_string(),
                 ),
                 (
                     "c3".to_string(),

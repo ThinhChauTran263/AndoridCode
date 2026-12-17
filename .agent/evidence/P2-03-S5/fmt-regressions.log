@@ -1,0 +1,6 @@
+warning: in the working copy of 'rust/crates/ac-agent/src/tools_dispatch.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/document.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs', LF will be replaced by CRLF the next time Git touches it
+PASS: check-fmt-regressions.ps1 -- 0 new rustfmt drift vs e164df20 (69 checked, 5 with pre-existing drift only).

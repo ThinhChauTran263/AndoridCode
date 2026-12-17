@@ -377,6 +377,20 @@ pub fn open_document_anchor(
     anchor: &str,
     max_chars: usize,
 ) -> Result<OpenedDocumentView, String> {
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+    let bytes = std::fs::read(canonical_file_path)
+        .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
+    open_document_bytes(&bytes, display_rel_path, anchor, max_chars)
+}
+
+/// Pure core of [`open_document_anchor`]: renders an already-read document. Used by remote
+/// workspaces, which read the bytes through `WorkspaceFs` (P2-03 lát 5, I-5).
+pub fn open_document_bytes(
+    bytes: &[u8],
+    display_rel_path: &str,
+    anchor: &str,
+    max_chars: usize,
+) -> Result<OpenedDocumentView, String> {
     let (kind, locator, canonical_anchor) = match parse_office_anchor(anchor) {
         Ok(parsed) => {
             let k = parsed
@@ -411,12 +425,9 @@ pub fn open_document_anchor(
         }
     };
 
-    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
-    let bytes = std::fs::read(canonical_file_path)
-        .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
     let file_bytes = bytes.len();
     let (archive_entries, all_sections) =
-        extract_sections_for_file(display_rel_path, &kind, &bytes);
+        extract_sections_for_file(display_rel_path, &kind, bytes);
     let selected = filter_sections_by_locator(all_sections, locator.as_ref());
 
     let budget = max_chars.max(256);
@@ -462,6 +473,23 @@ pub fn search_document_content(
     query: &str,
     max_matches: usize,
 ) -> Result<DocumentSearchResult, String> {
+    if query.trim().is_empty() {
+        return Err("search_document query must not be empty".to_string());
+    }
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
+    let bytes = std::fs::read(canonical_file_path)
+        .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
+    search_document_bytes(&bytes, display_rel_path, query, max_matches)
+}
+
+/// Pure core of [`search_document_content`] over already-read bytes (remote workspaces read them
+/// through `WorkspaceFs`, P2-03 lát 5).
+pub fn search_document_bytes(
+    bytes: &[u8],
+    display_rel_path: &str,
+    query: &str,
+    max_matches: usize,
+) -> Result<DocumentSearchResult, String> {
     let trimmed = query.trim();
     if trimmed.is_empty() {
         return Err("search_document query must not be empty".to_string());
@@ -470,10 +498,7 @@ pub fn search_document_content(
         .ok()
         .flatten()
         .unwrap_or_else(|| "text".to_string());
-    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
-    let bytes = std::fs::read(canonical_file_path)
-        .map_err(|e| format!("failed to read document '{display_rel_path}': {e}"))?;
-    let (_, sections) = extract_sections_for_file(display_rel_path, &kind, &bytes);
+    let (_, sections) = extract_sections_for_file(display_rel_path, &kind, bytes);
 
     let re = RegexBuilder::new(trimmed)
         .case_insensitive(true)

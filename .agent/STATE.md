@@ -56,3 +56,6 @@
 ## Cập nhật 2026-12-17T16:30+07:00
 - P2-03 lát 4 (checkpoint.rs) xong G-FAST (D-011): `revert_stage`/`revert_redo` remote_safe=true. Còn lát 5 (formatters/document/lsp), sau đó G-FULL rồi đóng P2-03.
 - Swarm đang chạy (D-008): `swarm-p4-01`, `swarm-p2-05`, `swarm-p3-01`, `swarm-p2-09` (tách từ `swarm/p2-04` @ 174acbdf). Đã có báo cáo, chưa gộp: P3-04, P3-03, P4-03, P2-04.
+
+## Cập nhật 2026-12-17T16:42+07:00
+- P2-03 lát 5 xong G-FAST (D-012): `open_document`/`search_document`/`read_image` remote_safe=true; `lsp` false có lý do; `formatters.rs` không có caller production. Còn lát 6 (`apply_patch`/`multi_edit`/`cd`/worktree), sau đó G-FULL.

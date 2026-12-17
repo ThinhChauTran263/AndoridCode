@@ -32,14 +32,10 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     // p2_03_remote_repo_map_tests) and moved below; see D-010.
     // P2-03 lát 4 TEST_CHANGED: revert_stage/revert_redo now restore through
     // CheckpointStore::restore_file_fs on WorkspaceFs (live test
-    // p2_03_remote_checkpoint_tests) and moved below; see D-011.)
-    for local_only in [
-        "lsp",
-        "open_document",
-        "search_document",
-        "enter_worktree",
-        "exit_worktree",
-    ] {
+    // p2_03_remote_checkpoint_tests) and moved below; see D-011.
+    // P2-03 lát 5 TEST_CHANGED: open_document/search_document now read bytes through
+    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.)
+    for local_only in ["lsp", "enter_worktree", "exit_worktree"] {
         assert!(
             !is_remote_safe_tool(local_only),
             "tool '{local_only}' must be marked remote_safe=false until migrated"
@@ -66,6 +62,9 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "repo_map",
         "revert_stage",
         "revert_redo",
+        "open_document",
+        "search_document",
+        "read_image",
         "web_fetch",
         "ask_user",
         "memory_query",

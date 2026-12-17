@@ -935,7 +935,8 @@ tasks:
       - "lát 2 (jobs.rs) DONE: job_output/job_list/job_kill remote_safe=true (job nền chạy trên host remote dưới setsid, test live Docker sshd 2/2 + grep sạch), D-009, TEST_CHANGED P1-05"
       - "lát 3 (repo_map.rs) DONE: repo_map remote_safe=true (WorkspaceFs list+read, lõi thuần build_repo_map_from_sources; repo map đầu phiên/@repo/clear cũng đi WorkspaceFs), test live 3/3 + grep sạch, D-010, TEST_CHANGED P1-05"
       - "lát 4 (checkpoint.rs) DONE: revert_stage/revert_redo remote_safe=true (CheckpointStore *_fs qua WorkspaceFs, blob nội bộ nhóm b), test live 3/3 + grep sạch, D-011, TEST_CHANGED P1-05"
-      - "lát 5 (formatters/document/lsp) TODO"
+      - "lát 5 (document/formatters/lsp) DONE: open_document/search_document/read_image remote_safe=true (WorkspaceFs::read + lõi thuần), test live 2/2 + grep sạch; lsp=false (spawn() không có stdio tương tác) và formatters.rs (không có caller production) có lý do, D-012, TEST_CHANGED P1-05"
+      - "lát 6 (apply_patch/multi_edit/cd/enter_worktree/exit_worktree) TODO: chuyển qua WorkspaceFs hoặc ghi lý do; sau đó G-FULL"
     evidence:
       - ".agent/evidence/P2-03/red-search-git.log"
       - ".agent/evidence/P2-03/green-search-git.log"
@@ -985,7 +986,21 @@ tasks:
       - ".agent/evidence/P2-03-S4/gfast-test.log"
       - ".agent/evidence/P2-03-S4/slice4-invariant-review.md"
       - ".agent/evidence/P2-03-S4/secret-scan.log"
-    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0", "b8f4225c7bac27770bd021374fdb861eec8730e3"]
+      - ".agent/evidence/P2-03-S5/red-document.log"
+      - ".agent/evidence/P2-03-S5/attempt1-compile-error.log"
+      - ".agent/evidence/P2-03-S5/attempt2-approval-timeout.log"
+      - ".agent/evidence/P2-03-S5/green-document.log"
+      - ".agent/evidence/P2-03-S5/slice5-grep-audit.log"
+      - ".agent/evidence/P2-03-S5/slice5-formatters-lsp-audit.log"
+      - ".agent/evidence/P2-03-S5/attempt1-clippy-needless-borrow.log"
+      - ".agent/evidence/P2-03-S5/clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S5/gfast-test.log"
+      - ".agent/evidence/P2-03-S5/gfast-test-after-clippy-fix.log"
+      - ".agent/evidence/P2-03-S5/fmt-regressions.log"
+      - ".agent/evidence/P2-03-S5/anti-fake.log"
+      - ".agent/evidence/P2-03-S5/slice5-invariant-review.md"
+      - ".agent/evidence/P2-03-S5/secret-scan.log"
+    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0", "b8f4225c7bac27770bd021374fdb861eec8730e3", "12e67e5ada2307cf33422561671b6b6f93d3f50a"]
     flags: [TEST_CHANGED]
 
   - id: P2-04

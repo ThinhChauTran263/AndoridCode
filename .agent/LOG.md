@@ -251,3 +251,10 @@
 - Lỗi loại A đã sửa trong lát: (1) assert của test mới coi `.androidcode/` do `ToolDispatcher::new` tạo là bị rò → sửa assert, quét đệ quy tên file remote. (2) Phần sửa trong `ac-agent/src/lib.rs` tạo drift rustfmt mới (40 hunk so với 33) → định dạng lại đúng các dòng đã sửa, fmt-regressions PASS.
 - G-FAST `P2-03-S4`: `cargo test -p ac-agent -p ac-tools` exit 0 (107/0/1 ignored có sẵn: `live_anthropic_proxy_…`). Clippy ac-tools+ac-agent 101 có sẵn (21=21, 0 mới). fmt-regressions 0. anti-fake 0.
 - Swarm đang chạy: P4-01, P2-05, P3-01, P2-09 (worktree `swarm-*`). Kế tiếp: G-FULL lát 4 → lát 5 (formatters/document/lsp).
+
+### 2026-12-17T16:42:00+07:00 — [P2-03] lát 5 (document/formatters/lsp)
+- `document.rs` có lõi thuần theo bytes; dispatcher `read_tool_file_bytes` đọc qua `WorkspaceFs` khi không `LOCAL_FS`. `open_document`/`search_document`/`read_image` → `remote_safe = true` (D-012). `lsp` giữ false (spawn() không có stdio tương tác); `formatters.rs` không có caller production.
+- Red→green: `red-document.log` 101 → lần 1 lỗi biên dịch (`attempt1-compile-error.log`, thiếu `.await` ở fast path `read_image`) → lần 2 treo 60s (`attempt2-approval-timeout.log`; `read_image` + `../` chờ phê duyệt, hành vi có sẵn, test đổi sang `open/search_document`) → `green-document.log` exit 0 (document 2/2, checkpoint 3/3, gate 1/1).
+- Lỗi loại A đã sửa trong lát: clippy `needless_borrow` ở `document.rs` (`attempt1-clippy-needless-borrow.log`) → sửa, clippy 21=21, 0 lỗi mới.
+- G-FAST `P2-03-S5`: `cargo test -p ac-agent -p ac-tools` exit 0 (109/0/1 ignored có sẵn), chạy lại sau khi sửa clippy cũng 109/0/1. fmt-regressions 0. anti-fake 0. TEST_CHANGED P1-05 (D-012).
+- Kế tiếp: P2-03 lát 6 (`apply_patch`/`multi_edit`/`cd`/worktree), sau đó G-FULL rồi đóng P2-03.
