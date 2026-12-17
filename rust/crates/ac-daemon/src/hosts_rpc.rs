@@ -24,7 +24,7 @@ pub const SSH_MASTER_SECRET_REF: &str = "ssh:master";
 const KEY_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 const TEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-fn map_err(err: BackendError) -> RpcError {
+pub(crate) fn map_err(err: BackendError) -> RpcError {
     match err {
         BackendError::Coded { code, message } => {
             let tag = match code {
@@ -39,7 +39,7 @@ fn map_err(err: BackendError) -> RpcError {
     }
 }
 
-fn required<'a>(param: &'a Value, key: &str) -> Result<&'a str, RpcError> {
+pub(crate) fn required<'a>(param: &'a Value, key: &str) -> Result<&'a str, RpcError> {
     param
         .get(key)
         .and_then(Value::as_str)
@@ -52,7 +52,7 @@ fn paths(daemon: &CoreDaemon) -> HostsPaths {
     HostsPaths::from_files_dir(&daemon.paths.files_dir)
 }
 
-fn key_store(daemon: &CoreDaemon) -> Result<EncryptedSshKeyStore, RpcError> {
+pub(crate) fn key_store(daemon: &CoreDaemon) -> Result<EncryptedSshKeyStore, RpcError> {
     let secret = daemon
         .secrets
         .get(SSH_MASTER_SECRET_REF)
@@ -70,11 +70,11 @@ fn key_store(daemon: &CoreDaemon) -> Result<EncryptedSshKeyStore, RpcError> {
     ))
 }
 
-fn config_store(daemon: &CoreDaemon) -> HostsConfigStore {
+pub(crate) fn config_store(daemon: &CoreDaemon) -> HostsConfigStore {
     HostsConfigStore::new(paths(daemon).hosts_toml)
 }
 
-fn known_hosts(daemon: &CoreDaemon) -> Result<KnownHostsStore, RpcError> {
+pub(crate) fn known_hosts(daemon: &CoreDaemon) -> Result<KnownHostsStore, RpcError> {
     KnownHostsStore::open(paths(daemon).known_hosts).map_err(map_err)
 }
 
@@ -212,6 +212,10 @@ pub async fn call(daemon: &CoreDaemon, method: &str, param: &Value) -> Result<Rp
             let info = host_public_key(&host, &store).map_err(map_err)?;
             public_key_json(&info)
         }
+        "hosts.connect" => crate::remote_hosts::connect(daemon, param).await?,
+        "hosts.disconnect" => crate::remote_hosts::disconnect(daemon, param).await?,
+        "sync.run" => crate::sync_termux_rpc::sync_run(daemon, param).await?,
+        "termux.setup" => crate::sync_termux_rpc::termux_setup(daemon, param).await?,
         _ => return Err(RpcError::method_not_found(method)),
     };
     Ok(RpcValue::from_json(value))

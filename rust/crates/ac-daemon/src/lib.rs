@@ -9,11 +9,13 @@ pub mod notifications;
 pub mod pack_flow;
 pub mod plugin_marketplace;
 pub mod preview;
+pub mod remote_hosts;
 pub mod resource_guard;
 pub mod runtime_settings;
 pub mod security;
 pub mod server;
 pub mod supervisor;
+mod sync_termux_rpc;
 pub mod zcode_bridge_adapter;
 
 use std::collections::HashMap;
@@ -94,6 +96,8 @@ pub struct CoreDaemon {
     pub ws_bridge_handle: Arc<Mutex<Option<BridgeHandle>>>,
     /// Serializes `PackInstall` RPCs so two installs never share the journal or the `.part` files.
     pub pack_install_lock: tokio::sync::Mutex<()>,
+    /// P2-10: live SSH/Termux host sessions (`hosts.connect`) with port detection + forwards.
+    pub remote_hosts: remote_hosts::RemoteHostRegistry,
 }
 
 impl CoreDaemon {
@@ -221,6 +225,7 @@ impl CoreDaemon {
             preview_host,
             ws_bridge_handle,
             pack_install_lock: tokio::sync::Mutex::new(()),
+            remote_hosts: remote_hosts::RemoteHostRegistry::default(),
         }))
     }
 

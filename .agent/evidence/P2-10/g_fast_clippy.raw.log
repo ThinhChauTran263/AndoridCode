@@ -1,0 +1,43 @@
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-ported-zcode)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-ported-kirocrew)
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-ported-opencode)
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-ported-deepseek)
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-protocol)
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-ported-economizer)
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-backend)
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-pty)
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-storage)
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-providers)
+    Checking ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-zcode-bridge)
+    Checking ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-sandbox)
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-mcp)
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-tools)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-agent)
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\ac-agent\src\tools_dispatch.rs:653:35
+    |
+653 |     pub connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\ac-agent\src\tools_dispatch.rs:813:35
+    |
+813 |         connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+
+error: very complex type used. Consider factoring parts into `type` definitions
+    --> crates\ac-agent\src\lib.rs:1042:25
+     |
+1042 |     pub token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+     |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+
+error: could not compile `ac-agent` (lib) due to 3 previous errors
+CLIPPY_EXIT=101

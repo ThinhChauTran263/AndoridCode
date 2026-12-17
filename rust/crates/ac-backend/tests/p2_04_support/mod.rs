@@ -173,7 +173,7 @@ async fn bring_up(
     user: &str,
     key_path: &str,
     sshd_port: u16,
-) -> TestResult<(JoinHandle<()>, SshCore)> {
+) -> TestResult<(JoinHandle<()>, SshCore, u16)> {
     start_sshd(container, sshd_port).await?;
     let listener = TcpListener::bind(("127.0.0.1", 0))
         .await
@@ -187,7 +187,7 @@ async fn bring_up(
         }
     });
     match connect(dir, relay_port, user, key_path).await {
-        Ok(core) => Ok((relay, core)),
+        Ok(core) => Ok((relay, core, relay_port)),
         Err(e) => {
             relay.abort();
             Err(e)
@@ -201,6 +201,8 @@ pub struct Live {
     container: String,
     sshd_port: u16,
     relay: JoinHandle<()>,
+    /// Device-side loopback port of the stdio relay: point a `hosts.toml` entry at `127.0.0.1:<relay_port>`.
+    pub relay_port: u16,
 }
 
 impl Live {
@@ -222,11 +224,12 @@ impl Live {
         let key_path = std::env::var("ANDROIDCODE_TEST_SSH_KEY").ctx("ANDROIDCODE_TEST_SSH_KEY")?;
         let sshd_port = 52000 + (nanos() % 3000) as u16;
         match bring_up(dir, &container, &user, &key_path, sshd_port).await {
-            Ok((relay, core)) => Ok(Some(Self {
+            Ok((relay, core, relay_port)) => Ok(Some(Self {
                 core: Arc::new(core),
                 container,
                 sshd_port,
                 relay,
+                relay_port,
             })),
             Err(e) => {
                 stop_sshd(&container, sshd_port).await;
