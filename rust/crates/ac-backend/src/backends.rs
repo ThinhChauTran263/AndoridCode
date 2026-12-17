@@ -515,6 +515,9 @@ pub struct RemoteSshBackend {
     pub kiri: KiriContainerConfig,
     #[serde(skip)]
     pub ssh_core: Option<SshCore>,
+    /// P2-10: daemon-owned forwards shared with the port detector (`expose_port` reuses them).
+    #[serde(skip)]
+    pub port_forwarder: Option<Arc<crate::ssh::PortForwarder>>,
 }
 
 impl RemoteSshBackend {
@@ -528,7 +531,14 @@ impl RemoteSshBackend {
             remote_workspace_root: remote_workspace_root.into(),
             kiri: KiriContainerConfig::default(),
             ssh_core: Some(core),
+            port_forwarder: None,
         }
+    }
+
+    /// Attaches the daemon's [`crate::ssh::PortForwarder`] so `expose_port` tunnels over SSH.
+    pub fn with_port_forwarder(mut self, forwarder: Arc<crate::ssh::PortForwarder>) -> Self {
+        self.port_forwarder = Some(forwarder);
+        self
     }
 
     pub fn build_remote_command(&self, spec: &CommandSpec) -> String {
@@ -670,6 +680,26 @@ impl ExecutionBackend for RemoteSshBackend {
             Ok(core) => Arc::new(SftpFs::new(core, self.remote_workspace_root.clone())),
             Err(e) => Arc::new(UnavailableWorkspaceFs::new(e.to_string())),
         }
+    }
+
+    /// P2-10: tunnels `port` through the daemon-owned [`crate::ssh::PortForwarder`] (the same forward
+    /// the port detector created), so the Preview WebView reaches the host dev server on loopback.
+    async fn expose_port(
+        &self,
+        _ws: &WorkspaceRef,
+        port: u16,
+    ) -> Result<crate::LocalEndpoint, BackendError> {
+        let Some(forwarder) = self.port_forwarder.as_ref() else {
+            return Err(BackendError::coded(
+                BackendErrorCode::SetupRequired,
+                format!(
+                    "Remote SSH host {}:{} is not connected; call hosts.connect before exposing ports",
+                    self.host, self.port
+                ),
+            ));
+        };
+        let info = forwarder.forward(port, None).await?;
+        Ok(crate::LocalEndpoint::loopback(info.local_port))
     }
 
     /// BUG-3 (I-5): legacy path-based I/O receives a LOCAL canonical path, which is meaningless for

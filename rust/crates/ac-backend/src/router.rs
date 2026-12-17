@@ -249,6 +249,7 @@ fn env_remote_ssh_config() -> Option<RemoteSshBackend> {
             ..KiriContainerConfig::default()
         },
         ssh_core: None,
+        port_forwarder: None,
     })
 }
 

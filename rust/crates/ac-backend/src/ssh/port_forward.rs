@@ -155,6 +155,12 @@ impl PortForwarder {
     }
 }
 
+impl std::fmt::Debug for PortForwarder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PortForwarder").finish_non_exhaustive()
+    }
+}
+
 impl Drop for PortForwarder {
     fn drop(&mut self) {
         for entry in self.entries.get_mut().values() {
