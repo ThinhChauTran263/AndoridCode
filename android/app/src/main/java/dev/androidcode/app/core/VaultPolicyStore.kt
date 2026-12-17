@@ -371,7 +371,7 @@ object VaultPolicyStore {
                 builder.setDeviceCredentialAllowed(true)
             }
             val prompt = builder.build()
-            if (cryptoSignature != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (cryptoSignature != null) {
                 prompt.authenticate(BiometricPrompt.CryptoObject(cryptoSignature), cancelSignal, executor, callback)
             } else {
                 prompt.authenticate(cancelSignal, executor, callback)

@@ -495,7 +495,7 @@ export interface VaultSecurityPolicy {
   zeroPiiContacts: boolean;
   biometricRequiredSensitive: boolean;
   maskSensitiveBrowserDom: boolean;
-  visionDuringFill?: "blocked" | "masked";
+  visionDuringFill?: "blocked";
   autofillOriginBinding?: boolean;
   strictEgress?: boolean;
   unsafeRawModeUntilMs?: number;

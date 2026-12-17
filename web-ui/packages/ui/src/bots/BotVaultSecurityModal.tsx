@@ -450,8 +450,8 @@ export function BotVaultSecurityModal({
                     />
                     <GuardRow
                       icon={<EyeOff className="size-4" />}
-                      title="Browser post-fill embargo & fail-closed veil"
-                      description="Blocks Vision screenshots on Vault-filled pages by default (visionCaptureBlocked) and verifies CSS veil integrity before any opt-in masked capture."
+                      title="Browser post-fill vision embargo (always blocked)"
+                      description="Unconditionally blocks Vision screenshots, DOM reads, and JS evaluation on Vault-filled pages until navigation away."
                       checked={policy.maskSensitiveBrowserDom}
                       testId="vault-guard-dommask"
                       onChange={(v) => void handleToggleGuard("maskSensitiveBrowserDom", v)}

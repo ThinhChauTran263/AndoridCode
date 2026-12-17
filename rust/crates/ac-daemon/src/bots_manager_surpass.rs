@@ -4285,6 +4285,11 @@ impl BotsManager {
         // Auto-expire time-boxed Unsafe Raw Mode cleanly without lowering phantom_terminal_tokens
         let now = Utc::now().timestamp_millis();
         let mut effective = parsed;
+        // FX7: Any legacy stored policy with `visionDuringFill != "blocked"` is unconditionally
+        // upgraded to `"blocked"` (a valid strict raise; opt-in masked capture is removed).
+        if !is_guard_knocked_out("vision_embargo_strict") && effective.vision_during_fill != "blocked" {
+            effective.vision_during_fill = "blocked".to_string();
+        }
         if effective.unsafe_raw_mode_until_ms > 0 && effective.unsafe_raw_mode_until_ms <= now {
             effective.unsafe_raw_mode_until_ms = 0;
             effective.unsafe_raw_mode_item_id.clear();
@@ -4376,10 +4381,27 @@ impl BotsManager {
             next.mask_sensitive_browser_dom = v;
         }
         if let Some(v) = param.get("visionDuringFill").and_then(Value::as_str) {
-            next.vision_during_fill = match v.trim() {
-                "masked" | "masked_verified" => "masked".to_string(),
-                _ => "blocked".to_string(),
-            };
+            let trimmed = v.trim();
+            if trimmed != "blocked" {
+                if is_guard_knocked_out("vision_embargo_strict") {
+                    next.vision_during_fill = "masked".to_string();
+                } else {
+                    self.record_vault_audit(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        "policy_change_denied",
+                        "",
+                        "Zero-Trust Policy",
+                        "blocked",
+                        format!("FX7 rejected opt-in masked vision mode '{trimmed}': vision capture is always blocked during post-fill embargo"),
+                    ));
+                    return Err(RpcError::invalid_params(
+                        "vision_during_fill_removed: opt-in masked vision capture has been removed; vision capture is always blocked during Vault post-fill embargo",
+                    ));
+                }
+            } else {
+                next.vision_during_fill = "blocked".to_string();
+            }
         }
         if let Some(v) = param.get("autofillOriginBinding").and_then(Value::as_bool) {
             next.autofill_origin_binding = v;

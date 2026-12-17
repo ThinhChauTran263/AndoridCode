@@ -163,39 +163,9 @@ private const val INJECT_CLEAN_TAP_HIGHLIGHT_JS =
         "(document.head||document.documentElement).appendChild(s);" +
         "}catch(e){}})();"
 
-private const val INJECT_SENSITIVE_SCREENSHOT_MASK_JS =
-    "(function(){try{" +
-        "var id='__ac_vault_privacy_veil';" +
-        "var frames=document.querySelectorAll('iframe');" +
-        "for(var f=0;f<frames.length;f++){try{var _=frames[f].contentDocument;}catch(ce){return JSON.stringify({veilVerified:false,reason:'cross_origin_iframe'});}}" +
-        "var s=document.getElementById(id);" +
-        "if(!s){" +
-        "s=document.createElement('style');s.id=id;" +
-        "s.textContent='input[type=\"password\"],input[data-ac-vault-filled=\"1\"],textarea[data-ac-vault-filled=\"1\"],input[autocomplete*=\"cc-\" i],input[autocomplete*=\"password\" i],input[autocomplete=\"one-time-code\" i],input[name*=\"pass\" i],input[name*=\"pwd\" i],input[name*=\"card\" i],input[name*=\"cvv\" i],input[name*=\"cvc\" i],input[name*=\"secret\" i],input[name*=\"token\" i],input[name*=\"otp\" i],input[id*=\"card\" i],input[id*=\"cvv\" i],input[id*=\"pass\" i]{filter:blur(14px)!important;color:transparent!important;text-shadow:none!important;-webkit-text-security:disc!important;background-color:#111827!important;}';" +
-        "(document.head||document.documentElement).appendChild(s);" +
-        "}" +
-        "if(!document.getElementById(id)||!s.sheet){return JSON.stringify({veilVerified:false,reason:'csp_or_sheet_blocked'});}" +
-        "var filled=document.querySelectorAll('[data-ac-vault-filled=\"1\"],input[type=\"password\"]');" +
-        "for(var i=0;i<filled.length;i++){var cs=window.getComputedStyle(filled[i]);if(!cs||String(cs.filter||'').indexOf('blur')<0){return JSON.stringify({veilVerified:false,reason:'computed_filter_unverified'});}}" +
-        "return JSON.stringify({veilVerified:true,maskedCount:filled.length});" +
-        "}catch(e){return JSON.stringify({veilVerified:false,reason:String(e)});}})();"
-
-private suspend fun injectAndVerifyPrivacyVeil(wv: WebView): Boolean {
-    val raw = withTimeoutOrNull(1200L) {
-        suspendCancellableCoroutine<String?> { cont ->
-            wv.evaluateJavascript(INJECT_SENSITIVE_SCREENSHOT_MASK_JS) { res ->
-                if (cont.isActive) cont.resume(res)
-            }
-        }
-    } ?: return false
-    val unquoted = raw.trim().trim('"').replace("\\\"", "\"")
-    return runCatching {
-        org.json.JSONObject(unquoted).optBoolean("veilVerified", false)
-    }.getOrDefault(false)
-}
-
-private const val REMOVE_SENSITIVE_SCREENSHOT_MASK_JS =
-    "(function(){try{var s=document.getElementById('__ac_vault_privacy_veil');if(s&&s.parentNode){s.parentNode.removeChild(s);}}catch(e){}})();"
+// FX7 (RT-21 / RT-22 / RT-22h): Opt-in masked vision capture and in-page `getComputedStyle`
+// veil verification are completely removed. While a Vault post-fill embargo is active,
+// vision screenshot capture is ALWAYS unconditionally blocked (0 frames produced).
 
 /**
  * Monochrome obsidian/light palette aligned 1:1 with `TerminalScreen` and AndroidCode's ZCode Web UI.
@@ -530,37 +500,20 @@ fun PreviewScreen(
             onScreenshotCaptured(reqId, ByteArray(0), 0, 0, "Browser WebView not laid out")
             return@LaunchedEffect
         }
-        // WS7.2 (RT-21): Default visionDuringFill == "blocked" -> REFUSE vision capture during post-fill embargo!
-        val visionPolicy = state.pendingVaultAutofill?.visionDuringFill ?: "blocked"
-        val visionCaptureBlocked = (vaultFillEmbargoActive || state.pendingVaultAutofill != null) && visionPolicy == "blocked"
+        // FX7 (RT-21 / RT-22 / RT-22h): Vision capture is ALWAYS unconditionally blocked while
+        // a Vault post-fill embargo or pending autofill is active (zero frames produced; no opt-in bypass).
+        val visionCaptureBlocked = vaultFillEmbargoActive || state.pendingVaultAutofill != null
         if (visionCaptureBlocked) {
             onScreenshotCaptured(
                 reqId,
                 ByteArray(0),
                 0,
                 0,
-                "visionCaptureBlocked: screenshots are blocked during Vault post-fill embargo until navigation",
+                "visionCaptureBlocked: screenshots are always blocked during Vault post-fill embargo until navigation",
             )
             return@LaunchedEffect
         }
         val maxW = state.pendingScreenshotMaxWidth.coerceAtLeast(240)
-        val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
-        if (maskSensitive) {
-            // WS7.3 (RT-22): Strictly fail-closed veil injection — if veilVerified != true, REFUSE capture!
-            val veilVerified = injectAndVerifyPrivacyVeil(wv)
-            if (!veilVerified) {
-                runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
-                onScreenshotCaptured(
-                    reqId,
-                    ByteArray(0),
-                    0,
-                    0,
-                    "mask_failed_closed: privacy veil could not be verified on this document — screenshot refused",
-                )
-                return@LaunchedEffect
-            }
-            delay(56)
-        }
         runCatching {
             val scale = minOf(1f, maxW.toFloat() / wv.width.toFloat())
             val outW = (wv.width * scale).toInt().coerceAtLeast(1)
@@ -575,9 +528,6 @@ fun PreviewScreen(
             onScreenshotCaptured(reqId, baos.toByteArray(), outW, outH, "")
         }.onFailure { err ->
             onScreenshotCaptured(reqId, ByteArray(0), 0, 0, err.message ?: "Screenshot capture failed")
-        }
-        if (maskSensitive) {
-            runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
         }
     }
 
@@ -910,9 +860,8 @@ fun PreviewScreen(
                 size = 32.dp,
                 iconSize = 17.dp,
                 onClick = {
-                    val wv = webViewRef
-                    val visionPolicy = state.pendingVaultAutofill?.visionDuringFill ?: "blocked"
-                    val visionCaptureBlocked = (vaultFillEmbargoActive || state.pendingVaultAutofill != null) && visionPolicy == "blocked"
+                    // FX7: Unconditionally block vision screenshots during Vault post-fill embargo.
+                    val visionCaptureBlocked = vaultFillEmbargoActive || state.pendingVaultAutofill != null
                     if (visionCaptureBlocked) {
                         Toast.makeText(
                             context,
@@ -921,25 +870,8 @@ fun PreviewScreen(
                         ).show()
                         return@BrowserIconButton
                     }
-                    val maskSensitive = state.pendingVaultAutofill?.maskSensitiveDom != false
                     coroutineScope.launch {
-                        if (maskSensitive && wv != null) {
-                            val veilVerified = injectAndVerifyPrivacyVeil(wv)
-                            if (!veilVerified) {
-                                runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
-                                Toast.makeText(
-                                    context,
-                                    "Privacy veil unverified (mask_failed_closed) — screenshot refused.",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                                return@launch
-                            }
-                            delay(56)
-                        }
                         val shot = captureCurrentPreviewJpeg(720)
-                        if (maskSensitive && wv != null) {
-                            runCatching { wv.evaluateJavascript(REMOVE_SENSITIVE_SCREENSHOT_MASK_JS, null) }
-                        }
                         if (shot != null && shot.first.isNotEmpty()) {
                             onAttachVisionScreenshot(shot.first)
                             Toast.makeText(
