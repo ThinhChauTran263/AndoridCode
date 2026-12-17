@@ -12,7 +12,7 @@ PASS (exit code that, log tho trong thu muc nay):
 - quet secret toan bo .agent/evidence: 0 hit
 
 FAIL / KHONG DAT (nguyen van, khong lam dep):
-- cargo clippy --workspace --all-targets -D warnings: exit 101. Chi 3 loi clippy::type_complexity trong ac-agent (lib.rs 1, tools_dispatch.rs 2), baseline B-03 co tu e164df20. Chua sua vi sua se doi chu ky kieu; ghi BLOCKERS.
+- cargo clippy --workspace --all-targets -D warnings: exit 101. Log chi hien 3 loi clippy::type_complexity (ac-agent lib.rs 1, tools_dispatch.rs 2) vi cargo dung o ac-agent (lib) nen cac crate/target con lai KHONG duoc bien dich de kiem. DISCREPANCIES.md B-03 ghi baseline day du la 445 loi o workspace (MERGE-2/MERGE-3). Chua do lai 445 o G-FULL-FINAL nen KHONG khang dinh 0 loi moi. Khong sua trong phien nay; ghi BLOCKERS.
 - cargo fmt --all --check: exit 1 do drift baseline B-02 o file cu; tieu chi PASS la check-fmt-regressions (0 drift moi).
 
 NEEDS_DEVICE: may that RF8M718CK6F khong ket noi (adb devices chi co emulator-5554; emulator-5580 offline, bo qua theo luat). Moi DoD can may that van o NEEDS_DEVICE.
