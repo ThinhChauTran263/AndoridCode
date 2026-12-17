@@ -1809,6 +1809,11 @@ export function BotChatView({
               attachments: pendingAtts,
             })
           : await botsApi.sendMessage(bot.id, text);
+      if ((next as unknown as { interceptedOtpHandoff?: boolean })?.interceptedOtpHandoff) {
+        setPendingUserMsg(null);
+        showToast("Code intercepted locally — never sent to chat or AI");
+        return;
+      }
       const latestAssistant = [...(next.messages ?? [])]
         .reverse()
         .find((msg) => msg.role === "assistant");
@@ -2036,6 +2041,67 @@ export function BotChatView({
     const rawText = (customText ?? input).trim();
     const effectiveAtts = extraAttachments ?? attachments;
     if (!rawText && effectiveAtts.length === 0) return;
+
+    // V21.3 H2 (RT-31b): Intercept a standalone 4–8 digit OTP typed into the chat box while
+    // an OTP handoff is pending — BEFORE creating any optimistic bubble or sending to daemon/LLM!
+    if (
+      !customText &&
+      effectiveAtts.length === 0 &&
+      /^[\d\s-]+$/.test(rawText) &&
+      /^\d{4,8}$/.test(rawText.replace(/[\s-]/g, ""))
+    ) {
+      try {
+        const resp = await botsApi.getPendingOtpHandoff(bot.id);
+        const pendingOtpHandoff = resp?.pending ?? null;
+        if (pendingOtpHandoff) {
+          const digits = rawText.replace(/[\s-]/g, "");
+          setInput("");
+          const win = window as unknown as {
+            AndroidCodeBridge?: {
+              getCurrentPreviewDocument?: () => string;
+              submitOtpHandoff?: (o: string, d: string, l: string, c: string) => string;
+            };
+          };
+          let curOrigin = pendingOtpHandoff.targetOrigin;
+          let curDocId = pendingOtpHandoff.documentId;
+          const docRaw = win.AndroidCodeBridge?.getCurrentPreviewDocument?.();
+          if (docRaw) {
+            try {
+              const parsedDoc = JSON.parse(docRaw) as { origin?: string; documentId?: string };
+              if (parsedDoc.origin) curOrigin = parsedDoc.origin;
+              if (parsedDoc.documentId) curDocId = parsedDoc.documentId;
+            } catch {
+              // keep expected fallback when preview not yet open
+            }
+          }
+          if (
+            curOrigin.toLowerCase() !== pendingOtpHandoff.targetOrigin.toLowerCase() ||
+            (pendingOtpHandoff.documentId && curDocId && curDocId !== pendingOtpHandoff.documentId)
+          ) {
+            void botsApi.cancelOtpHandoff(bot.id, pendingOtpHandoff.requestId);
+            showToast("Page origin changed — verification code discarded");
+            return;
+          }
+          win.AndroidCodeBridge?.submitOtpHandoff?.(
+            pendingOtpHandoff.targetOrigin,
+            pendingOtpHandoff.documentId,
+            pendingOtpHandoff.fieldLocator,
+            digits,
+          );
+          await botsApi.submitOtpHandoff({
+            botId: bot.id,
+            requestId: pendingOtpHandoff.requestId,
+            currentOrigin: curOrigin,
+            currentDocumentId: curDocId,
+            filled: true,
+          });
+          showToast("Verification code filled directly (never sent to chat or AI)");
+          return;
+        }
+      } catch {
+        // Fall through to Rust defense-in-depth interception if RPC fails
+      }
+    }
 
     const pendingReply = replyTo;
     const pendingAtts = effectiveAtts;

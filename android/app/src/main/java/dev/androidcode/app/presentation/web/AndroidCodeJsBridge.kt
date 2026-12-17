@@ -746,6 +746,35 @@ class AndroidCodeJsBridge(
         runOnMain { host.onOpenNativePreviewWithVault(normalizedUrl, normalizedVault) }
     }
 
+    /** V21.3 H2 (RT-31e): Returns current In-App Browser `{origin, documentId}` (no page content). */
+    @JavascriptInterface
+    fun getCurrentPreviewDocument(): String {
+        return dev.androidcode.app.presentation.preview.PreviewOtpHandoffHolder.getCurrentDocumentJson()
+    }
+
+    /**
+     * V21.3 H2 (RT-31a..e): Direct ephemeral OTP handoff from the trusted app UI WebView into
+     * the live In-App Browser WebView. Never logs, stores, or forwards the code to Rust/LLM;
+     * zeroizes the backing `CharArray` immediately in `finally`.
+     */
+    @JavascriptInterface
+    fun submitOtpHandoff(
+        expectedOrigin: String?,
+        expectedDocumentId: String?,
+        fieldLocator: String?,
+        otpCode: String?,
+    ): String {
+        val chars = (otpCode ?: "").trim().toCharArray()
+        return runSyncOnMain(defaultValue = """{"ok":false,"error":"bridge_timeout"}""") {
+            dev.androidcode.app.presentation.preview.PreviewOtpHandoffHolder.submitOtpHandoff(
+                expectedOrigin = expectedOrigin.orEmpty(),
+                expectedDocumentId = expectedDocumentId.orEmpty(),
+                fieldLocator = fieldLocator.orEmpty(),
+                rawCode = chars,
+            )
+        }
+    }
+
     @JavascriptInterface
     fun openFileInBrowser(filePath: String?): Boolean {
         val path = AndroidCodeBridgeSecurity.normalizeJsOptionalString(filePath) ?: return false

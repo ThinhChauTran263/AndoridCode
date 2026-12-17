@@ -1511,6 +1511,69 @@ pub struct RuntimeVaultItem {
 pub const NOTIFICATION_FREEZE_AFTER_CARD_FILL_MS: i64 = 10 * 60 * 1000;
 /// FX-G6 (RT-29g): Single-use native browser action approval lifetime (60 seconds).
 pub const BROWSER_ACTION_APPROVAL_TTL_MS: i64 = 60 * 1000;
+/// V21.3 H2 (RT-31a..e): Ephemeral RAM-only OTP handoff lifetime (5 minutes, fill-once).
+pub const OTP_HANDOFF_TTL_MS: i64 = 5 * 60 * 1000;
+
+/// V21.3 H2: RAM-only pending OTP handoff request metadata.
+/// NEVER contains the typed OTP code and is NEVER persisted to SQLite, `.enc`, or logs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingOtpHandoff {
+    pub request_id: String,
+    pub bot_id: String,
+    pub target_origin: String,
+    pub etld_plus_one: String,
+    pub is_punycode: bool,
+    pub document_id: String,
+    pub field_locator: String,
+    pub no_save_to_vault: bool,
+    pub created_at_ms: i64,
+    pub expires_at_ms: i64,
+}
+
+/// Extracts an approximate registrable domain (eTLD+1) for UI highlighting on OTP sheets.
+pub fn extract_etld_plus_one(host: &str) -> String {
+    let h = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    if h.is_empty()
+        || h == "localhost"
+        || h.parse::<std::net::IpAddr>().is_ok()
+        || (h.starts_with('[') && h.ends_with(']'))
+    {
+        return h;
+    }
+    let parts: Vec<&str> = h.split('.').filter(|s| !s.is_empty()).collect();
+    if parts.len() <= 2 {
+        return h;
+    }
+    let last_two = format!("{}.{}", parts[parts.len() - 2], parts[parts.len() - 1]);
+    const MULTI_SUFFIXES: &[&str] = &[
+        "co.uk", "org.uk", "gov.uk", "ac.uk", "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn",
+        "com.au", "net.au", "org.au", "co.jp", "ne.jp", "or.jp", "com.sg", "com.br", "co.kr",
+        "com.cn", "com.tw", "com.hk", "co.in", "co.nz",
+    ];
+    if MULTI_SUFFIXES.contains(&last_two.as_str()) && parts.len() >= 3 {
+        format!("{}.{last_two}", parts[parts.len() - 3])
+    } else {
+        last_two
+    }
+}
+
+/// Returns true when a user chat message looks purely like a standalone 4–8 digit OTP reply
+/// (allowing optional spaces or hyphens such as `123 456` or `123-456`).
+pub fn looks_like_otp_chat_reply(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() || trimmed.len() > 16 {
+        return false;
+    }
+    if !trimmed
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == ' ' || c == '-')
+    {
+        return false;
+    }
+    let digit_count = trimmed.chars().filter(|c| c.is_ascii_digit()).count();
+    (4..=8).contains(&digit_count)
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -1710,6 +1773,7 @@ pub struct VaultSecurityRuntimeState {
     pub raw_grants: Vec<RawAccessGrant>,
     pub vault_fill_embargos: HashMap<String, String>,
     pub browser_action_gates: HashMap<String, BotBrowserActionGate>,
+    pub pending_otp_handoffs: HashMap<String, PendingOtpHandoff>,
     pub last_global_card_fill_ms: i64,
     pub taint_epoch: u64,
     pub security_audit_len: usize,

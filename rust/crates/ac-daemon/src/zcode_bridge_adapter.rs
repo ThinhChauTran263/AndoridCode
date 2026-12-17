@@ -19276,6 +19276,32 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 self.bots.clear_vault_fill_embargo(bid);
                 Ok(RpcValue::from_json(serde_json::json!({ "ok": true })))
             }
+            "bots.getPendingOtpHandoff" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let pending = self.bots.get_pending_otp_handoff(bid);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "pending": pending })))
+            }
+            "bots.cancelOtpHandoff" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let rid = arg_str(&param, &["requestId"]);
+                let cancelled = self.bots.cancel_otp_handoff(bid, rid);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "cancelled": cancelled })))
+            }
+            "bots.submitOtpHandoff" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let rid = arg_str(&param, &["requestId"]).unwrap_or("");
+                let origin = arg_str(&param, &["currentOrigin", "origin"]).unwrap_or("");
+                let doc_id = arg_str(&param, &["currentDocumentId", "documentId"]).unwrap_or("");
+                #[cfg(feature = "knockout")]
+                let ko_code = arg_str(&param, &["otpCode", "code"]);
+                #[cfg(not(feature = "knockout"))]
+                let ko_code: Option<&str> = None;
+                let res = self
+                    .bots
+                    .submit_otp_handoff(bid, rid, origin, doc_id, ko_code)
+                    .map_err(RpcError::invalid_params)?;
+                Ok(RpcValue::from_json(res))
+            }
             "bots.addPageComment" => {
                 let res = self.bots.add_page_comment(&param).await?;
                 Ok(RpcValue::from_json(res))

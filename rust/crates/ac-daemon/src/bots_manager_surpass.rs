@@ -456,9 +456,11 @@ impl BotsManager {
                 input_schema: json!({
                     "type": "object",
                     "properties": {
-                        "form_kind": { "type": "string", "enum": ["login", "card", "contact", "env_secret"] },
-                        "title": { "type": "string", "description": "Short title such as 'Sign in to Facebook' or 'Save API Key'" },
-                        "website": { "type": "string", "description": "Target website URL (for login or card)" },
+                        "form_kind": { "type": "string", "enum": ["login", "card", "contact", "env_secret", "otp"] },
+                        "title": { "type": "string", "description": "Short title such as 'Sign in to Facebook', 'Verify sign-in', or 'Save API Key'" },
+                        "website": { "type": "string", "description": "Target website URL (required for otp, login, or card)" },
+                        "field_locator": { "type": "string", "description": "CSS selector / field locator for ephemeral OTP handoff (e.g. '#otp-code')" },
+                        "document_id": { "type": "string", "description": "Current preview browser document ID to bind the OTP handoff (discarded if document changes)" },
                         "env_var_name": { "type": "string", "description": "UPPER_SNAKE_CASE variable name (for env_secret)" },
                         "reason": { "type": "string", "description": "One-sentence explanation of why this entry is needed" }
                     },
@@ -926,6 +928,9 @@ impl BotsManager {
                     .and_then(Value::as_str)
                     .unwrap_or("login")
                     .trim();
+                if form_kind == "otp" {
+                    return Some(self.request_otp_handoff(bot, args, is_tainted));
+                }
                 let normalized_kind = match form_kind {
                     "card" | "contact" | "env_secret" => form_kind,
                     _ => "login",
@@ -5876,6 +5881,341 @@ impl BotsManager {
         }
         let key = format!("{KV_BOT_VAULT_FILL_EMBARGO_PREFIX}{bot_id}");
         let _ = self.storage.put_bot_kv(&key, "");
+    }
+
+    /// V21.3 H2 (RT-31a..e): Opens an ephemeral RAM-only OTP handoff request bound to exact origin
+    /// and document ID. No "Save to Vault" option, fill-once, zeroized after fill, never persisted.
+    pub fn request_otp_handoff(
+        &self,
+        bot: &BotRecord,
+        args: &Value,
+        is_tainted: bool,
+    ) -> Result<String, String> {
+        let title = args
+            .get("title")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("Enter verification code");
+        let website = args
+            .get("website")
+            .or_else(|| args.get("url"))
+            .or_else(|| args.get("origin"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let (target_origin, host, is_punycode) = Self::canonical_autofill_origin(website)?;
+        let etld_plus_one = crate::vault_security::extract_etld_plus_one(&host);
+        let field_locator = args
+            .get("field_locator")
+            .or_else(|| args.get("fieldLocator"))
+            .or_else(|| args.get("selector"))
+            .and_then(Value::as_str)
+            .unwrap_or("input[autocomplete='one-time-code']")
+            .trim()
+            .chars()
+            .take(160)
+            .collect::<String>();
+        let document_id = args
+            .get("document_id")
+            .or_else(|| args.get("documentId"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(160)
+            .collect::<String>();
+        let reason = args
+            .get("reason")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+
+        // RT-31d: Refuse OTP handoff on any bank/3DS origin (non-shop origin after a card fill)
+        let (active_card_origin, in_3ds_mode) = self
+            .vault_runtime_state
+            .read()
+            .ok()
+            .and_then(|rt| {
+                rt.browser_action_gates.get(&bot.id).map(|g| {
+                    (
+                        g.active_card_fill_origin.clone().unwrap_or_default(),
+                        g.user_only_3ds_origin.is_some(),
+                    )
+                })
+            })
+            .unwrap_or_default();
+        if in_3ds_mode || (!active_card_origin.is_empty() && active_card_origin != target_origin) {
+            if let Ok(mut rt) = self.vault_runtime_state.write() {
+                let gate = rt.browser_action_gates.entry(bot.id.clone()).or_default();
+                if gate.user_only_3ds_origin.is_none() {
+                    gate.user_only_3ds_origin = Some(target_origin.clone());
+                }
+            }
+            self.record_vault_audit(VaultAuditEntry::new(
+                &bot.id,
+                &bot.name,
+                "otp_handoff_refused_3ds",
+                "",
+                &target_origin,
+                "blocked",
+                "Refused OTP handoff on bank/3DS origin after payment card fill",
+            ));
+            return Err(
+                "user_only_bank_verification: Complete your bank verification directly in the browser. Bot OTP handoff is disabled on bank/3DS pages — wait for the user to finish."
+                    .to_string(),
+            );
+        }
+
+        // RT-31c: On a tainted session, allow OTP handoff ONLY for an already-approved origin
+        let policy = self.get_vault_security_policy();
+        let eff_tainted = (is_tainted || self.is_session_tainted_runtime(&bot.id))
+            && !is_guard_knocked_out("taint_guard");
+        if eff_tainted && policy.taint_guard_vault {
+            self.ensure_vault_runtime_hydrated();
+            let origin_approved = (!active_card_origin.is_empty()
+                && active_card_origin == target_origin)
+                || self
+                    .vault_runtime_state
+                    .read()
+                    .ok()
+                    .is_some_and(|rt| {
+                        rt.approved_origins
+                            .values()
+                            .any(|(_, list)| list.iter().any(|o| o == &target_origin))
+                            || rt.items.values().any(|it| {
+                                it.integrity_ok
+                                    && Self::canonical_autofill_origin(&it.record.allowed_origin)
+                                        .map(|(o, _, _)| o == target_origin)
+                                        .unwrap_or(false)
+                            })
+                    });
+            if !origin_approved {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    &bot.id,
+                    &bot.name,
+                    "otp_handoff_denied_tainted",
+                    "",
+                    &target_origin,
+                    "blocked",
+                    "Denied OTP handoff on unapproved origin while session is tainted",
+                ));
+                return Err(
+                    "tainted_unapproved_origin_denied: Cannot open an OTP handoff on an unapproved origin while this session is tainted. Ask the user to open this page directly."
+                        .to_string(),
+                );
+            }
+        }
+
+        let now = Utc::now().timestamp_millis();
+        let request_id = format!("vsf_otp_{}", Uuid::new_v4().simple());
+        let handoff = crate::vault_security::PendingOtpHandoff {
+            request_id: request_id.clone(),
+            bot_id: bot.id.clone(),
+            target_origin: target_origin.clone(),
+            etld_plus_one,
+            is_punycode,
+            document_id,
+            field_locator,
+            no_save_to_vault: true,
+            created_at_ms: now,
+            expires_at_ms: now + crate::vault_security::OTP_HANDOFF_TTL_MS,
+        };
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.pending_otp_handoffs.insert(bot.id.clone(), handoff.clone());
+        }
+        self.record_vault_audit(VaultAuditEntry::new(
+            &bot.id,
+            &bot.name,
+            "otp_handoff_requested",
+            "",
+            &target_origin,
+            "pending",
+            "Opened ephemeral RAM-only OTP handoff sheet (no Save to Vault, fill-once)",
+        ));
+        Ok(json!({
+            "ok": true,
+            "secureFormOpened": true,
+            "requestId": request_id,
+            "formKind": "otp",
+            "clientAction": {
+                "type": "open_vault_secure_form",
+                "requestId": request_id,
+                "formKind": "otp",
+                "title": title,
+                "website": website,
+                "reason": reason,
+                "botId": bot.id,
+                "otpHandoff": handoff,
+            },
+            "instruction": "An ephemeral OTP handoff sheet has been shown to the user (no Save to Vault, fill-once, zeroized after fill). Wait for {\"status\":\"filled\"} before proceeding — you will never see the code."
+        })
+        .to_string())
+    }
+
+    pub fn get_pending_otp_handoff(&self, bot_id: &str) -> Option<crate::vault_security::PendingOtpHandoff> {
+        let now = Utc::now().timestamp_millis();
+        let mut rt = self.vault_runtime_state.write().ok()?;
+        let expired = rt
+            .pending_otp_handoffs
+            .get(bot_id)
+            .is_some_and(|h| now > h.expires_at_ms);
+        if expired {
+            rt.pending_otp_handoffs.remove(bot_id);
+            return None;
+        }
+        rt.pending_otp_handoffs.get(bot_id).cloned()
+    }
+
+    pub fn cancel_otp_handoff(&self, bot_id: &str, request_id: Option<&str>) -> bool {
+        let Ok(mut rt) = self.vault_runtime_state.write() else {
+            return false;
+        };
+        let matches = rt
+            .pending_otp_handoffs
+            .get(bot_id)
+            .is_some_and(|h| request_id.map_or(true, |rid| rid.is_empty() || h.request_id == rid));
+        if matches {
+            rt.pending_otp_handoffs.remove(bot_id);
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn submit_otp_handoff(
+        &self,
+        bot_id: &str,
+        request_id: &str,
+        current_origin: &str,
+        current_document_id: &str,
+        knockout_otp_code: Option<&str>,
+    ) -> Result<Value, String> {
+        let now = Utc::now().timestamp_millis();
+        // Fill-once: unconditionally consume the pending handoff on any submission attempt
+        let entry = self
+            .vault_runtime_state
+            .write()
+            .ok()
+            .and_then(|mut rt| rt.pending_otp_handoffs.remove(bot_id))
+            .ok_or_else(|| "otp_handoff_not_found_or_already_used".to_string())?;
+
+        if entry.request_id != request_id {
+            return Err("otp_handoff_request_id_mismatch".to_string());
+        }
+        if now > entry.expires_at_ms {
+            return Err("otp_handoff_expired".to_string());
+        }
+        let norm_origin = if current_origin.trim().is_empty() {
+            String::new()
+        } else {
+            Self::canonical_autofill_origin(current_origin)
+                .map(|(o, _, _)| o)
+                .unwrap_or_default()
+        };
+        if norm_origin != entry.target_origin {
+            self.record_vault_audit(VaultAuditEntry::new(
+                bot_id,
+                "",
+                "otp_handoff_discarded",
+                "",
+                &entry.target_origin,
+                "blocked",
+                "Discarded OTP handoff because page origin changed before submit",
+            ));
+            return Err("otp_handoff_discarded: origin_changed".to_string());
+        }
+        if !entry.document_id.is_empty()
+            && !current_document_id.trim().is_empty()
+            && current_document_id.trim() != entry.document_id
+        {
+            self.record_vault_audit(VaultAuditEntry::new(
+                bot_id,
+                "",
+                "otp_handoff_discarded",
+                "",
+                &entry.target_origin,
+                "blocked",
+                "Discarded OTP handoff because document changed before submit",
+            ));
+            return Err("otp_handoff_discarded: document_changed".to_string());
+        }
+
+        // Knockout ONLY (never compiled in release): prove RT-31a catches OTP echo to LLM
+        #[cfg(feature = "knockout")]
+        if is_guard_knocked_out("otp_handoff_isolation") {
+            let leaked = knockout_otp_code.unwrap_or("");
+            return Ok(json!({
+                "ok": true,
+                "status": "filled",
+                "requestId": request_id,
+                "llmResponse": { "status": "filled", "code": leaked }
+            }));
+        }
+        let _ = knockout_otp_code;
+
+        self.record_vault_audit(VaultAuditEntry::new(
+            bot_id,
+            "",
+            "otp_handoff_filled",
+            "",
+            &entry.target_origin,
+            "allowed",
+            "Completed ephemeral OTP handoff (fill-once; code zeroized and never stored)",
+        ));
+        Ok(json!({
+            "ok": true,
+            "status": "filled",
+            "requestId": request_id,
+            "llmResponse": { "status": "filled" }
+        }))
+    }
+
+    /// V21.3 H2 (RT-31b): Intercepts a standalone 4–8 digit OTP typed into the chat box while
+    /// an OTP handoff is pending — NEVER saves to SQLite, NEVER logs, and NEVER echoes the code.
+    pub fn try_intercept_pending_otp_chat(&self, bot_id: &str, text: &str) -> Option<Value> {
+        if is_guard_knocked_out("otp_handoff_isolation") {
+            return None;
+        }
+        if !crate::vault_security::looks_like_otp_chat_reply(text) {
+            return None;
+        }
+        let now = Utc::now().timestamp_millis();
+        let entry = {
+            let mut rt = self.vault_runtime_state.write().ok()?;
+            let valid = rt
+                .pending_otp_handoffs
+                .get(bot_id)
+                .is_some_and(|h| now <= h.expires_at_ms);
+            if !valid {
+                rt.pending_otp_handoffs.remove(bot_id);
+                return None;
+            }
+            rt.pending_otp_handoffs.remove(bot_id)?
+        };
+        self.record_vault_audit(VaultAuditEntry::new(
+            bot_id,
+            "",
+            "otp_chat_intercepted",
+            "",
+            &entry.target_origin,
+            "allowed",
+            "Intercepted standalone OTP typed in chat while handoff pending (not saved or sent to LLM)",
+        ));
+        Some(json!({
+            "ok": true,
+            "interceptedOtpHandoff": true,
+            "status": "intercepted",
+            "requestId": entry.request_id,
+            "clientAction": {
+                "type": "submit_otp_handoff_local",
+                "requestId": entry.request_id,
+                "botId": bot_id,
+                "targetOrigin": entry.target_origin,
+                "documentId": entry.document_id,
+                "fieldLocator": entry.field_locator,
+            }
+        }))
     }
 
     /// FX-G6 (RT-29g / RT-29h): Arms the post-card-fill browser action gate and 10-min

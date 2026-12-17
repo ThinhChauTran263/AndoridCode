@@ -14,6 +14,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  AlertTriangle,
   CheckCircle2,
   CreditCard,
   Globe,
@@ -24,7 +25,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { botsApi, type BotToolCallLog } from "./botsRpc.js";
+import { botsApi, type BotToolCallLog, type PendingOtpHandoff } from "./botsRpc.js";
 import {
   detectCardBrand,
   extractDomainHost,
@@ -43,20 +44,21 @@ import { botSprings } from "./motionTokens.js";
 
 export interface VaultSecureFormRequestDetail {
   requestId?: string;
-  formKind: "login" | "card" | "contact" | "env_secret";
+  formKind: "login" | "card" | "contact" | "env_secret" | "otp";
   title?: string;
   website?: string;
   envVarName?: string;
   reason?: string;
   botId?: string;
   groupId?: string;
+  otpHandoff?: PendingOtpHandoff;
 }
 
 export interface VaultSecureFormResolution {
   requestId: string;
   botId?: string;
   groupId?: string;
-  formKind: "login" | "card" | "contact" | "env_secret";
+  formKind: "login" | "card" | "contact" | "env_secret" | "otp";
   title: string;
   status: "confirmed" | "declined";
   vaultId?: string;
@@ -109,7 +111,10 @@ export function saveVaultSecureFormStatus(
 }
 
 export function dispatchVaultSecureFormResolution(resolution: VaultSecureFormResolution): void {
-  saveVaultSecureFormStatus(resolution.requestId, resolution.status, resolution.summary);
+  // V21.3 H2: OTP handoffs are strictly ephemeral — never persisted in localStorage.
+  if (resolution.formKind !== "otp") {
+    saveVaultSecureFormStatus(resolution.requestId, resolution.status, resolution.summary);
+  }
   window.dispatchEvent(
     new CustomEvent<VaultSecureFormResolution>("androidcode:vault-secure-form-resolved", {
       detail: resolution,
@@ -130,7 +135,7 @@ export function parseVaultSecureFormFromToolCall(
         : parsed;
     const rawKind = String(ca.formKind ?? parsed.formKind ?? "login");
     const formKind: VaultSecureFormRequestDetail["formKind"] =
-      rawKind === "card" || rawKind === "contact" || rawKind === "env_secret"
+      rawKind === "card" || rawKind === "contact" || rawKind === "env_secret" || rawKind === "otp"
         ? rawKind
         : "login";
     const requestId =
@@ -143,6 +148,10 @@ export function parseVaultSecureFormFromToolCall(
       envVarName: typeof ca.envVarName === "string" ? ca.envVarName : undefined,
       reason: typeof ca.reason === "string" ? ca.reason : undefined,
       botId: typeof ca.botId === "string" && ca.botId ? ca.botId : fallbackBotId,
+      otpHandoff:
+        ca.otpHandoff && typeof ca.otpHandoff === "object"
+          ? (ca.otpHandoff as PendingOtpHandoff)
+          : undefined,
     };
   } catch {
     return {
@@ -337,6 +346,7 @@ export function BotVaultSecureFormModal() {
   const [city, setCity] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [otpCode, setOtpCode] = useState("");
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
@@ -348,7 +358,7 @@ export function BotVaultSecureFormModal() {
           detail.requestId ||
           `vsf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       });
-      setSaveToVault(true);
+      setSaveToVault(detail.formKind !== "otp");
       setSavedReceipt(null);
       setErrorMsg(null);
       setWebsite(detail.website ?? "");
@@ -363,6 +373,7 @@ export function BotVaultSecureFormModal() {
       setCity("");
       setPhone("");
       setEmail("");
+      setOtpCode("");
     };
     window.addEventListener("androidcode:open-vault-secure-form", onOpen);
     return () => window.removeEventListener("androidcode:open-vault-secure-form", onOpen);
@@ -378,11 +389,21 @@ export function BotVaultSecureFormModal() {
     setSecretVal("");
     setCardNumber("");
     setCvv("");
+    setOtpCode("");
     setSavedReceipt(null);
     setReq(null);
   };
 
+  const isOtp = req.formKind === "otp";
+  const otpMeta = req.otpHandoff;
+
   const handleDecline = (afterSave = false) => {
+    if (isOtp) {
+      setOtpCode("");
+      if (req.botId) {
+        void botsApi.cancelOtpHandoff(req.botId, activeRequestId).catch(() => {});
+      }
+    }
     const notificationText = afterSave
       ? `I saved "${savedReceipt?.label || activeTitle}" privately to Vault, but I declined continuing this step for "${activeTitle}". Pause here and wait for my next instruction.`
       : `I declined the Vault secure form request for "${activeTitle}". Do not ask for raw passwords, cards, or secrets in plain chat — ask me how I want to proceed or suggest an alternative.`;
@@ -453,6 +474,98 @@ export function BotVaultSecureFormModal() {
       let label = "";
       let summaryLine = "";
       let kindLabel = "entry";
+
+      if (req.formKind === "otp") {
+        const rawCode = otpCode.trim().replace(/[\s-]/g, "");
+        // Wipe React state immediately before any async call
+        setOtpCode("");
+        if (!rawCode) {
+          setErrorMsg("Enter the verification code.");
+          setSaving(false);
+          return;
+        }
+        const expectedOrigin = (otpMeta?.targetOrigin || "").trim();
+        const expectedDocId = (otpMeta?.documentId || "").trim();
+        const fieldLocator = (otpMeta?.fieldLocator || "input[autocomplete='one-time-code']").trim();
+        const win = window as unknown as {
+          AndroidCodeBridge?: {
+            getCurrentPreviewDocument?: () => string;
+            submitOtpHandoff?: (o: string, d: string, l: string, c: string) => string;
+          };
+        };
+        let curOrigin = expectedOrigin;
+        let curDocId = expectedDocId;
+        const docRaw = win.AndroidCodeBridge?.getCurrentPreviewDocument?.();
+        if (docRaw) {
+          try {
+            const parsedDoc = JSON.parse(docRaw) as { origin?: string; documentId?: string };
+            if (parsedDoc.origin) curOrigin = parsedDoc.origin.trim();
+            if (parsedDoc.documentId) curDocId = parsedDoc.documentId.trim();
+          } catch {
+            // ignore malformed bridge response
+          }
+        }
+        const originMismatch =
+          Boolean(expectedOrigin) &&
+          Boolean(curOrigin) &&
+          curOrigin.toLowerCase() !== expectedOrigin.toLowerCase();
+        const docMismatch =
+          Boolean(expectedDocId) && Boolean(curDocId) && curDocId !== expectedDocId;
+        if (originMismatch || docMismatch) {
+          if (req.botId) {
+            void botsApi.cancelOtpHandoff(req.botId, activeRequestId).catch(() => {});
+          }
+          setErrorMsg("Page origin or document changed — code discarded for safety.");
+          setSaving(false);
+          return;
+        }
+        if (win.AndroidCodeBridge?.submitOtpHandoff) {
+          const bridgeRaw = win.AndroidCodeBridge.submitOtpHandoff(
+            expectedOrigin,
+            expectedDocId,
+            fieldLocator,
+            rawCode,
+          );
+          try {
+            const bridgeRes = JSON.parse(bridgeRaw || "{}") as { discarded?: boolean; error?: string };
+            if (bridgeRes.discarded) {
+              if (req.botId) {
+                void botsApi.cancelOtpHandoff(req.botId, activeRequestId).catch(() => {});
+              }
+              setErrorMsg("Page origin or document changed — code discarded for safety.");
+              setSaving(false);
+              return;
+            }
+          } catch {
+            // ignore parse error
+          }
+        }
+        if (req.botId) {
+          try {
+            await botsApi.submitOtpHandoff({
+              botId: req.botId,
+              requestId: activeRequestId,
+              currentOrigin: curOrigin || expectedOrigin,
+              currentDocumentId: curDocId || expectedDocId,
+              filled: true,
+            });
+          } catch {
+            // daemon notified best-effort; never re-expose code
+          }
+        }
+        dispatchVaultSecureFormResolution({
+          requestId: activeRequestId,
+          botId: req.botId,
+          groupId: req.groupId,
+          formKind: "otp",
+          title: activeTitle,
+          status: "confirmed",
+          summary: "One-time code filled directly · Zeroized",
+          botNotificationText: '{"status":"filled"}',
+        });
+        resetAndClose();
+        return;
+      }
 
       if (req.formKind === "login") {
         const host = extractDomainHost(website);
@@ -635,6 +748,7 @@ export function BotVaultSecureFormModal() {
             </div>
             <button
               type="button"
+              data-testid="vault-secure-form-close"
               onClick={resetAndClose}
               aria-label="Close Secure Form"
               className="flex size-8 items-center justify-center rounded-full text-foreground-subtle hover:bg-surface hover:text-foreground"
@@ -685,7 +799,53 @@ export function BotVaultSecureFormModal() {
                   <p className="text-[13px] leading-relaxed text-foreground-subtle">{req.reason}</p>
                 ) : null}
 
-                {req.formKind === "login" ? (
+                {req.formKind === "otp" ? (
+                  <div className="space-y-3">
+                    <div className="rounded-xl border border-border/75 bg-surface/75 px-3.5 py-2.5 text-[12px]">
+                      <div className="text-[11px] uppercase tracking-wide text-foreground-subtle">
+                        Destination origin
+                      </div>
+                      <div className="mt-0.5 break-all font-mono text-[12.5px] font-semibold text-foreground">
+                        {otpMeta?.targetOrigin || website || "Unknown origin"}
+                      </div>
+                      {otpMeta?.etldPlusOne ? (
+                        <div className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#2563EB]/12 px-2 py-0.5 text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                          <Globe className="size-3" />
+                          <span>{otpMeta.etldPlusOne}</span>
+                        </div>
+                      ) : null}
+                    </div>
+                    {otpMeta?.isPunycode ? (
+                      <div className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/12 px-3 py-2 text-[12px] text-amber-800 dark:text-amber-300">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                        <span>
+                          IDN / Punycode domain warning — inspect the exact origin above to confirm
+                          this is not a look-alike site.
+                        </span>
+                      </div>
+                    ) : null}
+                    <div className="space-y-1">
+                      <label className="text-[12.5px] font-medium text-foreground-subtle">
+                        One-time verification code
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={12}
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value)}
+                        placeholder="123456"
+                        data-testid="otp-handoff-input"
+                        className={`${INPUT_CLS} font-mono text-[18px] tracking-[0.2em]`}
+                      />
+                    </div>
+                    <p className="text-[11.5px] text-foreground-subtle">
+                      Fill-once only. Never saved to Vault, chat history, or shown to your Bot, and
+                      cleared immediately if the page changes.
+                    </p>
+                  </div>
+                ) : req.formKind === "login" ? (
                   <>
                     <div className="space-y-1">
                       <label className="text-[12.5px] font-medium text-foreground-subtle">
@@ -854,15 +1014,17 @@ export function BotVaultSecureFormModal() {
                   </>
                 )}
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-surface/65 px-3.5 py-2.5 text-[13px] text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={saveToVault}
-                    onChange={(e) => setSaveToVault(e.target.checked)}
-                    className="size-4 accent-[#2563EB]"
-                  />
-                  <span>Securely save to AndroidCode Vault</span>
-                </label>
+                {!isOtp ? (
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl bg-surface/65 px-3.5 py-2.5 text-[13px] text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={saveToVault}
+                      onChange={(e) => setSaveToVault(e.target.checked)}
+                      className="size-4 accent-[#2563EB]"
+                    />
+                    <span>Securely save to AndroidCode Vault</span>
+                  </label>
+                ) : null}
 
                 {errorMsg ? (
                   <p className="text-[12.5px] font-medium text-rose-600 dark:text-rose-400">
@@ -907,12 +1069,20 @@ export function BotVaultSecureFormModal() {
                 <button
                   type="button"
                   disabled={saving}
-                  data-testid="vault-secure-form-submit"
+                  data-testid={isOtp ? "otp-handoff-submit" : "vault-secure-form-submit"}
                   onClick={() => void handleSubmit()}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4.5 py-2 text-[13px] font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-45 active:scale-95"
                 >
                   <ShieldCheck className="size-3.5" />
-                  <span>{saving ? "Saving…" : "Save securely"}</span>
+                  <span>
+                    {saving
+                      ? isOtp
+                        ? "Filling…"
+                        : "Saving…"
+                      : isOtp
+                        ? "Fill one-time code"
+                        : "Save securely"}
+                  </span>
                 </button>
               </>
             )}

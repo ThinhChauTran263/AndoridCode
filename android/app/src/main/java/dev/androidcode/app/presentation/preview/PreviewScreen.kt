@@ -1404,6 +1404,7 @@ fun PreviewScreen(
                                         favicon: Bitmap?,
                                     ) {
                                         val startedUrl = url.orEmpty()
+                                        PreviewOtpHandoffHolder.updateActiveDocument(view, startedUrl)
                                         if (cardFillOrigin.isNotBlank() && startedUrl.isNotBlank()) {
                                             val startedOrigin = extractBrowserOrigin(startedUrl)
                                             if (startedOrigin.isNotBlank() && startedOrigin != cardFillOrigin) {
@@ -1554,9 +1555,11 @@ fun PreviewScreen(
                         },
                         update = { view ->
                             webViewRef = view
+                            PreviewOtpHandoffHolder.updateActiveDocument(view, view.url ?: activeTab.url)
                         },
                         onRelease = { view ->
                             if (webViewRef === view) webViewRef = null
+                            PreviewOtpHandoffHolder.clearActiveWebView(view)
                             safeDestroyWebView(view)
                         },
                     )
@@ -2037,6 +2040,138 @@ private fun vaultHostMatchesAllowed(currentHost: String, allowedDomains: List<St
         val clean = raw.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
         if (clean.isEmpty()) return@any false
         currentHost == clean || (curReg.isNotEmpty() && curReg == registrableDomainForHost(clean))
+    }
+}
+
+private fun buildOtpHandoffFillJs(
+    expectedOrigin: String,
+    fieldLocator: String,
+    codeChars: CharArray,
+): String {
+    val payload = org.json.JSONObject().apply {
+        put("expectedOrigin", expectedOrigin.trim().lowercase())
+        put("locator", fieldLocator.trim().ifEmpty { "input[autocomplete='one-time-code']" })
+        put("code", String(codeChars))
+    }
+    val serialized = payload.toString()
+    return """
+        (function() {
+          try {
+            var p = $serialized;
+            var proto = (window.location && window.location.protocol) || '';
+            var curOrigin = ((window.location && window.location.origin) || '').toLowerCase();
+            if (!curOrigin || curOrigin === 'null' || proto === 'about:' || proto === 'data:' || proto === 'javascript:' || proto === 'blob:' || (window.frameElement && window.frameElement.hasAttribute && window.frameElement.hasAttribute('srcdoc'))) {
+              return JSON.stringify({ filled: 0, discarded: true, error: 'opaque_origin' });
+            }
+            if (window !== window.top) {
+              try {
+                if ((window.top.location.origin || '').toLowerCase() !== curOrigin) {
+                  return JSON.stringify({ filled: 0, discarded: true, error: 'cross_origin_frame' });
+                }
+              } catch (_e) {
+                return JSON.stringify({ filled: 0, discarded: true, error: 'cross_origin_frame' });
+              }
+            }
+            if (p.expectedOrigin && curOrigin !== p.expectedOrigin) {
+              return JSON.stringify({ filled: 0, discarded: true, error: 'origin_changed' });
+            }
+            var el = null;
+            try { el = document.querySelector(p.locator); } catch (_e) {}
+            if (!el) el = document.querySelector('input[autocomplete="one-time-code"], input[name*="otp" i], input[id*="otp" i]');
+            if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) {
+              return JSON.stringify({ filled: 0, error: 'field_not_found' });
+            }
+            var rect = el.getBoundingClientRect();
+            var cs = window.getComputedStyle(el);
+            if (!rect || rect.width <= 0 || rect.height <= 0 || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01) {
+              return JSON.stringify({ filled: 0, error: 'hidden_field' });
+            }
+            var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            if (setter) setter.call(el, p.code); else el.value = p.code;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            p.code = '';
+            return JSON.stringify({ filled: 1 });
+          } catch (err) {
+            return JSON.stringify({ filled: 0, error: String(err && err.message || err) });
+          }
+        })();
+    """.trimIndent()
+}
+
+/**
+ * V21.3 H2 (RT-31a..e): Process-local ephemeral carrier bridging the trusted app UI
+ * OTP handoff sheet directly into the live In-App Browser WebView without passing the
+ * code through Compose state, SQLite, daemon RPC, or the LLM. Always zeroizes `CharArray`.
+ */
+internal object PreviewOtpHandoffHolder {
+    private val lock = Any()
+    private val docSeq = java.util.concurrent.atomic.AtomicLong(0L)
+    private var activeWebView: java.lang.ref.WeakReference<WebView>? = null
+    private var activeUrl: String = ""
+    private var activeOrigin: String = ""
+    private var activeDocumentId: String = ""
+
+    fun updateActiveDocument(webView: WebView?, url: String?) {
+        val cleanUrl = url.orEmpty().trim()
+        synchronized(lock) {
+            if (webView != null) {
+                activeWebView = java.lang.ref.WeakReference(webView)
+            }
+            if (cleanUrl.isNotEmpty() && cleanUrl != activeUrl) {
+                activeUrl = cleanUrl
+                activeOrigin = extractBrowserOrigin(cleanUrl)
+                activeDocumentId = "doc_${docSeq.incrementAndGet()}"
+            }
+        }
+    }
+
+    fun clearActiveWebView(webView: WebView?) {
+        synchronized(lock) {
+            if (webView == null || activeWebView?.get() === webView) {
+                activeWebView = null
+                activeUrl = ""
+                activeOrigin = ""
+                activeDocumentId = ""
+            }
+        }
+    }
+
+    fun getCurrentDocumentJson(): String {
+        val (orig, doc) = synchronized(lock) { activeOrigin to activeDocumentId }
+        return org.json.JSONObject().apply {
+            put("origin", orig)
+            put("documentId", doc)
+        }.toString()
+    }
+
+    fun submitOtpHandoff(
+        expectedOrigin: String,
+        expectedDocumentId: String,
+        fieldLocator: String,
+        rawCode: CharArray,
+    ): String {
+        try {
+            val expOrig = expectedOrigin.trim().lowercase()
+            val expDoc = expectedDocumentId.trim()
+            val (wv, curOrig, curDoc) = synchronized(lock) {
+                Triple(activeWebView?.get(), activeOrigin.lowercase(), activeDocumentId)
+            }
+            if (expOrig.isNotEmpty() && curOrig.isNotEmpty() && curOrig != expOrig) {
+                return """{"ok":false,"discarded":true,"error":"origin_changed"}"""
+            }
+            if (expDoc.isNotEmpty() && curDoc.isNotEmpty() && curDoc != expDoc) {
+                return """{"ok":false,"discarded":true,"error":"document_changed"}"""
+            }
+            if (wv == null) {
+                return """{"ok":false,"error":"preview_not_open"}"""
+            }
+            val script = buildOtpHandoffFillJs(expOrig, fieldLocator, rawCode)
+            wv.post { wv.evaluateJavascript(script, null) }
+            return """{"ok":true,"status":"filled"}"""
+        } finally {
+            rawCode.fill('\u0000')
+        }
     }
 }
 

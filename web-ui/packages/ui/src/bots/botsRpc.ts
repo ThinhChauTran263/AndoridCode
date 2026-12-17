@@ -980,12 +980,26 @@ export interface BotDetailResponse {
   clientActions?: BotClientAction[];
 }
 
+export interface PendingOtpHandoff {
+  requestId: string;
+  botId: string;
+  targetOrigin: string;
+  etldPlusOne: string;
+  isPunycode: boolean;
+  documentId: string;
+  fieldLocator: string;
+  noSaveToVault: boolean;
+  createdAtMs?: number;
+  expiresAtMs: number;
+}
+
 export interface BotClientAction {
   type:
     | "open_in_app_browser"
     | "open_native_terminal"
     | "open_bot_file"
-    | "open_vault_secure_form";
+    | "open_vault_secure_form"
+    | "submit_otp_handoff_local";
   url?: string;
   title?: string;
   workspacePath?: string;
@@ -998,10 +1012,14 @@ export interface BotClientAction {
   openInBrowser?: boolean;
   vaultAutofill?: Record<string, unknown>;
   requestId?: string;
-  formKind?: "login" | "card" | "contact" | "env_secret";
+  formKind?: "login" | "card" | "contact" | "env_secret" | "otp";
   website?: string;
   envVarName?: string;
   reason?: string;
+  otpHandoff?: PendingOtpHandoff;
+  targetOrigin?: string;
+  documentId?: string;
+  fieldLocator?: string;
 }
 
 export interface TemplateExportResponse {
@@ -1391,6 +1409,21 @@ export const botsApi = {
     botsCall<{ items: BotVaultItem[] }>(
       "bots.deleteVaultItem",
       botId ? { itemId, botId } : { itemId },
+    ),
+  getPendingOtpHandoff: (botId: string) =>
+    botsCall<{ ok: boolean; pending: PendingOtpHandoff | null }>("bots.getPendingOtpHandoff", { botId }),
+  cancelOtpHandoff: (botId: string, requestId?: string) =>
+    botsCall<{ ok: boolean; cancelled: boolean }>("bots.cancelOtpHandoff", { botId, requestId }),
+  submitOtpHandoff: (payload: {
+    botId: string;
+    requestId: string;
+    currentOrigin: string;
+    currentDocumentId?: string;
+    filled: boolean;
+  }) =>
+    botsCall<{ ok: boolean; status?: string; llmResponse?: { status: string } }>(
+      "bots.submitOtpHandoff",
+      payload,
     ),
   getVaultSecurityPolicy: () =>
     botsCall<{ ok: boolean; policy: VaultSecurityPolicy }>("bots.getVaultSecurityPolicy"),

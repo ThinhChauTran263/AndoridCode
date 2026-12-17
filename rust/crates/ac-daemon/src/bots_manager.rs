@@ -1454,6 +1454,13 @@ impl BotsManager {
         if trimmed.is_empty() {
             return Err(RpcError::invalid_params("Message text cannot be empty"));
         }
+        // V21.3 H2 (RT-31b): Defense-in-depth local interception of a standalone OTP typed in
+        // chat while an OTP handoff is pending — before SQLite persistence or any LLM call.
+        if source == "chat" {
+            if let Some(intercepted) = self.try_intercept_pending_otp_chat(bot_id, trimmed) {
+                return Ok(intercepted);
+            }
+        }
         let bot = self
             .storage
             .get_bot(bot_id)
