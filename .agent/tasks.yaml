@@ -1063,14 +1063,33 @@ tasks:
     phase: 2
     depends: [P2-01, P2-04]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Thiết kế 4.2, 5.1, Phụ lục C.8"]
     dod:
       - "hosts.toml (không secret), probe 1 lệnh ra Capabilities, màn hình Settings -> Hosts (TOFU fingerprint, test connection, copy public key)"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P2-05/REPORT.md"
+      - ".agent/evidence/MERGE-2/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-2/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-2/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-2/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-2/attempt1-anti-fake-pem-literal.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-2/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-2/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-2/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-2/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-2/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-2/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
+      - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
+      - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
+    commits: ["d086fff9", "c5066aab"]
+    flags: [NEEDS_DEVICE]
 
   - id: P2-06
     type: feature
@@ -1169,14 +1188,33 @@ tasks:
     phase: 3
     depends: [P2-05]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3"]
     dod:
       - "ContainerRuntime (None/Docker/Podman/Kiri) với ContainerSpec; chỉ viết adapter kiri sau khi xác minh CLI + license"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P3-01/REPORT.md"
+      - ".agent/evidence/MERGE-2/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-2/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-2/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-2/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-2/attempt1-anti-fake-pem-literal.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-2/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-2/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-2/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-2/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-2/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-2/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
+      - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
+      - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
+    commits: ["182a9ef7", "3ff034d3"]
+    flags: [NEEDS_HOST, KIRI_UNVERIFIED]
 
   - id: P3-02
     type: feature

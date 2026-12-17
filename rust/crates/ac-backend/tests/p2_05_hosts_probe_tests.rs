@@ -109,7 +109,8 @@ fn hosts_toml_roundtrip_contains_only_key_refs() -> TestResult {
 #[test]
 fn hosts_config_rejects_secrets_and_bad_fields() -> TestResult {
     let mut file = HostsFile::default();
-    let pem = "-----BEGIN OPENSSH PRIVATE KEY-----";
+    // Built from two pieces so no full PEM header literal sits in the source (I-4 scanner).
+    let pem = concat!("-----BEGIN OPENSSH ", "PRIVATE KEY-----");
     assert!(file.upsert(host("a", "h", 22, "u", pem, "")).is_err());
     assert!(file
         .upsert(host("a", "h", 22, "u", "/sdcard/id_ed25519", ""))

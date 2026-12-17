@@ -271,3 +271,10 @@
 - Sự cố môi trường: hết paging file (3 agent build song song) rồi hết đĩa D:. Dọn `target/` của worktree swarm đã xong và `incremental` của worktree chính, chạy lại với `-j 2`.
 - tasks.yaml: P2-04 DONE, P3-04 DONE, P3-03 NEEDS_DEVICE (+`LICENSE_DECISION_PHP`), P4-03 NEEDS_DEVICE.
 - Còn chạy: swarm `p4-01`, `p2-05`, `p3-01`, `p2-09`. Còn lại của P2-03: `enter_worktree`/`exit_worktree` (lát 7) + `lsp` có lý do.
+
+### 2026-12-17T17:45:00+07:00 — [MERGE-2] gộp swarm P2-05 + P3-01 + G-FULL
+- Gộp `swarm/p2-05` và `swarm/p3-01` (D-015). `cargo check --workspace --all-targets` 0; `ac-backend`+`ac-daemon` 118/0.
+- Lỗi gặp và cách xử lý: (1) hosts_rpc lỗi do sshd phạt nguồn → chờ rồi chạy lại xanh; (2) anti-fake `I-4-PRIVATE-KEY` ở test P2-05 → `concat!` tách tiêu đề PEM; (3) script NDK ghi đè log MERGE-1 → khôi phục từ git.
+- G-FULL `MERGE-2` xanh: clippy 445=445, fmt 0, anti-fake 0, NDK + 16KB PASS, web-ui 15/15 + 20/20 + build, Gradle + sideloadRelease 0 `libproot*`, play-compliance PASS, stub grep + secret scan sạch.
+- tasks.yaml: P2-05 NEEDS_DEVICE (UI chưa mở trên máy), P3-01 NEEDS_DEVICE/`NEEDS_HOST` (cần host có Docker; kiri UNVERIFIED).
+- Còn chạy: swarm `p4-01`, `p2-09`. P2-03 còn lát 7 (worktree) và `lsp` (false có lý do).

@@ -64,3 +64,9 @@
 - Quét secret `grep -l 'BEGIN .*PRIVATE KEY'` khớp 9 log `cargo fmt --check` vì chuỗi `[REDACTED_PRIVATE_KEY]` trong một test có sẵn. Dùng kiểm thân khóa/token (`gfull-secret-scan-body.log`) làm kết luận.
 - Ổ D: gần đầy: `runtime-4-tier/rust/target` ~80 GB. Cần con người dọn hoặc cho thêm dung lượng nếu muốn build song song nhiều agent.
 - `pnpm-lock.yaml` thêm 63 dòng cho `wasm-runtime` (pyodide, PGlite, sql.js, ws, các gói types).
+
+## 2026-12-17 (gộp P2-05, P3-01)
+- **UNVERIFIED (P3-01):** CLI và giấy phép của kiri trên host Linux chưa xác minh được từ máy này; không có adapter. `podman version --format` chưa thử trên Podman thật.
+- Báo cáo P2-05 ghi "chưa chạy clippy baseline 174acbdf lại để so"; đã bù bằng so tập lỗi workspace (445 = 445, 0 lỗi mới) ở G-FULL `MERGE-2`.
+- `@zcode/session-control` vẫn không có test (xem mục trước).
+- sshd test dùng chung có `PerSourcePenalties`: chạy test SSH nhiều lần liên tiếp từ 127.0.0.1 làm sshd từ chối tạm. Dùng `--test-threads=1`, chờ vài phút nếu thấy `Not allowed at this time`.

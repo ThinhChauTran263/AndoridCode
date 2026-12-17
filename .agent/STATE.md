@@ -66,3 +66,7 @@
 ## Cập nhật 2026-12-17T17:25+07:00
 - Gộp swarm P2-04 (DONE), P3-04 (DONE), P3-03 (NEEDS_DEVICE), P4-03 (NEEDS_DEVICE) vào `runtime-4-tier` @ `977db019`; G-FULL MERGE-1 xanh (D-014).
 - Đang chạy: swarm `p4-01`, `p2-05`, `p3-01`, `p2-09`. P2-03 còn lát 7 (worktree). Ổ D: gần đầy, dùng `-j 2`.
+
+## Cập nhật 2026-12-17T17:45+07:00
+- Gộp P2-05 (NEEDS_DEVICE) và P3-01 (NEEDS_DEVICE/NEEDS_HOST) vào `runtime-4-tier`; G-FULL MERGE-2 xanh (D-015).
+- Đang chạy: swarm `p4-01`, `p2-09`. P2-03 còn lát 7. Test SSH: tránh chạy dồn dập (sshd phạt nguồn).
