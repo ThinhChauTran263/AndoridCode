@@ -264,3 +264,10 @@
 - Red→green: `red-edit.log` 101, `red-cd.log` 101 → xanh `green-edit.log`/`green-cd.log` exit 0 (edit 2/2, cd 2/2, gate 1/1, kèm shell 3/3 và jobs 2/2). Lần thử lỗi: `attempt1-approval-timeout.log` (test `../` trong patch chờ phê duyệt, hành vi có sẵn, bỏ bước đó), `attempt1-cd-shell-cwd.log` (lỗi loại A thật: shell remote bỏ qua cwd của `cd`, đã sửa), `attempt2-cd-test-dot.log` (test sai: `cd .` không về gốc, đổi sang `cd ../..`).
 - G-FAST `P2-03-S6`: `cargo test -p ac-agent -p ac-tools` exit 0 (113/0/1 ignored có sẵn). Clippy 101 có sẵn (21=21, 0 mới). fmt-regressions 0. anti-fake 0. TEST_CHANGED P1-05 (D-013).
 - Còn lại của P2-03: `enter_worktree`/`exit_worktree` (lát 7), rồi G-FULL. `lsp` giữ false có lý do (D-012).
+
+### 2026-12-17T17:25:00+07:00 — [MERGE-1] gộp swarm P2-04, P3-04, P3-03, P4-03 + G-FULL
+- Gộp `--no-ff` 4 nhánh (xung đột `ac-backend/src/lib.rs`, giữ `sync` + `termux`), D-014. `cargo check --workspace --all-targets` exit 0; `cargo test -p ac-backend` 53/0.
+- G-FULL `MERGE-1`: workspace 671/0/1 ignored; clippy 445=445; fmt-regressions 0; anti-fake 0; NDK + 16KB PASS; web-ui 15/15 + 20/20, build 0; Gradle + sideloadRelease 0 `libproot*`; play-compliance PASS; stub grep + secret scan sạch.
+- Sự cố môi trường: hết paging file (3 agent build song song) rồi hết đĩa D:. Dọn `target/` của worktree swarm đã xong và `incremental` của worktree chính, chạy lại với `-j 2`.
+- tasks.yaml: P2-04 DONE, P3-04 DONE, P3-03 NEEDS_DEVICE (+`LICENSE_DECISION_PHP`), P4-03 NEEDS_DEVICE.
+- Còn chạy: swarm `p4-01`, `p2-05`, `p3-01`, `p2-09`. Còn lại của P2-03: `enter_worktree`/`exit_worktree` (lát 7) + `lsp` có lý do.

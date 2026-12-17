@@ -1,0 +1,16 @@
+
+> @zcode/session-control@ test D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\web-ui\packages\session-control
+> vitest run --config vitest.config.ts
+
+
+ RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/web-ui/packages/session-control
+
+No test files found, exiting with code 1
+
+include: test/**/*.test.ts, src/**/contract.test.ts
+exclude:  **/node_modules/**, **/.git/**
+
+D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\web-ui\packages\session-control:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @zcode/session-control@ test: `vitest run --config vitest.config.ts`
+Exit status 1
+ WARN   Local package.json exists, but node_modules missing, did you mean to install?

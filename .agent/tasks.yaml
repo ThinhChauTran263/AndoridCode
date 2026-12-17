@@ -1015,7 +1015,7 @@ tasks:
       - ".agent/evidence/P2-03-S6/anti-fake.log"
       - ".agent/evidence/P2-03-S6/slice6-invariant-review.md"
       - ".agent/evidence/P2-03-S6/secret-scan.log"
-    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0", "b8f4225c7bac27770bd021374fdb861eec8730e3", "12e67e5ada2307cf33422561671b6b6f93d3f50a", "3d2d7c3ab03cd26ab3ccd3f2e3b87e07a8d9ccc7"]
+    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0", "b8f4225c7bac27770bd021374fdb861eec8730e3", "12e67e5ada2307cf33422561671b6b6f93d3f50a", "3d2d7c3ab03cd26ab3ccd3f2e3b87e07a8d9ccc7", "1be0bfaade0917963301c561ffc3333dcce60643"]
     flags: [TEST_CHANGED]
 
   - id: P2-04
@@ -1026,13 +1026,33 @@ tasks:
     phase: 2
     depends: [P2-01, P1-06]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 4.3", "Kế hoạch Đợt 2"]
     dod:
       - "RemotePortDetector (parse output + ss/lsof 3s) + PortForwarder (direct-tcpip 127.0.0.1) hỗ trợ WebSocket/HMR"
-    evidence: []
-    commits: []
+    evidence:
+      - ".agent/evidence/P2-04/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["174acbdf8b0f", "977db019"]
     flags: []
 
   - id: P2-05
@@ -1183,14 +1203,34 @@ tasks:
     phase: 3
     depends: [P1-13]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Thiết kế 1.9", "Kế hoạch 4.1, Đợt 3"]
     dod:
       - "Web Worker runtime cho Pyodide, PGlite, sql.js (+ php-wasm), tool run_wasm, timeout 60s, output cap 1MB, REPL trong Terminal"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P3-03/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["7af9c845", "977db019"]
+    flags: [NEEDS_DEVICE, LICENSE_DECISION_PHP]
 
   - id: P3-04
     type: feature
@@ -1200,13 +1240,33 @@ tasks:
     phase: 3
     depends: [P2-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 4.3", "Kế hoạch 4.5, Đợt 3"]
     dod:
       - "Đồng bộ diff theo SHA-256 loại trừ node_modules/target/.venv/dist/.git/objects, xung đột giữ bản host + lưu .conflict-<ts>"
-    evidence: []
-    commits: []
+    evidence:
+      - ".agent/evidence/P3-04/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["faa3fa91", "977db019"]
     flags: []
 
   - id: P3-05
@@ -1269,14 +1329,34 @@ tasks:
     phase: 4
     depends: [P2-01, P2-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Thiết kế 2.5, Phụ lục C.6", "Kế hoạch 4.2, Đợt 4"]
     dod:
       - "Viết lại ExternalTermuxBackend qua SshCore 127.0.0.1:8022 + phụ trợ RUN_COMMAND; quyền Termux chỉ ở src/sideload/AndroidManifest.xml (I-2)"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P4-03/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["671957a8", "977db019"]
+    flags: [NEEDS_DEVICE]
 
   - id: P4-04
     type: feature

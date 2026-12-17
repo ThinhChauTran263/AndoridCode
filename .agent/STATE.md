@@ -62,3 +62,7 @@
 
 ## Cập nhật 2026-12-17T16:55+07:00
 - P2-03 lát 6/6b xong G-FAST (D-013): `apply_patch`/`multi_edit`/`cd` remote_safe=true. Còn `enter_worktree`/`exit_worktree` (lát 7) và `lsp` (false có lý do, D-012), sau đó G-FULL rồi đóng P2-03.
+
+## Cập nhật 2026-12-17T17:25+07:00
+- Gộp swarm P2-04 (DONE), P3-04 (DONE), P3-03 (NEEDS_DEVICE), P4-03 (NEEDS_DEVICE) vào `runtime-4-tier` @ `977db019`; G-FULL MERGE-1 xanh (D-014).
+- Đang chạy: swarm `p4-01`, `p2-05`, `p3-01`, `p2-09`. P2-03 còn lát 7 (worktree). Ổ D: gần đầy, dùng `-j 2`.

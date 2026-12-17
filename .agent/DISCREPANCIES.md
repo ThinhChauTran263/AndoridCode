@@ -57,3 +57,10 @@
 
 ## Cập nhật 2026-12-17T16:00+07:00 (P2-03 lát 2)
 - **B-08 (S3, test chập chờn do tải):** `ac-daemon/tests/zcode_bridge_daemon_tests.rs::ws_bridge_terminal_spawn_write_data_and_close` FAIL một lần trong G-FULL `P2-03-S2` (chờ WS frame quá 10 giây, suite mất 11,03 giây). Lúc đó `cargo test --workspace` chạy song song trong khi 3 agent swarm cũng đang build. Lát 2 không đụng `ac-daemon`/`ac-pty`. Chạy riêng 5/5 PASS, suite song song 25/25 PASS (`P2-03-S2/rerun-ws-bridge-flake.log`). Chạy lại nguyên lệnh G-FULL `cargo test --workspace --no-fail-fast`: exit 0, 642 pass / 0 fail / 1 ignored có sẵn (`P2-03-S2/gfull-cargo-test-workspace-rerun.log`). Baseline BUG-4: suite PASS 25/25 trong 4,78 giây. Không nới timeout (2B mục 3). Đề xuất về sau: không chạy G-FULL cùng lúc với build của swarm.
+
+## 2026-12-17 (gộp swarm)
+- **Test sshd dùng chung cấm TCP forwarding** (`AllowTcpForwarding no`, không được cấu hình lại). Test P2-04 chạy sshd tạm có bật forwarding ngay trong container bằng `docker exec`. Nên có container test riêng cho forwarding ở các đợt sau.
+- `@zcode/session-control` không có thư mục `test/` nên `pnpm -r test` thoát mã 1 ("No test files found"); gói này không đổi từ lúc bàn giao. G-FULL chỉ chạy gói có test (`preview-engine`, `wasm-runtime`).
+- Quét secret `grep -l 'BEGIN .*PRIVATE KEY'` khớp 9 log `cargo fmt --check` vì chuỗi `[REDACTED_PRIVATE_KEY]` trong một test có sẵn. Dùng kiểm thân khóa/token (`gfull-secret-scan-body.log`) làm kết luận.
+- Ổ D: gần đầy: `runtime-4-tier/rust/target` ~80 GB. Cần con người dọn hoặc cho thêm dung lượng nếu muốn build song song nhiều agent.
+- `pnpm-lock.yaml` thêm 63 dòng cho `wasm-runtime` (pyodide, PGlite, sql.js, ws, các gói types).
