@@ -1411,9 +1411,13 @@ tasks:
       - ".agent/evidence/MERGE-P2-10/check-invariants.log"
       - ".agent/evidence/MERGE-P2-10/check-anti-fake.log"
       - "docs/spike/REPORT-dot0.md"
+      - ".agent/evidence/P2-10-live/fastapi-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/go-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/rust-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/logcat-p004-run2.log"
     commits: ["e329bee4"]
-    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "FASTAPI_GO_RUST_UNVERIFIED"]
-    notes: "KHONG DONE: xem .agent/evidence/P2-10/ACCEPTANCE.md. Dat: SSH host-level (Docker sshd that, p2_10 5/5), UI Hosts/Runtime tren emulator, verify-16kb. Thieu: FastAPI + Go/Rust trong PRoot (khong co log), HMR that trong Browser app, S10 khong cam (chay lai Vite voi kiem chat), may A16/17 that. Da gop wiring swarm/p2-10 (e329bee4)."
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE"]
+    notes: "KHONG DONE: xem .agent/evidence/P2-10/ACCEPTANCE.md. Dat: SSH host-level (Docker sshd that, p2_10 5/5), UI Hosts/Runtime tren emulator, verify-16kb. Thieu: FastAPI + Go/Rust trong PRoot (khong co log), HMR that trong Browser app, S10 khong cam (chay lai Vite voi kiem chat), may A16/17 that. Da gop wiring swarm/p2-10 (e329bee4). CAP NHAT 2026-12-18: FastAPI + Go + Rust trong PRoot da co log that tren emulator-5554 (S11, tien trinh app; adb run-as bi SELinux runas_app chan mang). Van NEEDS_DEVICE vi thieu may that arm64 16KB, S10, HMR trong Browser app."
 
   # ==================== ĐỢT 3 ====================
   - id: P3-01
@@ -2059,7 +2063,7 @@ tasks:
     phase: 3
     depends: []
     gate: null
-    status: OPEN
+    status: DONE
     attempts: 3
     doc_refs:
       - "HANDOFF yeu cau D-033 viec 1 va 5"
@@ -2068,6 +2072,38 @@ tasks:
     evidence:
       - ".agent/evidence/BUG-11/diagnostics.log"
       - ".agent/evidence/BUG-11/lockscreen.png"
-    commits: []
-    flags: [HUMAN_ACTION_REQUIRED]
+      - ".agent/evidence/BUG-11-fix/coldboot-diagnostics.log"
+      - ".agent/evidence/P3-05/live/logcat-play-smoke.log"
+      - ".agent/evidence/P3-05/live/logcat-sideload-smoke.log"
+    commits: ["997a19493"]
+    flags: [HUMAN_DECISION_D035]
     notes: "Da thu: KEYCODE_WAKEUP, wm dismiss-keyguard, swipe len, locksettings verify (Credential null). Khong thu doan PIN, khong locksettings clear, khong wipe-data (ngoai pham vi, khong hoan tac duoc)."
+    resolution: "D-035 C13: con nguoi cho phep cold-boot AVD. emulator-5554 boot -wipe-data (data 12G), het khoa PIN, play va sideload khoi dong sach REAL_CRASH_LINES=0. Luu y: applicationId sideload la dev.androidcode.app.sideload; lan smoke dau dung sai component nen khong hop le, da chay lai dung."
+  - id: BUG-13
+    type: bug
+    severity: S2
+    root_cause: "scripts/spike/ac-test-sshd.ps1: PowerShell 5.1 bo dau nhay kep ben trong khi goi docker.exe, nen dong printf PerSourcePenaltyExemptList bi sh coi la comment va khong bao gio duoc ghi vao sshd_config. Container moi cung thieu git nen 2 test p2_03 live fail exit 127. Ket qua: test SSH rot ngau nhien do srclimit_penalise (Disconnected) trong cargo test --workspace."
+    title: "ac-test-sshd.ps1 khong ap dung exempt list va thieu git"
+    phase: 3
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DECISIONS D-022, D-035 C15"
+    dod:
+      - "Tai hien: run 1 fail 2 (thieu git), run 2 fail 1 (hosts_rpc Disconnected do penalty)"
+      - "Sua script dung dau nhay don, kiem tra fail-closed, cai git; tao lai container"
+      - "Sau sua: cargo test --workspace 781 pass / 0 fail / 1 ignored; sshd-session 0 truoc va sau (C15)"
+    evidence:
+      - ".agent/evidence/BUG-12/cargo-test-workspace.log"
+      - ".agent/evidence/BUG-12/cargo-test-workspace-run2.log"
+      - ".agent/evidence/BUG-12/exempt-diagnosis.log"
+      - ".agent/evidence/BUG-13/before-fix.log"
+      - ".agent/evidence/BUG-13/after-fix.log"
+      - ".agent/evidence/BUG-13/cargo-test-workspace-run3.log"
+      - ".agent/evidence/BUG-13/after-run3-45s.log"
+    commits: ["997a19493"]
+    flags: []
+    notes: "BUG-12 (C15 sshd-session tang) KHONG mo: sshd-session = 0 truoc/sau ca 3 lan chay. Thu muc evidence/BUG-12 la chan doan truoc khi xac dinh BUG-13."

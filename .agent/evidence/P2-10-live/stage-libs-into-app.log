@@ -1,0 +1,5 @@
+total 392
+-rwxr-xr-x 1 u0_a209 u0_a209  14368 2026-12-18 00:39 libandroid-shmem.so
+-rwxr-xr-x 1 u0_a209 u0_a209  18368 2026-12-18 00:39 libproot-loader.so
+-rwxr-xr-x 1 u0_a209 u0_a209 313816 2026-12-18 00:39 libproot.so
+-rwxr-xr-x 1 u0_a209 u0_a209  32536 2026-12-18 00:39 libtalloc.so

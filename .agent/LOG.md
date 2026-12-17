@@ -378,3 +378,14 @@
 
 ### 2026-12-17T23:29:38+07:00 - [P3-01/P3-03/P4-03] dong 3 task
 - P3-01 DONE (Docker 6/6), P3-03 DONE (wasm-runtime 20/20, WasmReplUiTest 1/1 tren emulator-5554), P4-03 DONE: Termux that v0.119.0-beta.3 x86_64 (SHA-256 khop) tren emulator-5554, am instrument OK (3 tests), banner SSH-2.0-OpenSSH_10.6, 8022 LISTEN. Loi moi truong (libcrypto.so.4, host key, grant mat sau gradle uninstall) da ghi trong LIVE-REPORT.md, khong mo FIX. Da go Termux va app khoi emulator. check-play-compliance exit 0, check-anti-fake exit 0.
+
+## 2026-12-18 (BUG-11 DONE, BUG-13 DONE, C15)
+- C13: emulator-5554 cold-boot -wipe-data xong, het khoa PIN. Smoke play va sideload: REAL_CRASH_LINES=0, man hinh chinh + banner chua cau hinh model (anh onboarding-play.png, onboarding-sideload.png). Applicationid sideload = dev.androidcode.app.sideload.
+- C15: sshd-session = 0 truoc va sau cargo test --workspace (781 pass/0 fail/1 ignored, HEAD 997a19493). BUG-12 khong mo. Ghi chu cu "sshd-session ton dong" da dong o BUG-5; ket noi ESTABLISHED con lai: 0 trong lan do nay.
+- BUG-13: loi quoting PowerShell 5.1 trong ac-test-sshd.ps1 (exempt list khong bao gio duoc ghi) + thieu git trong container. Da sua (997a19493).
+
+## 2026-12-18 (P2-10 tieu chi 2 co bang chung)
+- S10 p004 PASS tren emulator-5554 (x86_64, API35, 4KB): proot+apt+node22+pnpm exit 0. Can them ban sao libtalloc.so.2 (DT_NEEDED cua libproot.so la libtalloc.so.2).
+- S11ProotWorkloadSpikeTest (androidTestSideload, khong ship): FastAPI/uvicorn, Go 1.19.8, Rust 1.63/Cargo 1.65 (apt Debian bookworm) chay PASS trong tien trinh app; REAL_CRASH_LINES=0.
+- Phat hien: adb shell run-as chay domain SELinux runas_app, khong co mang (apt Temporary failure resolving) du co nhom inet; phai chay qua instrumentation.
+- P2-10 van NEEDS_DEVICE: con may that arm64 16KB, S10 RF8M718CK6F, HMR trong Browser app.

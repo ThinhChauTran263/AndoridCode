@@ -134,3 +134,14 @@
 
 ## Cap nhat 2026-12-17T22:53
 - G-FULL-FINAL-2 (HEAD 6c88213e): moi buoc exit 0 tru cargo-fmt-all (exit 1, drift B-02) va clippy --all-targets -D warnings (exit 101, baseline BUG-S3 ACCEPTED_BASELINE). Set-diff vs be7c09da: new_distinct=0 (plain va -D), fmt-regressions 0 drift moi. Da sua 1 dead_code (relay_port) o goc, khong them #[allow]. Chi tiet: .agent/evidence/G-FULL-FINAL-2/REPORT.md.
+
+## 2026-12-18 (BUG-11 DONE, BUG-13 DONE, C15)
+- C13: emulator-5554 cold-boot -wipe-data xong, het khoa PIN. Smoke play va sideload: REAL_CRASH_LINES=0, man hinh chinh + banner chua cau hinh model (anh onboarding-play.png, onboarding-sideload.png). Applicationid sideload = dev.androidcode.app.sideload.
+- C15: sshd-session = 0 truoc va sau cargo test --workspace (781 pass/0 fail/1 ignored, HEAD 997a19493). BUG-12 khong mo. Ghi chu cu "sshd-session ton dong" da dong o BUG-5; ket noi ESTABLISHED con lai: 0 trong lan do nay.
+- BUG-13: loi quoting PowerShell 5.1 trong ac-test-sshd.ps1 (exempt list khong bao gio duoc ghi) + thieu git trong container. Da sua (997a19493).
+
+## 2026-12-18 (P2-10 tieu chi 2 co bang chung)
+- S10 p004 PASS tren emulator-5554 (x86_64, API35, 4KB): proot+apt+node22+pnpm exit 0. Can them ban sao libtalloc.so.2 (DT_NEEDED cua libproot.so la libtalloc.so.2).
+- S11ProotWorkloadSpikeTest (androidTestSideload, khong ship): FastAPI/uvicorn, Go 1.19.8, Rust 1.63/Cargo 1.65 (apt Debian bookworm) chay PASS trong tien trinh app; REAL_CRASH_LINES=0.
+- Phat hien: adb shell run-as chay domain SELinux runas_app, khong co mang (apt Temporary failure resolving) du co nhom inet; phai chay qua instrumentation.
+- P2-10 van NEEDS_DEVICE: con may that arm64 16KB, S10 RF8M718CK6F, HMR trong Browser app.

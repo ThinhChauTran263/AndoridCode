@@ -1,0 +1,10 @@
+cp: bad '/data/local/tmp/ac_stage/lib*.so': No such file or directory
+chmod: files/spike_proot/libs/*.so: No such file or directory
+files/spike_proot/libs:
+total 0
+
+files/spike_proot/stage:
+total 105328
+-rw-r--r-- 1 u0_a209 u0_a209       65 2026-12-18 00:39 debian-amd64-rootfs.sha256
+-rw-r--r-- 1 u0_a209 u0_a209 77940224 2026-12-18 00:39 debian-amd64-rootfs.tar
+-rw-r--r-- 1 u0_a209 u0_a209 29893360 2026-12-18 00:39 node-v22.14.0-linux-x64.tar.xz
