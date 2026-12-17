@@ -296,3 +296,6 @@
 
 ### 2026-12-17T18:50:00+07:00 - [BUG-5] DONE, commit acff9fbb
 - Harness P2-04 de lai nc mo coi; da sua o stop_sshd. Test workspace 704 pass / 0 fail / 1 ignored; nc=0, sshd-session=0 sau khi chay.
+
+### 2026-12-17T19:40:00+07:00 - [BUG-6, BUG-7] DONE, commit ec0f67f6, gop dc286526
+- BUG-6 (S1): verify-16kb.ps1 them -ApkPath, quet moi .so trong APK sideload + play (12/12 ELF dat, test 14/14). BUG-7 (S2): allowlist hep cho check-invariants (test 12/12, repo that 0 violation). MERGE-4: cac script exit 0; clippy workspace 101 = baseline co san. Xem D-023.

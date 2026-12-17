@@ -203,3 +203,5 @@
 > **CAP NHAT 2026-12-17T18:55+07:00:** BUG-1 DONE (D-019, DOD_PARTIAL do B-03). Task con lai bi khoa/NEEDS_DEVICE; viec tiep theo: dieu tra sshd-session ton dong (S3) roi bao cao cuoi.
 
 > **CAP NHAT 2026-12-17T18:50+07:00:** BUG-5 DONE (D-020): harness P2-04 da don nc mo coi. Khong con BUG mo. Viec con lai: chay lai G-FULL cuoi, bao cao cuoi; task con lai bi khoa hoac NEEDS_DEVICE.
+
+> **CAP NHAT 2026-12-17T19:40+07:00:** BUG-6 (S1) va BUG-7 (S2) DONE (D-023): da gop `swarm/bug67` -> dc286526. G-FULL tu nay PHAI co `scripts/verify-16kb.ps1 -ApkPath <apk sideload>,<apk play>` va `scripts/check-invariants.ps1` (xem COMMANDS.md). Nhanh swarm `audit`, `bug8`, `p301` van chay: chi gop khi co REPORT.md va `git status` worktree sach; kiem doc lap truoc khi gop. Con NEEDS_DEVICE: kiem APK release + may 16 KB that.

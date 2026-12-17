@@ -84,3 +84,6 @@
 
 ## Cap nhat 2026-12-17T18:50+07:00
 - BUG-5 DONE (acff9fbb). Het muc mo S3 ve sshd-session. Con lai: P4-01 WIRING_PENDING; cac task TODO/NEEDS_DEVICE bi khoa hoac can thiet bi.
+
+## Cap nhat 2026-12-17T19:40+07:00
+- BUG-6 (S1) va BUG-7 (S2) DONE (ec0f67f6, gop dc286526, D-023). Khong con BUG mo. Con: nhanh swarm audit/bug8/p301 dang chay; P4-01 WIRING_PENDING; cac task NEEDS_DEVICE / bi khoa.

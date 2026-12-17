@@ -1572,3 +1572,73 @@ tasks:
     evidence: []
     commits: []
     flags: []
+
+  - id: BUG-6
+    type: bug
+    severity: S1
+    root_cause: "scripts/verify-16kb.ps1 chi quet thu muc jniLibs (4 file) va bo qua im lang khi thu muc khong ton tai, khong biet APK nen khong kiem 6 .so cua moi APK sideload/play (ke ca thu vien ben thu ba) va khong kiem zip-align 16 KB. Loi o script (quet thieu), khong co .so nao < 16 KB trong 2 APK debug hien tai nen khong doi build flag."
+    title: "verify-16kb.ps1 phai quet MOI .so trong APK sideload va play"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-021 C9 (BUG-6)"
+    dod:
+      - "Test viet truoc: script cu fail 6/14 case (before-tests.log), script moi 14/14 exit 0 (after-tests.log)"
+      - "Them -ApkPath: moi .so trong APK phai co PT_LOAD p_align la boi so 0x4000 va .so stored co data offset chia het 16384; APK khong co .so / thieu / hong / -SearchDir rong deu FAIL"
+      - "APK debug sideload + play that: 12/12 ELF (6 .so moi APK) dat; zipalign -c -P 16 -v 4 xac nhan doc lap"
+      - "Cay gop dc286526: test-verify-16kb exit 0 va verify-16kb -ApkPath hai APK exit 0 (MERGE-4)"
+      - "CON LAI: chua chay tren APK release va tren thiet bi 16 KB that; zip64 chua ho tro (FAIL ro rang)"
+    evidence:
+      - ".agent/evidence/BUG-6/REPORT.md"
+      - ".agent/evidence/BUG-6/after-tests.log"
+      - ".agent/evidence/BUG-6/after.log"
+      - ".agent/evidence/BUG-6/before-tests.log"
+      - ".agent/evidence/BUG-6/before.log"
+      - ".agent/evidence/BUG-6/manual-scan-raw.log"
+      - ".agent/evidence/BUG-6/zipalign-16-play.log"
+      - ".agent/evidence/BUG-6/zipalign-16-sideload.log"
+      - ".agent/evidence/MERGE-4/test-verify-16kb.log"
+      - ".agent/evidence/MERGE-4/test-verify-16kb.exit"
+      - ".agent/evidence/MERGE-4/verify-16kb-apk.log"
+      - ".agent/evidence/MERGE-4/verify-16kb-apk.exit"
+    commits: ["ec0f67f6f65ce7dce7a0ceed3bd21df0c6084a16", "dc28652676fc8437e8f7a586fdccb236005a069e"]
+
+  - id: BUG-7
+    type: bug
+    severity: S2
+    root_cause: "Luat PRINCIPLE-VI-PREFIX cam moi chuoi /data/data/com.termux, nhung DEFAULT_PREFIX cua bridge Termux la prefix cua ung dung Termux chu khong phai prefix cua app AndroidCode nen luat bat nham. Thuc te 5 violation: TermuxRunCommandBridge.kt:28, ac-backend/src/termux/mod.rs dong 40/41/44 (hang so prefix/home/projects cua Termux) va 1 PRINCIPLE-IV-ISOLATION o scripts/zcode-parity-audit-report.json:3 (upstreamPath do tool sinh ra)."
+    title: "check-invariants.ps1 FAIL o TermuxRunCommandBridge.kt:28 - allowlist hep co ly do, dua vao G-FULL"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-021 C9 (BUG-7)"
+    dod:
+      - "Test viet truoc: script cu do 8/12 case (before-tests.log), script moi 12/12 exit 0 (after-tests.log)"
+      - "Allowlist hep trong script: moi muc gom Rule + File + Line(regex) + Prev(tuy chon) + Reason; KHONG tat luat (cung chuoi o file khac, ban play cua bridge, duong dan com.termux khac, /data/data/<app> that van bi bat)"
+      - "check-invariants.ps1 tren repo that: 0 violations (scanned 580 files), exit 0; check-play-compliance exit 0; check-anti-fake exit 0"
+      - "Cay gop dc286526: check-invariants exit 0 va test-check-invariants exit 0 (MERGE-4); da dua check-invariants + 2 script test vao G-FULL (COMMANDS.md)"
+      - "CON LAI: allowlist gan voi mau dong hien tai - doi ten hang so/dinh dang thi phai cap nhat muc tuong ung (se FAIL ro rang)"
+    evidence:
+      - ".agent/evidence/BUG-7/REPORT.md"
+      - ".agent/evidence/BUG-7/after-tests.log"
+      - ".agent/evidence/BUG-7/after.log"
+      - ".agent/evidence/BUG-7/anti-fake.log"
+      - ".agent/evidence/BUG-7/before-tests.log"
+      - ".agent/evidence/BUG-7/before.log"
+      - ".agent/evidence/BUG-7/gen-buildconfig.log"
+      - ".agent/evidence/BUG-7/play-compliance.log"
+      - ".agent/evidence/MERGE-4/check-invariants.log"
+      - ".agent/evidence/MERGE-4/check-invariants.exit"
+      - ".agent/evidence/MERGE-4/test-check-invariants.log"
+      - ".agent/evidence/MERGE-4/test-check-invariants.exit"
+    commits: ["ec0f67f6f65ce7dce7a0ceed3bd21df0c6084a16", "dc28652676fc8437e8f7a586fdccb236005a069e"]
