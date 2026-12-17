@@ -1615,7 +1615,7 @@ tasks:
       - ".agent/evidence/P4-02/sign-pack-selftest.log"
       - ".agent/evidence/P4-02/test-ac-backend.log"
       - ".agent/evidence/P4-02/test-ac-daemon.log"
-    commits: ["PENDING_SHA"]
+    commits: ["7e7173af"]
     flags: ["NEEDS_CI_RUN", "REPRO_ZSTD_SHIM", "SMOKE_NOT_RUN"]
     notes: "Da lam: doi ten build-runtime-packs.yml -> packs.yml; ghim termux-packages theo SHA 40-hex 1e6ed3cb (tag bootstrap-2026.12.13-r1+apt.android-7, da fetch that); prefix .sideload; job smoke-test emulator API 28 + 35 (smoke-pack.sh); publish chi chay khi smoke pass. Bang chung: check-workflow.py do->xanh, check-repro.sh PASS (2 lan build, mtime khac, sha256 trung). LUU Y TRUNG THUC: (1) repro chay bang shim zstd Python (may khong co binary zstd), chua kiem voi zstd -19 that tren CI; (2) fixture khong co ELF nen buoc 16KB vacuous trong test nay; (3) smoke-test emulator va build termux-packages that CHUA chay, can workflow_dispatch tren GitHub (HUMAN_REQUEST muc 1). Khong DONE cho toi khi co link run xanh."
 
