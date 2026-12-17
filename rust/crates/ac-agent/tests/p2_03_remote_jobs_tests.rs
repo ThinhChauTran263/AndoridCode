@@ -5,6 +5,7 @@
 //! - `job_output` returns remote stdout/stderr with monotonic cursors and the real exit code;
 //! - `job_list` lists the remote job; `job_kill` / `cancel` terminate the remote process group;
 //! - a `job_id` that is not a known job id (e.g. a `..` path) is rejected (I-6).
+//!
 //! Runs against a REAL Docker `lscr.io/linuxserver/openssh-server`.
 //! Harness env: `ANDROIDCODE_TEST_SSH_PORT`, `ANDROIDCODE_TEST_SSH_KEY`, `ANDROIDCODE_TEST_SSH_REQUIRED=1`.
 

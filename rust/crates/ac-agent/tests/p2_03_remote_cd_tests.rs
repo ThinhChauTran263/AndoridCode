@@ -102,14 +102,6 @@ fn ws(p: &str) -> TestResult<WsPath> {
     WsPath::parse(p).ctx("valid ws path")
 }
 
-async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
-    match sftp.read(&ws(p)?).await {
-        Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned())),
-        Err(ac_backend::FsError::NotFound(_)) => Ok(None),
-        Err(e) => Err(format!("read {p}: {e:?}")),
-    }
-}
-
 fn make_dispatcher(
     dir: &TempDir,
     backend: Arc<dyn ExecutionBackend>,

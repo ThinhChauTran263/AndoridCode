@@ -19,7 +19,7 @@ use tempfile::TempDir;
 use tokio_util::sync::CancellationToken;
 
 fn ws(p: &str) -> WsPath {
-    WsPath::parse(p).expect("valid ws path")
+    WsPath::parse(p).unwrap_or_else(|e| panic!("valid ws path: {e:?}"))
 }
 
 async fn sh(core: &SshCore, cmd: &str) -> i32 {
@@ -30,7 +30,7 @@ async fn sh(core: &SshCore, cmd: &str) -> i32 {
         CancellationToken::new(),
     )
     .await
-    .expect("remote exec")
+    .unwrap_or_else(|e| panic!("remote exec: {e:?}"))
     .exit_code
 }
 
@@ -43,29 +43,36 @@ async fn live_core(dir: &TempDir) -> Option<SshCore> {
         );
         return None;
     };
-    let port: u16 = port_str.parse().expect("valid test ssh port");
+    let port: u16 = port_str
+        .parse()
+        .unwrap_or_else(|e| panic!("valid test ssh port: {e:?}"));
     let host = std::env::var("ANDROIDCODE_TEST_SSH_HOST").unwrap_or_else(|_| "127.0.0.1".into());
     let user = std::env::var("ANDROIDCODE_TEST_SSH_USER").unwrap_or_else(|_| "acdev".into());
-    let key_path =
-        PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").expect("ANDROIDCODE_TEST_SSH_KEY"));
+    let key_path = PathBuf::from(
+        std::env::var("ANDROIDCODE_TEST_SSH_KEY")
+            .unwrap_or_else(|e| panic!("ANDROIDCODE_TEST_SSH_KEY: {e:?}")),
+    );
 
-    let known_hosts =
-        Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).expect("known_hosts"));
+    let known_hosts = Arc::new(
+        KnownHostsStore::open(dir.path().join("known_hosts"))
+            .unwrap_or_else(|e| panic!("known_hosts: {e:?}")),
+    );
     let probed = SshCore::probe_host_key(&host, port, Duration::from_secs(10))
         .await
-        .expect("probe host key");
+        .unwrap_or_else(|e| panic!("probe host key: {e:?}"));
     known_hosts
         .pin_host_key(&host, port, &probed.key_type, &probed.fingerprint_sha256)
-        .expect("pin host key");
+        .unwrap_or_else(|e| panic!("pin host key: {e:?}"));
 
-    let key_pem = std::fs::read_to_string(&key_path).expect("read ephemeral test key");
+    let key_pem = std::fs::read_to_string(&key_path)
+        .unwrap_or_else(|e| panic!("read ephemeral test key: {e:?}"));
     let key_store = Arc::new(EncryptedSshKeyStore::from_keystore_secret(
         dir.path().join("secrets"),
         b"p2-02-sftp-test-master-key",
     ));
     key_store
         .import_and_store("p2-02", &key_pem, None)
-        .expect("import key");
+        .unwrap_or_else(|e| panic!("import key: {e:?}"));
 
     let cfg = SshConnectConfig::new(
         host,
@@ -79,7 +86,9 @@ async fn live_core(dir: &TempDir) -> Option<SshCore> {
     )
     .with_policy(HostKeyPolicy::Strict);
     let core = SshCore::new(cfg);
-    core.connect().await.expect("connect to docker sshd");
+    core.connect()
+        .await
+        .unwrap_or_else(|e| panic!("connect to docker sshd: {e:?}"));
     Some(core)
 }
 
@@ -93,7 +102,7 @@ fn unique_root(tag: &str) -> String {
 
 #[tokio::test]
 async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
-    let dir = TempDir::new().expect("tempdir");
+    let dir = TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e:?}"));
     let Some(core) = live_core(&dir).await else {
         return;
     };
@@ -105,22 +114,37 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
     // write_atomic creates parents, read round-trips, overwrite replaces atomically
     fs.write_atomic(&ws("src/a.txt"), b"hello sftp\n")
         .await
-        .expect("write new");
+        .unwrap_or_else(|e| panic!("write new: {e:?}"));
     assert_eq!(
-        fs.read(&ws("src/a.txt")).await.expect("read"),
+        fs.read(&ws("src/a.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("read: {e:?}")),
         b"hello sftp\n"
     );
     fs.write_atomic(&ws("src/a.txt"), b"v2")
         .await
-        .expect("overwrite");
-    assert_eq!(fs.read(&ws("src/a.txt")).await.expect("read v2"), b"v2");
+        .unwrap_or_else(|e| panic!("overwrite: {e:?}"));
+    assert_eq!(
+        fs.read(&ws("src/a.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("read v2: {e:?}")),
+        b"v2"
+    );
 
     // stat
-    let st = fs.stat(&ws("src/a.txt")).await.expect("stat file");
+    let st = fs
+        .stat(&ws("src/a.txt"))
+        .await
+        .unwrap_or_else(|e| panic!("stat file: {e:?}"));
     assert!(!st.is_dir && !st.is_symlink);
     assert_eq!(st.size, 2);
     assert!(st.modified_unix_ms > 0);
-    assert!(fs.stat(&ws("src")).await.expect("stat dir").is_dir);
+    assert!(
+        fs.stat(&ws("src"))
+            .await
+            .unwrap_or_else(|e| panic!("stat dir: {e:?}"))
+            .is_dir
+    );
     assert!(matches!(
         fs.read(&ws("missing.txt")).await,
         Err(FsError::NotFound(_))
@@ -139,7 +163,9 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
         "dist/d.js",
         "src/deep/n/m.txt",
     ] {
-        fs.write_atomic(&ws(p), b"x").await.expect("seed");
+        fs.write_atomic(&ws(p), b"x")
+            .await
+            .unwrap_or_else(|e| panic!("seed: {e:?}"));
     }
     assert_eq!(
         sh(
@@ -149,7 +175,10 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
         .await,
         0
     );
-    let listed = fs.list(&WsPath::root(), 8).await.expect("list");
+    let listed = fs
+        .list(&WsPath::root(), 8)
+        .await
+        .unwrap_or_else(|e| panic!("list: {e:?}"));
     let names: Vec<&str> = listed.iter().map(|e| e.path.as_str()).collect();
     assert!(names.contains(&"src/a.txt"), "{names:?}");
     assert!(names.contains(&"src/deep/n/m.txt"), "{names:?}");
@@ -173,7 +202,10 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
     assert!(listed
         .iter()
         .any(|e| e.path.as_str() == "inner_link" && e.is_symlink && e.is_dir));
-    let shallow = fs.list(&WsPath::root(), 1).await.expect("list depth 1");
+    let shallow = fs
+        .list(&WsPath::root(), 1)
+        .await
+        .unwrap_or_else(|e| panic!("list depth 1: {e:?}"));
     assert!(shallow.iter().all(|e| !e.path.as_str().contains('/')));
     let sorted: Vec<_> = listed.iter().map(|e| e.path.clone()).collect();
     let mut resorted = sorted.clone();
@@ -204,30 +236,44 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
     assert_eq!(sh(&core, "test -e /etc/evil").await, 1);
     // in-root symlink stays usable
     assert_eq!(
-        fs.read(&ws("inner_link/a.txt")).await.expect("via link"),
+        fs.read(&ws("inner_link/a.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("via link: {e:?}")),
         b"v2"
     );
 
     // rename creates destination parents and replaces an existing destination
     fs.rename(&ws("src/a.txt"), &ws("moved/b.txt"))
         .await
-        .expect("rename");
+        .unwrap_or_else(|e| panic!("rename: {e:?}"));
     assert!(matches!(
         fs.read(&ws("src/a.txt")).await,
         Err(FsError::NotFound(_))
     ));
-    assert_eq!(fs.read(&ws("moved/b.txt")).await.expect("moved"), b"v2");
+    assert_eq!(
+        fs.read(&ws("moved/b.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("moved: {e:?}")),
+        b"v2"
+    );
     fs.write_atomic(&ws("moved/c.txt"), b"ccc")
         .await
-        .expect("seed c");
+        .unwrap_or_else(|e| panic!("seed c: {e:?}"));
     fs.rename(&ws("moved/c.txt"), &ws("moved/b.txt"))
         .await
-        .expect("rename over existing");
-    assert_eq!(fs.read(&ws("moved/b.txt")).await.expect("replaced"), b"ccc");
+        .unwrap_or_else(|e| panic!("rename over existing: {e:?}"));
+    assert_eq!(
+        fs.read(&ws("moved/b.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("replaced: {e:?}")),
+        b"ccc"
+    );
 
     // remove: non-recursive on non-empty dir fails, recursive removes tree, root is refused
     assert!(fs.remove(&ws("src"), false).await.is_err());
-    fs.remove(&ws("src"), true).await.expect("remove -r");
+    fs.remove(&ws("src"), true)
+        .await
+        .unwrap_or_else(|e| panic!("remove -r: {e:?}"));
     assert!(matches!(
         fs.stat(&ws("src")).await,
         Err(FsError::NotFound(_))
@@ -235,15 +281,20 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
     // removing the in-root symlink removes the link only, not its target dir contents
     fs.write_atomic(&ws("keep/k.txt"), b"k")
         .await
-        .expect("seed keep");
+        .unwrap_or_else(|e| panic!("seed keep: {e:?}"));
     assert_eq!(
         sh(&core, &format!("cd {root} && ln -s keep keep_link")).await,
         0
     );
     fs.remove(&ws("keep_link"), true)
         .await
-        .expect("remove link");
-    assert_eq!(fs.read(&ws("keep/k.txt")).await.expect("target kept"), b"k");
+        .unwrap_or_else(|e| panic!("remove link: {e:?}"));
+    assert_eq!(
+        fs.read(&ws("keep/k.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("target kept: {e:?}")),
+        b"k"
+    );
     assert!(matches!(
         fs.remove(&WsPath::root(), true).await,
         Err(FsError::InvalidPath { .. })
@@ -268,7 +319,7 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
         via_backend
             .read(&ws("keep/k.txt"))
             .await
-            .expect("backend fs"),
+            .unwrap_or_else(|e| panic!("backend fs: {e:?}")),
         b"k"
     );
 
@@ -277,7 +328,7 @@ async fn live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards() {
 
 #[tokio::test]
 async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
-    let dir = TempDir::new().expect("tempdir");
+    let dir = TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e:?}"));
     let Some(core) = live_core(&dir).await else {
         return;
     };
@@ -288,21 +339,21 @@ async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
     // search_text runs on the host (rg if present, else grep) and honours skip dirs
     fs.write_atomic(&ws("lib/x.rs"), b"fn needle_one() {}\nlet b = 1;\n")
         .await
-        .expect("seed x");
+        .unwrap_or_else(|e| panic!("seed x: {e:?}"));
     fs.write_atomic(&ws("lib/many.txt"), b"multi a\nmulti b\nmulti c\n")
         .await
-        .expect("seed many");
+        .unwrap_or_else(|e| panic!("seed many: {e:?}"));
     fs.write_atomic(&ws("node_modules/n.js"), b"needle_one\n")
         .await
-        .expect("seed nm");
+        .unwrap_or_else(|e| panic!("seed nm: {e:?}"));
     fs.write_atomic(&ws("dir with space/s.txt"), b"needle_one spaced\n")
         .await
-        .expect("seed spaced");
+        .unwrap_or_else(|e| panic!("seed spaced: {e:?}"));
 
     let hits = fs
         .search_text(&SearchQuery::new("needle_one"))
         .await
-        .expect("search");
+        .unwrap_or_else(|e| panic!("search: {e:?}"));
     let mut paths: Vec<(&str, usize)> = hits.iter().map(|h| (h.path.as_str(), h.line)).collect();
     paths.sort();
     assert_eq!(
@@ -315,18 +366,27 @@ async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
     let mut ci = SearchQuery::new("NEEDLE_ONE");
     ci.case_insensitive = true;
     ci.root = ws("lib");
-    let ci_hits = fs.search_text(&ci).await.expect("ci search");
+    let ci_hits = fs
+        .search_text(&ci)
+        .await
+        .unwrap_or_else(|e| panic!("ci search: {e:?}"));
     assert_eq!(ci_hits.len(), 1, "{ci_hits:?}");
     assert_eq!(ci_hits[0].path.as_str(), "lib/x.rs");
 
     let mut capped = SearchQuery::new("multi");
     capped.max_results = 2;
-    assert_eq!(fs.search_text(&capped).await.expect("capped").len(), 2);
+    assert_eq!(
+        fs.search_text(&capped)
+            .await
+            .unwrap_or_else(|e| panic!("capped: {e:?}"))
+            .len(),
+        2
+    );
 
     assert!(fs
         .search_text(&SearchQuery::new("zzz_no_such_token"))
         .await
-        .expect("no match is not an error")
+        .unwrap_or_else(|e| panic!("no match is not an error: {e:?}"))
         .is_empty());
     assert!(matches!(
         fs.search_text(&SearchQuery::new("(")).await,
@@ -343,18 +403,18 @@ async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
     let host_has_git = sh(&core, "command -v git >/dev/null 2>&1").await == 0;
     let init = fs.git_exec(&["init".to_string(), "-q".to_string()]).await;
     if host_has_git {
-        let init = init.expect("git init");
+        let init = init.unwrap_or_else(|e| panic!("git init: {e:?}"));
         assert_eq!(init.exit_code, 0, "{init:?}");
         let status = fs
             .git_exec(&["status".to_string(), "--porcelain".to_string()])
             .await
-            .expect("git status");
+            .unwrap_or_else(|e| panic!("git status: {e:?}"));
         assert_eq!(status.exit_code, 0, "{status:?}");
         assert!(status.stdout.contains("lib/"), "{status:?}");
         let _ = fs
             .git_exec(&["log".to_string(), "; touch /tmp/ac_pwned_git".to_string()])
             .await
-            .expect("git log runs (exit code may be non-zero)");
+            .unwrap_or_else(|e| panic!("git log runs (exit code may be non-zero): {e:?}"));
         assert_eq!(sh(&core, "test -e /tmp/ac_pwned_git").await, 1);
         assert_eq!(
             sh(&core, &format!("test -d {root}/.git")).await,
@@ -369,10 +429,13 @@ async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
     }
 
     // watch: polling over SFTP reports created and removed files under the watched path
-    let mut watcher = fs.watch(&WsPath::root()).await.expect("watch");
+    let mut watcher = fs
+        .watch(&WsPath::root())
+        .await
+        .unwrap_or_else(|e| panic!("watch: {e:?}"));
     fs.write_atomic(&ws("w/new.txt"), b"new")
         .await
-        .expect("write watched");
+        .unwrap_or_else(|e| panic!("write watched: {e:?}"));
     let created = tokio::time::timeout(Duration::from_secs(15), async {
         loop {
             match watcher.recv().await {
@@ -387,7 +450,7 @@ async fn live_sftp_fs_search_text_git_exec_and_watch_on_host() {
     assert!(created, "watch must report w/new.txt as Modified");
     fs.remove(&ws("w/new.txt"), false)
         .await
-        .expect("remove watched");
+        .unwrap_or_else(|e| panic!("remove watched: {e:?}"));
     let removed = tokio::time::timeout(Duration::from_secs(15), async {
         loop {
             match watcher.recv().await {

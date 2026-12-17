@@ -4,6 +4,7 @@
 //!   `UnsupportedOnRemoteWorkspace` until jobs go through `ExecutionBackend::spawn`, or run remotely);
 //! - `workdir` is a workspace-relative path checked on the REMOTE tree (WsPath, I-6);
 //! - the shell is chosen by the backend (remote = POSIX `sh -c`), not by the host OS.
+//!
 //! Runs against a REAL Docker `lscr.io/linuxserver/openssh-server`.
 //! Harness env: `ANDROIDCODE_TEST_SSH_PORT`, `ANDROIDCODE_TEST_SSH_KEY`, `ANDROIDCODE_TEST_SSH_REQUIRED=1`.
 

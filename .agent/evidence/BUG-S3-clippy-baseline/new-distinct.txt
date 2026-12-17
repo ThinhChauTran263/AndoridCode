@@ -1,0 +1,10 @@
+ac-agent|clippy::doc_lazy_continuation|crates/ac-agent/tests/bug_4_remote_shell_exec_tests.rs|doc list item without indentation
+ac-agent|clippy::doc_lazy_continuation|crates/ac-agent/tests/p2_03_remote_jobs_tests.rs|doc list item without indentation
+ac-agent|clippy::expect_used|crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/p2_03_remote_checkpoint_tests.rs|used `expect_err()` on a `Result` value
+ac-agent|dead_code|crates/ac-agent/tests/p2_03_remote_cd_tests.rs|function `remote_text` is never used
+ac-agent|dead_code|crates/ac-agent/tests/p2_03_remote_worktree_tests.rs|function `remote_text` is never used
+ac-agent|dead_code|crates/ac-agent/tests/p2_03_remote_worktree_tests.rs|function `ws` is never used
+ac-backend|clippy::expect_used|crates/ac-backend/tests/p2_02_sftp_fs_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p2_09_runtime_settings_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p2_09_runtime_settings_tests.rs|used `expect()` on an `Option` value

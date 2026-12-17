@@ -1,0 +1,49 @@
+   Compiling anyhow v1.0.105
+    Checking tracing-core v0.1.36
+    Checking pageant v0.2.5
+    Checking russh-cryptovec v0.66.2
+    Checking russh-sftp v4.0.0
+    Checking russh v0.66.2
+    Checking tracing v0.1.44
+   Compiling prost-derive v0.13.5
+    Checking h2 v0.4.21
+   Compiling prost v0.13.5
+   Compiling prost-types v0.13.5
+   Compiling prost-build v0.13.5
+    Checking hyper v1.13.1
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-protocol)
+    Checking hyper-util v0.1.21
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-backend)
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-mcp)
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-providers)
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-tools)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-clippy\rust\crates\ac-agent)
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\ac-agent\src\tools_dispatch.rs:653:35
+    |
+653 |     pub connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates\ac-agent\src\tools_dispatch.rs:813:35
+    |
+813 |         connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+
+error: very complex type used. Consider factoring parts into `type` definitions
+    --> crates\ac-agent\src\lib.rs:1042:25
+     |
+1042 |     pub token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+     |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#type_complexity
+
+error: could not compile `ac-agent` (lib) due to 3 previous errors

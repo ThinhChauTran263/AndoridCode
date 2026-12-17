@@ -29,29 +29,36 @@ async fn live_core(dir: &TempDir) -> Option<SshCore> {
         );
         return None;
     };
-    let port: u16 = port_str.parse().expect("valid test ssh port");
+    let port: u16 = port_str
+        .parse()
+        .unwrap_or_else(|e| panic!("valid test ssh port: {e:?}"));
     let host = std::env::var("ANDROIDCODE_TEST_SSH_HOST").unwrap_or_else(|_| "127.0.0.1".into());
     let user = std::env::var("ANDROIDCODE_TEST_SSH_USER").unwrap_or_else(|_| "acdev".into());
-    let key_path =
-        PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").expect("ANDROIDCODE_TEST_SSH_KEY"));
+    let key_path = PathBuf::from(
+        std::env::var("ANDROIDCODE_TEST_SSH_KEY")
+            .unwrap_or_else(|e| panic!("ANDROIDCODE_TEST_SSH_KEY: {e:?}")),
+    );
 
-    let known_hosts =
-        Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).expect("known_hosts"));
+    let known_hosts = Arc::new(
+        KnownHostsStore::open(dir.path().join("known_hosts"))
+            .unwrap_or_else(|e| panic!("known_hosts: {e:?}")),
+    );
     let probed = SshCore::probe_host_key(&host, port, Duration::from_secs(10))
         .await
-        .expect("probe host key");
+        .unwrap_or_else(|e| panic!("probe host key: {e:?}"));
     known_hosts
         .pin_host_key(&host, port, &probed.key_type, &probed.fingerprint_sha256)
-        .expect("pin host key");
+        .unwrap_or_else(|e| panic!("pin host key: {e:?}"));
 
-    let key_pem = std::fs::read_to_string(&key_path).expect("read ephemeral test key");
+    let key_pem = std::fs::read_to_string(&key_path)
+        .unwrap_or_else(|e| panic!("read ephemeral test key: {e:?}"));
     let key_store = Arc::new(EncryptedSshKeyStore::from_keystore_secret(
         dir.path().join("secrets"),
         b"bug-3-agent-tool-test-master-key",
     ));
     key_store
         .import_and_store("bug-3-agent", &key_pem, None)
-        .expect("import key");
+        .unwrap_or_else(|e| panic!("import key: {e:?}"));
 
     let cfg = SshConnectConfig::new(
         host,
@@ -65,7 +72,9 @@ async fn live_core(dir: &TempDir) -> Option<SshCore> {
     )
     .with_policy(HostKeyPolicy::Strict);
     let core = SshCore::new(cfg);
-    core.connect().await.expect("connect to docker sshd");
+    core.connect()
+        .await
+        .unwrap_or_else(|e| panic!("connect to docker sshd: {e:?}"));
     Some(core)
 }
 
@@ -77,18 +86,19 @@ async fn sh(core: &SshCore, cmd: &str) -> i32 {
         CancellationToken::new(),
     )
     .await
-    .expect("remote exec")
+    .unwrap_or_else(|e| panic!("remote exec: {e:?}"))
     .exit_code
 }
 
 fn ws(p: &str) -> WsPath {
-    WsPath::parse(p).expect("valid ws path")
+    WsPath::parse(p).unwrap_or_else(|e| panic!("valid ws path: {e:?}"))
 }
 
 fn make_dispatcher(dir: &TempDir, backend: Arc<dyn ExecutionBackend>) -> ToolDispatcher {
     let local_ws = dir.path().join("ws");
-    std::fs::create_dir_all(&local_ws).expect("mkdir ws");
-    let storage = Storage::open(&dir.path().join("db.sqlite")).expect("open storage");
+    std::fs::create_dir_all(&local_ws).unwrap_or_else(|e| panic!("mkdir ws: {e:?}"));
+    let storage = Storage::open(&dir.path().join("db.sqlite"))
+        .unwrap_or_else(|e| panic!("open storage: {e:?}"));
     let (tx, _rx) = broadcast::channel::<SessionEvent>(64);
     let emitter = EventEmitter {
         session_id: "sess-bug-3".to_string(),
@@ -110,7 +120,7 @@ fn make_dispatcher(dir: &TempDir, backend: Arc<dyn ExecutionBackend>) -> ToolDis
         None,
         emitter,
     )
-    .expect("dispatcher");
+    .unwrap_or_else(|e| panic!("dispatcher: {e:?}"));
     // Approval is not under test here; auto-approve writes so the tool body actually runs.
     disp.full_access_mode = true;
     disp
@@ -118,7 +128,7 @@ fn make_dispatcher(dir: &TempDir, backend: Arc<dyn ExecutionBackend>) -> ToolDis
 
 #[tokio::test]
 async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk() {
-    let dir = TempDir::new().expect("tempdir");
+    let dir = TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e:?}"));
     let Some(core) = live_core(&dir).await else {
         return;
     };
@@ -131,13 +141,14 @@ async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_loca
     let sftp = SftpFs::new(core.clone(), root.clone());
     sftp.write_atomic(&ws("a.txt"), b"REMOTE-CONTENT line1\nline2\n")
         .await
-        .expect("seed remote a.txt");
+        .unwrap_or_else(|e| panic!("seed remote a.txt: {e:?}"));
 
     let backend: Arc<dyn ExecutionBackend> =
         Arc::new(RemoteSshBackend::with_ssh_core(core.clone(), root.clone()));
     let mut disp = make_dispatcher(&dir, backend);
     let local_ws = dir.path().join("ws");
-    std::fs::write(local_ws.join("a.txt"), b"LOCAL-ONLY-CONTENT\n").expect("seed local a.txt");
+    std::fs::write(local_ws.join("a.txt"), b"LOCAL-ONLY-CONTENT\n")
+        .unwrap_or_else(|e| panic!("seed local a.txt: {e:?}"));
 
     // read_file must return REMOTE bytes.
     let r = disp
@@ -186,7 +197,9 @@ async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_loca
         .await;
     assert!(!w.is_error, "write_file failed: {}", w.content);
     assert_eq!(
-        sftp.read(&ws("sub/b.txt")).await.expect("remote b.txt"),
+        sftp.read(&ws("sub/b.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("remote b.txt: {e:?}")),
         b"written-remote\n"
     );
     assert!(
@@ -206,11 +219,13 @@ async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_loca
         .await;
     assert!(!w2.is_error, "overwrite failed: {}", w2.content);
     assert_eq!(
-        sftp.read(&ws("a.txt")).await.expect("remote a.txt"),
+        sftp.read(&ws("a.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("remote a.txt: {e:?}")),
         b"REMOTE-V2\n"
     );
     assert_eq!(
-        std::fs::read(local_ws.join("a.txt")).expect("local a.txt"),
+        std::fs::read(local_ws.join("a.txt")).unwrap_or_else(|e| panic!("local a.txt: {e:?}")),
         b"LOCAL-ONLY-CONTENT\n",
         "local placeholder file must stay untouched"
     );
@@ -228,7 +243,7 @@ async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_loca
     assert!(!r3.is_error, "{}", r3.content);
     sftp.write_atomic(&ws("a.txt"), b"CHANGED-EXTERNALLY\n")
         .await
-        .expect("external remote edit");
+        .unwrap_or_else(|e| panic!("external remote edit: {e:?}"));
     disp.strict_read_before_edit = true;
     let w3 = disp
         .execute_tool(
@@ -242,7 +257,9 @@ async fn live_remote_workspace_read_file_and_write_file_go_through_sftp_not_loca
     assert!(w3.is_error, "stale remote write must be rejected");
     assert!(w3.content.contains("FS_STALE_VERSION"), "{}", w3.content);
     assert_eq!(
-        sftp.read(&ws("a.txt")).await.expect("remote a.txt"),
+        sftp.read(&ws("a.txt"))
+            .await
+            .unwrap_or_else(|e| panic!("remote a.txt: {e:?}")),
         b"CHANGED-EXTERNALLY\n"
     );
 
