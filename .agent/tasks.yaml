@@ -1736,14 +1736,15 @@ tasks:
     phase: 4
     depends: [P4-02, P4-03, P4-04]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Kế hoạch Đợt 4", "Thiết kế 2.6"]
     dod:
       - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 4"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P4-05/ACCEPTANCE.md"
     commits: []
-    flags: []
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "NO_T1_BENCHMARK"]
     notes: "Mo khoa theo D-031: cho P4-02, P4-03, P4-04. Nghiem thu >=3x so voi T2A theo so do that cua P0-06."
 
   - id: BUG-6

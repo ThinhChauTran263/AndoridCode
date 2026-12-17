@@ -369,3 +369,6 @@
 
 ### 2026-12-17T22:27:21 - [P2-10] nghiem thu Dot 2: PARTIAL, NEEDS_DEVICE
 - Lap ma tran tieu chi vs bang chung. Khong co bang chung FastAPI/Go/Rust trong PRoot; S10 khong cam. Khong danh dau DONE.
+
+### 2026-12-17T22:29:21 - [P4-05] nghiem thu Dot 4: PARTIAL, NEEDS_DEVICE
+- Lap ma tran tieu chi vs bang chung. Khong co pack that nen khong co so do T1 (>=3x so voi T2A). Tu choi pack gia va rollback theo pha PASS o muc host; canh bao user phu phia Kotlin chua co. Khong danh dau DONE.
