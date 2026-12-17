@@ -1,0 +1,377 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+    Checking cfg-if v1.0.5
+    Checking typenum v1.20.1
+    Checking subtle v2.6.1
+    Checking rand_core v0.10.1
+   Compiling getrandom v0.4.4
+    Checking cmov v0.5.4
+    Checking const-oid v0.10.3
+    Checking cpufeatures v0.3.1
+    Checking windows-link v0.2.1
+    Checking cpubits v0.1.1
+   Compiling autocfg v1.5.1
+    Checking base64ct v1.8.3
+   Compiling version_check v0.9.5
+    Checking getrandom v0.2.17
+    Checking memchr v2.8.4
+    Checking windows-sys v0.61.2
+   Compiling serde_core v1.0.229
+    Checking ff v0.14.0
+    Checking rand_core v0.6.4
+   Compiling semver v1.0.28
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+    Checking pem-rfc7468 v1.0.0
+    Checking base16ct v1.0.0
+    Checking bytes v1.12.2
+    Checking group v0.14.0
+   Compiling num-traits v0.2.19
+   Compiling generic-array v0.14.7
+    Checking ctutils v0.4.9
+    Checking pin-project-lite v0.2.19
+   Compiling rustc_version v0.4.1
+   Compiling jobserver v0.1.35
+    Checking futures-sink v0.3.34
+    Checking log v0.4.35
+    Checking futures-core v0.3.34
+    Checking windows-strings v0.5.1
+    Checking windows-result v0.4.1
+    Checking futures-task v0.3.34
+    Checking slab v0.4.12
+    Checking futures-channel v0.3.34
+   Compiling cc v1.13.0
+   Compiling serde v1.0.229
+   Compiling crossbeam-utils v0.8.23
+    Checking cpufeatures v0.2.17
+   Compiling rustversion v1.0.23
+    Checking futures-io v0.3.34
+    Checking aho-corasick v1.1.5
+   Compiling pkg-config v0.3.34
+    Checking scopeguard v1.2.0
+    Checking regex-syntax v0.8.12
+   Compiling curve25519-dalek v5.1.0
+    Checking byteorder v1.5.1
+   Compiling thiserror v2.0.21
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+    Checking windows-threading v0.2.1
+   Compiling parking_lot_core v0.9.12
+    Checking crypto-common v0.1.7
+    Checking inout v0.1.4
+    Checking block-buffer v0.10.4
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crc32fast v1.5.6
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking universal-hash v0.5.1
+   Compiling curve25519-dalek v4.1.3
+    Checking cipher v0.4.4
+   Compiling crossbeam-deque v0.8.8
+   Compiling zmij v1.0.23
+    Checking digest v0.10.7
+    Checking core_detect v1.0.0
+   Compiling filetime v0.2.30
+   Compiling encoding_rs v0.8.44
+    Checking simdutf8 v0.1.5
+    Checking once_cell v1.21.4
+    Checking mio v1.2.5
+    Checking socket2 v0.6.5
+    Checking winapi-util v0.1.11
+    Checking opaque-debug v0.3.1
+    Checking simd-adler32 v0.3.10
+   Compiling multiversion_no_op v1.0.0
+    Checking adler2 v2.0.1
+    Checking smallvec v1.16.6
+    Checking indexmap v2.14.2
+   Compiling zstd-safe v7.4.2
+    Checking polyval v0.6.2
+    Checking bitflags v2.13.2
+    Checking miniz_oxide v0.9.1
+    Checking same-file v1.0.6
+    Checking num-integer v0.1.47
+    Checking lock_api v0.4.14
+    Checking grep-matcher v0.1.10
+    Checking regex-automata v0.4.19
+    Checking signature v2.2.0
+   Compiling serde_json v1.0.157
+    Checking toml_write v0.1.2
+    Checking hashbrown v0.14.5
+    Checking hex v0.4.3
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling ring v0.17.14
+    Checking winnow v0.7.15
+    Checking untrusted v0.9.0
+    Checking jiff-core v1.1.1
+    Checking flate2 v1.1.11
+    Checking ed25519 v2.2.3
+    Checking ghash v0.5.1
+    Checking walkdir v2.5.1
+    Checking serde_bytes v0.11.19
+    Checking ctr v0.9.2
+    Checking aes v0.8.4
+    Checking sha2 v0.10.9
+    Checking aead v0.5.2
+    Checking data-encoding v2.11.1
+    Checking foldhash v0.2.0
+    Checking hex-literal v1.1.0
+    Checking itoa v1.0.19
+    Checking dashmap v6.2.1
+    Checking md5 v0.8.1
+    Checking memmap2 v0.9.12
+    Checking tar v0.4.46
+    Checking fastrand v2.5.0
+    Checking base64 v0.22.1
+    Checking tempfile v3.27.0
+    Checking jiff v1.1.1
+   Compiling zeroize_derive v1.5.0
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling delegate v0.13.5
+   Compiling enum_dispatch v0.3.13
+   Compiling futures-macro v0.3.34
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling ssh-derive v0.4.2
+   Compiling thiserror-impl v2.0.21
+    Checking bstr v1.14.0
+    Checking zstd v0.13.6
+    Checking zeroize v1.9.2
+   Compiling async-trait v0.1.92
+    Checking globset v0.4.22
+    Checking hybrid-array v0.4.16
+    Checking der v0.8.3
+    Checking windows-core v0.62.2
+    Checking tokio v1.54.1
+    Checking ignore v0.4.35
+    Checking aes-gcm v0.10.3
+    Checking grep-regex v0.1.15
+    Checking encoding_rs_io v0.1.8
+    Checking futures-util v0.3.34
+    Checking windows-future v0.3.2
+    Checking windows-numerics v0.3.1
+    Checking windows-collections v0.3.2
+    Checking grep-searcher v0.1.18
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.2
+    Checking block-padding v0.4.2
+    Checking crypto-bigint v0.7.12
+    Checking ed25519-dalek v2.2.0
+    Checking inout v0.2.6
+    Checking spki v0.8.1
+    Checking sec1 v0.8.1
+    Checking windows v0.62.2
+    Checking pkcs1 v0.8.0
+    Checking digest v0.11.3
+    Checking cipher v0.5.2
+    Checking universal-hash v0.6.1
+    Checking aead v0.6.1
+    Checking polyval v0.7.3
+    Checking poly1305 v0.9.1
+    Checking hmac v0.13.0
+    Checking sha2 v0.11.3
+    Checking signature v3.0.0
+    Checking blake2 v0.11.0
+    Checking sha1 v0.11.0
+    Checking ctr v0.10.1
+    Checking ghash v0.6.0
+    Checking aes v0.9.4
+    Checking salsa20 v0.11.0
+    Checking pbkdf2 v0.13.0
+    Checking cbc v0.2.1
+    Checking hkdf v0.13.0
+    Checking chacha20 v0.10.2
+    Checking blowfish v0.10.0
+    Checking argon2 v0.6.0
+    Checking scrypt v0.12.0
+    Checking bcrypt-pbkdf v0.11.0
+    Checking rand v0.10.4
+    Checking aes-gcm v0.11.1
+    Checking pkcs5 v0.8.1
+    Checking futures-executor v0.3.34
+    Checking pkcs8 v0.11.0
+    Checking num-bigint v0.5.1
+    Checking futures v0.3.34
+    Checking toml_datetime v0.6.11
+    Checking serde_spanned v0.6.9
+    Checking ed25519 v3.0.0
+    Checking toml_edit v0.22.27
+    Checking ed25519-dalek v3.0.0
+    Checking elliptic-curve v0.14.3
+    Checking primefield v0.14.0
+    Checking rfc6979 v0.6.0
+    Checking ssh-encoding v0.4.2
+    Checking crypto-primes v0.7.2
+    Checking wnaf v0.14.1
+    Checking russh-util v0.66.0
+    Checking tokio-util v0.7.20
+    Checking ssh-cipher v0.4.0
+    Checking russh-cryptovec v0.66.2
+    Checking ecdsa v0.17.1
+    Checking primeorder v0.14.0
+    Checking russh-sftp v4.0.0
+    Checking p384 v0.14.0
+    Checking p256 v0.14.0
+    Checking p521 v0.14.1
+    Checking toml v0.8.23
+    Checking rsa v0.10.0
+    Checking ssh-key v0.7.0
+    Checking pageant v0.2.5
+    Checking russh v0.66.2
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p3-01\rust\crates\ac-backend)
+crates\ac-backend\tests\pack_installer_tests.rs:20:20: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:21:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:28:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:32:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:33:24: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:34:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:36:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:57:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:70:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:72:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:81:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:88:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:90:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:94:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:96:15: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:106:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:113:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:118:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:119:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:122:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:123:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\pack_installer_tests.rs:135:13: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\pack_installer_tests.rs:139:13: warning: used `expect()` on an `Option` value
+warning: `ac-backend` (test "pack_installer_tests") generated 23 warnings
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:102:5: warning: unused attribute `allow`
+crates\ac-backend\tests\phase3_backends_tests.rs:36:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\phase3_backends_tests.rs:45:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\phase3_backends_tests.rs:49:17: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\phase3_backends_tests.rs:70:13: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\phase3_backends_tests.rs:85:13: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:50: warning: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+crates\ac-backend\tests\p1_03_project_detector_tests.rs:17:16: warning: very complex type used. Consider factoring parts into `type` definitions
+warning: `ac-backend` (test "phase3_backends_tests") generated 5 warnings
+warning: `ac-backend` (test "p1_03_project_detector_tests") generated 1 warning
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:22:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:19:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:26:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:25:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:31:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:34:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:44:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:46:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:50:23: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:53:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:56:15: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:54:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:57:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:71:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:61:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:72:22: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:66:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:82:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:86:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:88:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:91:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:103:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:115:23: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:116:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:96:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:128:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:147:19: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:106:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:110:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:161:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:113:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:116:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:119:14: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:123:13: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:142:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:152:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:181:21: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:176:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:185:23: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:187:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:189:32: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:192:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:207:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:198:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:212:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:203:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:219:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:220:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:220:22: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:223:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:226:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:230:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:233:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:236:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:236:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:243:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:241:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:246:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:268:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:254:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:268:18: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:280:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:286:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:289:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:287:17: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:292:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:295:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:289:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:298:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:302:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:292:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:296:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:297:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:323:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:331:32: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:332:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\ssh_core_tests.rs:348:24: warning: used `expect_err()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:318:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:324:16: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:326:13: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:346:20: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:348:22: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:354:17: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:372:23: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:373:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:388:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:41:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:84:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:90:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:92:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:118:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:188:20: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:199:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:201:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:215:19: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:240:22: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:263:23: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:283:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:313:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:315:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:319:24: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:320:20: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:324:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:339:22: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:347:22: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:360:15: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:367:18: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:374:15: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:390:20: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:395:26: warning: used `expect()` on an `Option` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:404:15: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:407:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:421:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:429:9: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:461:5: warning: used `expect()` on a `Result` value
+crates\ac-backend\tests\kiri_router_e2e_tests.rs:467:9: warning: used `expect()` on a `Result` value
+warning: `ac-backend` (test "ssh_core_tests") generated 40 warnings
+warning: `ac-backend` (test "p2_02_sftp_fs_tests") generated 46 warnings
+warning: `ac-backend` (test "kiri_router_e2e_tests") generated 32 warnings (run `cargo clippy --fix --test "kiri_router_e2e_tests" -p ac-backend -- ` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 37.44s

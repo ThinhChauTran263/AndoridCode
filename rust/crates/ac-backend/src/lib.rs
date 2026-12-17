@@ -1,4 +1,5 @@
 pub mod backends;
+pub mod container;
 pub mod detect;
 pub mod fs;
 pub mod local_pack;
@@ -22,6 +23,11 @@ use tokio_util::sync::CancellationToken;
 pub use backends::{
     build_kiri_argv, AvfLinuxBackend, ExternalTermuxBackend, InstantBackend, KiriContainerConfig,
     LocalKiriBackend, RemoteSshBackend, UnavailableBackend,
+};
+pub use container::{
+    ContainerCommand, ContainerError, ContainerHost, ContainerMount, ContainerRuntime,
+    ContainerSpec, ImagePolicy, ImageRef, NetworkPolicy, PullOutcome, RuntimeAvailability,
+    RuntimeProbe,
 };
 pub use detect::{DetectionReport, ProjectDetector, ProjectKind, SubprojectDetection};
 pub use fs::{
