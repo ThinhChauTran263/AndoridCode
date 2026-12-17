@@ -48,7 +48,8 @@ Phep do tren dung `CARGO_BUILD_JOBS=2`, `-j 2`, `CARGO_TARGET_DIR` rieng ngoai w
 2. Co `KIRI_UNVERIFIED`: grep tren toan repo (tru `target`) **khong thay** ten nay o bat ky dau; neu co o tai lieu/co cau hinh khac thi nen go cung luc voi muc 1.
 3. `cargo clippy -p ac-backend --all-targets -- -D warnings` KHONG sach: 40 loi `expect_used` nam het trong `tests/ssh_core_tests.rs` (file co san, toi khong sua). Voi tieu chuan du an (`COMMANDS.md`: `-p <crate> --lib`) va voi hai target test cua toi thi sach (exit 0). Log: `clippy-after2.log`, `clippy-after2.exit` (exit 101).
 4. Noi `ContainerHost` vao `ExecutionBackend::spawn()` cho T2B/T3 (I-5 tron ven) van la viec cua task khac (nhu REPORT.md).
-5. Test live phu thuoc gateway `ac-p3-01-gw` + Docker Desktop dang chay; chua co script dung/dung gateway tu dong ngoai `gateway-up.log`.
+5. Test live phu thuoc gateway `ac-p3-01-gw` + Docker Desktop dang chay. Script dung/go gateway: `scripts/p3-01-docker-gateway.ps1` (`-Action Up|Down`, chi tao/xoa doi tuong `ac-p3-01-*`, khoa SSH test nam ngoai repo trong `%LOCALAPPDATA%\ac-p3-01`, I-4). Log lan Up: `gateway-up.log`.
+6. Co: image gateway `lscr.io/linuxserver/openssh-server:latest` KHONG pin theo digest (chi image alpine cua container duoc kiem tra la pin). Day la ha tang test, khong phai san pham; neu muon chat che I-7 cho ca ha tang thi can pin them.
 
 ## 6. De xuat noi dung DECISIONS (cho agent chinh ghi; toi khong sua DECISIONS.md)
 
