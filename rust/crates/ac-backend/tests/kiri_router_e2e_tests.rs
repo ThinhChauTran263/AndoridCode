@@ -99,8 +99,10 @@ async fn local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code(
         network_enabled: false,
         memory_limit_mb: Some(256),
     });
+    // I-10: LocalKiri is deprecated; the attribute must sit on a `let`, not on the macro call.
     #[allow(deprecated)]
-    assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    let expected_kind = BackendKind::LocalKiri;
+    assert_eq!(kiri_backend.kind(), expected_kind);
     assert!(kiri_backend.is_available());
 
     let mut extra_env = BTreeMap::new();
