@@ -1349,8 +1349,20 @@ tasks:
       - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
       - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
       - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
-    commits: ["182a9ef7", "3ff034d3"]
-    flags: [NEEDS_HOST, KIRI_UNVERIFIED]
+      - ".agent/evidence/P3-01/REPORT-2.md"
+      - ".agent/evidence/P3-01/docker-live.log"
+      - ".agent/evidence/P3-01/red2-kiri.log"
+      - ".agent/evidence/P3-01/green2-container.log"
+      - ".agent/evidence/MERGE-5/docker-live.log"
+      - ".agent/evidence/MERGE-5/docker-live-after-edit.log"
+      - ".agent/evidence/MERGE-5/container.log"
+      - ".agent/evidence/MERGE-5/clippy-p301.log"
+      - ".agent/evidence/MERGE-5/check-invariants.log"
+      - ".agent/evidence/MERGE-5/play-compliance.log"
+      - ".agent/evidence/MERGE-5/anti-fake.log"
+    commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4"]
+    flags: [NEEDS_HOST, PODMAN_UNVERIFIED]
+    notes: "Docker DA XAC MINH tren engine that (Docker Desktop 29.10.1, image pin digest): 6/6 test live exit 0, kiem lai doc lap 2 lan + tren cay gop. Kiri BO KHOI v1 (D-021 C8, D-024): ContainerRuntime chi None/Docker/Podman. Podman CHUA thu that (khong co tren host). Con lai: noi ContainerHost vao ExecutionBackend::spawn() (I-5 tron ven, task khac); go LocalKiri o router/backends (task rieng)."
 
   - id: P3-02
     type: feature
@@ -1611,7 +1623,7 @@ tasks:
   - id: BUG-7
     type: bug
     severity: S2
-    root_cause: "Luat PRINCIPLE-VI-PREFIX cam moi chuoi /data/data/com.termux, nhung DEFAULT_PREFIX cua bridge Termux la prefix cua ung dung Termux chu khong phai prefix cua app AndroidCode nen luat bat nham. Thuc te 5 violation: TermuxRunCommandBridge.kt:28, ac-backend/src/termux/mod.rs dong 40/41/44 (hang so prefix/home/projects cua Termux) va 1 PRINCIPLE-IV-ISOLATION o scripts/zcode-parity-audit-report.json:3 (upstreamPath do tool sinh ra)."
+    root_cause: "Luat PRINCIPLE-VI-PREFIX cam moi duong dan co prefix du lieu cua goi Termux (data/data cong ten goi Termux), nhung DEFAULT_PREFIX cua bridge Termux la prefix cua ung dung Termux chu khong phai prefix cua app AndroidCode nen luat bat nham. Thuc te 5 violation: TermuxRunCommandBridge.kt:28, ac-backend/src/termux/mod.rs dong 40/41/44 (hang so prefix/home/projects cua Termux) va 1 PRINCIPLE-IV-ISOLATION o scripts/zcode-parity-audit-report.json:3 (upstreamPath do tool sinh ra)."
     title: "check-invariants.ps1 FAIL o TermuxRunCommandBridge.kt:28 - allowlist hep co ly do, dua vao G-FULL"
     phase: 0
     depends: []

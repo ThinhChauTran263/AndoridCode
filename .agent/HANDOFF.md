@@ -205,3 +205,5 @@
 > **CAP NHAT 2026-12-17T18:50+07:00:** BUG-5 DONE (D-020): harness P2-04 da don nc mo coi. Khong con BUG mo. Viec con lai: chay lai G-FULL cuoi, bao cao cuoi; task con lai bi khoa hoac NEEDS_DEVICE.
 
 > **CAP NHAT 2026-12-17T19:40+07:00:** BUG-6 (S1) va BUG-7 (S2) DONE (D-023): da gop `swarm/bug67` -> dc286526. G-FULL tu nay PHAI co `scripts/verify-16kb.ps1 -ApkPath <apk sideload>,<apk play>` va `scripts/check-invariants.ps1` (xem COMMANDS.md). Nhanh swarm `audit`, `bug8`, `p301` van chay: chi gop khi co REPORT.md va `git status` worktree sach; kiem doc lap truoc khi gop. Con NEEDS_DEVICE: kiem APK release + may 16 KB that.
+
+> **CAP NHAT 2026-12-17T19:55+07:00:** da gop `swarm/p301` (P3-01, D-024) -> b77b3eb4. Test Docker that can gateway `ac-p3-01-gw` (xem D-024 cach dung; Git Bash can `MSYS2_ENV_CONV_EXCL=ANDROIDCODE_TEST_DOCKER_WS_BASE`). Kiri da bo khoi `ContainerRuntime`; `LocalKiri` o router/backends van con (task rieng). Con chay: swarm `audit`, `bug8` (chi gop khi co REPORT va worktree sach, kiem doc lap truoc). Cuoi cung: don container `ac-p3-01-gw` bang `-Action Down`.

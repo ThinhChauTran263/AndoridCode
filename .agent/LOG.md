@@ -299,3 +299,6 @@
 
 ### 2026-12-17T19:40:00+07:00 - [BUG-6, BUG-7] DONE, commit ec0f67f6, gop dc286526
 - BUG-6 (S1): verify-16kb.ps1 them -ApkPath, quet moi .so trong APK sideload + play (12/12 ELF dat, test 14/14). BUG-7 (S2): allowlist hep cho check-invariants (test 12/12, repo that 0 violation). MERGE-4: cac script exit 0; clippy workspace 101 = baseline co san. Xem D-023.
+
+### 2026-12-17T19:55:00+07:00 - [P3-01] gop swarm/p301 (b77b3eb4), NEEDS_HOST
+- 6/6 test Docker engine that exit 0 (doc lap 2 lan + tren cay gop); kiri bo khoi ContainerRuntime. Sau gop check-invariants FAIL 2 vi pham (gateway doc /proc/net/tcp; dong BUG-7 trong tasks.yaml) da sua, chay lai 0 violation / play-compliance 0 / anti-fake 0. Xem D-024; evidence: MERGE-5.

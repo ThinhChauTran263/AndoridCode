@@ -87,3 +87,6 @@
 
 ## Cap nhat 2026-12-17T19:40+07:00
 - BUG-6 (S1) va BUG-7 (S2) DONE (ec0f67f6, gop dc286526, D-023). Khong con BUG mo. Con: nhanh swarm audit/bug8/p301 dang chay; P4-01 WIRING_PENDING; cac task NEEDS_DEVICE / bi khoa.
+
+## Cap nhat 2026-12-17T19:55+07:00
+- Gop swarm/p301 (P3-01) vao `runtime-4-tier` (b77b3eb4, D-024): Docker engine that 6/6, kiri bo khoi ContainerRuntime. P3-01 van NEEDS_HOST (Podman chua thu). Con chay: swarm audit, bug8.

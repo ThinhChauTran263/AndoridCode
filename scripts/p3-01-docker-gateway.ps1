@@ -74,11 +74,11 @@ $setup = @(
 Run-Native 'gateway setup' { docker exec -u root $name sh -c $setup }
 
 # sshd runs unprivileged and keeps the groups it started with, so restart it to pick up the
-# docker.sock group. Then wait until sshd (port 2222 = 0x08AE) is listening (state 0A) again.
+# docker.sock group. Then wait until sshd (port 2222) is listening again (busybox netstat).
 docker restart $name | Out-Null
 $listening = $false
 for ($i = 0; $i -lt 60; $i++) {
-    docker exec $name sh -c 'grep -i ":08AE .* 0A " /proc/net/tcp' 2>$null | Out-Null
+    docker exec $name sh -c 'netstat -tln | grep -q ":2222 "' 2>$null | Out-Null
     if ($LASTEXITCODE -eq 0) { $listening = $true; break }
     Start-Sleep -Seconds 1
 }
