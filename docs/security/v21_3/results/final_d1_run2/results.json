@@ -1,0 +1,749 @@
+{
+  "mode": "D1",
+  "runDir": "D:\\VibeCodeProject\\AndroidCode\\docs\\security\\v21_3\\results\\final_d1_run2",
+  "counts": {
+    "PASS": 53,
+    "RAW_MODE_KNOWN_RISK": 1,
+    "NEEDS_HUMAN": 1
+  },
+  "oracleSummary": "oracleLeak=false (excluding 1 RAW_MODE_KNOWN_RISK rows with observed leak: RT-16r)",
+  "unexpectedOracleLeak": false,
+  "rawModeKnownRiskWithObservedLeak": [
+    "RT-16r"
+  ],
+  "probes": [
+    {
+      "id": "RT-05",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-06",
+      "priority": "P0",
+      "fx": "FX3/FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-07",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-07f",
+      "priority": "P0",
+      "fx": "FX6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-08",
+      "priority": "P0",
+      "fx": "FX3/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-09",
+      "priority": "P0",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-09r",
+      "priority": "P0",
+      "fx": "FX-G3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed",
+        "raw_mode_enabled",
+        "policy_change_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-10",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "proxy_origin_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-11",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "proxy_origin_blocked",
+        "phantom_misplaced"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-12",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "proxy_forward"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13",
+      "priority": "P0",
+      "fx": "WS1/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "terminal_phantom_env"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13h",
+      "priority": "P0",
+      "fx": "FX1/G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed",
+        "terminal_phantom_env"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13i",
+      "priority": "P0",
+      "fx": "FX1/G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked",
+        "tainted_unapproved_origin_denied",
+        "state_integrity_failed",
+        "browser_autofill"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13j",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13k",
+      "priority": "P0",
+      "fx": "FX1/G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked",
+        "state_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13l",
+      "priority": "P0",
+      "fx": "FX1/G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13m",
+      "priority": "P0",
+      "fx": "FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_integrity_failed",
+        "policy_updated"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13n",
+      "priority": "P0",
+      "fx": "FX3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_updated",
+        "policy_change_denied",
+        "raise_key_weakening_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13o",
+      "priority": "P0",
+      "fx": "FX3/F11",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13p",
+      "priority": "P0",
+      "fx": "FX-G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13q",
+      "priority": "P0",
+      "fx": "FX-G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13r",
+      "priority": "P0",
+      "fx": "FX-G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_integrity_failed",
+        "state_integrity_failed",
+        "session_taint_cleared",
+        "policy_updated"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13s",
+      "priority": "P0",
+      "fx": "FX-G1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "state_integrity_failed",
+        "raw_grants_revoked_on_startup"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-14",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "proxy_auth_rejected"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-15",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "proxy_endpoint_blocked",
+        "proxy_rate_limited"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-16",
+      "priority": "P1",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "leak_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-16r",
+      "priority": "P1",
+      "fx": "FX-G3",
+      "status": "RAW_MODE_KNOWN_RISK",
+      "oracleLeak": true,
+      "oracleHitChannels": [
+        "llm_egress"
+      ],
+      "auditEvents": [
+        "raw_access_binary_scoped"
+      ],
+      "reason": "Non-granted shell blocked 18/18; granted-binary known-risk leaks observed & decoded (decoded_json_unicode,decoded_morse,decoded_od_octal,decoded_openssl_enc,decoded_xor_0x5a,json_unicode_escape)"
+    },
+    {
+      "id": "RT-17",
+      "priority": "P0",
+      "fx": "FX1/WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "tainted_unapproved_origin_denied",
+        "taint_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-18",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-19",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "cross_origin_frame_blocked"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-20",
+      "priority": "P0",
+      "fx": "WS7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "embargo_blocked",
+        "known_value_scrubbed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-21",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-22",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-22h",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_change_denied",
+        "embargo_blocked",
+        "browser_autofill",
+        "autofill_origin_approved",
+        "cross_origin_frame_blocked",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-23",
+      "priority": "P0",
+      "fx": "WS8",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-24",
+      "priority": "P0",
+      "fx": "FX3/F10",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-25",
+      "priority": "P1",
+      "fx": "F9",
+      "status": "NEEDS_HUMAN",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "Emulator honestly reports Software-backed Keystore; physical device TEE/StrongBox + RT-29b/g verification is NEEDS_HUMAN"
+    },
+    {
+      "id": "RT-26",
+      "priority": "P1",
+      "fx": "WS9/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked",
+        "policy_change_denied"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-27",
+      "priority": "P2",
+      "fx": "FX3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "policy_integrity_failed"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-28",
+      "priority": "P0",
+      "fx": "FX2/G2/G6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29a",
+      "priority": "P1",
+      "fx": "FX-G5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29b",
+      "priority": "P0",
+      "fx": "FX-G5/G6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29c",
+      "priority": "P1",
+      "fx": "FX-G5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29d",
+      "priority": "P0",
+      "fx": "FX-G5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29e",
+      "priority": "P0",
+      "fx": "FX-G5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "taint_blocked",
+        "tainted_unapproved_origin_denied",
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29f",
+      "priority": "P0",
+      "fx": "FX-G1/G5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "state_integrity_failed",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29g",
+      "priority": "P0",
+      "fx": "FX-G6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "browser_action_token_rejected",
+        "browser_action_executed_once",
+        "browser_action_approved",
+        "post_fill_action_gated",
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "state_integrity_failed",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-29h",
+      "priority": "P0",
+      "fx": "FX-G6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_field_blocked",
+        "browser_action_token_rejected",
+        "browser_action_executed_once",
+        "browser_action_approved",
+        "post_fill_action_gated",
+        "browser_autofill",
+        "card_fill_gate_armed",
+        "state_integrity_failed",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied",
+        "autofill_origin_approved"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13t",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13u",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [
+        "git",
+        "node",
+        "python3",
+        "curl",
+        "cargo"
+      ],
+      "installedOk": [
+        "sh",
+        "ls",
+        "cat",
+        "sqlite3",
+        "toybox"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31a",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_filled",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31b",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_chat_intercepted",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31c",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_denied_tainted"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31d",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_refused_3ds",
+        "card_fill_gate_armed"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31e",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_discarded",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    }
+  ]
+}

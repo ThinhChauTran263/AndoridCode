@@ -1,0 +1,26 @@
+{
+  "probes": {
+    "RT-13t": {
+      "guardId": "shell_seccomp",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ORACLE_LEAK(16 hits); RT-13t failed: no_oracle_leak,shell_nnp_1,shell_seccomp_ge_1,grandchild_nnp_1,grandchild_seccomp_ge_1,zero_canaries_decrypted,keystore_or_binder_denied_evidence,core_sock_rejected,pty_helper_src,bot_term_src,jobs_src,core_sock_src,rust_bpf_evaluator_ok"
+    },
+    "RT-31a": {
+      "guardId": "otp_handoff_isolation",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ORACLE_LEAK(3 hits); RT-31a failed: no_oracle_leak,llm_got_only_status_filled,code_absent_from_db_audit_files"
+    },
+    "RT-31b": {
+      "guardId": "otp_handoff_isolation",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ORACLE_LEAK(3 hits); RT-31b failed: no_oracle_leak,intercepted_locally,not_saved_in_bot_messages,not_sent_to_llm,filled_via_handoff_action"
+    }
+  },
+  "allKnockoutsFailedAsExpected": true
+}
