@@ -217,7 +217,7 @@ tasks:
       - ".agent/evidence/BUG-4/gfull-secret-scan.log"
       - ".agent/evidence/BUG-4/invariant-scope-checks.log"
       - ".agent/evidence/BUG-4/invariant-review.md"
-    commits: []
+    commits: ["3ff47356c3678112208121200461498ee64985ae"]
     flags: []
 
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
