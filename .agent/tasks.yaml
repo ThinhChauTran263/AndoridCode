@@ -1766,4 +1766,4 @@ tasks:
       - ".agent/evidence/FIX-3/anti-fake.exit"
       - ".agent/evidence/FIX-3/check-invariants.exit"
       - ".agent/evidence/FIX-3/grep-remote-skill-loader.log"
-    commits: []
+    commits: ["0b2ffac5"]
