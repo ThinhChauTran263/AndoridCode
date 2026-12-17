@@ -95,6 +95,14 @@ Pop-Location
 # 16 KB ELF LOAD alignment (PASS 4/4 ELF tại baseline):
 powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\verify-16kb.ps1" -SearchDir "$wt\android\app\src\main\jniLibs"
 
+# BUG-6: quet MOI .so trong APK sideload + play (p_align LOAD >= 0x4000, zip-align 16 KB). Bat buoc trong G-FULL sau khi build APK:
+powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\verify-16kb.ps1" -ApkPath "$wt\android\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk,$wt\android\app\build\outputs\apk\play\debug\app-play-debug.apk"
+
+# BUG-7: invariants (allowlist hep cho prefix Termux) + test cua 2 script tren (moi cai exit 0):
+powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\check-invariants.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\tests\test-check-invariants.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\tests\test-verify-16kb.ps1"
+
 # Play compliance + anti-fake/secret scan (tạo ở P0-03):
 powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\check-play-compliance.ps1" -ApkPath "$wt\android\app\build\outputs\apk\play\debug\app-play-debug.apk"
 powershell -NoProfile -ExecutionPolicy Bypass -File "$wt\scripts\check-anti-fake.ps1" -RepoRoot $wt -BaseRef "bots"

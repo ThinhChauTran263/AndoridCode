@@ -1,0 +1,2 @@
+PASS: check-play-compliance.ps1 verified '.agent/tmp/apk/app-play-debug.apk' (6 native libs, aapt2=True, 0 violations).
+compliance exit=0

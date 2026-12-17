@@ -13,6 +13,66 @@ function Add-Violation([string]$Rule, [string]$File, [int]$Line, [string]$Detail
     $violations.Add("[$Rule] ${rel}:${Line} -- $Detail")
 }
 
+# --- Narrow allowlist (BUG-7) -------------------------------------------------------------
+# Every entry exempts ONE rule, in ONE file (path relative to the repo root), for lines that match
+# ONE exact, case-sensitive pattern (and, optionally, whose previous line matches Prev). The rules
+# themselves stay enabled everywhere else. Do not widen an entry: add a new one with a reason.
+$allowlist = @(
+    @{
+        Rule = 'PRINCIPLE-VI-PREFIX'
+        File = 'android\app\src\sideload\java\dev\androidcode\app\termux\TermuxRunCommandBridge.kt'
+        Line = '^\s*const val DEFAULT_PREFIX = "/data/data/com\.termux/files/usr"\s*$'
+        Prev = ''
+        Reason = 'Termux owns /data/data/com.termux; this is the foreign Termux app prefix (sideload RUN_COMMAND bridge), not the AndroidCode app prefix that AndroidRuntimePaths derives.'
+    },
+    @{
+        Rule = 'PRINCIPLE-VI-PREFIX'
+        File = 'rust\crates\ac-backend\src\termux\mod.rs'
+        Line = '^pub const TERMUX_DEFAULT_PREFIX: &str = "/data/data/com\.termux/files/usr";\s*$'
+        Prev = ''
+        Reason = 'Same Termux-owned prefix constant on the Rust side (Termux interop module).'
+    },
+    @{
+        Rule = 'PRINCIPLE-VI-PREFIX'
+        File = 'rust\crates\ac-backend\src\termux\mod.rs'
+        Line = '^pub const TERMUX_DEFAULT_HOME: &str = "/data/data/com\.termux/files/home";\s*$'
+        Prev = ''
+        Reason = 'Same Termux-owned home constant on the Rust side (Termux interop module).'
+    },
+    @{
+        Rule = 'PRINCIPLE-VI-PREFIX'
+        File = 'rust\crates\ac-backend\src\termux\mod.rs'
+        Line = '^\s+"/data/data/com\.termux/files/home/androidcode/projects";\s*$'
+        Prev = '^pub const TERMUX_DEFAULT_PROJECTS_ROOT: &str =\s*$'
+        Reason = 'Workspace root inside Termux home (remote-first); value line of TERMUX_DEFAULT_PROJECTS_ROOT.'
+    },
+    @{
+        Rule = 'PRINCIPLE-IV-ISOLATION'
+        File = 'scripts\zcode-parity-audit-report.json'
+        Line = '^\s*"upstreamPath": "RepoPhanTich/ZCode \(v4\.2\.0 @ [0-9a-f]{8}\)",\s*$'
+        Prev = ''
+        Reason = 'Generated audit report records the upstream reference path as provenance text only (emitted by zcode-parity-audit.mjs); no build or source dependency.'
+    }
+)
+
+function Test-Allowlisted([string]$Rule, [string]$File, [string[]]$Lines, [int]$Index) {
+    $rel = $File
+    if ($File.StartsWith($RepoRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        $rel = $File.Substring($RepoRoot.Length).TrimStart('\', '/')
+    }
+    $rel = $rel.Replace('/', '\')
+    foreach ($a in $allowlist) {
+        if ($a.Rule -ne $Rule) { continue }
+        if ($a.File -ine $rel) { continue }
+        if ($Lines[$Index] -cnotmatch $a.Line) { continue }
+        if ($a.Prev -ne '') {
+            if ($Index -lt 1 -or $Lines[$Index - 1] -cnotmatch $a.Prev) { continue }
+        }
+        return $true
+    }
+    return $false
+}
+
 # Enumerate project source/build files while pruning heavy/excluded directories up-front
 $excludedDirNames = @('RepoPhanTich', '.git', 'target', 'build', '.gradle', '.specify', 'specs', 'node_modules')
 $excludedSubPaths = @('\packs\cache\', '\packs\output\', '\web-ui\dist\', '\assets\ui\')
@@ -47,8 +107,9 @@ while ($stack.Count -gt 0) {
 }
 
 foreach ($f in $files) {
-    $lines = Get-Content -Path $f.FullName -ErrorAction SilentlyContinue
-    if (-not $lines) { continue }
+    # @() keeps a 1-line file an array; a bare string would be indexed char by char and dodge every rule.
+    $lines = @(Get-Content -Path $f.FullName -ErrorAction SilentlyContinue)
+    if ($lines.Count -eq 0) { continue }
     $isTestFile = ($f.FullName -match '\\tests\\' -or $f.FullName -match '\\src\\test\\' -or $f.Name -match 'Test\.(kt|java)$' -or $f.Name -match '_test\.rs$' -or $f.Name -match '_tests\.rs$')
 
     for ($i = 0; $i -lt $lines.Count; $i++) {
@@ -56,7 +117,7 @@ foreach ($f in $files) {
         $text = $lines[$i]
 
         # Rule 1: Principle IV -- ZERO references to RepoPhanTich in any project code/build file
-        if ($text -match 'RepoPhanTich') {
+        if ($text -match 'RepoPhanTich' -and -not (Test-Allowlisted 'PRINCIPLE-IV-ISOLATION' $f.FullName $lines $i)) {
             Add-Violation 'PRINCIPLE-IV-ISOLATION' $f.FullName $ln 'Direct reference to RepoPhanTich is forbidden in build/source files'
         }
 
@@ -70,8 +131,8 @@ foreach ($f in $files) {
             Add-Violation 'PRINCIPLE-VI-SELINUX' $f.FullName $ln 'Reading /proc/net/tcp is blocked by Android SELinux untrusted_app policy'
         }
 
-        # Rule 4: Principle VI -- No hardcoded com.termux prefix in production code
-        if (-not $isTestFile -and $text -match '/data/data/com\.termux') {
+        # Rule 4: Principle VI -- No hardcoded com.termux prefix in production code (narrow allowlist above)
+        if (-not $isTestFile -and $text -match '/data/data/com\.termux' -and -not (Test-Allowlisted 'PRINCIPLE-VI-PREFIX' $f.FullName $lines $i)) {
             Add-Violation 'PRINCIPLE-VI-PREFIX' $f.FullName $ln 'Hardcoded com.termux path detected; derive from AndroidRuntimePaths'
         }
 
