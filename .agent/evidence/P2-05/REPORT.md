@@ -72,3 +72,23 @@ Do o D: day (100%) nen `cargo` tran o dia o lan chay dau (`No space left on devi
 3. `hosts.test` hien tai chi ket noi truc tiep toi host; chuoi ProxyJump duoc phan giai/kiem tra vong lap trong config nhung chua duoc dung de di qua jump host tren kenh that (can SshCore ho tro jump, ngoai pham vi).
 4. Test daemon RPC khong co lan chay red rieng (duoc viet cung luc voi `hosts_rpc.rs`); test probe o `ac-backend` co red that (muc 3).
 5. Chua chay clippy baseline 174acbdf lai de so; ket luan "0 loi moi" dua tren viec tap loi chi nam trong 6 file test khong bi sua va `final-clippy` sach tren moi file do P2-05 them.
+
+## 7. Kiem tra UI tren emulator-5554 (C7, bo sung)
+
+Test instrumentation `android/app/src/androidTest/java/dev/androidcode/app/ui/HostsSettingsUiTest.kt` (+ `WebShellTestSupport.kt`) dieu khien WebView that cua man Settings -> Hosts tren emulator-5554 (AVD androidcode_api35, Android 15), flavor sideload. sshd that: container rieng `ac-ui-sshd` (image lscr.io/linuxserver/openssh-server, 127.0.0.1:22241 -> emulator thay qua 10.0.2.2:22241; cong 22231 da bi `ac-p3-01-gw` chiem nen doi sang 22241). Khoa tam nam trong `.agent/tmp/ui-sshd/` (bi .gitignore, khong commit).
+
+Luong test: them host -> check host key (TOFU prompt) -> trust (pin SHA256) -> Test connection (Connected, Linux x86_64) -> Public key + Copy -> doi host key cua sshd (rotate) -> Check/Test bi chan cung HOST_KEY_MISMATCH, nut Test bi vo hieu hoa, khong co nut chap nhan khoa moi, pin cu giu nguyen -> remove host.
+
+| Lan | Log | Ket qua |
+|---|---|---|
+| run1 | `raw/ui-hosts-run1.log` | DO o buoc 7 (rotate): loi harness, image linuxserver khong tu sinh lai host key khi xoa thu muc; khong phai loi san pham |
+| run2 | `raw/ui-hosts-run2.log` | DO: loi quote trong lenh rotate cua watcher |
+| run3 | `raw/ui-hosts-run3.log` | EXIT_CODE=0, `BUILD SUCCESSFUL`, 1 test 0 failed |
+
+XML ket qua that: `raw/result-xml-run3/TEST-androidcode_api35(AVD) - 15-_app-sideload.xml` (tests=1 failures=0 errors=0 skipped=0, testcase `addProbeTofuTestConnectionAndHostKeyMismatchBlock`). Logcat marker `UI_HOSTS` o `raw/result-xml-run3/.../logcat-*.txt`.
+
+Anh chup bang `adb -s emulator-5554 exec-out screencap -p` (trong `screens/`): `p2-05-hosts-empty.png`, `-setup-required.png`, `-added.png`, `-tofu-prompt.png`, `-pinned.png`, `-test-connection.png`, `-public-key.png`, `-key-mismatch-blocked.png`. Anh mismatch hien canh bao cam 'Host key changed. Pinned SHA256:... server presents SHA256:... Connection blocked.' va pin cu van hien.
+
+Don dep: watcher host-side dung lai; `ac-ui-sshd` dang chay den het cac task UI roi se go (xem REPORT cuoi). Khong dung container ac-test-sshd, mtf-*, schoolerp360_*. ADB chi dung -s emulator-5554. Quet secret tren evidence P2-05: khong co khoa rieng/mat khau.
+
+Co con lai: dau 'rotate' trong logcat chi la marker cua watcher; viec doi key thuc su do watcher chay docker exec (xem `ui-hosts-watcher.ps1`). Dau vet `CopyPublicKey` vao clipboard Android chua duoc xac minh bang doc clipboard (UNVERIFIED), chi xac minh nut hien thi va public key hien trong anh.

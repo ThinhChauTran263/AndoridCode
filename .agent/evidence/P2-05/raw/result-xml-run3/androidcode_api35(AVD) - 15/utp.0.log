@@ -1,0 +1,43 @@
+INFO: Constructing runner from config.
+INFO: Configuring Android Instrumentation driver: android_instrumentation_runtime {
+  instrumentation_info {
+    app_package: "dev.androidcode.app.sideload"
+    test_package: "dev.androidcode.app.sideload.test"
+    test_runner_class: "androidx.test.runner.AndroidJUnitRunner"
+  }
+  instrumentation_args {
+    args_map {
+      key: "additionalTestOutputDir"
+      value: "/sdcard/Android/media/dev.androidcode.app.sideload/additional_test_output"
+    }
+    args_map {
+      key: "class"
+      value: "dev.androidcode.app.ui.HostsSettingsUiTest"
+    }
+  }
+}
+am_instrument_timeout: 31536000
+
+INFO: Configuring AndroidTestApkInstallerPlugin: apks_to_install {
+  apk_paths: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\apk\\sideload\\debug\\app-sideload-debug.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+apks_to_install {
+  apk_paths: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\apk\\androidTest\\sideload\\debug\\app-sideload-debug-androidTest.apk"
+  install_options {
+  }
+  uninstall_after_test: true
+}
+
+INFO: No installables found in test fixture. Nothing to install.
+INFO: Installing [D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\android\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk] on device emulator-5554.
+INFO: Installing [D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\android\app\build\outputs\apk\androidTest\sideload\debug\app-sideload-debug-androidTest.apk] on device emulator-5554.
+INFO: Start logcat streaming.
+INFO: Running Android Instrumentation driver.
+INFO: Copying files from device to host: /sdcard/Android/media/dev.androidcode.app.sideload/additional_test_output to D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\android\app\build\outputs\connected_android_test_additional_output\sideloadDebugAndroidTest\connected\androidcode_api35(AVD) - 15
+INFO: Stop logcat streaming.
+INFO: Uninstalling dev.androidcode.app.sideload for device emulator-5554.
+INFO: Uninstalling dev.androidcode.app.sideload.test for device emulator-5554.
+INFO: Execute dev.androidcode.app.ui.HostsSettingsUiTest.addProbeTofuTestConnectionAndHostKeyMismatchBlock: PASSED
