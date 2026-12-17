@@ -1,0 +1,1 @@
+com.termux_count_after_uninstall=0

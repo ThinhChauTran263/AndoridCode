@@ -1,0 +1,4 @@
+    versionCode=1002 minSdk=24 targetSdk=28
+    versionName=0.118.3
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ]

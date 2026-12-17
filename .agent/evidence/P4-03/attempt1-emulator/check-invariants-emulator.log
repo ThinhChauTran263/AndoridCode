@@ -1,0 +1,12 @@
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03b\scripts\check-invariants.ps1 : Invariant check FAILED with 2 
+violation(s):
+[PRINCIPLE-VI-PREFIX] .agent\tmp\p4-03b-emulator.sh:14 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-SELINUX] .agent\tmp\p4-03b-emulator.sh:76 -- Reading /proc/net/tcp is blocked by Android SELinux 
+untrusted_app policy
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03b\scripts\check-invariants.ps1:181 char:5
++     Write-Error ("Invariant check FAILED with {0} violation(s):`n{1}" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-invariants.ps1
+ 
