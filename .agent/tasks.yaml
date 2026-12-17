@@ -937,7 +937,7 @@ tasks:
       - ".agent/evidence/P2-03/gfull-clippy-set-diff.txt"
       - ".agent/evidence/P2-03/gfull-secret-scan.log"
       - ".agent/evidence/P2-03/invariant-review.md"
-    commits: []
+    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b"]
     flags: [TEST_CHANGED]
 
   - id: P2-04
