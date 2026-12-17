@@ -14,6 +14,6 @@
 | cau-thu-6 | #C62828 | #C62828 | crown | 6 |
 | cau-thu-7 | #C62828 | #484E58 | beanie | 7 |
 | cau-thu-8 | #C62828 | #C62828 | wings | 8 |
-| cau-thu-9 | #C62828 | #C62828 | star | 9 |
+| cau-thu-9 | #C62828 | #C62828 | twin_antenna | 9 |
 | cau-thu-10 | #C62828 | #484E58 | flame | 10 |
-| hlv | #C62828 | #C62828 | twin_antenna | 11 |
+| hlv | #C62828 | #C62828 | bow | 11 |

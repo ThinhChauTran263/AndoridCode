@@ -15,4 +15,4 @@
 | phao | #2F6FD6 | #E3A017 | helmet | drop |
 | cang | #E56A7A | #2F6FD6 | hardhat | shield |
 | riu-cuu-ho | #E3A017 | #E56A7A | cat_ears | drop |
-| bo-dam | #2F6FD6 | #E56A7A | radar | shield |
+| bo-dam | #2F6FD6 | #E56A7A | hardhat | shield |

@@ -9,10 +9,10 @@
 | ngoi-sao | #5B3FA6 | #B08A3A | star | star |
 | thap | #B08A3A | #2F4F81 | moon | house |
 | mat-trang | #2F4F81 | #5B3FA6 | moon | moon |
-| mat-troi | #876EC8 | #B08A3A | sun | sun |
+| mat-troi | #876EC8 | #B08A3A | crown | sun |
 | dua-phep | #5B3FA6 | #2F4F81 | cone | eye |
 | chen | #B08A3A | #5B3FA6 | lantern | cup |
-| banh-xe | #2F4F81 | #B08A3A | antenna | wheel |
-| den-long | #876EC8 | #2F4F81 | lantern | moon |
-| chia-khoa | #B08A3A | #876EC8 | sun | key |
+| banh-xe | #2F4F81 | #B08A3A | moon | wheel |
+| den-long | #876EC8 | #2F4F81 | halo | moon |
+| chia-khoa | #B08A3A | #876EC8 | crown | key |
 | cuon-giay | #2F4F81 | #876EC8 | crown | scroll |

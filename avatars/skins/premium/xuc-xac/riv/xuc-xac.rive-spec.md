@@ -14,5 +14,5 @@
 | dao-tac-chia-d4 | #C0392B | #7B4FD6 | die | shield |
 | tu-si-chen | #2E9E5B | #C0392B | halo | cup |
 | nguoi-dan-duong-ban-do | #AD91E5 | #2E9E5B | cone | compass |
-| den-dau | #C0392B | #AD91E5 | lantern | pips |
+| den-dau | #C0392B | #AD91E5 | cone | pips |
 | la-ban | #2E9E5B | #AD91E5 | fedora | compass |

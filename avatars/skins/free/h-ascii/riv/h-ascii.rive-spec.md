@@ -12,7 +12,7 @@
 | tho-pipe | #1A672D | #1E7A3A | cat_ears | terminal |
 | bong-cron | #2BA84A | #5BC26A | keycap | terminal |
 | daemon | #1E7A3A | #2BA84A | goggles | terminal |
-| ke-diff | #5BC26A | #1E7A3A | antenna | terminal |
+| ke-diff | #5BC26A | #1E7A3A | headphones | terminal |
 | tho-go-roi | #1A672D | #5BC26A | antenna | bug |
 | nguoi-gac-firewall | #1E7A3A | #1A672D | headphones | shield |
 | ke-ping | #5BC26A | #1A672D | twin_antenna | wave |

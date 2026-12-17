@@ -14,7 +14,7 @@
 | trung-ve-doi-truong | #C62828 | #C62828 | crown | 6 |
 | tien-ve-kien-thiet | #C62828 | #4F4F4F | beanie | 7 |
 | canh-phai | #C62828 | #C62828 | wings | 8 |
-| tien-ve-tan-cong | #C62828 | #C62828 | star | 9 |
+| tien-ve-tan-cong | #C62828 | #C62828 | twin_antenna | 9 |
 | tien-dao | #C62828 | #4F4F4F | flame | 10 |
-| du-bi | #C62828 | #C62828 | twin_antenna | 11 |
+| du-bi | #C62828 | #C62828 | bow | 11 |
 | hlv | #C62828 | #C62828 | headphones | whistle |

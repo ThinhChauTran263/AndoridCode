@@ -9,10 +9,10 @@
 | ten-lua | #3D5A98 | #F28C28 | cone | rocket |
 | xe-tu-hanh | #F28C28 | #7A8CA3 | radar | planet |
 | kinh-thien-van | #7A8CA3 | #3D5A98 | halo | planet |
-| ve-tinh | #6583C1 | #F28C28 | cap | planet |
+| ve-tinh | #6583C1 | #F28C28 | dome | planet |
 | tram-khong-gian | #3D5A98 | #7A8CA3 | star | rocket |
 | tau-do-bo | #F28C28 | #3D5A98 | twin_antenna | rocket |
 | khoang-tau | #7A8CA3 | #F28C28 | dome | rocket |
-| mu-phi-hanh-gia | #6583C1 | #7A8CA3 | dome | planet |
-| tau-tham-do | #F28C28 | #6583C1 | cap | planet |
-| chao-ang-ten | #7A8CA3 | #6583C1 | radar | bowl |
+| mu-phi-hanh-gia | #6583C1 | #7A8CA3 | antenna | planet |
+| tau-tham-do | #F28C28 | #6583C1 | dome | planet |
+| chao-ang-ten | #7A8CA3 | #6583C1 | twin_antenna | bowl |

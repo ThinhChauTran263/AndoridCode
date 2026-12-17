@@ -10,9 +10,9 @@
 | ca-chep | #5D4A44 | #B08A3A | wings | flower |
 | rua | #B08A3A | #9A2232 | horns | moon |
 | hac | #D43A4F | #5D4A44 | wings | flower |
-| rong-nho | #9A2232 | #B08A3A | horns | moon |
+| rong-nho | #9A2232 | #B08A3A | flower | moon |
 | cu | #5D4A44 | #9A2232 | flower | flower |
-| trau | #B08A3A | #5D4A44 | cat_ears | moon |
+| trau | #B08A3A | #5D4A44 | crest | moon |
 | tho | #D43A4F | #B08A3A | cat_ears | flower |
-| cao | #5D4A44 | #D43A4F | cat_ears | moon |
-| phuong | #B08A3A | #D43A4F | wings | flower |
+| cao | #5D4A44 | #D43A4F | ears_round | moon |
+| phuong | #B08A3A | #D43A4F | ears_round | flower |

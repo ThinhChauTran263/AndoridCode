@@ -15,4 +15,4 @@
 | the-tia-lua | #B08A3A | #5B6B4E | flame | bolt |
 | the-hop | #565E67 | #B08A3A | helmet | box |
 | the-khien | #5B6B4E | #565E67 | crest | shield |
-| the-la-ban | #B08A3A | #565E67 | antenna | compass |
+| the-la-ban | #B08A3A | #565E67 | cap | compass |

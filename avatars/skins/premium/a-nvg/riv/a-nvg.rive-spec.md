@@ -13,6 +13,6 @@
 | quan-y | #5B6B4E | #4E6E8E | cap | plus |
 | cong-binh | #8A6F45 | #5B6B4E | hardhat | wrench |
 | eod | #4E6E8E | #8A6F45 | helmet | compass |
-| quan-sat-vien | #839872 | #4E6E8E | helmet | eye |
+| quan-sat-vien | #839872 | #4E6E8E | goggles | eye |
 | nguoi-dieu-khien-drone | #8A6F45 | #839872 | propeller | shield |
 | hau-can | #4E6E8E | #839872 | cap | eye |

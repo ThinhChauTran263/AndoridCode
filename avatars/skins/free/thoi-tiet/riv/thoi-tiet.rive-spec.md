@@ -14,5 +14,5 @@
 | loc-xoay | #E79E0F | #5AB0F2 | sun | cloud |
 | cau-vong | #7A8CA3 | #E79E0F | sun | sun |
 | trang | #128BE8 | #7A8CA3 | moon | moon |
-| gio | #E79E0F | #128BE8 | bolt | cloud |
-| nhiet-ke | #7A8CA3 | #128BE8 | drop | cloud |
+| gio | #E79E0F | #128BE8 | cloud | cloud |
+| nhiet-ke | #7A8CA3 | #128BE8 | cloud | cloud |

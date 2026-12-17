@@ -9,10 +9,10 @@
 | kinh-lup | #8B5E3C | #5C6B7A | fedora | magnifier |
 | mu-phot | #5C6B7A | #B08D57 | fedora | key |
 | bong-ao-khoac | #B08D57 | #8B5E3C | tophat | magnifier |
-| den-ban | #BA865F | #5C6B7A | lantern | key |
+| den-ban | #BA865F | #5C6B7A | fedora | key |
 | may-chu | #8B5E3C | #B08D57 | cloud | cloud |
 | van-tay | #5C6B7A | #8B5E3C | lantern | magnifier |
-| o-khoa | #B08D57 | #5C6B7A | fedora | lock |
-| bang-manh-moi | #BA865F | #B08D57 | beret | key |
-| den-pin | #5C6B7A | #BA865F | beret | magnifier |
-| phong-bi | #B08D57 | #BA865F | cap | scroll |
+| o-khoa | #B08D57 | #5C6B7A | cap | lock |
+| bang-manh-moi | #BA865F | #B08D57 | goggles | key |
+| den-pin | #5C6B7A | #BA865F | cap | magnifier |
+| phong-bi | #B08D57 | #BA865F | twin_antenna | scroll |

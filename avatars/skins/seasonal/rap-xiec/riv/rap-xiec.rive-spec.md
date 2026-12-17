@@ -14,5 +14,5 @@
 | bong-thang-bang | #E3A017 | #D7263D | propeller | spark |
 | mat-na-hai | #2F6FD6 | #E3A017 | tophat | mask |
 | mat-na-bi | #E56A7A | #2F6FD6 | cone | mask |
-| du-day | #E3A017 | #E56A7A | star | star |
+| du-day | #E3A017 | #E56A7A | tophat | star |
 | dai-bac | #2F6FD6 | #E56A7A | flame | spark |

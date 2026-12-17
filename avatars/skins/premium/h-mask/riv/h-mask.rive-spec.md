@@ -13,6 +13,6 @@
 | mat-na-mach | #4A5260 | #8E2F45 | antenna | mask |
 | mat-na-khoa | #1F9EA8 | #4A5260 | halo | mask |
 | mat-na-khien | #8E2F45 | #1F9EA8 | crest | mask |
-| mat-na-mat | #6E798E | #8E2F45 | cat_ears | mask |
+| mat-na-mat | #6E798E | #8E2F45 | horns | mask |
 | mat-na-trang | #1F9EA8 | #6E798E | moon | mask |
-| mat-na-song | #8E2F45 | #6E798E | horns | mask |
+| mat-na-song | #8E2F45 | #6E798E | cap | mask |

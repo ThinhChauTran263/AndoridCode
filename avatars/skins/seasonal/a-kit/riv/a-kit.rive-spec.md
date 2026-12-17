@@ -13,6 +13,6 @@
 | ong-nhom | #5B6B4E | #3F6E8F | lantern | compass |
 | hop-cuu-thuong | #B08A3A | #5B6B4E | headband | plus |
 | dao-da-nang | #3F6E8F | #B08A3A | helmet | wrench |
-| den-pin | #839872 | #3F6E8F | lantern | box |
-| bi-dong | #B08A3A | #839872 | goggles | compass |
+| den-pin | #839872 | #3F6E8F | twin_antenna | box |
+| bi-dong | #B08A3A | #839872 | helmet | compass |
 | mre | #3F6E8F | #839872 | cap | box |

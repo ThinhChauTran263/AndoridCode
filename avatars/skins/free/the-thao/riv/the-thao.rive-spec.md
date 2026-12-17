@@ -15,4 +15,4 @@
 | kinh-boi | #2E9E5B | #2F6FD6 | goggles | target |
 | van-truot | #BD630B | #2E9E5B | cap | star |
 | bong-chuyen | #2F6FD6 | #BD630B | visorcap | target |
-| coi | #2E9E5B | #BD630B | headband | whistle |
+| coi | #2E9E5B | #BD630B | cap | whistle |

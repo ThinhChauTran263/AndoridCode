@@ -15,4 +15,4 @@
 | huynh-truong-huy-hieu-ngoi-sao-so-tay | #B08A3A | #8E2F45 | mortar | star |
 | thay-thien-van-kinh-vien-vong | #876EC8 | #B08A3A | halo | planet |
 | hoc-sinh-nam-nhat-mu-qua-kho | #8E2F45 | #876EC8 | cone | star |
-| nguoi-giu-ban-do-ban-do-phep | #B08A3A | #876EC8 | crown | compass |
+| nguoi-giu-ban-do-ban-do-phep | #B08A3A | #876EC8 | fedora | compass |

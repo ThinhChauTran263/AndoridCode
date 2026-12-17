@@ -15,4 +15,4 @@
 | qua-cau-vang | #B08A3A | #2E86AB | cone | scroll |
 | la-thu-phep | #876EC8 | #B08A3A | crown | scroll |
 | thap-lau-dai | #2E86AB | #876EC8 | lantern | house |
-| ban-do-phep | #B08A3A | #876EC8 | star | compass |
+| ban-do-phep | #B08A3A | #876EC8 | moon | compass |

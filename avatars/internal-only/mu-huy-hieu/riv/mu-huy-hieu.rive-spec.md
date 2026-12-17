@@ -14,6 +14,6 @@
 | giay-do | #4F4F4F | #C62828 | star | whistle |
 | gang-tay | #D9A33A | #4F4F4F | horns | glove |
 | coi | #DF6161 | #D9A33A | horns | whistle |
-| cot-den | #4F4F4F | #DF6161 | lantern | star |
+| cot-den | #4F4F4F | #DF6161 | crown | star |
 | khan-soc | #D9A33A | #DF6161 | headband | whistle |
 | phao-khoi | #C62828 | #4F4F4F | flame | star |

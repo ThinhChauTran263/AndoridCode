@@ -12,7 +12,7 @@
 | nghien-muc | #5886D0 | #3E7CC4 | halo | wave |
 | bat-nap | #2F5DA8 | #6A8CC2 | sprout | flower |
 | ho-lo | #3E7CC4 | #2F5DA8 | cat_ears | wave |
-| lu-huong | #6A8CC2 | #3E7CC4 | bun | flower |
+| lu-huong | #6A8CC2 | #3E7CC4 | sprout | flower |
 | ca-cham | #5886D0 | #6A8CC2 | twin_antenna | wave |
 | chuong | #3E7CC4 | #5886D0 | crown | flower |
-| chen-doi | #6A8CC2 | #5886D0 | antenna | cup |
+| chen-doi | #6A8CC2 | #5886D0 | cap | cup |
