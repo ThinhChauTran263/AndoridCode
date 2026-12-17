@@ -163,4 +163,25 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 
 ## 9. Cổng cuối G-FULL-FINAL-4
 
-Chưa chạy tại thời điểm viết mục này. Sẽ cập nhật bảng sau khi chạy: cargo test workspace, check-invariants, check-play-compliance, check-anti-fake, verify-16kb.
+Đã chạy trên HEAD ghi trong `.agent/evidence/G-FULL-FINAL-4/head.txt`. PASS/FAIL lấy từ exit code (file `.exit` cạnh mỗi log thô).
+
+| Cổng | Exit | Kết quả | Log |
+| --- | --- | --- | --- |
+| `cargo test --workspace --no-fail-fast` | 0 | 781 passed, 0 failed, 1 ignored | `cargo-test-workspace.log` |
+| `check-invariants.ps1` | 0 | PASS | `check-invariants.log` |
+| `test-check-invariants.ps1` | 0 | PASS | `test-check-invariants.log` |
+| `test-verify-16kb.ps1` | 0 | PASS | `test-verify-16kb.log` |
+| `check-fmt-regressions.ps1` | 0 | PASS | `check-fmt-regressions.log` |
+| `check-anti-fake.ps1` | 0 | PASS | `check-anti-fake.log` |
+| `check-play-compliance.ps1` (APK play debug) | 0 | PASS | `check-play-compliance.log` |
+| `verify-16kb.ps1` trên jniLibs | 0 | PASS | `verify-16kb-jnilibs.log` |
+| `verify-16kb.ps1` trên APK sideload debug và play debug | 0 | PASS | `verify-16kb-apk.log` |
+| `verify-16kb.ps1` trên APK sideloadRelease | 0 | 15 PASS, 0 FAIL (gồm 6 mục libproot/libtalloc) | `verify-16kb-sideload-release.log` |
+
+Ghi chú:
+
+- Lần chạy đầu của `verify-16kb` trên sideloadRelease trả exit 1 do lỗi lệnh (biến đường dẫn APK không được mở rộng, log báo `APK not found`), không phải lỗi 16 KB. Đã chạy lại với đường dẫn đầy đủ và ghi đè log: exit 0.
+- Số mục `libproot*`/`libtalloc*` trong APK: play = 0 (`proot-entries-play.log`); sideload debug và sideload release đều có mặt (`proot-entries-sideload-*.log`), phù hợp D-033 và I-1.
+- 1 test `ignored` trong `cargo test` cần đối chiếu với baseline trước khi coi là có sẵn từ trước; `check-anti-fake` exit 0.
+- Quét secret trong `.agent/evidence/**`: 0 secret thật. Các điểm khớp mẫu `AKIA...` (5 file clippy JSON) và `BEGIN ... PRIVATE KEY` (16 file log fmt) đều là chuỗi giả/placeholder `[REDACTED_*]` của test redaction bị in lại trong diff rustfmt/clippy, không có thân khóa PEM. Chi tiết: `secret-scan.md`.
+- Test `ignored` duy nhất là `live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku` (cần proxy `.env.test`, chạy bằng `--ignored`); đây là test live có chủ đích, không phải test bị vô hiệu hóa để qua cổng.
