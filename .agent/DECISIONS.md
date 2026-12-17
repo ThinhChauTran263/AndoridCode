@@ -258,3 +258,40 @@ CHẾ ĐỘ CHẠY: không hỏi lại các điểm trên, không dừng báo c�
 ## D-020 (2026-12-17) - Dong BUG-5 (S3): nc mo coi tu harness P2-04
 - Nguyen nhan da tai hien va xac nhan bang so dem truoc/sau (xem .agent/evidence/BUG-5). Sua chi o ma test: stop_sshd them `pkill -f "^nc 127.0.0.1 <port>$"`. Khong doi test logic, khong ha nguong.
 - Giai thich lai D-018/DISCREPANCIES: sshd-session ton dong la do nc mo coi nay, khong phai SshCore. PerSourcePenalties van la nguyen nhan duoc suy ra cho loi p2_05 (chua quan sat truc tiep).
+
+## D-021 (2026-12-17T18:51:46+07:00) - PHAN C (nguyen van, uu tien ngang PHAN A, thang PHAN B)
+
+# PHẦN C — QUYẾT ĐỊNH BỔ SUNG (ghi nguyên văn vào .agent/DECISIONS.md; ưu tiên ngang PHẦN A, thắng PHẦN B)
+Đây là tin bạn CHƯA nhận trước đó. Làm tiếp ngay, không làm lại task đã xong. Giờ ghi trong LOG.md/DECISIONS.md phải lấy từ đồng hồ máy (Get-Date), không gõ tay.
+
+C1. AVF: HOÃN v1. P0-05, P2-08 = DROPPED ("hoãn v1 — Tầng 3 SSH thay thế"). UI AVF = Unavailable kèm lý do.
+C2. PRoot (T2A): quyết định TỰ ĐỘNG theo tiêu chí khách quan:
+  1) AVD Android 17 (API 37) và AVD 16KB; lưu log getprop ro.build.version.sdk = 37 và getconf PAGESIZE = 16384.
+  2) Chạy proot-smoke.ps1 + workload P0-06 BÊN TRONG sandbox app sideload debug trên 2 AVD (không vào sideloadRelease/play).
+  3) GO chỉ khi (từ exit code + log thô): libproot chạy trên API 37 và 16KB; apt + node + pnpm install + vite dev PASS; không crash; kết quả S10 đã PASS → ghi "T2A = GO (emulator + S10)", mở P2-06 → P2-07 → P4-04. Sai điều nào → NO-GO: BLOCKED kèm chẩn đoán, KHÔNG tự DROPPED.
+  4) Viết docs/spike/REPORT-dot0.md với số thật; P0-08 = DONE.
+C3. Khóa ký pack (HG-3) = DONE: repository secret PACK_SIGNING_KEY_B64 đã có trên ThinhChauTran263/AndoridCode (nội dung PEM PKCS#8, đúng tên workflow đang đọc; không đổi tên). Khóa bí mật ĐÃ XÓA khỏi máy có chủ đích → Test-Path pack-*.pem = False là ĐÚNG, không phải thiếu khóa. Chỉ đọc D:\keys-androidcode\pack-current.pub.pem và pack-next.pub.pem. Mở P4-02, P4-05. Workflow chỉ chạy bằng workflow_dispatch. Không chạy được CI → kiểm bằng khóa test sinh tạm trong .agent/tmp/ + ghi HUMAN_REQUEST.md.
+C4. Làm tiếp P2-10, P3-05, P4-05. Chỉ dừng khi chỉ còn task chờ con người hoặc BUG S0/S1 BLOCKED.
+C5. Không có máy thật Android 17/16KB: con người CHẤP NHẬN AVD API 37 + AVD 16KB + S10 thay thế. Task chỉ thiếu "máy thật A17/16KB" (kể cả P0-04) → DONE kèm cờ EMULATOR_ACCEPTED. Ghi rủi ro "kernel OEM khác emulator" vào FINAL_REPORT.md.
+C6. Cloud (P3-02): HOÃN v1. DROPPED. Giữ trait, không provider, UI ẩn mục Cloud. P3-05 bỏ phần Cloud.
+
+# QUYẾT ĐỊNH MỚI (từ audit báo cáo tiến độ)
+C7. 5 task NEEDS_DEVICE KHÔNG cần máy thật — làm ngay:
+  - P2-05, P2-09, P3-03: kiểm UI/WebView bằng instrumentation test + chụp màn hình trên emulator-5554 (S10 nếu cắm). Lưu ảnh vào evidence. DONE khi test PASS + ảnh.
+  - P3-01: chạy test với Docker engine thật trên host (Docker Desktop đang chạy); thử Podman nếu có, không có thì ghi rõ. DONE khi test Docker thật PASS.
+  - P4-03: cài Termux bản chính thức (kiểm SHA-256) lên emulator-5554 để test thật, rồi GỠ và lưu log gỡ.
+C8. php-wasm: BỎ KHỎI v1 (giấy phép chưa rõ; PHP chạy qua SSH/PRoot). Adapter kiri: BỎ KHỎI v1 (kiri không chạy được trên Android, CLI chưa xác minh); chỉ giữ Docker/Podman. Ghi cả hai vào DECISIONS.md, gỡ cờ LICENSE_DECISION_PHP và KIRI_UNVERIFIED, task vẫn đạt DoD phần còn lại.
+C9. Mở BUG ngay, làm đủ 6 bước mục 2B, trước các task feature còn lại:
+  - BUG-5 (S1): rò phiên sshd-session (28→31) và lỗi p2_05. Điều tra nguyên nhân gốc ở SshCore (có đóng session/channel không). Sửa ở client. GỠ cấu hình PerSourcePenalties/MaxStartups nới lỏng khỏi container test rồi chạy lại phải xanh; chỉ giữ nếu có chứng cứ lỗi nằm ở sshd. Cấu hình container test phải có trong HANDOFF.
+  - BUG-6 (S1): verify-16kb phải quét MỌI .so trong APK sideload và play (6 file), không chỉ 4 file jniLibs. Có file nào <16KB thì sửa.
+  - BUG-7 (S2): check-invariants.ps1 FAIL ở TermuxRunCommandBridge.kt:28. Hằng /data/data/com.termux/... là prefix của Termux, không phải của app → allowlist có lý do trong script (không tắt luật), rồi ĐƯA check-invariants.ps1 VÀO G-FULL.
+  - BUG-1 (S2) hiện mở: làm đủ 6 bước, có before/after.log.
+  - BUG-8 (S2): nối dây P4-01 vào daemon thay PackInstaller cũ (caller, kiểm dung lượng, depends, Range/resume). P4-01 chuyển IN_PROGRESS đến khi xong; bỏ cờ WIRING_PENDING chỉ khi có test end-to-end.
+C10. Bảng kiểm toán, ghi vào .agent/AUDIT-TABLES.md:
+  a) Mọi lần TEST_CHANGED (D-007…D-017): file test | assertion trước | assertion sau | lý do | tool bị bỏ khỏi remote_safe.
+  b) 36 dòng #[allow(clippy::disallowed_methods)]: file:dòng | nhóm (a)/(b) | nhánh remote thay thế (test nào) hoặc lý do.
+  c) Danh sách ĐẦY ĐỦ tool remote_safe true/false + test thật chứng minh mỗi tool true trên SftpFs.
+  d) P2-02, P2-04, P3-04: dẫn tới log riêng có exit 0 cho từng gạch DoD.
+C11. Baseline G-FULL: con người CHẤP NHẬN 445 lỗi clippy workspace + cargo fmt --check lệch CÓ SẴN TỪ TRƯỚC be7c09da (mở 1 BUG S3 duy nhất ghi nhận, không sửa). Điều kiện: 0 lỗi clippy mới và 0 file fmt lệch mới so với baseline; crate bị sửa phải clippy -D warnings sạch. Ghi D-xxx.
+C12. Cập nhật STATE.md, HUMAN_REQUEST.md (xóa nội dung HG-0/1/2 đã cũ), HANDOFF.md cho đúng hiện trạng. Không đụng container Docker không phải ac-test-sshd (mtf-*, schoolerp360_* là của con người).
+Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo cáo MỘT lần theo mục 9.
