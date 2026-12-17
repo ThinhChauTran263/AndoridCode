@@ -171,12 +171,30 @@ fn extract_symbols(lang: &str, content: &str) -> Vec<SymbolEntry> {
     symbols
 }
 
-/// Builds a deterministic, cross-file-ranked, token-budgeted repository symbol map.
-pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize) -> RepoMapReport {
-    let budget_tokens = max_tokens.clamp(120, 4000);
-    let budget_chars = budget_tokens * 4;
-    let file_cap = max_files.clamp(5, 120);
+/// Upper bound on source files read for one map (local walk and remote `WorkspaceFs` listing).
+pub const REPO_MAP_MAX_SCANNED_FILES: usize = MAX_SCANNED_FILES;
 
+/// True iff the workspace-relative, `/`-separated `rel` of `size` bytes is indexed by the repo
+/// map: a known source language, non-empty, at most 256 KiB, and not under a skipped directory.
+/// Shared by the local walk and the remote (`WorkspaceFs::list`) path so both select the same files.
+pub fn is_repo_map_candidate(rel: &str, size: u64) -> bool {
+    if size == 0 || size > MAX_FILE_BYTES {
+        return false;
+    }
+    let mut parts: Vec<&str> = rel.split('/').filter(|s| !s.is_empty()).collect();
+    if parts.pop().is_none() {
+        return false;
+    }
+    if parts.iter().any(|d| is_skipped_dir(d)) {
+        return false;
+    }
+    detect_lang(Path::new(rel)).is_some()
+}
+
+/// Builds a deterministic, cross-file-ranked, token-budgeted repository symbol map by walking a
+/// LOCAL workspace root (`LOCAL_FS` backends). Remote workspaces read their files through
+/// `WorkspaceFs` and call [`build_repo_map_from_sources`] directly.
+pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize) -> RepoMapReport {
     #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
     let mut walker = WalkBuilder::new(workspace_root);
     walker
@@ -188,26 +206,18 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
             !(entry.file_type().is_some_and(|ft| ft.is_dir()) && is_skipped_dir(&name))
         });
 
-    struct ScannedFile {
-        rel: String,
-        symbols: Vec<SymbolEntry>,
-        content_idents: HashSet<String>,
-    }
-
-    let mut scanned = Vec::new();
-    let ident_re = &regexes().ident;
-
+    let mut sources = Vec::new();
     for entry in walker.build().flatten() {
-        if scanned.len() >= MAX_SCANNED_FILES {
+        if sources.len() >= MAX_SCANNED_FILES {
             break;
         }
         if !entry.file_type().is_some_and(|ft| ft.is_file()) {
             continue;
         }
         let path = entry.path();
-        let Some(lang) = detect_lang(path) else {
+        if detect_lang(path).is_none() {
             continue;
-        };
+        }
         let Ok(meta) = entry.metadata() else {
             continue;
         };
@@ -223,7 +233,36 @@ pub fn build_repo_map(workspace_root: &Path, max_tokens: usize, max_files: usize
             .unwrap_or(path)
             .to_string_lossy()
             .replace('\\', "/");
+        sources.push((rel, content));
+    }
+    build_repo_map_from_sources(sources, max_tokens, max_files)
+}
 
+/// Pure core of the repo map: extracts symbols from `(relative_path, content)` pairs, ranks files
+/// by cross-file references and renders the token-budgeted map. Performs no I/O, so the result
+/// depends only on the given files, not on where they were read from.
+pub fn build_repo_map_from_sources(
+    sources: Vec<(String, String)>,
+    max_tokens: usize,
+    max_files: usize,
+) -> RepoMapReport {
+    let budget_tokens = max_tokens.clamp(120, 4000);
+    let budget_chars = budget_tokens * 4;
+    let file_cap = max_files.clamp(5, 120);
+
+    struct ScannedFile {
+        rel: String,
+        symbols: Vec<SymbolEntry>,
+        content_idents: HashSet<String>,
+    }
+
+    let mut scanned = Vec::new();
+    let ident_re = &regexes().ident;
+
+    for (rel, content) in sources.into_iter().take(MAX_SCANNED_FILES) {
+        let Some(lang) = detect_lang(Path::new(&rel)) else {
+            continue;
+        };
         let symbols = extract_symbols(lang, &content);
         let content_idents: HashSet<String> = ident_re
             .find_iter(&content)

@@ -60,6 +60,7 @@ pub use git::{
     WorktreeCreateOptions, WorktreeCreateResult, WorktreeEntry, WorktreeRemovalGate,
     WorktreeRemoveOptions, WorktreeRemoveResult,
 };
+pub use git::{git_diff_args, git_status_args, parse_git_status_porcelain_v2};
 pub use jobs::{
     BackgroundJobInfo, JobOutputChunk, JobRegistry, JobStatus, DEFAULT_JOB_RING_BYTES,
     DEFAULT_MAX_RETAINED_JOBS,
@@ -75,8 +76,10 @@ pub use patch::{
     MatchLocation, MatchStage, MultiEditOutcome, PatchError, PatchOutcome, SearchReplaceEdit,
 };
 pub use preview::{PreviewConsoleEntry, PreviewFeedbackStore};
-pub use repo_map::{build_repo_map, FileSymbolSummary, RepoMapReport, SymbolEntry};
-pub use git::{git_diff_args, git_status_args, parse_git_status_porcelain_v2};
+pub use repo_map::{
+    build_repo_map, build_repo_map_from_sources, is_repo_map_candidate, FileSymbolSummary,
+    RepoMapReport, SymbolEntry, REPO_MAP_MAX_SCANNED_FILES,
+};
 pub use search::{
     glob_files, glob_match_paths, grep_workspace, list_workspace_tree, FileTreeEntry, GrepMatch,
 };
@@ -198,7 +201,8 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: true,
-            remote_safe: false,
+            // P2-03 lát 3: remote path lists/reads via WorkspaceFs (live test on SftpFs, D-010).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "glob".into(),
@@ -987,13 +991,13 @@ you can answer by reading the workspace."
 /// `false` until migrated to `WorkspaceFs` / `ExecutionBackend::spawn()` (Đợt 2 `P2-03`).
 /// Migrated in P2-03 (remote path verified against a real SSH host): `list_dir`, `glob`, `grep`
 /// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`),
-/// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`).
+/// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`),
+/// `repo_map` (`WorkspaceFs::list` + `read`, pure core `build_repo_map_from_sources`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
         "apply_patch"
             | "multi_edit"
-            | "repo_map"
             | "cd"
             | "read_image"
             | "revert_stage"

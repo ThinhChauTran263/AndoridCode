@@ -115,8 +115,10 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
 
     // Non-remote-safe tools must be hidden from LLM schemas on remote workspaces.
     // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status migrated to WorkspaceFs → now visible;
-    // examples switched to tools still pending migration. See DECISIONS.md.)
-    for hidden in ["repo_map", "apply_patch", "lsp", "open_document"] {
+    // examples switched to tools still pending migration. See DECISIONS.md.
+    // P2-03 lát 3 TEST_CHANGED: repo_map migrated to WorkspaceFs (D-010) → now visible; its role
+    // as the local-only example is taken by `search_document`, also concurrency-safe.)
+    for hidden in ["search_document", "apply_patch", "lsp", "open_document"] {
         assert!(
             !names.contains(hidden),
             "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"
@@ -134,6 +136,7 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         "list_dir",
         "git_status",
         "git_diff",
+        "repo_map",
     ] {
         assert!(
             names.contains(visible),
@@ -143,11 +146,18 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
 
     // Direct execute_tool invocation returns UnsupportedOnRemoteWorkspace naming the tool.
     let res = disp
-        .execute_tool("t1", "c1", "repo_map", "{}", CancellationToken::new())
+        .execute_tool(
+            "t1",
+            "c1",
+            "search_document",
+            r#"{"path":"a.pdf","query":"x"}"#,
+            CancellationToken::new(),
+        )
         .await;
     assert!(res.is_error, "direct local-only tool call must error");
     assert!(
-        res.content.contains("UnsupportedOnRemoteWorkspace") && res.content.contains("repo_map"),
+        res.content.contains("UnsupportedOnRemoteWorkspace")
+            && res.content.contains("search_document"),
         "unexpected error output: {}",
         res.content
     );
@@ -157,7 +167,11 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         .execute_tool_batch(
             "t2",
             vec![
-                ("c2".to_string(), "repo_map".to_string(), "{}".to_string()),
+                (
+                    "c2".to_string(),
+                    "search_document".to_string(),
+                    r#"{"path":"a.pdf","query":"x"}"#.to_string(),
+                ),
                 (
                     "c3".to_string(),
                     "lsp".to_string(),

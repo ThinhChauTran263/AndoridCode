@@ -1522,6 +1522,8 @@ pub struct SessionActor {
     prompt_marks: Vec<Option<usize>>,
     /// Frozen per-session start context so prompt-caching prefixes are NEVER busted mid-session.
     frozen_repo_map: String,
+    /// True until the remote (no `LOCAL_FS`) start-of-session repo map has been read via WorkspaceFs.
+    frozen_repo_map_pending: bool,
     frozen_env_block: String,
     /// Compact-boundary-aware rewind timeline and checkpoint history cut points.
     rewind_items: Vec<ported_engines::RewindItem>,
@@ -1659,7 +1661,14 @@ impl SessionActor {
         .with_connector_bridges(connectors.device_bridge, connectors.token_resolver);
 
         // Freeze start-of-session repo_map and env_block once to preserve prompt caches
-        let frozen_repo_map = build_repo_map(&cfg.workspace_root, 700, 32).rendered;
+        // P2-03 lát 3: a workspace without LOCAL_FS has no local tree to walk; its map is read via
+        // WorkspaceFs once, before the first prompt is composed (`handle_inbox_item`).
+        let frozen_repo_map_pending = dispatcher.uses_remote_workspace_fs();
+        let frozen_repo_map = if frozen_repo_map_pending {
+            String::new()
+        } else {
+            build_repo_map(&cfg.workspace_root, 700, 32).rendered
+        };
         let (frozen_env_block, _) = dispatcher.env_distiller.render_block();
 
         let handle_crew = dispatcher.crew.clone();
@@ -1701,6 +1710,7 @@ impl SessionActor {
             history: Vec::new(),
             prompt_marks: Vec::new(),
             frozen_repo_map,
+            frozen_repo_map_pending,
             frozen_env_block,
             rewind_items: Vec::new(),
             checkpoint_history_cuts: BTreeMap::new(),
@@ -2152,6 +2162,10 @@ impl SessionActor {
 
     async fn handle_inbox_item(&mut self, item: InboxItem) {
         let turn_id = Uuid::now_v7().to_string();
+        if self.frozen_repo_map_pending {
+            self.frozen_repo_map_pending = false;
+            self.frozen_repo_map = self.dispatcher.workspace_repo_map(700, 32).await.rendered;
+        }
         if let Some(ref model) = item.model_override {
             if !model.trim().is_empty() {
                 self.cfg.model = model.trim().to_string();
@@ -2358,7 +2372,9 @@ impl SessionActor {
                         guard.clear();
                     }
                     // Refresh frozen per-session start context cleanly for the new session
-                    self.frozen_repo_map = build_repo_map(&self.cfg.workspace_root, 700, 32).rendered;
+                    self.frozen_repo_map =
+                        self.dispatcher.workspace_repo_map(700, 32).await.rendered;
+                    self.frozen_repo_map_pending = false;
                     let (env_block, _) = self.dispatcher.env_distiller.render_block();
                     self.frozen_env_block = env_block;
                     self.emit_final_assistant_text(&turn_id, "Cleared active conversation context.");
@@ -4985,7 +5001,7 @@ impl SessionActor {
                     }
                 }
                 "repo" => {
-                    let map = build_repo_map(&self.cfg.workspace_root, 1500, 60);
+                    let map = self.dispatcher.workspace_repo_map(1500, 60).await;
                     if !map.rendered.is_empty() {
                         sections.push(map.rendered);
                     }

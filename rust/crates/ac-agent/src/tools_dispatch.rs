@@ -1711,7 +1711,7 @@ impl ToolDispatcher {
 
     /// True when the active backend has no local workspace disk (e.g. `RemoteSshBackend`): workspace
     /// files must then be accessed only through `ExecutionBackend::workspace_fs` (I-5, BUG-3).
-    fn uses_remote_workspace_fs(&self) -> bool {
+    pub(crate) fn uses_remote_workspace_fs(&self) -> bool {
         !self
             .backend
             .capabilities()
@@ -1722,7 +1722,10 @@ impl ToolDispatcher {
     /// workspace (no `LOCAL_FS`) always runs on a POSIX host, so it gets `sh -c` even on Windows.
     fn shell_invocation(&self, script: &str, login: bool) -> (String, Vec<String>) {
         if cfg!(windows) && !self.uses_remote_workspace_fs() {
-            ("cmd".to_string(), vec!["/C".to_string(), script.to_string()])
+            (
+                "cmd".to_string(),
+                vec!["/C".to_string(), script.to_string()],
+            )
         } else {
             let flag = if login { "-lc" } else { "-c" };
             ("sh".to_string(), vec![flag.to_string(), script.to_string()])
@@ -3258,7 +3261,7 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "repo_map" => {
-                let (t, e, c) = self.exec_repo_map(args);
+                let (t, e, c) = self.run_repo_map(args).await;
                 (t, e, c, Vec::new())
             }
             "glob" => {
@@ -4286,6 +4289,53 @@ impl ToolDispatcher {
     // ── P2-03 (Thiết kế §0.3 bước 2): search.rs / git.rs tools on workspaces without LOCAL_FS go
     // through WorkspaceFs (`list` / `search_text` / `git_exec`), never the local placeholder dir.
 
+    /// P2-03 lát 3: source files of a remote workspace for the repo map, read via `WorkspaceFs`.
+    /// Selection matches the local walk (`ac_tools::is_repo_map_candidate`); non-UTF-8 files are
+    /// skipped like `read_to_string` does locally.
+    async fn remote_repo_map_sources(&self) -> Result<Vec<(String, String)>, String> {
+        let fs = self.active_workspace_fs();
+        let entries = fs
+            .list(&ac_backend::WsPath::root(), REMOTE_GLOB_MAX_DEPTH)
+            .await
+            .map_err(|e| e.to_string())?;
+        let mut sources = Vec::new();
+        for entry in entries {
+            if sources.len() >= ac_tools::REPO_MAP_MAX_SCANNED_FILES {
+                break;
+            }
+            let rel = entry.path.as_str();
+            if entry.is_dir
+                || is_skipped_listing_path(rel)
+                || !ac_tools::is_repo_map_candidate(rel, entry.size)
+            {
+                continue;
+            }
+            let Ok(bytes) = fs.read(&entry.path).await else {
+                continue;
+            };
+            let Ok(content) = String::from_utf8(bytes) else {
+                continue;
+            };
+            sources.push((rel.to_string(), content));
+        }
+        Ok(sources)
+    }
+
+    /// Repo map of the ACTIVE workspace for session context (frozen start-of-session map, `@repo`
+    /// mention): local walk on `LOCAL_FS` backends, `WorkspaceFs` on remote ones. A remote listing
+    /// error yields an empty map (the context block is then simply omitted).
+    pub async fn workspace_repo_map(
+        &self,
+        max_tokens: usize,
+        max_files: usize,
+    ) -> ac_tools::RepoMapReport {
+        if !self.uses_remote_workspace_fs() {
+            return build_repo_map(&self.workspace_root, max_tokens, max_files);
+        }
+        let sources = self.remote_repo_map_sources().await.unwrap_or_default();
+        ac_tools::build_repo_map_from_sources(sources, max_tokens, max_files)
+    }
+
     async fn run_list_dir(&self, args: &Value) -> (String, bool, i32) {
         if self.uses_remote_workspace_fs() {
             self.exec_list_dir_remote(args).await
@@ -4356,7 +4406,10 @@ impl ToolDispatcher {
             .into_iter()
             .filter_map(|e| {
                 let full = e.path.as_str();
-                let rel = full.strip_prefix(prefix.as_str()).unwrap_or(full).to_string();
+                let rel = full
+                    .strip_prefix(prefix.as_str())
+                    .unwrap_or(full)
+                    .to_string();
                 (!is_skipped_listing_path(&rel)).then_some((e.is_dir, rel, e.size))
             })
             .collect();
@@ -4531,7 +4584,9 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_repo_map(&self, args: &Value) -> (String, bool, i32) {
+    /// P2-03 lát 3 (Thiết kế §0.3: `repo_map.rs`): on a workspace without `LOCAL_FS` the source
+    /// files are listed and read through `WorkspaceFs` on the host, never the local placeholder.
+    async fn run_repo_map(&self, args: &Value) -> (String, bool, i32) {
         let max_tokens = args
             .get("max_tokens")
             .and_then(Value::as_u64)
@@ -4542,7 +4597,16 @@ impl ToolDispatcher {
             .and_then(Value::as_u64)
             .unwrap_or(60)
             .clamp(5, 120) as usize;
-        let report = build_repo_map(&self.workspace_root, max_tokens, max_files);
+        let report = if self.uses_remote_workspace_fs() {
+            match self.remote_repo_map_sources().await {
+                Ok(sources) => {
+                    ac_tools::build_repo_map_from_sources(sources, max_tokens, max_files)
+                }
+                Err(e) => return (format!("repo_map failed: {e}"), true, 1),
+            }
+        } else {
+            build_repo_map(&self.workspace_root, max_tokens, max_files)
+        };
         if report.rendered.is_empty() {
             ("No source files indexed in workspace.".into(), false, 0)
         } else {
@@ -5452,7 +5516,7 @@ impl ToolDispatcher {
                 }
             }
             "list_dir" => self.run_list_dir(args).await,
-            "repo_map" => self.exec_repo_map(args),
+            "repo_map" => self.run_repo_map(args).await,
             "glob" => self.run_glob(args).await,
             "grep" => self.run_grep(args).await,
             "shell_exec" => {

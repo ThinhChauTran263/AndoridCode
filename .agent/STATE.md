@@ -47,3 +47,8 @@
 - `cargo test --workspace` 642 pass / 0 fail / 1 ignored có sẵn.
 - Active: **P2-03** lát 3..5. Swarm (D-008): P3-03 có báo cáo (PARTIAL: php-wasm GPL cần con người quyết), P4-03 có báo cáo (DONE host + NEEDS_DEVICE RUN_COMMAND); P2-04/P3-04/P4-01 đang chạy. Chưa gộp nhánh swarm nào.
 - Mở: B-07 (S3), B-08 (S3, test chập chờn do tải). `RF8M718CK6F` lúc này không kết nối ADB.
+
+## Cập nhật 2026-12-17T16:16+07:00
+- P2-03 lát 3 (repo_map) DONE (commit này). `cargo test --workspace` 645/0/1 ignored có sẵn.
+- Active: **P2-03** lát 4 (checkpoint.rs: snapshot/diff/rollback/restore_file qua WorkspaceFs; caller ở ac-agent lib.rs/tools_dispatch.rs/workflow.rs và ac-daemon) → lát 5 (formatters/document/lsp).
+- Swarm có báo cáo, chưa gộp: P3-03 (PARTIAL, php-wasm GPL), P4-03 (DONE host + NEEDS_DEVICE), P3-04 (DONE). Đang chạy: P2-04, P4-01.

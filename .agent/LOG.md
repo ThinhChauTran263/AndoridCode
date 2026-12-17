@@ -237,3 +237,10 @@
 - `job_output`/`job_list`/`job_kill` → `remote_safe = true`. Red→green: `red-remote-jobs.log` exit 101 → `green-remote-jobs.log` 2/2 live (Docker openssh-server :22229, REQUIRED=1). Grep `remote_jobs.rs` sạch (`slice2-grep-audit.log`). TEST_CHANGED P1-05 (D-009).
 - G-FULL `P2-03-S2`: khớp baseline BUG-4 ở mọi bước, trừ `cargo-test-workspace=101` do test chập chờn `ac-daemon` (B-08). Chạy lại nguyên lệnh: exit 0, 642/0/1 ignored. Clippy 101 có sẵn (tập lỗi 445=445, diff rỗng); fmt-check 1 có sẵn (fmt-regressions 0); NDK 16KB + verify-16kb 0; web-ui; Gradle + sideloadRelease không `libproot*`; compliance; anti-fake; stub-grep; secret scan sạch.
 - Kế tiếp: P2-03 lát 3 theo §0.3; gộp nhánh swarm khi có báo cáo.
+
+### 2026-12-17T16:16:00+07:00 — [P2-03] lát 3/5 (repo_map.rs) — repo map đọc qua WorkspaceFs
+- `repo_map.rs` tách lõi thuần `build_repo_map_from_sources` + bộ lọc chung `is_repo_map_candidate`; `build_repo_map(root)` cục bộ giữ hành vi cũ. Workspace không `LOCAL_FS`: tool `repo_map` + repo map cố định đầu phiên + `/clear` + `@repo` liệt kê/đọc qua `WorkspaceFs` (`ToolDispatcher::workspace_repo_map`), không walk placeholder cục bộ.
+- `repo_map` → `remote_safe = true`. Red→green: `red-repo-map.log` exit 101 → `green-repo-map.log` 3/3 live (Docker openssh-server :22229, REQUIRED=1). Grep sạch (`slice3-grep-audit.log`). TEST_CHANGED P1-05 ×2 (D-010).
+- Lỗi loại A đã sửa trong lát: `cargo fmt -p` định dạng lại ~25 file ngoài phạm vi → hoàn tác bằng `git checkout`, chỉ rustfmt file của lát; fmt-regressions PASS.
+- G-FULL `P2-03-S3`: `cargo test --workspace` 645/0/1 ignored có sẵn; clippy 101 có sẵn (445=445, diff rỗng); fmt-check 1 có sẵn (fmt-regressions 0); NDK 16KB + verify-16kb 0; web-ui; Gradle + sideloadRelease không `libproot*`; compliance; anti-fake; stub-grep; secret scan sạch.
+- Swarm: P3-04 có báo cáo (DONE, `swarm/p3-04` @ `faa3fa91`, merge-tree sạch). Chưa gộp. Kế tiếp: P2-03 lát 4 (checkpoint.rs).

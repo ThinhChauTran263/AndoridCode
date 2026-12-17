@@ -27,9 +27,10 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     // (P2-03 TEST_CHANGED: grep/glob/list_dir/git_status/git_diff were migrated to WorkspaceFs
     // per Thiết kế §0.3 and moved to the remote-safe list below; see DECISIONS.md D-007.
     // P2-03 lát 2 TEST_CHANGED: job_output/job_list/job_kill now run on the remote host
-    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.)
+    // (ac-agent remote_jobs, live test p2_03_remote_jobs_tests) and moved below; see D-009.
+    // P2-03 lát 3 TEST_CHANGED: repo_map now lists/reads via WorkspaceFs (live test
+    // p2_03_remote_repo_map_tests) and moved below; see D-010.)
     for local_only in [
-        "repo_map",
         "lsp",
         "open_document",
         "search_document",
@@ -61,6 +62,7 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "job_output",
         "job_list",
         "job_kill",
+        "repo_map",
         "web_fetch",
         "ask_user",
         "memory_query",
@@ -80,14 +82,15 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
 #[test]
 fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace() {
     let remote_caps = Capabilities::NODE | Capabilities::GLIBC;
-    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map` (not yet).
-    let err = check_tool_remote_safety("repo_map", remote_caps)
+    // P2-03 TEST_CHANGED: example tool switched from `grep` (migrated) to `repo_map`, then (lát 3,
+    // D-010: repo_map migrated) to `lsp`, which still needs the local filesystem.
+    let err = check_tool_remote_safety("lsp", remote_caps)
         .expect_err("calling local-only tool on remote workspace must fail");
     match err {
         ac_backend::BackendError::Coded { code, message } => {
             assert_eq!(code, BackendErrorCode::UnsupportedOnRemoteWorkspace);
             assert!(
-                message.contains("repo_map"),
+                message.contains("lsp"),
                 "error message must mention tool name: {message}"
             );
         }
@@ -95,7 +98,7 @@ fn direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_works
     }
 
     // Same tool succeeds gate on local workspace.
-    assert!(check_tool_remote_safety("repo_map", Capabilities::LOCAL_FS).is_ok());
+    assert!(check_tool_remote_safety("lsp", Capabilities::LOCAL_FS).is_ok());
 
     // Remote-safe tool succeeds gate on remote workspace.
     assert!(check_tool_remote_safety("read_file", remote_caps).is_ok());

@@ -1,0 +1,52 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+error[E0425]: cannot find function `build_repo_map_from_sources` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:169:34
+    |
+169 |     let from_sources = ac_tools::build_repo_map_from_sources(
+    |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:179:23
+    |
+179 |     assert!(ac_tools::is_repo_map_candidate("src/lib.rs", 10));
+    |                       ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:180:24
+    |
+180 |     assert!(!ac_tools::is_repo_map_candidate("src/lib.rs", 0));
+    |                        ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:181:24
+    |
+181 |     assert!(!ac_tools::is_repo_map_candidate("README.md", 10));
+    |                        ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:182:24
+    |
+182 |     assert!(!ac_tools::is_repo_map_candidate("build/gen.rs", 10));
+    |                        ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:183:24
+    |
+183 |     assert!(!ac_tools::is_repo_map_candidate("a/node_modules/x/index.js", 10));
+    |                        ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0425]: cannot find function `is_repo_map_candidate` in crate `ac_tools`
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:184:24
+    |
+184 |     assert!(!ac_tools::is_repo_map_candidate("src/huge.rs", 10 * 1024 * 1024));
+    |                        ^^^^^^^^^^^^^^^^^^^^^ not found in `ac_tools`
+
+error[E0599]: no method named `workspace_repo_map` found for struct `ToolDispatcher` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_repo_map_tests.rs:257:23
+    |
+257 |     let report = disp.workspace_repo_map(700, 32).await;
+    |                       ^^^^^^^^^^^^^^^^^^ method not found in `ToolDispatcher`
+
+Some errors have detailed explanations: E0425, E0599.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `ac-agent` (test "p2_03_remote_repo_map_tests") due to 8 previous errors

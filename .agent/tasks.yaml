@@ -933,7 +933,8 @@ tasks:
     progress:
       - "lát 1 (search.rs + git.rs) DONE: list_dir/glob/grep/git_status/git_diff remote_safe=true (test live SftpFs + grep sạch), D-007"
       - "lát 2 (jobs.rs) DONE: job_output/job_list/job_kill remote_safe=true (job nền chạy trên host remote dưới setsid, test live Docker sshd 2/2 + grep sạch), D-009, TEST_CHANGED P1-05"
-      - "lát 3..5 (repo_map.rs, checkpoint.rs, formatters/document/lsp) TODO"
+      - "lát 3 (repo_map.rs) DONE: repo_map remote_safe=true (WorkspaceFs list+read, lõi thuần build_repo_map_from_sources; repo map đầu phiên/@repo/clear cũng đi WorkspaceFs), test live 3/3 + grep sạch, D-010, TEST_CHANGED P1-05"
+      - "lát 4..5 (checkpoint.rs, formatters/document/lsp) TODO"
     evidence:
       - ".agent/evidence/P2-03/red-search-git.log"
       - ".agent/evidence/P2-03/green-search-git.log"
@@ -961,7 +962,17 @@ tasks:
       - ".agent/evidence/P2-03-S2/gfull-cargo-test-workspace-rerun.log"
       - ".agent/evidence/P2-03-S2/gfull-clippy-set-diff.txt"
       - ".agent/evidence/P2-03-S2/gfull-secret-scan.log"
-    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b"]
+      - ".agent/evidence/P2-03/red-repo-map.log"
+      - ".agent/evidence/P2-03/green-repo-map.log"
+      - ".agent/evidence/P2-03/slice3-fmt-regressions.log"
+      - ".agent/evidence/P2-03/slice3-grep-audit.log"
+      - ".agent/evidence/P2-03/slice3-gfast-tests.log"
+      - ".agent/evidence/P2-03/slice3-invariant-review.md"
+      - ".agent/evidence/P2-03-S3/gfull-summary-raw.txt"
+      - ".agent/evidence/P2-03-S3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/P2-03-S3/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S3/gfull-secret-scan.log"
+    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0"]
     flags: [TEST_CHANGED]
 
   - id: P2-04
