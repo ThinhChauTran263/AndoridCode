@@ -349,3 +349,7 @@
 
 ### 2026-12-17T22:08:00+07:00 - [MERGE] swarm/p4-03b gop xong (de85e7c1)
 - Gop khong xung dot. Sau gop: invariants 0 (663 file), play-compliance PASS, anti-fake 0 (279 file), com.termux chi nam trong src/sideload/AndroidManifest.xml, emulator-5554 khong con package termux (chi con dev.androidcode.app.sideload), secret scan sach. P4-03 van PARTIAL: RUN_COMMAND live bi chan boi secure keyguard, can thiet bi that. Evidence: MERGE-P4-03B, P4-03.
+
+
+### 2026-12-17T22:10:00+07:00 - [MERGE] swarm/p3-05 + swarm/proot-chain gop xong (9f4f535e)
+- Gop khong xung dot. Sau gop: invariants 0 (669 file), play-compliance PASS, anti-fake 0 (285 file), fmt-regressions 0, p2_07 12/12, p4_04 9/9, ac-backend test exit 0, clippy ac-backend --lib -D warnings exit 0, secret scan sach. Dep moi: flate2, reqwest (ac-backend). Evidence: MERGE-PROOT-CHAIN.
