@@ -88,3 +88,8 @@
 ## 2026-12-17T19:09:50+07:00 (BUG-5 phan 2, D-022)
 - Cac muc `PerSourcePenalties` o tren: nay CO bang chung truc tiep (srclimit_penalise trong /config/logs/openssh/current), khong con la suy luan. MaxStartups khong co bang chung va da bo.
 - Luu y: log sshd that o /config/logs/openssh/current, khong phai docker logs.
+
+## 2026-12-17 (G-FULL-FINAL-3) - sideloadRelease CHUA libproot*/libtalloc* (mau thuan A5 va DECISIONS dong 98)
+- Su that (dem entry trong zip, .agent/evidence/G-FULL-FINAL-3/proot-entries-in-apks.log): play/debug = 0; sideload/debug = 6; sideload/release (unsigned) = 6 (libproot.so, libproot-loader.so, libtalloc.so x arm64-v8a, x86_64). Nguon: android/app/src/sideload/jniLibs/ (commit 6f140a15, P2-06), nen vao CA sideloadDebug lan sideloadRelease.
+- Mau thuan: PHAN A5 (prompt tiep quan) yeu cau kiem tra sideloadRelease KHONG co libproot*; DECISIONS.md dong 98 (D cu cho ban build tam tren S10) cam libproot vao sideloadRelease. Nguoc lai, Ke hoach dong 90 va D-031 (T2A = GO co dieu kien) cho phep ban sideload mang libproot.so; I-1 chi cam o ban play (play = 0 entry, PASS).
+- Phat hien phu: buoc no-proot-in-apks cua G-FULL-FINAL-2 bao exit 0 du sideload release co 6 entry - tuc la buoc do khong that su kiem tra; check-play-compliance.ps1 muc 4 da duoc P2-06 noi long (chi cam o play). KHONG tu dien giai lai quyet dinh: dua con nguoi chon (xem HUMAN_REQUEST muc 4).

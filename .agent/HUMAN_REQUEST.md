@@ -15,3 +15,7 @@
 
 ## Khong con can con nguoi
 - C1/C2/C5/C6/C7/C8/C11 da chot va ghi o D-031; baseline clippy+fmt (BUG-10) da duyet; khoa ky pack (HG-3) da xong; Cloud va AVF da DROPPED.
+
+## 4. Quyet dinh: sideloadRelease co duoc mang libproot*/libtalloc* khong? (phat hien G-FULL-FINAL-3)
+- Hien trang: APK sideload release (unsigned) chua 6 file libproot*/libtalloc* (tu src/sideload/jniLibs, P2-06). Ban play = 0 (I-1 PASS). Xem DISCREPANCIES.md muc G-FULL-FINAL-3.
+- De xuat: (a) CHAP NHAN - T2A=GO (D-031) can libproot trong ban sideload; sua dieu kien A5/dong 98 thanh 'chi play khong co libproot' va ghi vao DECISIONS; hoac (b) KHONG CHAP NHAN - chuyen jniLibs sang src/sideloadDebug/jniLibs va ProotLinuxBackend an o sideloadRelease (se lam T2A khong dung duoc o ban release).
