@@ -1,0 +1,523 @@
+--------- beginning of main
+12-17 20:55:51.436  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/TransparentNavigationBar/TransparentNavigationBarOverlay.apk' with 1 weak references
+12-17 20:55:51.440  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/E2eeContactKeysProvider/E2eeContactKeysProvider.apk' with 1 weak references
+12-17 20:55:51.442  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.tethering/priv-app/ServiceConnectivityResourcesGoogle@350820300/ServiceConnectivityResourcesGoogle.apk' with 1 weak references
+12-17 20:55:51.442  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/goldfish_overlay_connectivity_google.apk' with 1 weak references
+12-17 20:55:51.446  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/GoogleFeedback/GoogleFeedback.apk' with 1 weak references
+12-17 20:55:51.449  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/GooglePrintRecommendationService/GooglePrintRecommendationService.apk' with 1 weak references
+12-17 20:55:51.451  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+12-17 20:55:51.454  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk' with 1 weak references
+12-17 20:55:51.457  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ManagedProvisioning/ManagedProvisioning.apk' with 1 weak references
+12-17 20:55:51.458  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/SoundPicker/SoundPicker.apk' with 1 weak references
+12-17 20:55:51.461  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUIGoogle/DocumentsUIGoogle.apk' with 1 weak references
+12-17 20:55:51.462  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleTelemetryTvp/PrebuiltGoogleTelemetryTvp.apk' with 1 weak references
+12-17 20:55:51.463  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/MultiDisplayProvider/MultiDisplayProvider.apk' with 1 weak references
+12-17 20:55:51.464  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk' with 1 weak references
+12-17 20:55:51.465  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/DeviceDiagnostics__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.466  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NotesRoleEnabled/NotesRoleEnabledOverlay.apk' with 1 weak references
+12-17 20:55:51.468  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/LiveWallpapersPicker/LiveWallpapersPicker.apk' with 1 weak references
+12-17 20:55:51.468  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleAdservicesTvp/PrebuiltGoogleAdservicesTvp.apk' with 1 weak references
+12-17 20:55:51.469  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.healthfitness/priv-app/HealthConnectControllerGoogle@350820300/HealthConnectControllerGoogle.apk' with 1 weak references
+12-17 20:55:51.470  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak references
+12-17 20:55:51.471  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/StorageManager/StorageManager.apk' with 1 weak references
+12-17 20:55:51.471  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/StorageManager__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.472  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BookmarkProvider/BookmarkProvider.apk' with 1 weak references
+12-17 20:55:51.473  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk' with 1 weak references
+12-17 20:55:51.474  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.474  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SettingsIntelligenceGooglePrebuilt/SettingsIntelligenceGooglePrebuilt.apk' with 1 weak references
+12-17 20:55:51.475  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.uwb/priv-app/ServiceUwbResourcesGoogle@350820300/ServiceUwbResourcesGoogle.apk' with 1 weak references
+12-17 20:55:51.476  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.wifi/priv-app/ServiceWifiResourcesGoogle@350820300/ServiceWifiResourcesGoogle.apk' with 1 weak references
+12-17 20:55:51.476  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/ThemePicker/ThemePicker.apk' with 1 weak references
+12-17 20:55:51.476  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/WallpaperPickerGoogleRelease/WallpaperPickerGoogleRelease.apk' with 1 weak references
+12-17 20:55:51.477  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/OdadPrebuilt/OdadPrebuilt.apk' with 1 weak references
+12-17 20:55:51.477  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TeleService/TeleService.apk' with 1 weak references
+12-17 20:55:51.477  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-17 20:55:51.478  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.478  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Shell/Shell.apk' with 1 weak references
+12-17 20:55:51.478  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/BlockedNumberProvider/BlockedNumberProvider.apk' with 1 weak references
+12-17 20:55:51.479  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/UserDictionaryProvider/UserDictionaryProvider.apk' with 1 weak references
+12-17 20:55:51.479  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/app/EmergencyInfoGoogleNoUi/EmergencyInfoGoogleNoUi.apk' with 1 weak references
+12-17 20:55:51.480  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk' with 1 weak references
+12-17 20:55:51.480  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/FusedLocation/FusedLocation.apk' with 1 weak references
+12-17 20:55:51.480  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-17 20:55:51.480  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-17 20:55:51.480  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.482  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIEmulationPixel6/SystemUIEmulationPixel6Overlay.apk' with 1 weak references
+12-17 20:55:51.483  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk' with 1 weak references
+12-17 20:55:51.484  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BluetoothMidiService/BluetoothMidiService.apk' with 1 weak references
+12-17 20:55:51.484  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/Traceur/Traceur.apk' with 1 weak references
+12-17 20:55:51.485  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.cellbroadcast/priv-app/GoogleCellBroadcastApp@350820300/GoogleCellBroadcastApp.apk' with 1 weak references
+12-17 20:55:51.486  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ContactsProvider/ContactsProvider.apk' with 1 weak references
+12-17 20:55:51.486  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '/product/overlay/ContactsProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-17 20:55:51.486  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+12-17 20:55:51.487  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleRestorePrebuilt-v526684/GoogleRestorePrebuilt-v526684.apk' with 1 weak references
+12-17 20:55:51.488  4453  4459 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk' with 1 weak references
+--------- beginning of system
+12-17 20:55:51.576   610  3531 W ActivityTaskManager: callingPackage for (uid=2000, pid=17778) has no WPC
+12-17 20:55:51.580   610  3531 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE
+12-17 20:55:51.580   610  3531 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE
+12-17 20:55:51.580   610  3531 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE
+12-17 20:55:51.583   610  3531 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:51.584   610  3531 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES
+12-17 20:55:51.584   610  3531 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE
+12-17 20:55:51.604   610  3531 V SplashScreenExceptionList: SplashScreen checking exception for package dev.androidcode.app.sideload (target sdk:28) -> false
+12-17 20:55:51.610   610  3531 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} with LAUNCH_SINGLE_TOP from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-17 20:55:51.613   851   923 V WindowManagerShell: Transition requested (#50): android.os.BinderProxy@3288ffe TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=420 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity } baseActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} topActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} origActivity=null realActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} numActivities=1 lastActiveTime=20736816 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@98e35f} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{d9f1ac dev.androidcode.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 50 }
+12-17 20:55:51.620   610   636 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:51.627  3775  3775 W SplitSelectStateCtor: Missing session instanceIds
+12-17 20:55:51.627  3775  3775 D StatsLog: LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED
+12-17 20:55:51.631   610  3531 I AppsFilter: interaction: PackageSetting{9892d72 com.android.microdroid.empty_payload/10208} -> PackageSetting{52cba2e dev.androidcode.app.sideload/10225} BLOCKED
+12-17 20:55:51.636  3775  3775 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=420, baseIntent=Intent { flg=0x10000000 cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+12-17 20:55:51.638   851   923 D WindowManagerShell: setLauncherKeepClearAreaHeight: visible=false, height=527
+12-17 20:55:51.643   610   793 I AppWidgetServiceImpl: Received broadcast: android.intent.action.PACKAGE_UNSTOPPED on user 0
+12-17 20:55:51.644   610   793 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10225 package dev.androidcode.app.sideload isStopped false
+12-17 20:55:51.646   458   458 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-17 20:55:51.652   610  3531 W AutofillManagerServiceImpl: getFillEventHistory() called by UID 10135, but service UID is 10143
+12-17 20:55:51.692  3775  4116 D EGL_emulation: app_time_stats: avg=36855.56ms min=36855.56ms max=36855.56ms count=1
+12-17 20:55:51.695   851   995 D SplashScreenView: Build android.window.SplashScreenView{de1d46b V.E...... ......ID 0,0-0,0}
+12-17 20:55:51.695   851   995 D SplashScreenView: Icon: view: android.widget.ImageView{da23bc8 V.ED..... ......I. 0,0-0,0 #1020504 android:id/splashscreen_icon_view} drawable: com.android.wm.shell.startingsurface.SplashscreenIconDrawableFactory$ImmobileIconDrawable@fa9461 size: 504
+12-17 20:55:51.695   851   995 D SplashScreenView: Branding: view: android.view.View{7eceb86 G.ED..... ......I. 0,0-0,0 #1020503 android:id/splashscreen_branding_view} drawable: null size w: 0 h: 0
+12-17 20:55:51.704   610  3726 D CoreBackPreview: Window{474d3c7 u0 Splash Screen dev.androidcode.app.sideload}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@11aa91d, mPriority=0, mIsAnimationCallback=false}
+12-17 20:55:51.735   405   405 D Zygote  : Forked child process 17781
+12-17 20:55:51.750   610   646 W ActivityManager: Slow operation: 114ms so far, now at startProcess: returned from zygote!
+12-17 20:55:51.751   610   646 W ActivityManager: Slow operation: 115ms so far, now at startProcess: done updating battery stats
+12-17 20:55:51.752   610   646 W ActivityManager: Slow operation: 115ms so far, now at startProcess: building log message
+12-17 20:55:51.752   610   646 I ActivityManager: Start proc 17781:dev.androidcode.app.sideload/u0a225 for next-top-activity {dev.androidcode.app.sideload/dev.androidcode.app.MainActivity}
+12-17 20:55:51.752   610   646 W ActivityManager: Slow operation: 116ms so far, now at startProcess: starting to update pids map
+12-17 20:55:51.752   610   646 W ActivityManager: Slow operation: 116ms so far, now at startProcess: done updating pids map
+12-17 20:55:51.813 17781 17781 I de.app.sideload: Late-enabling -Xcheck:jni
+12-17 20:55:51.848   610   633 V WindowManager: Sent Transition (#50) createdAt=12-17 20:55:51.586 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=420 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity } baseActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} topActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} origActivity=null realActivity=ComponentInfo{dev.androidcode.app.sideload/dev.androidcode.app.MainActivity} numActivities=1 lastActiveTime=20736816 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{b08178c Task{b86983 #420 type=standard A=10225:dev.androidcode.app.sideload}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{be6ded5 dev.androidcode.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 50 }
+12-17 20:55:51.849   610   633 V WindowManager:     startWCT=WindowContainerTransaction { changes = {} hops = [] errorCallbackToken=null taskFragmentOrganizer=null }
+12-17 20:55:51.849   610   633 V WindowManager:     info={id=50 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[
+12-17 20:55:51.849   610   633 V WindowManager:         {WCT{RemoteToken{b08178c Task{b86983 #420 type=standard A=10225:dev.androidcode.app.sideload}}} m=OPEN f=NONE leash=Surface(name=Task=420)/@0x6380560 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-17 20:55:51.849   610   633 V WindowManager:         {WCT{RemoteToken{8200cb4 Task{194b26a #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x25fd659 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}
+12-17 20:55:51.849   610   633 V WindowManager:     ]}
+12-17 20:55:51.852   851  1466 V WindowManagerShell: onTransitionReady(transaction=2619930059557)
+12-17 20:55:51.856   851   923 V WindowManagerShell: onTransitionReady (#50) android.os.BinderProxy@3288ffe: {id=50 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@cc85b55} m=OPEN f=NONE leash=Surface(name=Task=420)/@0xb686e99 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@5e0f96a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x7fe55e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-17 20:55:51.858   851   923 V WindowManagerShell: Playing animation for (#50) android.os.BinderProxy@3288ffe@0
+12-17 20:55:51.858   851   923 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultMixedHandler@fd259d8
+12-17 20:55:51.858   851   923 V WindowManagerShell:  try handler com.android.wm.shell.keyguard.KeyguardTransitionHandler@9004131
+12-17 20:55:51.858   851   923 V WindowManagerShell:  try handler com.android.wm.shell.pip.PipTransition@5dee016
+12-17 20:55:51.858   851   923 V WindowManagerShell:  try handler com.android.wm.shell.activityembedding.ActivityEmbeddingController@f304d97
+12-17 20:55:51.860   851   923 V WindowManagerShell:  try handler com.android.wm.shell.recents.RecentsTransitionHandler@8ff3b84
+12-17 20:55:51.860   851   923 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-17 20:55:51.860   851   923 V WindowManagerShell:  try handler com.android.wm.shell.splitscreen.StageCoordinator@4e6bf6d
+12-17 20:55:51.860   851   923 V WindowManagerShell:  try handler com.android.wm.shell.transition.RemoteTransitionHandler@fe0e7a2
+12-17 20:55:51.860   851   923 V WindowManagerShell: Transition doesn't have explicit remote, search filters for match for {id=50 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@cc85b55} m=OPEN f=NONE leash=Surface(name=Task=420)/@0xb686e99 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@5e0f96a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x7fe55e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-17 20:55:51.866   851   923 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e9f0d0f, appThread = android.app.IApplicationThread$Stub$Proxy@84d519c, debugName = OverlaySwipeBack }}
+12-17 20:55:51.866   610  3531 W UserManagerService: Requested status bar icon for non-badged user 0
+12-17 20:55:51.866   851   923 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=dream independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null},{atype=home independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@27177a5, appThread = android.app.IApplicationThread$Stub$Proxy@b62677a, debugName = LauncherToDream }}
+12-17 20:55:51.866   851   923 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@6c96b2b, appThread = android.app.IApplicationThread$Stub$Proxy@abeb88, debugName = QuickstepLaunchHome }}
+12-17 20:55:51.866   851   923 V WindowManagerShell:  Delegate animation for (#50) to null
+12-17 20:55:51.868   851   923 V WindowManagerShell:  try handler com.android.wm.shell.transition.DefaultTransitionHandler@2a22c33
+12-17 20:55:51.868   851   923 V WindowManagerShell: start default transition animation, info = {id=50 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{android.window.IWindowContainerToken$Stub$Proxy@cc85b55} m=OPEN f=NONE leash=Surface(name=Task=420)/@0xb686e99 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},{WCT{android.window.IWindowContainerToken$Stub$Proxy@5e0f96a} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0x7fe55e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}]}
+12-17 20:55:51.872   851   923 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@a8d4236 animAttr=0x13 type=OPEN isEntrance=false
+12-17 20:55:51.873   851   923 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@ee34bc2 animAttr=0x12 type=OPEN isEntrance=true
+12-17 20:55:51.874   851   923 V WindowManagerShell:  animated by com.android.wm.shell.transition.DefaultTransitionHandler@2a22c33
+12-17 20:55:51.889   851   923 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#50) android.os.BinderProxy@3288ffe@0
+12-17 20:55:51.890   610   633 V WindowManager: Finish Transition (#50): created at 12-17 20:55:51.586 collect-started=0.415ms request-sent=20.602ms started=37.182ms ready=257.344ms sent=259.884ms finished=303.485ms
+12-17 20:55:51.893   851   923 V WindowManagerShell: Track 0 became idle
+12-17 20:55:51.893   851   923 V WindowManagerShell: All active transition animations finished
+12-17 20:55:51.897   610  1128 W UserManagerService: Requested status bar icon for non-badged user 0
+12-17 20:55:51.898   610  1128 W UserManagerService: Requested status bar icon for non-badged user 0
+12-17 20:55:51.899  3775  4116 D EGL_emulation: app_time_stats: avg=931028.94ms min=931028.94ms max=931028.94ms count=1
+12-17 20:55:51.905  3775  3775 D VRI[NexusLauncherActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-17 20:55:51.912  3775  3775 D NexusLauncherModelDelegate: notifySmartspaceEvent: SmartspaceTargetEvent{mSmartspaceTarget=null, mSmartspaceActionId='null', mEventType=7}
+12-17 20:55:51.990 17781 17781 I de.app.sideload: Using CollectorTypeCMC GC.
+12-17 20:55:51.995 17781 17781 W de.app.sideload: Unexpected CPU variant for x86: x86_64.
+12-17 20:55:51.995 17781 17781 W de.app.sideload: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-17 20:55:52.011   485   495 I adbd    : jdwp connection from 17781
+12-17 20:55:52.033 17781 17781 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 20:55:52.093   851  1045 D EGL_emulation: app_time_stats: avg=52069.16ms min=52069.16ms max=52069.16ms count=1
+12-17 20:55:52.131 17781 17781 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-17 20:55:52.133 17781 17781 W ziparchive: Unable to open '/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.dm': No such file or directory
+12-17 20:55:52.133 17781 17781 W ziparchive: Unable to open '/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.dm': No such file or directory
+12-17 20:55:52.274 17781 17781 D nativeloader: Configuring clns-7 for other apk /data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/lib/x86_64:/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.androidcode.app.sideload
+12-17 20:55:52.301 17781 17781 V GraphicsEnvironment: Currently set values for:
+12-17 20:55:52.301 17781 17781 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-17 20:55:52.301 17781 17781 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-17 20:55:52.301 17781 17781 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-17 20:55:52.301 17781 17781 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 20:55:52.342 17781 17781 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+12-17 20:55:52.378   610  3726 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-17 20:55:52.378   610  3726 D PackageManager: Clear ephemeral installer activity
+12-17 20:55:52.379 17781 17781 D WM-PackageManagerHelper: androidx.work.impl.background.systemjob.SystemJobService enabled
+12-17 20:55:52.380 17781 17781 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+12-17 20:55:52.399 17781 17796 D WM-ForceStopRunnable: The default process name was not specified.
+12-17 20:55:52.400 17781 17796 D WM-ForceStopRunnable: Performing cleanup operations.
+12-17 20:55:52.457   610  3726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:52.471   405   405 D Zygote  : Forked child process 17798
+12-17 20:55:52.472   610   646 I ActivityManager: Start proc 17798:dev.androidcode.app.sideload:core/u0a225 for service {dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService}
+12-17 20:55:52.475   610  3726 W OptProp : Cannot read opt property android.window.PROPERTY_COMPAT_ENABLE_FAKE_FOCUS
+12-17 20:55:52.486   610   700 D IntervalStats: Unable to parse usage stats packages: [248, 249]
+12-17 20:55:52.487   610   700 D IntervalStats: Unable to parse event packages: [249]
+12-17 20:55:52.488   610   700 D IntervalStats: Unable to parse usage stats packages: [249, 252]
+12-17 20:55:52.489   610   700 D IntervalStats: Unable to parse event packages: [252]
+12-17 20:55:52.490   610   700 D IntervalStats: Unable to parse usage stats packages: [252]
+12-17 20:55:52.490   610   700 D IntervalStats: Unable to parse event packages: [252]
+12-17 20:55:52.491   610   700 D IntervalStats: Unable to parse usage stats packages: [252]
+12-17 20:55:52.492   610   700 D IntervalStats: Unable to parse event packages: [252]
+12-17 20:55:52.493   610   700 D IntervalStats: Unable to parse usage stats packages: [252]
+12-17 20:55:52.494   610   700 D IntervalStats: Unable to parse event packages: [252]
+12-17 20:55:52.495   610   700 D IntervalStats: Unable to parse usage stats packages: [252, 253, 254, 255]
+12-17 20:55:52.496   610   700 D IntervalStats: Unable to parse event packages: [252, 253, 254, 255]
+12-17 20:55:52.498 17798 17798 I p.sideload:core: Late-enabling -Xcheck:jni
+12-17 20:55:52.515 17781 17799 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-17 20:55:52.516 17798 17798 I p.sideload:core: Using CollectorTypeCMC GC.
+12-17 20:55:52.517 17798 17798 W p.sideload:core: Unexpected CPU variant for x86: x86_64.
+12-17 20:55:52.517 17798 17798 W p.sideload:core: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-17 20:55:52.525 17798 17798 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 20:55:52.526   485   495 I adbd    : jdwp connection from 17798
+12-17 20:55:52.568 17798 17798 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-17 20:55:52.569 17798 17798 W ziparchive: Unable to open '/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.dm': No such file or directory
+12-17 20:55:52.569 17798 17798 W ziparchive: Unable to open '/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.dm': No such file or directory
+12-17 20:55:52.573   610  3726 W PackageConfigPersister: App-specific configuration not found for packageName: dev.androidcode.app.sideload and userId: 0
+12-17 20:55:52.582   610  3726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:52.582   610  3726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:52.582   610  3726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10225, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:52.591   610  3726 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-17 20:55:52.591   610  3726 D PackageManager: Clear ephemeral installer activity
+12-17 20:55:52.671   610  3726 I ActivityManager: Background started FGS: Allowed [callingPackage: dev.androidcode.app.sideload; callingUid: 10225; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { act=dev.androidcode.app.sideload.core.ACTION_SYNC_NOTIFICATION_PREFS cmp=dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:28; callerTargetSdkVersion:28; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-17 20:55:52.721 17781 17781 W de.app.sideload: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (unsupported, reflection, allowed)
+12-17 20:55:52.762 17798 17798 D nativeloader: Configuring clns-7 for other apk /data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/lib/x86_64:/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.androidcode.app.sideload
+12-17 20:55:52.808 17781 17781 W HWUI    : Unknown dataspace 0
+12-17 20:55:52.819 17798 17798 V GraphicsEnvironment: Currently set values for:
+12-17 20:55:52.820 17798 17798 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-17 20:55:52.820 17798 17798 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-17 20:55:52.820 17798 17798 V GraphicsEnvironment: Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-17 20:55:52.820 17798 17798 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-17 20:55:52.953   610  1128 W ForegroundServiceTypeLoggerModule: Foreground service start for UID: 10225 does not have any types
+12-17 20:55:52.955   610   645 I ActivityManager: Deferring FGS notification in legacy app dev.androidcode.app.sideload/u0a225 : Notification(channel=androidcode_core_runtime shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|FOREGROUND_SERVICE|LOCAL_ONLY color=0x00000000 category=service groupKey=silent actions=1 vis=SECRET)
+12-17 20:55:52.973 17798 17826 D nativeloader: Load /data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/lib/x86_64/libandroidcode.so using ns clns-7 from class loader (caller=/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.apk!classes10.dex): ok
+12-17 20:55:52.983   610  1128 D FileUtils: Rounded bytes from 2592722944 to 4000000000
+12-17 20:55:52.992   610  3531 D ConnectivityService: requestNetwork for uid/pid:10225/17798 activeRequest: null callbackRequest: 277 [NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+12-17 20:55:53.000   610  3531 D FileUtils: Rounded bytes from 2592722944 to 4000000000
+12-17 20:55:53.002   610   758 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:53.003   610   758 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:53.004   610   758 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:53.005   610   758 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:53.005   610   765 D ConnectivityService: NetReassign [278 : null → 101] [c 4] [a 1] [i 6]
+12-17 20:55:53.087   610   707 W CpuMonitorService: Current CPU frequency (4727674) is greater than maximum CPU frequency (2) for policy ID (0). Skipping CPU frequency policy
+12-17 20:55:53.088   610   707 W CpuMonitorService: Current CPU frequency (4720906) is greater than maximum CPU frequency (2) for policy ID (1). Skipping CPU frequency policy
+12-17 20:55:53.088   610   707 W CpuMonitorService: Current CPU frequency (4729865) is greater than maximum CPU frequency (2) for policy ID (2). Skipping CPU frequency policy
+12-17 20:55:53.088   610   707 W CpuMonitorService: Current CPU frequency (4729860) is greater than maximum CPU frequency (2) for policy ID (3). Skipping CPU frequency policy
+12-17 20:55:53.147   610  3531 D CoreBackPreview: Window{7d98cf0 u0 dev.androidcode.app.sideload/dev.androidcode.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@58a787f, mPriority=0, mIsAnimationCallback=false}
+12-17 20:55:53.157   458   596 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10225 pid=0
+12-17 20:55:53.158   458   596 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10225 => denied (455 us)
+12-17 20:55:53.158   458   596 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10225 pid=0
+12-17 20:55:53.158   458   596 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10225 => denied (298 us)
+12-17 20:55:53.158   458   596 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10225 pid=0
+12-17 20:55:53.158   458   596 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10225 => denied (550 us)
+12-17 20:55:53.162   458   595 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10225 pid=17781
+12-17 20:55:53.162   458   595 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10225 => denied (4117 us)
+12-17 20:55:53.164 17781 17821 D TrafficStats: tagSocket(109) with statsTag=0xffffffff, statsUid=-1
+12-17 20:55:53.169 17781 17800 I EGL_emulation: Opening libGLESv1_CM_emulation.so
+12-17 20:55:53.171 17781 17800 I EGL_emulation: Opening libGLESv2_emulation.so
+12-17 20:55:53.345 17781 17800 W HWUI    : Failed to choose config with EGL_SWAP_BEHAVIOR_PRESERVED, retrying without...
+12-17 20:55:53.345 17781 17800 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-17 20:55:53.382   610   670 I AppsFilter: interaction: PackageSetting{9892d72 com.android.microdroid.empty_payload/10208} -> PackageSetting{ee57911 dev.androidcode.app.sideload/10225} BLOCKED
+12-17 20:55:53.384   610   793 I AppWidgetServiceImpl: Received broadcast: android.intent.action.PACKAGE_CHANGED on user 0
+12-17 20:55:53.387   986   986 D CarrierSvcBindHelper: onPackageModified: dev.androidcode.app.sideload
+12-17 20:55:53.388   610   812 D ShortcutService: received package broadcast intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 (has extras) }
+12-17 20:55:53.388   610   812 D ShortcutService: changing package: dev.androidcode.app.sideload userId0
+12-17 20:55:53.388   610   812 D ShortcutService: handlePackageChanged: dev.androidcode.app.sideload user=0
+12-17 20:55:53.388   610   812 D ShortcutService: rescanPackageIfNeeded 0@dev.androidcode.app.sideload, forceRescan=true , isNewApp=true
+12-17 20:55:53.399   986   986 D CarrierSvcBindHelper: No carrier app for: 0
+12-17 20:55:53.400   610   812 D ShortcutService: Package dev.androidcode.app.sideload has 0 manifest shortcut(s), and 0 share target(s)
+12-17 20:55:53.400   610   836 D ActivityManager: sync unfroze 10618 com.google.android.permissioncontroller for 6
+12-17 20:55:53.402   851   851 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+12-17 20:55:53.404   610   714 I RoleService: Granting default roles...
+12-17 20:55:53.410   610  1467 W Role    : Default holder doesn't have required signing certificate: com.google.android.retaildemo:6547c73dee150c103980bfdffe55cc9a011d785dd694a5f99afd8205bcaf1f80
+12-17 20:55:53.410   610   644 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+12-17 20:55:53.410   610  1467 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+12-17 20:55:53.411   610   610 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:55:53.411   610   610 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:55:53.411   610   610 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:55:53.411   610   610 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:55:53.412  3775  4016 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[dev.androidcode.app.sideload]
+12-17 20:55:53.412  2824  2824 I AiAiEcho: AppFetcherImpl onPackageChanged dev.androidcode.app.sideload.
+12-17 20:55:53.415   610  1467 W Role    : Default holder doesn't have required signing certificate: com.google.android.apps.work.clouddpc:23962F4B43B9857638EA66F4D419518EAE282491ACDA4B94707BD59003C45E58
+12-17 20:55:53.419   404   404 I netd    : tetherGetStats() -> {[]} <0.28ms>
+12-17 20:55:53.422  2824 17835 I AiAiEcho: AppIndexer Package:[dev.androidcode.app.sideload] UserProfile:[0] Enabled:[true].
+12-17 20:55:53.424  2824 17835 I AiAiEcho: AppFetcherImplV2 updateApps package:[dev.androidcode.app.sideload], userId:[0], reason:[package is updated.].
+12-17 20:55:53.445   610  1467 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+12-17 20:55:53.447   610  1467 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.devicelockcontroller, role: android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+12-17 20:55:53.457   986   986 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+12-17 20:55:53.459   610  3531 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 10142, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+12-17 20:55:53.480 10618 15567 I PermissionControllerServiceImpl: Updating user sensitive for uid 10225
+12-17 20:55:53.503   986   986 E CellBroadcastUtils: getDefaultCellBroadcastReceiverPackageName: no package found
+12-17 20:55:53.504   610  3726 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1001, oldMode = allow
+12-17 20:55:53.513   610  3726 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1001, oldMode = allow
+12-17 20:55:53.513   610  3726 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1001, oldMode = allow
+12-17 20:55:53.514   610  1128 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1001, oldMode = allow
+--------- beginning of kernel
+12-17 20:55:53.489     0     0 I servicemanager: Caller(pid=17781,uid=10225,sid=u:r:untrusted_app_27:s0:c225,c256,c512,c768) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+12-17 20:55:53.516   610  1128 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+12-17 20:55:53.516  3775  3775 D StatsLog: LAUNCHER_ALLAPPS_COUNT
+12-17 20:55:53.526   182   182 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@4.0::IMapper/default in either framework or device VINTF manifest.
+12-17 20:55:53.531 17781 17800 I Gralloc4: mapper 4.x is not supported
+12-17 20:55:53.540   986  1187 D ImsResolver: maybeAddedImsService, packageName: dev.androidcode.app.sideload
+12-17 20:55:53.682   610  1128 W ServiceManagerCppClient: Permission failure: android.permission.ACCESS_SURFACE_FLINGER from uid=10225 pid=0
+12-17 20:55:53.682   610  1128 D PermissionCache: checking android.permission.ACCESS_SURFACE_FLINGER for uid=10225 => denied (125 us)
+12-17 20:55:53.682   610  1128 W ServiceManagerCppClient: Permission failure: android.permission.ROTATE_SURFACE_FLINGER from uid=10225 pid=0
+12-17 20:55:53.682   610  1128 D PermissionCache: checking android.permission.ROTATE_SURFACE_FLINGER for uid=10225 => denied (21 us)
+12-17 20:55:53.682   610  1128 W ServiceManagerCppClient: Permission failure: android.permission.INTERNAL_SYSTEM_WINDOW from uid=10225 pid=0
+12-17 20:55:53.682   610  1128 D PermissionCache: checking android.permission.INTERNAL_SYSTEM_WINDOW for uid=10225 => denied (7 us)
+12-17 20:55:53.687   610   633 W ziparchive: Unable to open '/data/app/~~c8SY4qGE9JOGnBv70jYB4Q==/dev.androidcode.app.sideload-piv15pLDv9jMPIuUAv3V1Q==/base.dm': No such file or directory
+12-17 20:55:53.692 17781 17781 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.
+12-17 20:55:53.698   610   633 I ActivityTaskManager: Displayed dev.androidcode.app.sideload/dev.androidcode.app.MainActivity for user 0: +2s111ms
+12-17 20:55:53.701 17781 17791 I HWUI    : Davey! duration=843ms; Flags=1, FrameTimelineVsyncId=6375092, IntendedVsync=20738036954017, Vsync=20738036954017, InputEventId=0, HandleInputStart=20738050617778, AnimationStart=20738050627077, PerformTraversalsStart=20738050629112, DrawStart=20738796363894, FrameDeadline=20738053620683, FrameInterval=20738050345241, FrameStartTime=16666666, SyncQueued=20738824609009, SyncStart=20738848543348, IssueDrawCommandsStart=20738851426189, SwapBuffers=20738854266217, FrameCompleted=20738904012350, DequeueBufferDuration=11149, QueueBufferDuration=372390, GpuCompleted=20738904012350, SwapBuffersCompleted=20738886635061, DisplayPresentTime=0, CommandSubmissionCompleted=20738854266217, 
+12-17 20:55:53.719   851   989 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=android.view.ViewRootImpl$$ExternalSyntheticLambda11@834c74
+12-17 20:55:53.720   610  1128 D CoreBackPreview: Window{474d3c7 u0 Splash Screen dev.androidcode.app.sideload EXITING}: Setting back callback null
+12-17 20:55:53.721   610  1128 W InputManager-JNI: Input channel object '474d3c7 Splash Screen dev.androidcode.app.sideload (client)' was disposed without first being removed with the input manager!
+12-17 20:55:53.729  3775  3775 D BaseDepthController: setSurface:
+12-17 20:55:53.729  3775  3775 D BaseDepthController: 	mWaitingOnSurfaceValidity: false
+12-17 20:55:53.729  3775  3775 D BaseDepthController: 	mSurface: null
+12-17 20:55:53.729  3775  3775 D BaseDepthController: mSurface is null and mCurrentBlur is: 0
+12-17 20:55:53.734  3775  3775 D StateManager: goToState - fromState: Normal, toState: Normal, partial trace:
+12-17 20:55:53.734  3775  3775 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:4)
+12-17 20:55:53.734  3775  3775 D StateManager: 	at com.android.launcher3.statemanager.StateManager.moveToRestState(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:1)
+12-17 20:55:53.734  3775  3775 D StateManager: 	at com.android.launcher3.statemanager.StatefulActivity.onStop(go/retraceme 31f9979659277bb965985aff1272c33e3c3c9e755b77166d20a2465454178f2c:34)
+12-17 20:55:53.738 17781 17781 I WebViewFactory: Loading com.google.android.webview version 124.0.6367.219 (code 636771938)
+12-17 20:55:53.740 17781 17781 V ResourcesManager: The following library key has been added: ResourcesKey{ mHash=f93b2c20 mResDir=null mSplitDirs=[] mOverlayDirs=[/product/overlay/EmulationPixel6/EmulationPixel6Overlay.apk,/product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk] mLibDirs=[/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk,/data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.apk,/system_ext/framework/androidx.window.extensions.jar] mDisplayId=0 mOverrideConfig=v35 mCompatInfo={420dpi always-compat} mLoaders=[]}
+12-17 20:55:53.750 17781 17781 W ziparchive: Unable to open '/data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.dm': No such file or directory
+12-17 20:55:53.750 17781 17781 W ziparchive: Unable to open '/data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.dm': No such file or directory
+12-17 20:55:53.751 17781 17781 W de.app.sideload: Entry not found
+12-17 20:55:53.751  3775  3775 D StatsLog: LAUNCHER_ONSTOP
+12-17 20:55:53.751   610  3726 I AppWidgetServiceImpl: setAppWidgetHidden() 0
+12-17 20:55:53.752 17781 17781 D nativeloader: Configuring clns-8 for other apk /data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/lib/x86_64:/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-17 20:55:53.752 17781 17781 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 20:55:53.752  3775  4364 D OneSearchSuggestProvider: Shut down the binder channel
+12-17 20:55:53.756  3775  3775 D StatsLog: LAUNCHER_GOOGLE_SEARCH_RESTORE_LIST_SIZE_AFTER_ACTIVITY_RESTART
+12-17 20:55:53.759 17781 17781 D nativeloader: Configuring clns-9 for other apk /data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/lib/x86_64:/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-17 20:55:53.829 17781 17786 I de.app.sideload: Compiler allocated 5174KB to compile void android.view.ViewRootImpl.performTraversals()
+12-17 20:55:53.886  4382  4842 I Bugle   : BroadcastReceiverAsyncWorkTracker: Acknowledging broadcast of buoi@3d229fa
+12-17 20:55:54.004 17781 17781 I cr_WVCFactoryProvider: Loaded version=124.0.6367.219 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-17 20:55:54.024 17781 17781 D nativeloader: Load /data/app/~~iUW41aZ1E_gyNSTk1CePfg==/com.google.android.trichromelibrary_636771938-OafWV4GeJKboC-Pau-129g==/TrichromeLibrary.apk!/lib/x86_64/libmonochrome_64.so using ns clns-9 from class loader (caller=/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk): ok
+12-17 20:55:54.029 17781 17781 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk): ok
+12-17 20:55:54.041 17781 17844 I chromium: [1217/205554.038766:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-17 20:55:54.041 17781 17844 I cr_VariationsUtils: Failed reading seed file "/data/user/0/dev.androidcode.app.sideload/app_webview/variations_seed_new"
+12-17 20:55:54.041 17781 17844 I chromium: [1217/205554.041582:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-17 20:55:54.041 17781 17844 I cr_VariationsUtils: Failed reading seed file "/data/user/0/dev.androidcode.app.sideload/app_webview/variations_seed"
+12-17 20:55:54.044 17781 17845 I cr_VariationsUtils: Requesting new seed from IVariationsSeedServer
+12-17 20:55:54.049   610  3531 D ActivityManager: sync unfroze 11886 com.google.android.webview:webview_service for 6
+12-17 20:55:54.055 17781 17781 I cr_LibraryLoader: Successfully loaded native library
+12-17 20:55:54.057 17781 17781 I cr_CachingUmaRecorder: Flushed 6 samples from 6 histograms, 0 samples were dropped.
+12-17 20:55:54.069 17781 17781 I cr_CombinedPProvider: #registerProvider() provider:WV.V7@47e6dbb isPolicyCacheEnabled:false policyProvidersSize:0
+12-17 20:55:54.071 17781 17781 I cr_PolicyProvider: #setManagerAndSource() 0
+12-17 20:55:54.080   610  3726 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 99012, packageName = null, attributionTag = null, token = android.os.Binder@e17416e, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-17 20:55:54.100   610  3531 D ActivityManager: sync unfroze 6255 com.google.android.gms for 6
+12-17 20:55:54.106 17781 17781 I cr_CombinedPProvider: #linkNativeInternal() 1
+12-17 20:55:54.108 17781 17781 I cr_AppResProvider: #getApplicationRestrictionsFromUserManager() Bundle[EMPTY_PARCEL]
+12-17 20:55:54.108 17781 17781 I cr_PolicyProvider: #notifySettingsAvailable() 0
+12-17 20:55:54.108 17781 17781 I cr_CombinedPProvider: #onSettingsAvailable() 0
+12-17 20:55:54.108 17781 17781 I cr_CombinedPProvider: #flushPolicies()
+12-17 20:55:54.113   912   912 D Zygote  : Forked child process 17849
+12-17 20:55:54.122   610   646 I ActivityManager: Start proc 17849:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i12 for  {dev.androidcode.app.sideload/org.chromium.content.app.SandboxedProcessService0:0}
+12-17 20:55:54.128 17849 17849 I ocessService0:0: Using CollectorTypeCMC GC.
+12-17 20:55:54.129  6255  6255 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 20:55:54.129  6255  6255 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 20:55:54.133 17849 17849 W ocessService0:0: Unexpected CPU variant for x86: x86_64.
+12-17 20:55:54.133 17849 17849 W ocessService0:0: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-17 20:55:54.136   610  3531 W ProcessStats: Tracking association SourceState{860c30b dev.androidcode.app.sideload/10225 BTop #8689} whose proc state 2 is better than process ProcessState{8a8361d com.google.android.gms/10143 pkg=com.google.android.gms} proc state 14 (10 skipped)
+12-17 20:55:54.147 17849 17849 E ocessService0:0: Not starting debugger since process cannot load the jdwp agent.
+12-17 20:55:54.154 17849 17849 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-17 20:55:54.167 17849 17849 D CompatChangeReporter: Compat change id reported: 242716250; UID 99012; state: ENABLED
+12-17 20:55:54.157     0     0 W servicemanager: Isolated app with UID 99012 requested 'network_management', but the service is not allowed for isolated apps.
+12-17 20:55:54.179 17849 17849 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+12-17 20:55:54.166     0     0 W servicemanager: Isolated app with UID 99012 requested 'connectivity', but the service is not allowed for isolated apps.
+12-17 20:55:54.191 17849 17849 I LoadedApk: No resource references to update in package com.google.android.trichromelibrary
+12-17 20:55:54.194 17849 17849 I cr_WebViewApkApp: Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-17 20:55:54.179     0     0 W servicemanager: Isolated app with UID 99012 requested 'content_capture', but the service is not allowed for isolated apps.
+12-17 20:55:54.205 17849 17849 I cr_ChildProcessService: Creating new ChildProcessService pid=17849
+12-17 20:55:54.393   610  3531 D ConnectivityService: requestNetwork for uid/pid:10225/17781 activeRequest: null callbackRequest: 279 [NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false
+12-17 20:55:54.394   610   765 D ConnectivityService: NetReassign [280 : null → 101] [c 0] [a 1] [i 0]
+12-17 20:55:54.394   610   758 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:54.394   610   758 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:54.394   610   758 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:54.394   610   758 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10225 RequestorUid: 10225 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ]
+12-17 20:55:54.396   610   765 D ConnectivityService: NetReassign [no changes] [c 0] [a 0] [i 0]
+12-17 20:55:54.470 17781 17866 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-17 20:55:54.471 17781 17866 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-17 20:55:54.487 17849 17870 I cr_LibraryLoader: Successfully loaded native library
+12-17 20:55:54.487 17849 17870 I cr_CachingUmaRecorder: Flushed 2 samples from 2 histograms, 0 samples were dropped.
+12-17 20:55:54.496 17849 17870 W SystemServiceRegistry: No service published for: uimode
+12-17 20:55:54.475     0     0 W servicemanager: Isolated app with UID 99012 requested 'uimode', but the service is not allowed for isolated apps.
+12-17 20:55:54.506 17781 17781 W WindowOnBackDispatcher: OnBackInvokedCallback is not enabled for the application.
+12-17 20:55:54.506 17781 17781 W WindowOnBackDispatcher: Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+12-17 20:55:54.518 17849 17870 W chromium: [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-17 20:55:54.519 17849 17870 W chromium: [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-17 20:55:54.552  4367  4411 I FontLog : Received query name=Google Sans&weight=700&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-17 20:55:54.553  4367  4411 I FontLog : Query [name=Google Sans&weight=700&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 700, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.555  4367  4411 I FontLog : Font PFD returned from cache for {Google Sans, wdth 100.0, wght 700, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.555  4367  4411 I FontLog : Fetch {Google Sans, wdth 100.0, wght 700, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-17 20:55:54.558  4367  4411 I FontLog : Pulling font file for id = 89, cache size = 6 [CONTEXT service_id=132 ]
+12-17 20:55:54.561  4367  4411 I FontLog : Received query name=Noto Color Emoji Compat&weight=400&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-17 20:55:54.562  4367  4411 I FontLog : Query [name=Noto Color Emoji Compat&weight=400&besteffort=false] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.565  4367  4411 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-17 20:55:54.572  4367  4503 I FontLog : Pulling font file for id = 90, cache size = 5 [CONTEXT service_id=132 ]
+12-17 20:55:54.579  4367  4503 I FontLog : Received query name=Google Sans&weight=400&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-17 20:55:54.579  4367  4503 I FontLog : Query [name=Google Sans&weight=400&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.587  4367  4503 I FontLog : Font PFD returned from cache for {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.587  4367  4503 I FontLog : Fetch {Google Sans, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-17 20:55:54.605  4367  4503 I FontLog : Pulling font file for id = 91, cache size = 6 [CONTEXT service_id=132 ]
+12-17 20:55:54.618 17781 17817 D TrafficStats: tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-17 20:55:54.626  4367  4503 I FontLog : Received query name=Google Sans&weight=500&besteffort=false, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-17 20:55:54.627  4367  4503 I FontLog : Query [name=Google Sans&weight=500&besteffort=false] resolved to {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.629  4367  4503 I FontLog : Font PFD returned from cache for {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.629  4367  4503 I FontLog : Fetch {Google Sans, wdth 100.0, wght 500, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-17 20:55:54.638 17781 17895 I HWUI    : Davey! duration=1742ms; Flags=0, FrameTimelineVsyncId=6375107, IntendedVsync=20738086954015, Vsync=20738886953983, InputEventId=0, HandleInputStart=20738903009635, AnimationStart=20738903010712, PerformTraversalsStart=20739716434714, DrawStart=20739720685333, FrameDeadline=20738936953981, FrameInterval=20738902499587, FrameStartTime=16666666, SyncQueued=20739792395338, SyncStart=20739793208113, IssueDrawCommandsStart=20739793293574, SwapBuffers=20739824152156, FrameCompleted=20739830456746, DequeueBufferDuration=2193, QueueBufferDuration=608549, GpuCompleted=20739830411339, SwapBuffersCompleted=20739830456746, DisplayPresentTime=0, CommandSubmissionCompleted=20739824152156, 
+12-17 20:55:54.641  4367  4503 I FontLog : Pulling font file for id = 92, cache size = 5 [CONTEXT service_id=132 ]
+12-17 20:55:54.647  4367  4503 I FontLog : Received query Noto Color Emoji Compat, URI content://com.google.android.gms.fonts [CONTEXT service_id=132 ]
+12-17 20:55:54.648  4367  4503 I FontLog : Query [emojicompat-emoji-font] resolved to {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} [CONTEXT service_id=132 ]
+12-17 20:55:54.652 11886 11952 I cr_VariationsUtils: Seed download job already scheduled
+12-17 20:55:54.656  4367  4503 I FontLog : Fetch {Noto Color Emoji Compat, wdth 100.0, wght 400, ital 0.0, bestEffort false} end status Status{statusCode=SUCCESS, resolution=null} [CONTEXT service_id=132 ]
+12-17 20:55:54.662  4367  4411 I FontLog : Pulling font file for id = 93, cache size = 5 [CONTEXT service_id=132 ]
+12-17 20:55:54.666 11886 11952 I cr_VariationsUtils: Writing new seed to app's data directory
+12-17 20:55:54.692  4367  4411 I FontLog : Pulling font file for id = 93, cache size = 5 [CONTEXT service_id=132 ]
+12-17 20:55:54.698   610   730 I ImeTracker: dev.androidcode.app.sideload:98d987f6: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-17 20:55:54.699   610   730 I ImeTracker: dev.androidcode.app.sideload:98d987f6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-17 20:55:54.729  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():3157 
+12-17 20:55:54.737   404   404 I netd    : tetherGetStats() -> {[]} <0.37ms>
+12-17 20:55:54.746  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 0, locked = false
+12-17 20:55:54.747  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=dev.androidcode.app.sideload, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=12000000, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-17 20:55:54.752 11886 11892 W webview_service: Reducing the number of considered missed Gc histogram windows from 123 to 100
+12-17 20:55:54.753  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-17 20:55:54.769  3722  3722 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: und-Latn-x-password, password
+12-17 20:55:54.772   610  3726 W PackageConfigPersister: App-specific configuration not found for packageName: dev.androidcode.app.sideload and userId: 0
+12-17 20:55:55.019 17849 17870 I chromium: [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-17 20:55:55.118 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:55.127   610  2922 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-17 20:55:55.626 17781 17800 D EGL_emulation: app_time_stats: avg=487.51ms min=34.29ms max=944.09ms count=4
+12-17 20:55:56.297 17781 17817 D TrafficStats: tagSocket(222) with statsTag=0xffffffff, statsUid=-1
+12-17 20:55:57.932 17781 17912 D ProfileInstaller: Installing profile for dev.androidcode.app.sideload
+12-17 20:55:57.980 17781 17800 D EGL_emulation: app_time_stats: avg=2354.41ms min=2354.41ms max=2354.41ms count=1
+12-17 20:55:58.020 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.049 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.155   404 17914 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10225 0}
+12-17 20:55:58.158   404 17915 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-17 20:55:58.158   404 17916 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-17 20:55:58.224   404 17915 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-17 20:55:58.224   404 17916 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-17 20:55:58.225   404 17915 I resolv  : doQuery: rcode=3, ancount=0, return value=47
+12-17 20:55:58.226   404 17916 I resolv  : doQuery: rcode=3, ancount=0, return value=47
+12-17 20:55:58.230   404 17917 I resolv  : GetAddrInfoHandler::run: {101 101 101 983141 10225 0}
+12-17 20:55:58.232   404 17918 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+12-17 20:55:58.232   404 17919 I resolv  : res_nmkquery: (QUERY, IN, A)
+12-17 20:55:58.263 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.274 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.297   404 17918 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-17 20:55:58.298   404 17918 I resolv  : doQuery: rcode=3, ancount=0, return value=47
+12-17 20:55:58.300   404 17919 I resolv  : res_nsend: used send_dg 47 terrno: 0
+12-17 20:55:58.300   404 17919 I resolv  : doQuery: rcode=3, ancount=0, return value=47
+12-17 20:55:58.301 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.475 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.516 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.579 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.592 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.598 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.628  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=dev.androidcode.app.sideload, inputType=2c0a1, inputTypeString=WebEditText, enableLearning=true, autoCorrection=true, autoComplete=true, imeOptions=12000001, privateImeOptions=null, actionName=NONE, actionLabel=null, initialSelStart=0, initialSelEnd=0, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, true)
+12-17 20:55:58.629  3722  3722 I GoogleInputMethodService: GoogleInputMethodService.updateDeviceLockedStatus():2248 repeatCheckTimes = 1, locked = false
+12-17 20:55:58.631  3722  3722 W SessionManager: SessionManager.beginSession():53 Try to begin an already begun session [INPUT_SESSION], end it first
+12-17 20:55:58.634  3722  3722 I AndroidIME: InputBundleManager.loadActiveInputBundleId():450 loadActiveInputBundleId: en-US, ime_english_united_states
+12-17 20:55:58.636   610  1128 W PackageConfigPersister: App-specific configuration not found for packageName: dev.androidcode.app.sideload and userId: 0
+12-17 20:55:58.824 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.945 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.961 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.964 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:58.985 17781 17800 D EGL_emulation: app_time_stats: avg=1004.79ms min=1004.79ms max=1004.79ms count=1
+12-17 20:55:59.019 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:59.027 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:59.034 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:59.065 17849 17870 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-17 20:55:59.328 17781 17817 D TrafficStats: tagSocket(253) with statsTag=0xffffffff, statsUid=-1
+12-17 20:55:59.796   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 20:55:59.797   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 20:55:59.797   610   765 D InetDiagMessage: Destroyed live tcp sockets for uids={10146} in 2ms
+12-17 20:55:59.798   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 20:55:59.801   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 20:55:59.801   610   765 D InetDiagMessage: Destroyed live tcp sockets for uids={20146} in 4ms
+12-17 20:56:00.042  2824  3121 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-17 20:56:00.044  2824  3121 I AiAiEcho: EchoTargets: 
+12-17 20:56:00.044  2824  3121 I AiAiEcho: Filtered by AiAi flag check: 
+12-17 20:56:00.044  2824  3121 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 20:56:00.046  2824  3121 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 20:56:00.048  2824  3121 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-17 20:56:00.060  2824  3121 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-17 20:56:00.061  2824  3121 I AiAiEcho: EchoTargets: 
+12-17 20:56:00.061  2824  3121 I AiAiEcho: Filtered by AiAi flag check: 
+12-17 20:56:00.061  2824  3121 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 20:56:00.065  2824  3121 I AiAiEcho: Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-17 20:56:00.065  2824  3121 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+12-17 20:56:00.066  2824  3121 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-17 20:56:00.067  2824  3121 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-17 20:56:00.073  3775  3775 D SsBaseTemplateCard: No text view can be set up
+12-17 20:56:00.073  3775  3775 D SsBaseTemplateCard: Passed-in item info is null
+12-17 20:56:00.073  3775  3775 D SsBaseTemplateCard: Passed-in item info is null
+12-17 20:56:00.073  3775  3775 D SsBaseTemplateCard: Passed-in item info is null
+12-17 20:56:00.073  3775  3775 I SsBaseTemplateCard: Secondary card pane is null
+12-17 20:56:00.089   851   851 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+12-17 20:56:00.154 17781 17800 D EGL_emulation: app_time_stats: avg=578.54ms min=3.15ms max=1153.93ms count=2
+12-17 20:56:00.204   851  1045 D EGL_emulation: app_time_stats: avg=8111.68ms min=8111.68ms max=8111.68ms count=1
+12-17 20:56:00.206 17781 17895 I HWUI    : Davey! duration=1109ms; Flags=0, FrameTimelineVsyncId=6375966, IntendedVsync=20744270287101, Vsync=20744270287101, InputEventId=0, HandleInputStart=20744272535181, AnimationStart=20744272535950, PerformTraversalsStart=20744277980755, DrawStart=20744278059267, FrameDeadline=20744286953767, FrameInterval=20744272528522, FrameStartTime=16666666, SyncQueued=20744278711386, SyncStart=20744279458602, IssueDrawCommandsStart=20744279627548, SwapBuffers=20745359267285, FrameCompleted=20745380229853, DequeueBufferDuration=7944, QueueBufferDuration=1694251, GpuCompleted=20745380229853, SwapBuffersCompleted=20745364386061, DisplayPresentTime=35197257028617, CommandSubmissionCompleted=20745359267285, 
+12-17 20:56:00.206 17781 17781 I Choreographer: Skipped 66 frames!  The application may be doing too much work on its main thread.
+12-17 20:56:00.993  2885  3910 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[458ae6b9-ebd9]>Handler" thread_id=63 ]
+12-17 20:56:01.001   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.002   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.002   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.003   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.003   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.003   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:01.016  2885  3625 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=55 ]
+12-17 20:56:01.065  4367  4512 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-17 20:56:01.065  4367  4512 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-17 20:56:01.119  2885  3910 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-17 20:56:01.244 17781 17800 D EGL_emulation: app_time_stats: avg=272.08ms min=50.53ms max=475.01ms count=4
+12-17 20:56:01.394   610   711 D ActivityManager: freezing 4453 com.google.android.apps.wellbeing
+12-17 20:56:01.412   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 20:56:01.415   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 20:56:01.415   610   765 D InetDiagMessage: Destroyed live tcp sockets for uids={10133} in 11ms
+12-17 20:56:02.374 17781 17817 D TrafficStats: tagSocket(248) with statsTag=0xffffffff, statsUid=-1
+12-17 20:56:02.553 17781 17787 I de.app.sideload: Background concurrent mark compact GC freed 5533KB AllocSpace bytes, 22(784KB) LOS objects, 49% free, 5794KB/11MB, paused 114us,3.017ms total 192.796ms
+12-17 20:56:02.573 17781 17789 W de.app.sideload: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~awL82lxz-fGV_iCeZkMcGA==/com.google.android.webview-HPvQHLY4oFSLGnHqgk0ovw==/WebViewGoogle.apk' with 2 weak references
+12-17 20:56:02.677 17781 17800 D EGL_emulation: app_time_stats: avg=477.27ms min=285.57ms max=666.38ms count=3
+12-17 20:56:03.610   404   404 I netd    : tetherGetStats() -> {[]} <0.70ms>
+12-17 20:56:03.689 17781 17800 D EGL_emulation: app_time_stats: avg=506.20ms min=484.22ms max=528.19ms count=2
+12-17 20:56:04.005  4367  4411 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-17 20:56:04.005  4367  4411 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-17 20:56:04.005  2885  3910 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[458ae6b9-ebd9]>Handler" thread_id=63 ]
+12-17 20:56:04.008  2885  3625 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=55 ]
+12-17 20:56:04.024   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.024   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.025   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.025   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.025   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.026   610   765 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 20:56:04.028  2885  3910 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-17 20:56:04.726   610   711 D ActivityManager: freezing 11886 com.google.android.webview:webview_service
+12-17 20:56:04.730   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 20:56:04.731   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 20:56:04.734   610   765 D InetDiagMessage: Destroyed live tcp sockets for uids={10146} in 7ms
+12-17 20:56:05.163 17781 17800 D EGL_emulation: app_time_stats: avg=490.72ms min=354.88ms max=619.78ms count=3
+12-17 20:56:05.427 17781 17817 D TrafficStats: tagSocket(212) with statsTag=0xffffffff, statsUid=-1
+12-17 20:56:06.168 17781 17800 D EGL_emulation: app_time_stats: avg=502.59ms min=485.51ms max=519.67ms count=2
+12-17 20:56:07.180 17781 17800 D EGL_emulation: app_time_stats: avg=506.16ms min=504.83ms max=507.49ms count=2
+12-17 20:56:08.005   610   680 D FileUtils: Rounded bytes from 2592722944 to 4000000000
+12-17 20:56:08.440 17781 17817 D TrafficStats: tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-17 20:56:08.660 17781 17800 D EGL_emulation: app_time_stats: avg=493.11ms min=478.07ms max=517.37ms count=3
+12-17 20:56:09.746  6255  6255 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 20:56:09.777   404   404 I netd    : tetherGetStats() -> {[]} <3.74ms>
+12-17 20:56:10.156 17781 17800 D EGL_emulation: app_time_stats: avg=498.77ms min=496.79ms max=501.54ms count=3
+12-17 20:56:11.449 17781 17817 D TrafficStats: tagSocket(6) with statsTag=0xffffffff, statsUid=-1
+12-17 20:56:11.657 17781 17800 D EGL_emulation: app_time_stats: avg=500.40ms min=495.26ms max=504.40ms count=3
+12-17 20:56:12.659 17781 17800 D EGL_emulation: app_time_stats: avg=500.17ms min=439.77ms max=560.57ms count=2
+12-17 20:56:13.614   610   711 D ActivityManager: freezing 10618 com.google.android.permissioncontroller
+12-17 20:56:13.616   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-17 20:56:13.616   610   765 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-17 20:56:13.616   610   765 D InetDiagMessage: Destroyed live tcp sockets for uids={10197} in 0ms
+12-17 20:56:14.151 17781 17800 D EGL_emulation: app_time_stats: avg=497.38ms min=492.84ms max=499.74ms count=3
+12-17 20:56:14.453 17781 17817 D TrafficStats: tagSocket(212) with statsTag=0xffffffff, statsUid=-1
+12-17 20:56:14.898  6255  6255 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.BIND_SHARED_PREFS pkg=com.google.android.gms }
+12-17 20:56:15.153 17781 17800 D EGL_emulation: app_time_stats: avg=500.88ms min=500.71ms max=501.06ms count=2
+12-17 20:56:16.649 17781 17800 D EGL_emulation: app_time_stats: avg=498.84ms min=498.03ms max=499.97ms count=3
+12-17 20:56:16.755     0     0 I logd    : logdr: UID=2000 GID=2000 PID=17926 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

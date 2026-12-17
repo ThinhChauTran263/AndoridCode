@@ -113,3 +113,7 @@
 
 ## Cap nhat 2026-12-17T21:05+07:00
 - AUDIT diem 1, 2, 4, 11, 13 da xu ly (FIX-2..FIX-5, D-030). Con diem 3 (S3). Buoc tiep: don target/ neu can, chay G-FULL cuoi, bao cao cuoi.
+
+
+## Cap nhat 2026-12-17T20:58+07:00
+- G-FULL-FINAL da chay (xem .agent/evidence/G-FULL-FINAL/REPORT.md). Con do: clippy B-03. Con NEEDS_DEVICE cho may that. Container test da don.

@@ -224,3 +224,6 @@
 
 
 > **CAP NHAT 2026-12-17T21:05+07:00:** Diem 4 va 13 dong (D-030). Con lai: diem 3 (S3, tuy chon), G-FULL cuoi + bao cao cuoi, don container `ac-test-sshd` (:22229) va `ac-p3-01-gw`.
+
+
+> **CAP NHAT 2026-12-17T20:58+07:00:** G-FULL-FINAL xong. Viec con lai cho nguoi/agent sau: (1) 3 loi clippy type_complexity (B-03) o ac-agent; (2) diem 3 S3 (spill/economizer/crew dung workspace_root/.androidcode); (3) cac DoD NEEDS_DEVICE tren RF8M718CK6F.
