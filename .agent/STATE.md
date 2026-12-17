@@ -90,3 +90,6 @@
 
 ## Cap nhat 2026-12-17T19:55+07:00
 - Gop swarm/p301 (P3-01) vao `runtime-4-tier` (b77b3eb4, D-024): Docker engine that 6/6, kiri bo khoi ContainerRuntime. P3-01 van NEEDS_HOST (Podman chua thu). Con chay: swarm audit, bug8.
+
+## Cap nhat 2026-12-17T20:15+07:00
+- BUG-8 (S2) DONE (9f470036, gop da95fb56, D-025): P4-01 da noi vao daemon, WIRING_PENDING da go, PackInstaller cu da xoa. Gop swarm/audit (ebd5f3bf, AUDIT-TABLES). Khong con BUG mo. Con: xu ly 14 diem dang ngo trong AUDIT-TABLES; clippy -D warnings van 101 do baseline B-03 (ac-agent); P4-01 can kiem tren thiet bi that; cac task NEEDS_DEVICE / bi khoa.

@@ -1494,8 +1494,14 @@ tasks:
       - ".agent/evidence/P4-01/clippy-ac-backend.log"
       - ".agent/evidence/P4-01/fmt-regressions.log"
       - ".agent/evidence/P4-01/anti-fake.log"
-    commits: ["a15722a7", "d45c1878"]
-    flags: [WIRING_PENDING]
+      - ".agent/evidence/BUG-8/REPORT.md"
+      - ".agent/evidence/BUG-8/before.log"
+      - ".agent/evidence/BUG-8/after.log"
+      - ".agent/evidence/BUG-8/final-after-fmt.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.log"
+    commits: ["a15722a7", "d45c1878", "9f470036", "da95fb56"]
+    flags: []
+    notes: "WIRING_PENDING da go (BUG-8, D-025): 9 test end-to-end bug_8_pack_wiring_tests di qua RPC PackInstall that voi AtomicPackInstaller, PackInstaller cu da xoa, grep 0 caller cu. Chua kiem tren thiet bi Android that / pack that."
 
   - id: P4-02
     type: feature
@@ -1654,3 +1660,40 @@ tasks:
       - ".agent/evidence/MERGE-4/test-check-invariants.log"
       - ".agent/evidence/MERGE-4/test-check-invariants.exit"
     commits: ["ec0f67f6f65ce7dce7a0ceed3bd21df0c6084a16", "dc28652676fc8437e8f7a586fdccb236005a069e"]
+
+  - id: BUG-8
+    type: bug
+    severity: S2
+    root_cause: "RPC PackInstall trong ac-daemon/src/handlers.rs van goi PackInstaller cu (installer phang, khong journal). AtomicPackInstaller cua P4-01 chi co test rieng, khong co caller trong daemon (WIRING_PENDING). Duong chay that cung thieu: kiem dung luong truoc khi tai, giai depends theo thu tu + phat hien vong, Range/resume voi tep .part, kiem SHA-256 truoc khi dung."
+    title: "Noi P4-01 AtomicPackInstaller vao daemon PackInstall RPC, xoa PackInstaller cu"
+    phase: 4
+    depends: [P4-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-025"
+    dod:
+      - "Test viet truoc: 9 test bug_8_pack_wiring_tests tren code cu 9/9 FAILED exit 101 (before.log), sau sua 9/9 xanh"
+      - "cargo test -p ac-daemon -p ac-backend exit 0 tren nhanh bug8 (after.log) va tren cay gop da95fb56 (MERGE-6/test-daemon-backend.exit = 0)"
+      - "Test Docker that tren cay gop exit 0 (MERGE-6/docker-live.exit); anti-fake 0, check-invariants 0, play-compliance 0, fmt-regressions 0"
+      - "PackInstaller/PackManifest/PackInstallOutcome da xoa, grep ma khong comment: 0 caller cu"
+      - "CON LAI: clippy -D warnings crate ac-agent van 101 do type_complexity x3 (baseline B-03, khong do BUG-8); chua kiem tren thiet bi Android that / pack that"
+    evidence:
+      - ".agent/evidence/BUG-8/REPORT.md"
+      - ".agent/evidence/BUG-8/before.log"
+      - ".agent/evidence/BUG-8/after.log"
+      - ".agent/evidence/BUG-8/final-after-fmt.log"
+      - ".agent/evidence/BUG-8/grep-old-callers.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.exit"
+      - ".agent/evidence/MERGE-6/docker-live.log"
+      - ".agent/evidence/MERGE-6/docker-live.exit"
+      - ".agent/evidence/MERGE-6/anti-fake.exit"
+      - ".agent/evidence/MERGE-6/check-invariants.exit"
+      - ".agent/evidence/MERGE-6/play-compliance.exit"
+      - ".agent/evidence/MERGE-6/fmt-regressions.exit"
+      - ".agent/evidence/MERGE-6/clippy-baseline-note.txt"
+    commits: ["9f470036", "da95fb56"]

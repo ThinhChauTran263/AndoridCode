@@ -302,3 +302,6 @@
 
 ### 2026-12-17T19:55:00+07:00 - [P3-01] gop swarm/p301 (b77b3eb4), NEEDS_HOST
 - 6/6 test Docker engine that exit 0 (doc lap 2 lan + tren cay gop); kiri bo khoi ContainerRuntime. Sau gop check-invariants FAIL 2 vi pham (gateway doc /proc/net/tcp; dong BUG-7 trong tasks.yaml) da sua, chay lai 0 violation / play-compliance 0 / anti-fake 0. Xem D-024; evidence: MERGE-5.
+
+### 2026-12-17T20:15:00+07:00 - [BUG-8] DONE, commit 9f470036, gop da95fb56; gop swarm/audit ebd5f3bf
+- Noi AtomicPackInstaller vao daemon PackInstall RPC, xoa PackInstaller cu, P4-01 WIRING_PENDING da go. 9/9 test bug_8 xanh (doc lap + tren cay gop), docker-live 0, anti-fake/invariants/play-compliance/fmt 0. clippy -D warnings 101 = baseline B-03 ac-agent (khong hoi quy). Xem D-025; evidence: BUG-8, MERGE-6.
