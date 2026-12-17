@@ -1,0 +1,20 @@
+Performing Streamed Install
+Success
+PKGS: package:dev.androidcode.app.sideload
+  bash arg: -p
+  bash arg: dev.androidcode.app.sideload
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, dev.androidcode.app.sideload, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "dev.androidcode.app.sideload"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="dev.androidcode.app.sideload"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=94ms (0ms mobile, 0ms wifi, 94ms not connected)
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:41 .agent/evidence/P3-05/onboarding-sideload.png
+EMU_EXIT=0
