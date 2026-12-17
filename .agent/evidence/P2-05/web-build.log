@@ -1,0 +1,40 @@
+../../dist/assets/tsx-Dw5nbhRj.js                                      175.59 kB │ gzip:    16.67 kB
+../../dist/assets/jsx-D6HSakFL.js                                      177.84 kB │ gzip:    16.76 kB
+../../dist/assets/jsx-DHnScwiI.js                                      177.84 kB │ gzip:    16.76 kB
+../../dist/assets/typescript-B8W1jxYV.js                               181.13 kB │ gzip:    16.28 kB
+../../dist/assets/typescript-BSTqDiHH.js                               181.13 kB │ gzip:    16.28 kB
+../../dist/assets/angular-ts-CBq49n33.js                               183.73 kB │ gzip:    16.78 kB
+../../dist/assets/angular-ts-Dt2t2Iz2.js                               183.73 kB │ gzip:    16.78 kB
+../../dist/assets/vue-vine-Bwv_Emrj.js                                 190.05 kB │ gzip:    18.07 kB
+../../dist/assets/vue-vine-CF6S2_VI.js                                 190.05 kB │ gzip:    18.07 kB
+../../dist/assets/lottie_light_canvas-DH5P4zLw.js                      203.54 kB │ gzip:    55.30 kB
+../../dist/assets/wasm-4KdTHw0F.js                                     211.96 kB │ gzip:   158.87 kB
+../../dist/assets/wolfram-DLL8P-h_.js                                  262.38 kB │ gzip:    77.63 kB
+../../dist/assets/wolfram-ofSK-Pwc.js                                  262.38 kB │ gzip:    77.63 kB
+../../dist/assets/CategoricalChart-RsDw9qI5.js                         281.06 kB │ gzip:    79.38 kB
+../../dist/assets/cytoscape.esm-BAvCqwgE.js                            440.78 kB │ gzip:   139.30 kB
+../../dist/assets/pdf-viewer-BS0GeC-_.js                               480.41 kB │ gzip:   144.65 kB
+../../dist/assets/highlights-CuI6ydH7.js                               578.20 kB │ gzip:   254.51 kB
+../../dist/assets/wasm-BnjxR4X6.js                                     622.32 kB │ gzip:   232.09 kB
+../../dist/assets/cpp-B3rMXuTn.js                                      626.12 kB │ gzip:    48.09 kB
+../../dist/assets/mermaid-parser.core-CqOh0XK-.js                      677.40 kB │ gzip:   146.44 kB
+../../dist/assets/emacs-lisp-C9PiwqqW.js                               779.84 kB │ gzip:   197.53 kB
+../../dist/assets/cpp-HO9c2CvU.js                                      785.53 kB │ gzip:    58.26 kB
+../../dist/assets/emacs-lisp-DR2vtWaj.js                               790.01 kB │ gzip:   200.31 kB
+../../dist/assets/previewPaneOfficeLegacyDocContent-BM2HFMnd.js        920.68 kB │ gzip:   267.89 kB
+../../dist/assets/pptxRendererPreviewEngine-Cpjoq3FO.js              1,041.30 kB │ gzip:   328.19 kB
+../../dist/assets/previewPaneOfficeXlsxContent-CuOKWhmg.js           2,151.55 kB │ gzip:   696.54 kB
+../../dist/assets/index-CU2Jb1VW.js                                 17,896.72 kB │ gzip: 4,666.41 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 2500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] ../../packages/ui/src/previewPanePdfContent.tsx is dynamically imported by ../../packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactBody.tsx but also statically imported by ../../packages/ui/src/previewPaneContent.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] ../../packages/ui/src/previewPanePptxContent.tsx is dynamically imported by ../../packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactBody.tsx but also statically imported by ../../packages/ui/src/previewPaneContent.tsx, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] ../../packages/ui/src/previewPaneOfficeContent.tsx is dynamically imported by ../../packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactBody.tsx but also statically imported by ../../packages/ui/src/previewPaneContent.tsx, dynamic import will not move module into another chunk.
+[39m
+[32m✓ built in 8.29s[39m
