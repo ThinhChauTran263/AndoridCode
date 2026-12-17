@@ -1351,14 +1351,21 @@ tasks:
     phase: 4
     depends: [P1-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 2.2", "Kế hoạch 4.2, Đợt 4"]
     dod:
       - "Atomic install có journal.json, backup/rollback khi crash giữa chừng, 2 public key current+next, kiểm PrefixMismatch & user phụ"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P4-01/REPORT.md"
+      - ".agent/evidence/P4-01/red.log"
+      - ".agent/evidence/P4-01/green-attempt1.log"
+      - ".agent/evidence/P4-01/gfast-test.log"
+      - ".agent/evidence/P4-01/clippy-ac-backend.log"
+      - ".agent/evidence/P4-01/fmt-regressions.log"
+      - ".agent/evidence/P4-01/anti-fake.log"
+    commits: ["a15722a7", "d45c1878"]
+    flags: [WIRING_PENDING]
 
   - id: P4-02
     type: feature
