@@ -1,0 +1,96 @@
+warning: method `archive_path` is never used
+   --> crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:379:8
+    |
+335 | impl Harness {
+    | ------------ method in this implementation
+...
+379 |     fn archive_path(&self, pack: &TestPack) -> std::path::PathBuf {
+    |        ^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-daemon` (test "bug_8_pack_wiring_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.15s
+     Running tests\bug_8_pack_wiring_tests.rs (C:/cargo-target-bug8\debug\build\ac-daemon/79772122721ac1c7\out\bug_8_pack_wiring_tests-79772122721ac1c7.exe)
+
+running 9 tests
+test rpc_blocks_archive_with_wrong_sha256 ... FAILED
+test rpc_detects_dependency_cycle_and_missing_dependency_without_downloading ... FAILED
+test rpc_discards_oversized_partial_file_and_downloads_fresh ... FAILED
+test rpc_downloads_over_http_verifies_and_installs ... FAILED
+test rpc_rejects_corrupted_partial_file_and_recovers_on_retry ... FAILED
+test rpc_installs_dependencies_in_order_once_each ... FAILED
+test rpc_rejects_insufficient_space_before_any_download ... FAILED
+test rpc_rejects_unsigned_depends_tampering ... FAILED
+test rpc_resumes_interrupted_download_with_range ... FAILED
+
+failures:
+
+---- rpc_blocks_archive_with_wrong_sha256 stdout ----
+
+thread 'rpc_blocks_archive_with_wrong_sha256' (36044) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code SHA256_MISMATCH, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 534
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- rpc_detects_dependency_cycle_and_missing_dependency_without_downloading stdout ----
+
+thread 'rpc_detects_dependency_cycle_and_missing_dependency_without_downloading' (22308) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code DEPENDENCY_CYCLE, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 1075
+
+---- rpc_discards_oversized_partial_file_and_downloads_fresh stdout ----
+
+thread 'rpc_discards_oversized_partial_file_and_downloads_fresh' (38056) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:531:5:
+assertion `left == right` failed: err=invalid pack manifest JSON: missing field `pack_name` at line 1 column 534
+  left: "failed"
+ right: "installed"
+
+---- rpc_downloads_over_http_verifies_and_installs stdout ----
+
+thread 'rpc_downloads_over_http_verifies_and_installs' (34608) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:447:5:
+assertion `left == right` failed: err=invalid pack manifest JSON: missing field `pack_name` at line 1 column 534
+  left: "failed"
+ right: "installed"
+
+---- rpc_rejects_corrupted_partial_file_and_recovers_on_retry stdout ----
+
+thread 'rpc_rejects_corrupted_partial_file_and_recovers_on_retry' (26044) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code DOWNLOAD_INTERRUPTED, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 534
+
+---- rpc_installs_dependencies_in_order_once_each stdout ----
+
+thread 'rpc_installs_dependencies_in_order_once_each' (24620) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:583:5:
+assertion `left == right` failed: err=invalid pack manifest JSON: missing field `pack_name` at line 1 column 2140
+  left: "failed"
+ right: "installed"
+
+---- rpc_rejects_insufficient_space_before_any_download stdout ----
+
+thread 'rpc_rejects_insufficient_space_before_any_download' (32596) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code INSUFFICIENT_STORAGE, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 549
+
+---- rpc_rejects_unsigned_depends_tampering stdout ----
+
+thread 'rpc_rejects_unsigned_depends_tampering' (5504) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code META_SIGNATURE_INVALID, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 1057
+
+---- rpc_resumes_interrupted_download_with_range stdout ----
+
+thread 'rpc_resumes_interrupted_download_with_range' (34156) panicked at crates\ac-daemon\tests\bug_8_pack_wiring_tests.rs:430:5:
+expected error code DOWNLOAD_INTERRUPTED, got: invalid pack manifest JSON: missing field `pack_name` at line 1 column 534
+
+
+failures:
+    rpc_blocks_archive_with_wrong_sha256
+    rpc_detects_dependency_cycle_and_missing_dependency_without_downloading
+    rpc_discards_oversized_partial_file_and_downloads_fresh
+    rpc_downloads_over_http_verifies_and_installs
+    rpc_installs_dependencies_in_order_once_each
+    rpc_rejects_corrupted_partial_file_and_recovers_on_retry
+    rpc_rejects_insufficient_space_before_any_download
+    rpc_rejects_unsigned_depends_tampering
+    rpc_resumes_interrupted_download_with_range
+
+test result: FAILED. 0 passed; 9 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+error: test failed, to rerun pass `-p ac-daemon --test bug_8_pack_wiring_tests`
+before exit=101
