@@ -27,6 +27,27 @@ impl PackKeys {
         Ok(Self { current, next })
     }
 
+    /// Production trust anchors: the embedded `pack-current` + `pack-next` public keys (P4-02).
+    /// This is the only constructor the app uses by default; tests inject other keys via `new`.
+    pub fn production() -> Result<Self, PackInstallError> {
+        Self::from_spki_pem(PRODUCTION_CURRENT_PEM, Some(PRODUCTION_NEXT_PEM))
+    }
+
+    /// Parse Ed25519 SubjectPublicKeyInfo PEM public keys (`-----BEGIN PUBLIC KEY-----`).
+    pub fn from_spki_pem(current: &str, next: Option<&str>) -> Result<Self, PackInstallError> {
+        let current = parse_spki_pem(current)?;
+        let next = next.map(parse_spki_pem).transpose()?;
+        Self::new(current, next)
+    }
+
+    pub fn current_key_bytes(&self) -> [u8; 32] {
+        self.current.to_bytes()
+    }
+
+    pub fn next_key_bytes(&self) -> Option<[u8; 32]> {
+        self.next.as_ref().map(VerifyingKey::to_bytes)
+    }
+
     pub fn verify(&self, payload: &[u8], signature_b64: &str) -> Result<KeySlot, PackInstallError> {
         let raw = base64::engine::general_purpose::STANDARD
             .decode(signature_b64.trim())
@@ -40,6 +61,33 @@ impl PackKeys {
             _ => Err(PackInstallError::Signature),
         }
     }
+}
+
+const PRODUCTION_CURRENT_PEM: &str = include_str!("../../keys/pack-current.pub.pem");
+const PRODUCTION_NEXT_PEM: &str = include_str!("../../keys/pack-next.pub.pem");
+
+/// DER prefix of an Ed25519 SubjectPublicKeyInfo (RFC 8410); the 32 raw key bytes follow.
+const ED25519_SPKI_PREFIX: [u8; 12] = [
+    0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00,
+];
+
+fn parse_spki_pem(pem: &str) -> Result<[u8; 32], PackInstallError> {
+    const BEGIN: &str = "-----BEGIN PUBLIC KEY-----";
+    const END: &str = "-----END PUBLIC KEY-----";
+    let trimmed = pem.trim();
+    let body = trimmed
+        .strip_prefix(BEGIN)
+        .and_then(|s| s.strip_suffix(END))
+        .ok_or(PackInstallError::InvalidKey)?;
+    let compact: String = body.chars().filter(|c| !c.is_whitespace()).collect();
+    let der = base64::engine::general_purpose::STANDARD
+        .decode(compact)
+        .map_err(|_| PackInstallError::InvalidKey)?;
+    if der.len() != ED25519_SPKI_PREFIX.len() + 32 || !der.starts_with(&ED25519_SPKI_PREFIX) {
+        return Err(PackInstallError::InvalidKey);
+    }
+    <[u8; 32]>::try_from(&der[ED25519_SPKI_PREFIX.len()..])
+        .map_err(|_| PackInstallError::InvalidKey)
 }
 
 fn is_token(s: &str, extra: &str) -> bool {

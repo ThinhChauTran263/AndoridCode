@@ -625,6 +625,7 @@ async fn sha256_file(path: &Path) -> Result<String, PackFlowError> {
 
 // ------------------------------------------------------------------ RPC entry point
 
+#[cfg(debug_assertions)]
 fn read_key_hex(env_name: &str, file: PathBuf) -> Option<String> {
     std::env::var(env_name)
         .ok()
@@ -636,29 +637,51 @@ fn decode_key(hex_str: &str) -> Option<[u8; 32]> {
     hex::decode(hex_str.trim()).ok()?.try_into().ok()
 }
 
+/// Pure trust-anchor selection (P4-02). No override => the embedded production `current` + `next`
+/// keys. An override (debug builds only, see `resolve_pack_keys`) replaces both slots; a `next`
+/// override without a `current` one is rejected rather than silently mixed with production keys.
+#[cfg_attr(not(debug_assertions), allow(dead_code))]
+fn select_pack_keys(
+    current_hex: Option<&str>,
+    next_hex: Option<&str>,
+) -> Result<PackKeys, PackFlowError> {
+    let invalid = || PackFlowError::new("TRUST_KEY_INVALID", "pack verifying key is not valid");
+    let Some(current_hex) = current_hex else {
+        if next_hex.is_some() {
+            return Err(invalid());
+        }
+        return PackKeys::production().map_err(|e| map_install_error(&e));
+    };
+    let current = decode_key(current_hex).ok_or_else(invalid)?;
+    let next = match next_hex {
+        Some(h) => Some(decode_key(h).ok_or_else(invalid)?),
+        None => None,
+    };
+    PackKeys::new(current, next).map_err(|e| map_install_error(&e))
+}
+
 impl CoreDaemon {
-    /// Trusted keys: `pack-pubkey.hex` (current) and optional `pack-pubkey-next.hex` (rotation).
+    /// Trusted keys. Release builds always use the embedded production keys (`pack-current` +
+    /// `pack-next`). Debug/test builds may override them with `pack-pubkey.hex` /
+    /// `pack-pubkey-next.hex` (or the matching env vars) so tests inject throw-away keys; that
+    /// override path is compiled out of release builds and never weakens the production path.
     fn resolve_pack_keys(&self) -> Result<PackKeys, PackFlowError> {
-        let current_hex = read_key_hex(
-            "ANDROIDCODE_PACK_PUBKEY_HEX",
-            self.paths.files_dir.join("pack-pubkey.hex"),
-        );
-        let Some(current_hex) = current_hex else {
-            return Err(PackFlowError::new(
-                "TRUST_KEY_MISSING",
-                "Ed25519 pack verifying key not configured (pack-pubkey.hex)",
-            ));
-        };
-        let invalid = || PackFlowError::new("TRUST_KEY_INVALID", "pack verifying key is not valid");
-        let current = decode_key(&current_hex).ok_or_else(invalid)?;
-        let next = match read_key_hex(
-            "ANDROIDCODE_PACK_PUBKEY_NEXT_HEX",
-            self.paths.files_dir.join("pack-pubkey-next.hex"),
-        ) {
-            Some(h) => Some(decode_key(&h).ok_or_else(invalid)?),
-            None => None,
-        };
-        PackKeys::new(current, next).map_err(|e| map_install_error(&e))
+        #[cfg(debug_assertions)]
+        {
+            let current_hex = read_key_hex(
+                "ANDROIDCODE_PACK_PUBKEY_HEX",
+                self.paths.files_dir.join("pack-pubkey.hex"),
+            );
+            let next_hex = read_key_hex(
+                "ANDROIDCODE_PACK_PUBKEY_NEXT_HEX",
+                self.paths.files_dir.join("pack-pubkey-next.hex"),
+            );
+            select_pack_keys(current_hex.as_deref(), next_hex.as_deref())
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            PackKeys::production().map_err(|e| map_install_error(&e))
+        }
     }
 
     /// Packs are built for `/data/data/<app_id>/files/usr`; only Android user 0 may install.
@@ -864,5 +887,43 @@ impl CoreDaemon {
             last = Some(env);
         }
         last.ok_or_else(|| PackFlowError::new("INSTALL_FAILED", "empty install plan"))
+    }
+}
+
+#[cfg(test)]
+mod p4_02_key_selection_tests {
+    use super::select_pack_keys;
+    use ac_backend::pack_installer::PackKeys;
+
+    const TEST_HEX: &str = "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c";
+
+    #[test]
+    fn no_override_selects_embedded_production_keys() {
+        let production = PackKeys::production();
+        let selected = select_pack_keys(None, None);
+        assert!(production.is_ok() && selected.is_ok());
+        if let (Ok(p), Ok(s)) = (production, selected) {
+            assert_eq!(p.current_key_bytes(), s.current_key_bytes());
+            assert_eq!(p.next_key_bytes(), s.next_key_bytes());
+            assert!(s.next_key_bytes().is_some());
+        }
+    }
+
+    #[test]
+    fn explicit_override_replaces_both_production_slots() {
+        let selected = select_pack_keys(Some(TEST_HEX), None);
+        let production = PackKeys::production();
+        assert!(selected.is_ok() && production.is_ok());
+        if let (Ok(s), Ok(p)) = (selected, production) {
+            assert_ne!(s.current_key_bytes(), p.current_key_bytes());
+            assert_eq!(s.next_key_bytes(), None);
+        }
+    }
+
+    #[test]
+    fn next_override_without_current_or_bad_hex_is_rejected() {
+        assert!(select_pack_keys(None, Some(TEST_HEX)).is_err());
+        assert!(select_pack_keys(Some("zz"), None).is_err());
+        assert!(select_pack_keys(Some(TEST_HEX), Some("00")).is_err());
     }
 }

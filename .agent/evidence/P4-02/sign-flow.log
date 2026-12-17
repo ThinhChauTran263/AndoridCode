@@ -1,0 +1,15 @@
+PASS sign with secret format PEM-as-is exit=0
+PASS verify with matching public key (PEM-as-is) exit=0
+PASS verify against production pack-current MUST fail (PEM-as-is) exit=1
+PASS verify against production pack-next MUST fail (PEM-as-is) exit=1
+PASS tampered manifest MUST fail (PEM-as-is) exit=1
+PASS tampered archive MUST fail (PEM-as-is) exit=1
+  manifest keys: ['abi', 'download_url', 'ed25519_signature_b64', 'pack_name', 'sha256', 'size_bytes', 'version']
+PASS sign with secret format base64(PEM) exit=0
+PASS verify with matching public key (base64(PEM)) exit=0
+PASS verify against production pack-current MUST fail (base64(PEM)) exit=1
+PASS verify against production pack-next MUST fail (base64(PEM)) exit=1
+PASS tampered manifest MUST fail (base64(PEM)) exit=1
+PASS tampered archive MUST fail (base64(PEM)) exit=1
+  manifest keys: ['abi', 'download_url', 'ed25519_signature_b64', 'pack_name', 'sha256', 'size_bytes', 'version']
+EXIT=0
