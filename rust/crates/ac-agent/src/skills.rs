@@ -363,6 +363,110 @@ pub fn load_skill_content_with_extra_dirs(
     extra_dirs: &[PathBuf],
 ) -> Result<String, String> {
     let disk_skills = scan_disk_skills(workspace_root, extra_dirs);
+    load_skill_content_from(disk_skills, Some(workspace_root), skill_name, extra_dirs)
+}
+
+/// FIX-3 (I-5): `use_skill` on a workspace without `LOCAL_FS`. Workspace skills are discovered on
+/// the HOST through `WorkspaceFs`; the local placeholder directory is never scanned. Plugin skill
+/// directories and bundled built-in skills belong to the app, so they still come from the app side.
+pub async fn load_skill_content_remote(
+    fs: &dyn ac_backend::WorkspaceFs,
+    skill_name: &str,
+    extra_dirs: &[PathBuf],
+) -> Result<String, String> {
+    let trimmed = skill_name.trim();
+    let remote = scan_remote_skills(fs).await;
+    if let Some((name, rel, raw)) = remote.get(&trimmed.to_ascii_lowercase()) {
+        let parsed = parse_skill_frontmatter(raw);
+        let safe_body = neutralize_prompt_injection_markers(parsed.body.trim());
+        return Ok(format!(
+            "<skill_content name=\"{}\" location=\"{}\">\n{}\n</skill_content>",
+            xml_escape(name),
+            xml_escape(rel),
+            safe_body
+        ));
+    }
+    let mut app_skills = BTreeMap::new();
+    for extra in extra_dirs {
+        if extra.is_dir() {
+            scan_dir_recursive(extra, Path::new(""), 0, &mut app_skills);
+        }
+    }
+    load_skill_content_from(app_skills, None, skill_name, extra_dirs)
+}
+
+/// Upper bound on remote `SKILL.md` files read per lookup (each read is an SFTP round trip).
+const MAX_REMOTE_SKILLS: usize = 200;
+
+/// Returns `lowercase name -> (display name, workspace-relative path, raw SKILL.md)` for the skill
+/// roots of the host workspace. Unreadable roots or files are skipped, like the local scan.
+async fn scan_remote_skills(
+    fs: &dyn ac_backend::WorkspaceFs,
+) -> BTreeMap<String, (String, String, String)> {
+    let mut out: BTreeMap<String, (String, String, String)> = BTreeMap::new();
+    let roots = [
+        ".androidcode/skills",
+        ".agents/skills",
+        ".claude/skills",
+        "skills",
+    ];
+    let depth = MAX_DEPTH.min(MAX_SKILL_SCAN_DEPTH) as u8;
+    let mut reads = 0usize;
+    for root in roots {
+        let Ok(root_path) = ac_backend::WsPath::parse(root) else {
+            continue;
+        };
+        let Ok(entries) = fs.list(&root_path, depth).await else {
+            continue;
+        };
+        let mut files: Vec<ac_backend::FsEntry> = entries
+            .into_iter()
+            .filter(|e| !e.is_dir && !e.is_symlink)
+            .filter(|e| {
+                let mut parts: Vec<&str> = e.path.as_str().split('/').collect();
+                let last = parts.pop().unwrap_or_default();
+                last == SKILL_FILE_NAME
+                    && parts
+                        .iter()
+                        .skip(root.split('/').count())
+                        .all(|c| should_walk_skill_directory_entry(c))
+            })
+            .collect();
+        files.sort_by(|a, b| a.path.as_str().cmp(b.path.as_str()));
+        for entry in files {
+            if reads >= MAX_REMOTE_SKILLS {
+                return out;
+            }
+            reads += 1;
+            let Ok(bytes) = fs.read(&entry.path).await else {
+                continue;
+            };
+            let raw = String::from_utf8_lossy(&bytes).into_owned();
+            let parsed = parse_skill_frontmatter(&raw);
+            let rel = entry.path.as_str().to_string();
+            let fallback_name = rel
+                .rsplit('/')
+                .nth(1)
+                .unwrap_or("unnamed-skill")
+                .to_string();
+            let name = parsed
+                .name
+                .filter(|n| !n.trim().is_empty())
+                .unwrap_or(fallback_name);
+            let name = neutralize_prompt_injection_markers(name.trim());
+            out.entry(name.to_ascii_lowercase())
+                .or_insert((name, rel, raw));
+        }
+    }
+    out
+}
+
+fn load_skill_content_from(
+    disk_skills: BTreeMap<String, DiscoveredSkill>,
+    workspace_root: Option<&Path>,
+    skill_name: &str,
+    extra_dirs: &[PathBuf],
+) -> Result<String, String> {
     let trimmed = skill_name.trim();
     let direct_disk = disk_skills
         .values()
@@ -380,12 +484,19 @@ pub fn load_skill_content_with_extra_dirs(
     };
 
     if let Some(skill) = resolved_disk {
-        let canonical = if extra_dirs.iter().any(|d| skill.path.starts_with(d)) {
+        let canonical = if workspace_root.is_none()
+            || extra_dirs.iter().any(|d| skill.path.starts_with(d))
+        {
             std::fs::canonicalize(&skill.path)
                 .map_err(|e| format!("failed to canonicalize plugin skill '{}': {e}", skill.name))?
         } else {
-            let jail = WorkspaceJail::new(workspace_root.to_path_buf(), Vec::new())
-                .map_err(|e| format!("workspace jail error: {e}"))?;
+            let jail = WorkspaceJail::new(
+                workspace_root
+                    .unwrap_or_else(|| Path::new(""))
+                    .to_path_buf(),
+                Vec::new(),
+            )
+            .map_err(|e| format!("workspace jail error: {e}"))?;
             jail.resolve_in_workspace(&skill.path)
                 .map_err(|e| format!("skill path rejected by workspace jail: {e}"))?
         };

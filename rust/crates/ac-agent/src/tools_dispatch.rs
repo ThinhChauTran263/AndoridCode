@@ -72,7 +72,7 @@ use crate::crew::{list_change_card_kinds, CrewCoordinator};
 use crate::memory::MemoryStore;
 use crate::plugins::{HookContext, HookEvent, PluginHookEngine, UserCommandHook};
 use crate::ported_engines;
-use crate::skills::load_skill_content_with_extra_dirs;
+use crate::skills::{load_skill_content_remote, load_skill_content_with_extra_dirs};
 use crate::subagents::{
     ExploreSubagentConfig, SubagentRequest, SubagentRunner, MAX_SUBAGENT_DEPTH,
 };
@@ -6318,11 +6318,18 @@ judgement, and ask again only if it is essential."
                 }
                 let mut extra_dirs = self.plugins.plugin_skill_dirs();
                 extra_dirs.extend(self.extra_skill_dirs.iter().cloned());
-                match load_skill_content_with_extra_dirs(
-                    &self.workspace_root,
-                    skill_name,
-                    &extra_dirs,
-                ) {
+                // FIX-3 (I-5): on a remote workspace skills are discovered on the host via WorkspaceFs.
+                let loaded = if self.uses_remote_workspace_fs() {
+                    let fs = self.active_workspace_fs();
+                    load_skill_content_remote(fs.as_ref(), skill_name, &extra_dirs).await
+                } else {
+                    load_skill_content_with_extra_dirs(
+                        &self.workspace_root,
+                        skill_name,
+                        &extra_dirs,
+                    )
+                };
+                match loaded {
                     Ok(content) => {
                         self.activated_skills.insert(norm, content.clone());
                         (content, false, 0)

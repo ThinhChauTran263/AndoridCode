@@ -97,3 +97,7 @@
 
 ## Cap nhat 2026-12-17T20:25+07:00
 - FIX-2 (S2) DONE (D-026): enter_plan_mode / exit_plan_mode / present khong con chạm dia cuc bo tren workspace remote. Con lai tu AUDIT-TABLES: use_skill / delegate_subagent (UNVERIFIED), cac diem khac chua xu ly; clippy baseline B-03.
+
+
+## Cap nhat 2026-12-17T20:35+07:00
+- FIX-3 (S2) DONE (D-027). Con lai tu AUDIT-TABLES diem 3: delegate_subagent (profile tuy chinh doc dia cuc bo) -> FIX-4; cac diem khac chua xu ly; clippy baseline B-03.

@@ -336,3 +336,9 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - **Da lam:** khi `uses_remote_workspace_fs()`: ghi plan bang `WorkspaceFs::write_atomic` (tu tao thu muc cha tren host), doc lai bang `read`, `exists` bang `stat`; khong con tao `.androidcode` o may cuc bo. Workspace local giu nguyen code cu. Test moi `fix_2_remote_plan_present_tests.rs` chay that tren Docker sshd :22229 (before exit 101, after exit 0).
 - **Khong TEST_CHANGED:** chi them test moi, khong sua test cu.
 - **Chua lam:** `use_skill` va `delegate_subagent` (diem 3) van UNVERIFIED, chua doc nguon thu muc skill/subagent. `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03.
+
+
+## D-027 (2026-12-17T20:35:00+07:00) - FIX-3 (S2): use_skill tren workspace remote doc skill qua WorkspaceFs
+- **root_cause:** `use_skill` la `remote_safe=true` nhung loader quet `workspace_root` bang `std::fs` (AUDIT-TABLES (c) diem 3; A3; I-5).
+- **Da lam:** them `load_skill_content_remote` trong `skills.rs`: skill workspace duoc liet ke/doc qua `WorkspaceFs` (toi da 200 lan doc); skill cua plugin va skill dung san van lay phia app. Workspace local giu nguyen. Test moi `fix_3_remote_use_skill_tests.rs` tren Docker sshd :22229 (before 101, after 0). Khong TEST_CHANGED.
+- **Chua lam:** `delegate_subagent`: `discover_subagent_profiles` van doc `workspace_root/.androidcode/agents` va `.claude/agents` bang `std::fs`, nghia la profile subagent tuy chinh tren host khong thay duoc. Se mo FIX-4. `clippy -D warnings` ac-agent van 101 do 3 `type_complexity` baseline B-03.

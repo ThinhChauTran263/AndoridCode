@@ -309,3 +309,7 @@
 
 ### 2026-12-17T20:25:00+07:00 - [FIX-2] DONE
 - Plan mode va present tren workspace remote da di qua WorkspaceFs. Test live Docker before 101, after 0; 11 target remote + wave_b + production_features khong hoi quy; fmt/anti-fake/invariants 0. clippy 101 = baseline B-03. Xem D-026; evidence: FIX-2.
+
+
+### 2026-12-17T20:35:00+07:00 - [FIX-3] DONE
+- use_skill tren workspace remote doc skill qua WorkspaceFs. Test live Docker before 101, after 0; hoi quy xanh; fmt/anti-fake/invariants/play-compliance 0. delegate_subagent con lai (FIX-4). Xem D-027; evidence: FIX-3.

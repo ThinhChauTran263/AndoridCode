@@ -1732,3 +1732,38 @@ tasks:
       - ".agent/evidence/FIX-2/check-invariants.exit"
       - ".agent/evidence/FIX-2/grep-plan-present.log"
     commits: ["ce111371"]
+
+  - id: FIX-3
+    type: bug
+    severity: S2
+    root_cause: "use_skill khai bao remote_safe=true nhung load_skill_content_with_extra_dirs quet workspace_root bang std::fs; tren workspace SSH do la thu muc placeholder cuc bo nen skill tren host khong thay duoc va skill cuc bo gia lai thay duoc. Vi pham I-5 va A3 cua P2-03."
+    title: "use_skill tren workspace remote doc skill qua WorkspaceFs"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 3"
+      - "DECISIONS.md D-027"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_3_remote_use_skill_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2 + production_features + wave_b + p1_05 + p2_03_cd + bug_3 exit 0"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: delegate_subagent chua sua (xem FIX-4 / D-027); clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03"
+    evidence:
+      - ".agent/evidence/FIX-3/REPORT.md"
+      - ".agent/evidence/FIX-3/before.log"
+      - ".agent/evidence/FIX-3/before.exit"
+      - ".agent/evidence/FIX-3/after.log"
+      - ".agent/evidence/FIX-3/after.exit"
+      - ".agent/evidence/FIX-3/final.log"
+      - ".agent/evidence/FIX-3/final.exit"
+      - ".agent/evidence/FIX-3/regress.exit"
+      - ".agent/evidence/FIX-3/fmt-regressions.exit"
+      - ".agent/evidence/FIX-3/anti-fake.exit"
+      - ".agent/evidence/FIX-3/check-invariants.exit"
+      - ".agent/evidence/FIX-3/grep-remote-skill-loader.log"
+    commits: []
