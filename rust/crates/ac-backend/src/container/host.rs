@@ -147,16 +147,11 @@ impl ContainerHost {
         }
     }
 
-    /// Detects Docker / Podman / kiri-CLI presence on the host with its own probe commands.
+    /// Detects Docker / Podman presence on the host with its own probe commands.
     pub async fn probe(&self) -> Result<RuntimeProbe, ContainerError> {
         let docker = self.probe_one(ContainerRuntime::Docker).await?;
         let podman = self.probe_one(ContainerRuntime::Podman).await?;
-        let kiri_cli_present = self.cli_present("kiri").await? == Some(true);
-        Ok(RuntimeProbe {
-            docker,
-            podman,
-            kiri_cli_present,
-        })
+        Ok(RuntimeProbe { docker, podman })
     }
 
     /// Refuses with a stable code unless the runtime is verified AND usable on the host.
@@ -200,7 +195,7 @@ impl ContainerHost {
     }
 
     /// Creates and starts a detached container; returns its id. Order of refusals: runtime kind
-    /// (`None`/`Kiri`) -> spec validation + I-7 -> host mount check (I-6) -> runtime usable.
+    /// (`None`) -> spec validation + I-7 -> host mount check (I-6) -> runtime usable.
     pub async fn create(
         &self,
         runtime: ContainerRuntime,

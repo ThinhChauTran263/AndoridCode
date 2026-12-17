@@ -1,4 +1,4 @@
-//! P3-01: `ContainerRuntime` (None/Docker/Podman/Kiri) + `ContainerSpec` command building over
+//! P3-01: `ContainerRuntime` (None/Docker/Podman) + `ContainerSpec` command building over
 //! `SshCore::exec`.
 //!
 //! (a) Pure logic: argv built from `ContainerSpec`, shell escaping, I-6 mount guards, I-7 digest
@@ -285,22 +285,18 @@ fn spec_validation_rejects_unsafe_fields() -> TestResult {
 }
 
 #[test]
-fn none_and_kiri_are_refused_and_never_preferred() -> TestResult {
+fn none_is_refused_and_never_preferred() -> TestResult {
     let spec = sample_spec()?;
     assert_eq!(
         code_of(ContainerRuntime::None.run_command(&spec))?,
         "container.no_runtime"
     );
     assert_eq!(
-        code_of(ContainerRuntime::Kiri.run_command(&spec))?,
-        "container.kiri_unverified"
-    );
-    assert_eq!(
-        code_of(ContainerRuntime::Kiri.version_command())?,
-        "container.kiri_unverified"
+        code_of(ContainerRuntime::None.version_command())?,
+        "container.no_runtime"
     );
     assert!(matches!(
-        BackendError::from(ContainerError::KiriUnverified),
+        BackendError::from(ContainerError::NoRuntime),
         BackendError::Coded {
             code: BackendErrorCode::SetupRequired,
             ..
@@ -320,22 +316,19 @@ fn none_and_kiri_are_refused_and_never_preferred() -> TestResult {
     let ready = || RuntimeAvailability::Ready {
         version: "27.0".into(),
     };
-    let only_kiri = RuntimeProbe {
+    let none_ready = RuntimeProbe {
         docker: RuntimeAvailability::Absent,
         podman: RuntimeAvailability::Unusable { detail: "x".into() },
-        kiri_cli_present: true,
     };
-    assert_eq!(only_kiri.preferred(), ContainerRuntime::None);
+    assert_eq!(none_ready.preferred(), ContainerRuntime::None);
     let both = RuntimeProbe {
         docker: ready(),
         podman: ready(),
-        kiri_cli_present: true,
     };
     assert_eq!(both.preferred(), ContainerRuntime::Docker);
     let podman = RuntimeProbe {
         docker: RuntimeAvailability::Absent,
         podman: ready(),
-        kiri_cli_present: false,
     };
     assert_eq!(podman.preferred(), ContainerRuntime::Podman);
     Ok(())
@@ -416,7 +409,6 @@ async fn live_probe_reports_no_container_runtime_on_harness_host() -> TestResult
     let probe = host.probe().await?;
     assert_eq!(probe.docker, RuntimeAvailability::Absent, "{probe:?}");
     assert_eq!(probe.podman, RuntimeAvailability::Absent, "{probe:?}");
-    assert!(!probe.kiri_cli_present, "{probe:?}");
     assert_eq!(probe.preferred(), ContainerRuntime::None);
     Ok(())
 }
@@ -493,10 +485,6 @@ async fn live_container_commands_are_refused_with_codes_never_faked() -> TestRes
             );
         }
         assert_eq!(
-            code_of(host.create(ContainerRuntime::Kiri, &spec).await)?,
-            "container.kiri_unverified"
-        );
-        assert_eq!(
             code_of(host.create(ContainerRuntime::None, &spec).await)?,
             "container.no_runtime"
         );
@@ -512,5 +500,31 @@ async fn live_container_commands_are_refused_with_codes_never_faked() -> TestRes
     let cleanup = sh(&core, &format!("rm -rf '{root}'")).await?;
     body?;
     assert_eq!(cleanup.exit_code, 0, "cleanup: {}", cleanup.stderr);
+    Ok(())
+}
+
+/// D-021 C8: kiri is out of v1. Only Docker/Podman (and `None`) exist as runtimes, so the name
+/// `kiri` must not round-trip through the serialized runtime type.
+#[test]
+fn kiri_is_not_a_v1_runtime_c8() -> TestResult {
+    for name in ["kiri", "Kiri", "KIRI"] {
+        let parsed = serde_json::from_str::<ContainerRuntime>(&format!("\"{name}\""));
+        assert!(
+            parsed.is_err(),
+            "{name:?} must not parse as a runtime: {parsed:?}"
+        );
+    }
+    for (rt, expect) in [
+        (ContainerRuntime::None, "none"),
+        (ContainerRuntime::Docker, "docker"),
+        (ContainerRuntime::Podman, "podman"),
+    ] {
+        assert_eq!(rt.as_str(), expect);
+        assert_eq!(serde_json::to_string(&rt)?, format!("\"{expect}\""));
+        assert_eq!(
+            serde_json::from_str::<ContainerRuntime>(&format!("\"{expect}\""))?,
+            rt
+        );
+    }
     Ok(())
 }

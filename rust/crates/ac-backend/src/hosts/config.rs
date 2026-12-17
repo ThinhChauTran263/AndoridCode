@@ -13,7 +13,7 @@ use crate::BackendError;
 
 pub const KEY_REF_PREFIX: &str = "keystore:ssh/";
 const MAX_JUMP_DEPTH: usize = 8;
-const CONTAINERS: [&str; 5] = ["auto", "none", "docker", "podman", "kiri"];
+const CONTAINERS: [&str; 4] = ["auto", "none", "docker", "podman"];
 
 /// Standard on-device locations (all under the app-private `files/` dir).
 #[derive(Debug, Clone, PartialEq, Eq)]

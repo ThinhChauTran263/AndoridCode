@@ -57,18 +57,17 @@ fn words<const N: usize>(list: [&str; N]) -> Vec<String> {
 }
 
 impl ContainerRuntime {
-    /// The CLI binary used on the host, or the stable error for `None` / unverified `Kiri`.
+    /// The CLI binary used on the host, or the stable error for `None`.
     pub(crate) fn cli(self) -> Result<&'static str, ContainerError> {
         match self {
             Self::Docker => Ok(docker::BINARY),
             Self::Podman => Ok(podman::BINARY),
             Self::None => Err(ContainerError::NoRuntime),
-            Self::Kiri => Err(ContainerError::KiriUnverified),
         }
     }
 
     /// `docker|podman run -d ...` built from the spec. Refuses (with a code) an invalid spec, a
-    /// mutable tag under `RequireDigest` (I-7), `None` and `Kiri`.
+    /// mutable tag under `RequireDigest` (I-7) and `None`.
     pub fn run_command(self, spec: &ContainerSpec) -> Result<ContainerCommand, ContainerError> {
         let bin = self.cli()?;
         spec.validate()?;
@@ -113,7 +112,7 @@ impl ContainerRuntime {
         Ok(ContainerCommand::new(bin, a))
     }
 
-    /// `<cli> pull <image>`. For `None` / `Kiri` there is no CLI: the result is inert and fails
+    /// `<cli> pull <image>`. For `None` there is no CLI: the result is inert and fails
     /// closed (empty program name -> `command not found`); `ContainerHost::pull` refuses first.
     pub fn pull_command(self, image: &ImageRef) -> ContainerCommand {
         ContainerCommand::new(
@@ -166,7 +165,6 @@ impl ContainerRuntime {
             Self::Docker => (docker::BINARY, docker::version_args()),
             Self::Podman => (podman::BINARY, podman::version_args()),
             Self::None => return Err(ContainerError::NoRuntime),
-            Self::Kiri => return Err(ContainerError::KiriUnverified),
         };
         Ok(ContainerCommand::new(
             bin,
