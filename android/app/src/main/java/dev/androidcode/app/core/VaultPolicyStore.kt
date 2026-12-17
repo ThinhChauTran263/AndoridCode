@@ -180,7 +180,7 @@ object VaultPolicyStore {
         }
 
         return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) generate(strongBox = true) else generate(strongBox = false)
+            generate(strongBox = true)
         } catch (_: StrongBoxUnavailableException) {
             generate(strongBox = false)
         } catch (_: Throwable) {
@@ -210,6 +210,9 @@ object VaultPolicyStore {
             "unsafeRawModeUntilMs",
             "unsafeRawModeMinutes",
             "unsafeRawModeItemId",
+            "unsafeRawModeBinaryPath",
+            "unsafeRawModeBinarySha256",
+            "unsafeRawModeAllowedHosts",
         )
         val parts = mutableListOf<String>()
         for (k in orderedKeys) {
@@ -297,6 +300,34 @@ object VaultPolicyStore {
                         .put("method", method)
                         .put("hardwareAuthEnforced", hwEnforced)
                         .put("minAppVersionCode", 1)
+                    // FX5: Activate time-boxed per-app VaultEgressVpnService ONLY during active raw windows!
+                    val rawMins = patch.optLong("unsafeRawModeMinutes", -1L)
+                    val rawUntil = patch.optLong("unsafeRawModeUntilMs", 0L)
+                    val nowMs = System.currentTimeMillis()
+                    val effectiveUntil = when {
+                        rawUntil > nowMs -> rawUntil
+                        rawMins > 0L -> nowMs + rawMins.coerceIn(1L, 60L) * 60_000L
+                        else -> 0L
+                    }
+                    val otherVpn = VaultEgressVpnService.isOtherVpnActive(context)
+                    var vpnStarted = false
+                    if (effectiveUntil > nowMs) {
+                        val hostsArr = patch.optJSONArray("unsafeRawModeAllowedHosts")
+                        val hosts = buildList {
+                            if (hostsArr != null) {
+                                for (i in 0 until hostsArr.length()) {
+                                    val h = hostsArr.optString(i, "").trim()
+                                    if (h.isNotEmpty()) add(h)
+                                }
+                            }
+                        }
+                        vpnStarted = VaultEgressVpnService.startForRawWindow(context, hosts, effectiveUntil)
+                    } else if (rawMins == 0L || (patch.has("unsafeRawModeUntilMs") && rawUntil <= nowMs)) {
+                        VaultEgressVpnService.stopRawWindow(context)
+                    }
+                    result.put("otherVpnActive", otherVpn)
+                    result.put("vpnEgressFilterActive", vpnStarted)
+
                     // F16: Never persist nativeAuthProofHex to disk mirror
                     val publicMirror = JSONObject()
                         .put("signerTier", "auth")
@@ -308,7 +339,7 @@ object VaultPolicyStore {
             }
         }
 
-        if (!deviceSecure || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+        if (!deviceSecure) {
             // F10 (RT-24): Fail closed on unsecured devices — never auto-authorize policy lowering!
             onResult(
                 JSONObject()
@@ -371,11 +402,7 @@ object VaultPolicyStore {
                 builder.setDeviceCredentialAllowed(true)
             }
             val prompt = builder.build()
-            if (cryptoSignature != null) {
-                prompt.authenticate(BiometricPrompt.CryptoObject(cryptoSignature), cancelSignal, executor, callback)
-            } else {
-                prompt.authenticate(cancelSignal, executor, callback)
-            }
+            prompt.authenticate(BiometricPrompt.CryptoObject(cryptoSignature), cancelSignal, executor, callback)
         } catch (err: Throwable) {
             onResult(
                 JSONObject()

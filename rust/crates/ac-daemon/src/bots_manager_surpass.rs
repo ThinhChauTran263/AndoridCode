@@ -4293,6 +4293,9 @@ impl BotsManager {
         if effective.unsafe_raw_mode_until_ms > 0 && effective.unsafe_raw_mode_until_ms <= now {
             effective.unsafe_raw_mode_until_ms = 0;
             effective.unsafe_raw_mode_item_id.clear();
+            effective.unsafe_raw_mode_binary_path.clear();
+            effective.unsafe_raw_mode_binary_sha256.clear();
+            effective.unsafe_raw_mode_allowed_hosts.clear();
             effective.phantom_terminal_tokens = true;
         }
         effective
@@ -4413,6 +4416,9 @@ impl BotsManager {
             if mins <= 0 {
                 next.unsafe_raw_mode_until_ms = 0;
                 next.unsafe_raw_mode_item_id.clear();
+                next.unsafe_raw_mode_binary_path.clear();
+                next.unsafe_raw_mode_binary_sha256.clear();
+                next.unsafe_raw_mode_allowed_hosts.clear();
                 next.phantom_terminal_tokens = true;
             } else {
                 let bounded = mins.clamp(1, MAX_UNSAFE_RAW_MODE_MINUTES);
@@ -4423,6 +4429,9 @@ impl BotsManager {
             if until_ms <= now {
                 next.unsafe_raw_mode_until_ms = 0;
                 next.unsafe_raw_mode_item_id.clear();
+                next.unsafe_raw_mode_binary_path.clear();
+                next.unsafe_raw_mode_binary_sha256.clear();
+                next.unsafe_raw_mode_allowed_hosts.clear();
                 next.phantom_terminal_tokens = true;
             } else {
                 let max_until = now + MAX_UNSAFE_RAW_MODE_MINUTES * 60_000;
@@ -4431,6 +4440,20 @@ impl BotsManager {
         }
         if let Some(item_id) = param.get("unsafeRawModeItemId").and_then(Value::as_str) {
             next.unsafe_raw_mode_item_id = item_id.trim().to_string();
+        }
+        if let Some(bin_path) = param.get("unsafeRawModeBinaryPath").and_then(Value::as_str) {
+            next.unsafe_raw_mode_binary_path = bin_path.trim().to_string();
+        }
+        if let Some(bin_sha) = param.get("unsafeRawModeBinarySha256").and_then(Value::as_str) {
+            next.unsafe_raw_mode_binary_sha256 = bin_sha.trim().to_ascii_lowercase();
+        }
+        if let Some(hosts) = param.get("unsafeRawModeAllowedHosts").and_then(Value::as_array) {
+            next.unsafe_raw_mode_allowed_hosts = hosts
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|s| s.trim().to_ascii_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect();
         }
 
         let is_lowering = next.is_lowering_compared_to(&current, now);
@@ -4598,6 +4621,27 @@ impl BotsManager {
         let _ = self
             .storage
             .put_bot_kv(KV_VAULT_POLICY_LAST_SEQ, &next.seq.to_string());
+
+        // FX5 + FX1: Persist MAC-authenticated binary-scoped RawAccessGrant into authoritative RAM + SQLite
+        if next.unsafe_raw_mode_until_ms > now && !next.unsafe_raw_mode_item_id.is_empty() {
+            let mut grants = self.list_runtime_raw_grants();
+            grants.retain(|g| g.item_id != next.unsafe_raw_mode_item_id);
+            if !next.unsafe_raw_mode_binary_path.is_empty()
+                && next.unsafe_raw_mode_binary_sha256.len() == 64
+            {
+                grants.push(RawAccessGrant {
+                    item_id: next.unsafe_raw_mode_item_id.clone(),
+                    binary_path: next.unsafe_raw_mode_binary_path.clone(),
+                    binary_sha256: next.unsafe_raw_mode_binary_sha256.clone(),
+                    allowed_hosts: next.unsafe_raw_mode_allowed_hosts.clone(),
+                    expires_at_ms: next.unsafe_raw_mode_until_ms,
+                    created_at_ms: now,
+                });
+            }
+            let _ = self.save_runtime_raw_grants(grants);
+        } else if next.unsafe_raw_mode_until_ms == 0 {
+            let _ = self.save_runtime_raw_grants(Vec::new());
+        }
 
         self.record_vault_audit(VaultAuditEntry::new(
             "system",

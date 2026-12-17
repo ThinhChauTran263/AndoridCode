@@ -58,6 +58,9 @@ pub fn is_guard_knocked_out(_guard_id: &str) -> bool {
 /// so same-UID child processes (PTY shell) cannot read `/proc/<pid>/mem`, `/proc/<pid>/environ`,
 /// or attach via `ptrace` (RT-13a/b).
 pub fn set_process_non_dumpable() -> bool {
+    if is_guard_knocked_out("same_uid_hardening") {
+        return false;
+    }
     #[cfg(any(target_os = "android", target_os = "linux"))]
     {
         // SAFETY: prctl(PR_SET_DUMPABLE, 0) is a standard process-attribute syscall with no pointers.
@@ -192,6 +195,14 @@ pub struct VaultSecurityPolicy {
     pub unsafe_raw_mode_until_ms: i64,
     #[serde(default)]
     pub unsafe_raw_mode_item_id: String,
+    /// FX5: Binary-scoped Temp Raw Access — real secret is injected ONLY into invocations of
+    /// this exact binary verified by canonical path + SHA-256 digest (NEVER into interactive shells!).
+    #[serde(default)]
+    pub unsafe_raw_mode_binary_path: String,
+    #[serde(default)]
+    pub unsafe_raw_mode_binary_sha256: String,
+    #[serde(default)]
+    pub unsafe_raw_mode_allowed_hosts: Vec<String>,
     #[serde(default = "default_signer_tier")]
     pub signer_tier: String,
     #[serde(default)]
@@ -220,6 +231,9 @@ impl Default for VaultSecurityPolicy {
             strict_egress: false,
             unsafe_raw_mode_until_ms: 0,
             unsafe_raw_mode_item_id: String::new(),
+            unsafe_raw_mode_binary_path: String::new(),
+            unsafe_raw_mode_binary_sha256: String::new(),
+            unsafe_raw_mode_allowed_hosts: Vec::new(),
             signer_tier: "default".to_string(),
             ecdsa_signature_b64: String::new(),
             policy_mac_hex: String::new(),
@@ -427,7 +441,7 @@ impl VaultSecurityPolicy {
             other => other,
         };
         format!(
-            "v={};minApp={};seq={};ts={};phantom={};multiEnc={};taint={};zeroPii={};bio={};domMask={};vision={};originBind={};egress={};rawUntil={};rawItem={};tier={}",
+            "v={};minApp={};seq={};ts={};phantom={};multiEnc={};taint={};zeroPii={};bio={};domMask={};vision={};originBind={};egress={};rawUntil={};rawItem={};rawBin={};rawSha={};rawHosts={};tier={}",
             self.schema_version,
             self.min_app_version_code,
             self.seq,
@@ -443,6 +457,9 @@ impl VaultSecurityPolicy {
             self.strict_egress,
             self.unsafe_raw_mode_until_ms,
             self.unsafe_raw_mode_item_id,
+            self.unsafe_raw_mode_binary_path,
+            self.unsafe_raw_mode_binary_sha256,
+            self.unsafe_raw_mode_allowed_hosts.join(","),
             tier_norm,
         )
     }
@@ -637,6 +654,9 @@ pub fn canonical_policy_patch_digest(param: &serde_json::Value) -> String {
         "unsafeRawModeUntilMs",
         "unsafeRawModeMinutes",
         "unsafeRawModeItemId",
+        "unsafeRawModeBinaryPath",
+        "unsafeRawModeBinarySha256",
+        "unsafeRawModeAllowedHosts",
     ];
     let mut parts: Vec<String> = Vec::new();
     for k in keys {
@@ -978,6 +998,131 @@ pub fn canonical_raw_grants_payload(grants: &[RawAccessGrant]) -> String {
         .collect();
     rows.sort();
     rows.join("\n")
+}
+
+/// Computes lowercase hex SHA-256 digest of a binary executable file on disk (FX5).
+pub fn compute_file_sha256_hex(path: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(path)
+        .map_err(|e| format!("raw_grant_binary_unreadable: cannot read '{}': {e}", path.display()))?;
+    Ok(hex::encode(Sha256::digest(&bytes)))
+}
+
+/// FX5 (RT-09r / RT-16r): Verifies that `command` is a direct, non-shell invocation of the
+/// exact owner-granted binary whose canonical path AND on-disk SHA-256 hash match `grant`.
+///
+/// Rejects:
+/// - Any interactive shell, pipeline, subshell, chaining, redirection, or variable expansion
+/// - Any shell / env-dump executable (`sh`, `bash`, `cmd`, `printenv`, `env`, `echo`, `printf`)
+/// - Any path mismatch after canonicalization
+/// - Any SHA-256 digest mismatch (tampered or swapped executable on disk)
+pub fn verify_raw_grant_binary(
+    command: &str,
+    grant: &RawAccessGrant,
+) -> Result<(std::path::PathBuf, Vec<String>), String> {
+    let trimmed = command.trim();
+    if trimmed.is_empty() {
+        return Err("raw_grant_denied: empty command".into());
+    }
+    let grant_bin = grant.binary_path.trim();
+    let grant_sha = grant.binary_sha256.trim().to_ascii_lowercase();
+    if grant_bin.is_empty() || grant_sha.len() != 64 || !grant_sha.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err("raw_grant_denied: Temp Raw Access grant missing valid binary path or SHA-256 digest".into());
+    }
+    // Reject any shell composition, redirection, or variable expansion
+    for bad in ["|", ";", "&", "`", "$(", "<", ">", "\n", "\r", "$", "%"] {
+        if trimmed.contains(bad) {
+            return Err(format!(
+                "raw_grant_denied: Temp Raw Access never injects secrets into shell composition or expansion ('{bad}')"
+            ));
+        }
+    }
+    // Simple argv split (reject unbalanced quotes or escapes)
+    let mut tokens: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    for ch in trimmed.chars() {
+        match ch {
+            '\'' if !in_double => in_single = !in_single,
+            '"' if !in_single => in_double = !in_double,
+            c if c.is_whitespace() && !in_single && !in_double => {
+                if !cur.is_empty() {
+                    tokens.push(std::mem::take(&mut cur));
+                }
+            }
+            _ => cur.push(ch),
+        }
+    }
+    if in_single || in_double {
+        return Err("raw_grant_denied: unbalanced quotes in command".into());
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    let Some(cmd_exe) = tokens.first() else {
+        return Err("raw_grant_denied: missing executable".into());
+    };
+    let basename = Path::new(cmd_exe)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(cmd_exe)
+        .to_ascii_lowercase();
+    const FORBIDDEN_SHELLS: &[&str] = &[
+        "sh", "bash", "dash", "ash", "zsh", "ksh", "csh", "cmd", "cmd.exe", "powershell",
+        "powershell.exe", "pwsh", "printenv", "env", "echo", "printf", "set", "export",
+    ];
+    if FORBIDDEN_SHELLS.contains(&basename.as_str()) {
+        return Err(format!(
+            "raw_grant_denied: interactive shell or env-dump binary '{basename}' is forbidden for Temp Raw Access"
+        ));
+    }
+
+    let grant_path = Path::new(grant_bin);
+    let canon_grant = std::fs::canonicalize(grant_path).map_err(|e| {
+        format!(
+            "raw_grant_denied: granted binary '{}' does not exist or cannot be canonicalized: {e}",
+            grant_bin
+        )
+    })?;
+
+    // Resolve `cmd_exe`: either explicit path or matching basename on PATH / grant_path
+    let candidate_path = if cmd_exe.contains('/') || cmd_exe.contains('\\') {
+        std::path::PathBuf::from(cmd_exe)
+    } else if grant_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .map(|s| s.eq_ignore_ascii_case(cmd_exe))
+        .unwrap_or(false)
+    {
+        grant_path.to_path_buf()
+    } else {
+        return Err(format!(
+            "raw_grant_denied: command executable '{cmd_exe}' does not match granted binary '{grant_bin}'"
+        ));
+    };
+
+    let canon_cmd = std::fs::canonicalize(&candidate_path).map_err(|e| {
+        format!(
+            "raw_grant_denied: command binary '{}' cannot be resolved: {e}",
+            candidate_path.display()
+        )
+    })?;
+    if canon_cmd != canon_grant {
+        return Err(format!(
+            "raw_grant_denied: resolved binary '{}' != granted binary '{}'",
+            canon_cmd.display(),
+            canon_grant.display()
+        ));
+    }
+
+    let actual_sha = compute_file_sha256_hex(&canon_cmd)?;
+    if !constant_time_eq(actual_sha.as_bytes(), grant_sha.as_bytes()) {
+        return Err(format!(
+            "raw_grant_binary_hash_mismatch: executable '{}' SHA-256 changed on disk (denied)",
+            canon_cmd.display()
+        ));
+    }
+    Ok((canon_cmd, tokens[1..].to_vec()))
 }
 
 /// FX1 (RT-13k): Authenticated rollback anchor persisted outside `androidcode.db` so restoring
@@ -1706,6 +1851,9 @@ pub fn verify_origin_strict_v21(allowed_origin: &str, target_url: &str) -> Resul
         .map_err(|e| format!("Invalid allowed_origin '{allowed_raw}': {e}"))?;
     let target = reqwest::Url::parse(target_raw)
         .map_err(|e| format!("Invalid target URL '{target_raw}': {e}"))?;
+    if is_guard_knocked_out("origin_parser_strict") {
+        return Ok(target);
+    }
 
     if !allowed.scheme().eq_ignore_ascii_case("https") {
         return Err(format!(
@@ -1791,6 +1939,9 @@ pub fn scrub_upstream_reflection(
     real_secrets: &[String],
     strict_multi_encoding: bool,
 ) -> (String, bool, bool, Vec<String>) {
+    if is_guard_knocked_out("upstream_reflection_scrubber") {
+        return (text.to_string(), false, false, Vec::new());
+    }
     let mut cleaned = text.to_string();
     let mut any_redacted = false;
     let mut techniques: Vec<String> = Vec::new();
@@ -2387,6 +2538,12 @@ async fn handle_phantom_proxy_connection(
     // WS4.4 (RT-10, RT-11a..g): Strict WHATWG URL origin lock for EVERY matched binding!
     let mut parsed_target: Option<reqwest::Url> = None;
     for b in &matched_bindings {
+        if is_guard_knocked_out("proxy_origin_and_replay") {
+            if let Ok(u) = reqwest::Url::parse(&target_url) {
+                parsed_target = Some(u);
+            }
+            continue;
+        }
         match verify_origin_strict_v21(&b.allowed_origin, &target_url) {
             Ok(u) => {
                 parsed_target = Some(u);
@@ -2991,5 +3148,50 @@ mod zero_trust_vault_tests {
         assert!(anchor.verify(key).is_ok());
         anchor.tainted_bot_ids.clear();
         assert!(anchor.verify(key).is_err());
+    }
+
+    #[test]
+    fn fx5_binary_scoped_raw_grant_verifies_path_and_sha256_and_blocks_shells() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bin_path = dir.path().join("gh-mock-tool");
+        std::fs::write(&bin_path, b"#!/bin/sh\necho mock-gh-binary-v1\n").expect("write bin");
+        let sha = compute_file_sha256_hex(&bin_path).expect("sha");
+        let grant = RawAccessGrant {
+            item_id: "bvault_fx5_1".into(),
+            binary_path: bin_path.to_string_lossy().to_string(),
+            binary_sha256: sha,
+            allowed_hosts: vec!["api.github.com".into()],
+            expires_at_ms: chrono::Utc::now().timestamp_millis() + 600_000,
+            created_at_ms: chrono::Utc::now().timestamp_millis(),
+        };
+
+        // 1. Direct invocation of exact granted binary with matching SHA-256 -> ALLOWED
+        let cmd_ok = format!("{} pr list --state open", bin_path.display());
+        let (resolved, args) = verify_raw_grant_binary(&cmd_ok, &grant).expect("valid binary must verify");
+        assert_eq!(args, vec!["pr", "list", "--state", "open"]);
+        assert!(resolved.exists());
+
+        // 2. Interactive shells, printenv, echo, pipelines -> DENIED
+        for bad in [
+            "sh -c 'printenv'",
+            "echo $GH_TOKEN",
+            "printenv GH_TOKEN",
+            &format!("{} pr list | cat", bin_path.display()),
+            &format!("{} pr list; echo $GH_TOKEN", bin_path.display()),
+        ] {
+            assert!(
+                verify_raw_grant_binary(bad, &grant).is_err(),
+                "FX5 MUST deny shell/env command: {bad}"
+            );
+        }
+
+        // 3. Tamper 1 byte in binary on disk -> SHA-256 mismatch -> DENIED!
+        std::fs::write(&bin_path, b"#!/bin/sh\necho TAMPERED-gh-binary-v2\n").expect("tamper bin");
+        let err = verify_raw_grant_binary(&cmd_ok, &grant)
+            .expect_err("tampered binary hash MUST be denied");
+        assert!(
+            err.contains("raw_grant_binary_hash_mismatch"),
+            "expected hash mismatch error, got: {err}"
+        );
     }
 }

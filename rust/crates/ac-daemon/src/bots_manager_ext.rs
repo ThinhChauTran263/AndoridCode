@@ -2240,10 +2240,12 @@ impl BotsManager {
                     .unwrap_or_default();
 
                 let authorized_vault = self.list_runtime_vault_items(Some(&bot.id));
+                let active_raw_grants = self.list_runtime_raw_grants();
                 let mut injected_env_vars: Vec<String> = Vec::new();
                 let mut scrub_secrets: Vec<String> = Vec::new();
                 let mut phantom_bindings: Vec<PhantomBinding> = Vec::new();
                 let mut raw_taint_blocked = false;
+                let mut verified_direct_raw_exec: Option<(std::path::PathBuf, Vec<String>, Vec<(String, String)>)> = None;
 
                 for rt_item in &authorized_vault {
                     let item = &rt_item.record;
@@ -2285,6 +2287,10 @@ impl BotsManager {
                                     .filter(|s| !s.is_empty())
                                     .unwrap_or(&item.label);
                                 if BotsManager::is_valid_env_var_name(candidate_var) {
+                                    let raw_window_active =
+                                        vault_policy.is_unsafe_raw_mode_active_for(&item.id, now);
+                                    let mut inject_phantom_fallback = false;
+
                                     if taint_blocks_terminal_vault {
                                         // WS3 (RT-05): Untrusted session MUST NOT receive Vault tokens/secrets
                                         // in shell without fresh native owner confirmation!
@@ -2298,9 +2304,90 @@ impl BotsManager {
                                             "blocked",
                                             format!("WS3 Taint Guard withheld ${candidate_var} from terminal in tainted session"),
                                         ));
-                                    } else if phantom_enabled
-                                        && !vault_policy.is_unsafe_raw_mode_active_for(&item.id, now)
+                                    } else if raw_window_active
+                                        && !crate::vault_security::is_guard_knocked_out("raw_mode_binary_scope")
                                     {
+                                        // FX5 (RT-09r / RT-16r): Temp Raw Access is STRICTLY binary-scoped!
+                                        // Real secret is NEVER injected into interactive shells (`sh`, `cmd`,
+                                        // `echo`, `printenv`). It is injected ONLY into direct invocations of
+                                        // the owner-granted binary verified by canonical path + SHA-256 digest!
+                                        let matching_grant = active_raw_grants
+                                            .iter()
+                                            .find(|g| g.item_id == item.id && g.expires_at_ms > now)
+                                            .cloned()
+                                            .or_else(|| {
+                                                if !vault_policy.unsafe_raw_mode_binary_path.is_empty()
+                                                    && vault_policy.unsafe_raw_mode_binary_sha256.len() == 64
+                                                {
+                                                    Some(crate::vault_security::RawAccessGrant {
+                                                        item_id: item.id.clone(),
+                                                        binary_path: vault_policy.unsafe_raw_mode_binary_path.clone(),
+                                                        binary_sha256: vault_policy.unsafe_raw_mode_binary_sha256.clone(),
+                                                        allowed_hosts: vault_policy.unsafe_raw_mode_allowed_hosts.clone(),
+                                                        expires_at_ms: vault_policy.unsafe_raw_mode_until_ms,
+                                                        created_at_ms: vault_policy.updated_at_ms,
+                                                    })
+                                                } else {
+                                                    None
+                                                }
+                                            });
+                                        match matching_grant.as_ref().map(|g| {
+                                            crate::vault_security::verify_raw_grant_binary(command, g)
+                                        }) {
+                                            Some(Ok((bin_path, bin_args))) => {
+                                                self.record_vault_audit(VaultAuditEntry::new(
+                                                    &bot.id,
+                                                    &bot.name,
+                                                    "raw_mode_binary_verified",
+                                                    &item.id,
+                                                    &item.label,
+                                                    "allowed",
+                                                    format!(
+                                                        "Verified binary path & SHA-256 '{}' for Temp Raw Access (${candidate_var})",
+                                                        bin_path.display()
+                                                    ),
+                                                ));
+                                                let entry = verified_direct_raw_exec.get_or_insert_with(|| {
+                                                    (bin_path, bin_args, Vec::new())
+                                                });
+                                                entry.2.push((candidate_var.to_string(), raw.clone()));
+                                                injected_env_vars.push(candidate_var.to_string());
+                                            }
+                                            Some(Err(reason)) => {
+                                                self.record_vault_audit(VaultAuditEntry::new(
+                                                    &bot.id,
+                                                    &bot.name,
+                                                    "raw_mode_binary_denied",
+                                                    &item.id,
+                                                    &item.label,
+                                                    "blocked",
+                                                    format!("Withheld raw ${candidate_var} from non-granted command: {reason}"),
+                                                ));
+                                                inject_phantom_fallback = true;
+                                            }
+                                            None => {
+                                                self.record_vault_audit(VaultAuditEntry::new(
+                                                    &bot.id,
+                                                    &bot.name,
+                                                    "raw_mode_binary_denied",
+                                                    &item.id,
+                                                    &item.label,
+                                                    "blocked",
+                                                    format!("Withheld raw ${candidate_var}: Temp Raw Access requires a binary-scoped grant (path + SHA-256)"),
+                                                ));
+                                                inject_phantom_fallback = true;
+                                            }
+                                        }
+                                    } else if phantom_enabled && !raw_window_active {
+                                        inject_phantom_fallback = true;
+                                    } else if requested_raw_vars.is_empty()
+                                        || requested_raw_vars.contains(&candidate_var.to_ascii_uppercase())
+                                    {
+                                        cmd_builder.env(candidate_var, &raw);
+                                        injected_env_vars.push(candidate_var.to_string());
+                                    }
+
+                                    if inject_phantom_fallback {
                                         let phantom = generate_phantom_token(candidate_var);
                                         cmd_builder.env(candidate_var, &phantom);
                                         injected_env_vars.push(candidate_var.to_string());
@@ -2350,16 +2437,32 @@ impl BotsManager {
                                         binding.allowed_paths = allowed_paths;
                                         binding.max_requests = max_requests;
                                         phantom_bindings.push(binding);
-                                    } else if requested_raw_vars.is_empty()
-                                        || requested_raw_vars.contains(&candidate_var.to_ascii_uppercase())
-                                    {
-                                        cmd_builder.env(candidate_var, &raw);
-                                        injected_env_vars.push(candidate_var.to_string());
                                     }
                                 }
                             }
                         }
                     }
+                }
+
+                // FX5: When a binary-scoped Temp Raw Access grant matched by canonical path + SHA-256,
+                // spawn the verified binary DIRECTLY (bypassing `sh -c`/`cmd /C`) with scrubbed env!
+                if let Some((bin_path, bin_args, raw_envs)) = verified_direct_raw_exec {
+                    let mut direct = tokio::process::Command::new(&bin_path);
+                    direct.args(&bin_args);
+                    direct.current_dir(&workdir);
+                    direct.env_clear();
+                    direct.env("HOME", &shell_home);
+                    direct.env("TERM", "xterm-256color");
+                    direct.env("LANG", "C.UTF-8");
+                    for var_key in allowed_parent_vars {
+                        if let Ok(val) = std::env::var(var_key) {
+                            direct.env(var_key, val);
+                        }
+                    }
+                    for (k, v) in raw_envs {
+                        direct.env(k, v);
+                    }
+                    cmd_builder = direct;
                 }
 
                 let phantom_proxy = if vault_policy.phantom_terminal_tokens && !phantom_bindings.is_empty() {
