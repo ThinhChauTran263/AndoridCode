@@ -1039,7 +1039,7 @@ pub struct SessionConfig {
 #[derive(Clone, Default)]
 pub struct ConnectorRuntimeBridges {
     pub device_bridge: Option<Arc<dyn ac_tools::DeviceBridge>>,
-    pub token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    pub token_resolver: Option<crate::tools_dispatch::ConnectorTokenResolver>,
 }
 
 impl std::fmt::Debug for ConnectorRuntimeBridges {

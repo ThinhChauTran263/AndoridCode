@@ -279,6 +279,8 @@ fn floor_char_boundary_str(s: &str, max_bytes: usize) -> &str {
 
 /// Answers to an `ask_user` form, one list per question; `None` means the user dismissed it.
 pub type QuestionAnswers = Option<Vec<Vec<String>>>;
+/// Live OAuth access-token resolver injected by the Android JNI bridge (connector name -> token).
+pub type ConnectorTokenResolver = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// Thread-safe async interaction broker bridging `SessionActor` pauses and the client RPCs
 /// `ApprovalRespond` (tool approvals) and `QuestionAnswer` (`ask_user` forms).
@@ -650,7 +652,7 @@ pub struct ToolDispatcher {
     pub active_worktree: Option<PathBuf>,
     pub pre_worktree_cwd: Option<PathBuf>,
     pub device_bridge: Option<Arc<dyn DeviceBridge>>,
-    pub connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    pub connector_token_resolver: Option<ConnectorTokenResolver>,
     pub taint_tracker: TurnTaintTracker,
     pub session_approved_connector_writes: BTreeSet<String>,
     forbidden_roots: Vec<PathBuf>,
@@ -810,7 +812,7 @@ impl ToolDispatcher {
     pub fn with_connector_bridges(
         mut self,
         device_bridge: Option<Arc<dyn DeviceBridge>>,
-        connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+        connector_token_resolver: Option<ConnectorTokenResolver>,
     ) -> Self {
         self.device_bridge = device_bridge;
         self.connector_token_resolver = connector_token_resolver;
