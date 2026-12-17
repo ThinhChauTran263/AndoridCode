@@ -118,6 +118,8 @@ import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
 import dev.androidcode.app.presentation.preview.PreviewScreen
+import dev.androidcode.app.presentation.settings.RuntimeEnvironmentsScreen
+import dev.androidcode.app.presentation.settings.StorageSettingsScreen
 import dev.androidcode.app.presentation.terminal.TerminalScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -677,6 +679,8 @@ enum class NativeWebOverlay {
     NONE,
     TERMINAL,
     PREVIEW,
+    RUNTIME_ENVIRONMENTS,
+    STORAGE,
 }
 
 /**
@@ -1589,6 +1593,22 @@ private fun NativeWebOverlayHost(
                 onBack = onDismiss,
                 modifier = Modifier.fillMaxSize(),
             )
+            NativeWebOverlay.RUNTIME_ENVIRONMENTS -> viewModel.runtimeSettings?.let { controller ->
+                RuntimeEnvironmentsScreen(
+                    controller = controller,
+                    effectiveBackend = state.effectiveRuntimeBackend,
+                    onSelectBackend = viewModel::selectRuntimeBackend,
+                    onClose = onDismiss,
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                )
+            }
+            NativeWebOverlay.STORAGE -> viewModel.runtimeSettings?.let { controller ->
+                StorageSettingsScreen(
+                    controller = controller,
+                    onClose = onDismiss,
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                )
+            }
             NativeWebOverlay.NONE -> Unit
         }
     }

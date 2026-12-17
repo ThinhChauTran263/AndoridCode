@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Web
@@ -124,6 +125,8 @@ import dev.androidcode.app.presentation.panels.OnboardingOverlay
 import dev.androidcode.app.presentation.panels.WorkspaceHubOverlay
 import dev.androidcode.app.presentation.preview.PreviewScreen
 import dev.androidcode.app.presentation.settings.ProviderSettingsScreen
+import dev.androidcode.app.presentation.settings.RuntimeEnvironmentsScreen
+import dev.androidcode.app.presentation.settings.StorageSettingsScreen
 import dev.androidcode.app.presentation.terminal.TerminalScreen
 import kotlinx.coroutines.launch
 
@@ -184,6 +187,7 @@ fun AdaptiveAdeScaffold(
         drawerContent = {
             AdeNavigationDrawerContent(
                 state = state,
+                showRuntimeSettings = viewModel.runtimeSettings != null,
                 onSelectWorkspace = { wsId ->
                     viewModel.selectWorkspace(wsId)
                     coroutineScope.launch { drawerState.close() }
@@ -446,6 +450,22 @@ fun AdaptiveAdeScaffold(
                                     onSaveMemoryNote = viewModel::saveMemoryNote,
                                     onSelectRuntimeBackend = viewModel::selectRuntimeBackend,
                                     onInstallRuntimePack = viewModel::installRuntimePack,
+                                )
+                            }
+                            OverlayPanel.RUNTIME_ENVIRONMENTS -> viewModel.runtimeSettings?.let { controller ->
+                                RuntimeEnvironmentsScreen(
+                                    controller = controller,
+                                    effectiveBackend = state.effectiveRuntimeBackend,
+                                    onSelectBackend = viewModel::selectRuntimeBackend,
+                                    onClose = viewModel::closeOverlay,
+                                    modifier = Modifier.statusBarsPadding(),
+                                )
+                            }
+                            OverlayPanel.STORAGE -> viewModel.runtimeSettings?.let { controller ->
+                                StorageSettingsScreen(
+                                    controller = controller,
+                                    onClose = viewModel::closeOverlay,
+                                    modifier = Modifier.statusBarsPadding(),
                                 )
                             }
                             OverlayPanel.LICENSES -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -1030,6 +1050,7 @@ private fun AdeNavigationDrawerContent(
     onSetTheme: (AppThemeMode) -> Unit,
     webShellAvailable: Boolean,
     onSetUiShellMode: (UiShellMode) -> Unit,
+    showRuntimeSettings: Boolean = false,
 ) {
     val colors = AdeTheme.colors
 
@@ -1282,6 +1303,22 @@ private fun AdeNavigationDrawerContent(
                     tileColor = colors.tileEmerald,
                     onClick = { onOpenOverlay(OverlayPanel.PACKS) },
                 )
+                if (showRuntimeSettings) {
+                    GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                    DrawerSettingsTileRow(
+                        label = stringResource(R.string.settings_runtime_environments),
+                        icon = Icons.Rounded.Memory,
+                        tileColor = colors.tileTeal,
+                        onClick = { onOpenOverlay(OverlayPanel.RUNTIME_ENVIRONMENTS) },
+                    )
+                    GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
+                    DrawerSettingsTileRow(
+                        label = stringResource(R.string.settings_storage),
+                        icon = Icons.Rounded.Storage,
+                        tileColor = colors.tileAmber,
+                        onClick = { onOpenOverlay(OverlayPanel.STORAGE) },
+                    )
+                }
                 GlassHairlineDivider(modifier = Modifier.padding(start = 52.dp))
                 DrawerSettingsTileRow(
                     label = stringResource(R.string.drawer_skills),

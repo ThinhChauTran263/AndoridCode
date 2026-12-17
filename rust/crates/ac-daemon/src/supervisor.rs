@@ -156,6 +156,10 @@ pub struct SupervisorSnapshot {
     pub last_uid_process_count: usize,
     pub last_total_pss_kb: u64,
     pub mem_total_kb: u64,
+    /// Count of managed processes killed by SIGKILL without a supervisor-initiated kill
+    /// (suspected Phantom Process Killer / LMK). Real signal from `record_exit`.
+    #[serde(default)]
+    pub external_kill_count: u64,
 }
 
 pub fn proc_tag_label(tag: &ProcTag) -> String {
@@ -382,6 +386,11 @@ impl ProcessSupervisor {
         };
 
         let is_external_sigkill = signal == Some(9) && !supervisor_killed;
+        if is_external_sigkill {
+            if let Ok(mut snap) = self.snapshot.lock() {
+                snap.external_kill_count = snap.external_kill_count.saturating_add(1);
+            }
+        }
         let event = if is_external_sigkill {
             RuntimeEvent::new(
                 RuntimeEventKind::ProcessKilledExternally,

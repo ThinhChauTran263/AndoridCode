@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_runtime_environments">Runtime Environments</string>
+    <string name="settings_storage">Storage</string>
+    <string name="runtime_settings_subtitle">Real status reported by the on-device daemon for each execution backend.</string>
+    <string name="runtime_settings_refresh">Refresh</string>
+    <string name="runtime_settings_back">Back</string>
+    <string name="runtime_settings_status_unavailable">Could not read runtime status from the daemon: %1$s</string>
+    <string name="runtime_settings_no_backends">The daemon reported no backends for this build.</string>
+    <string name="runtime_settings_loading">Reading status…</string>
+
+    <string name="runtime_kind_instant">Instant</string>
+    <string name="runtime_kind_avf_linux">AVF Linux</string>
+    <string name="runtime_kind_remote_ssh">Remote SSH</string>
+    <string name="runtime_kind_cloud_sandbox">Cloud sandbox</string>
+
+    <string name="runtime_state_ready">Ready</string>
+    <string name="runtime_state_needs_setup">Needs setup</string>
+    <string name="runtime_state_installing">Installing</string>
+    <string name="runtime_state_degraded">Degraded</string>
+    <string name="runtime_state_unavailable">Unavailable</string>
+    <string name="runtime_state_error">Error</string>
+    <string name="runtime_state_unknown">Unknown</string>
+
+    <string name="runtime_banner_phantom_title">Background processes may be killed</string>
+    <string name="runtime_banner_phantom_body">Android appears to be stopping background processes (Phantom Process Killer). Close idle terminals or move heavy work to a remote or cloud environment.</string>
+    <string name="runtime_banner_storage_low_title">Storage is low</string>
+    <string name="runtime_banner_storage_low_body">Less than 500 MB is free. Clear caches or remove projects before installing more.</string>
+    <string name="runtime_banner_switch_title">Another environment is ready</string>
+    <string name="runtime_banner_switch_body">Your preferred environment is not ready, but %1$s is. Switch to keep working.</string>
+    <string name="runtime_banner_switch_action">Switch to %1$s</string>
+
+    <string name="storage_group_pnpm_store">Package store</string>
+    <string name="storage_group_esm_cache">ESM cache</string>
+    <string name="storage_group_projects">Projects</string>
+    <string name="storage_settings_subtitle">Measured from the real folders on this device.</string>
+    <string name="storage_free_of">%1$s free of %2$s</string>
+    <string name="storage_free_unknown">Free space is not reported on this device.</string>
+    <string name="storage_group_missing">Not created yet</string>
+    <string name="storage_clear_action">Clear</string>
+    <string name="storage_clear_confirm_title">Clear %1$s?</string>
+    <string name="storage_clear_confirm_body">This deletes the cached files for this group. They are rebuilt on demand. Your projects are not touched.</string>
+    <string name="storage_clear_confirm_yes">Clear cache</string>
+    <string name="storage_clear_confirm_no">Cancel</string>
+    <string name="storage_clearing">Clearing…</string>
+    <string name="storage_cleared">%1$s cleared.</string>
+    <string name="storage_clear_failed">Could not clear: %1$s</string>
+    <string name="storage_read_failed">Could not read storage usage from the daemon: %1$s</string>
+</resources>

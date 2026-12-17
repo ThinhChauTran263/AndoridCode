@@ -1,0 +1,5 @@
+== stub grep tren dong them (khong gom evidence/test) ==
+221:+        var value = bytes.toDouble()
+grep_exit=0
+== forbidden files ==
+forbidden_grep_exit=1

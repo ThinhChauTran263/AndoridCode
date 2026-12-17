@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runtime_kind_local_pack">Local runtime pack</string>
+    <string name="runtime_kind_external_termux">External Termux</string>
+    <string name="runtime_kind_proot_linux">PRoot Linux</string>
+    <string name="storage_group_rootfs">Linux root filesystems</string>
+    <string name="storage_group_oci_image">OCI images</string>
+    <string name="storage_group_packs">Runtime packs</string>
+</resources>
