@@ -1,0 +1,1 @@
+PASS: check-play-compliance.ps1 verified 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\android\app\build\outputs\apk\play\debug\app-play-debug.apk' (2 native libs, aapt2=True, 0 violations).
