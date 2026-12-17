@@ -37,6 +37,8 @@ import dev.androidcode.app.domain.runtime.RuntimeBackendInfo
 import dev.androidcode.app.domain.runtime.RuntimeBanner
 import dev.androidcode.app.domain.runtime.RuntimeBannerKind
 import dev.androidcode.app.domain.runtime.RuntimeEnvironmentsModel
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import dev.androidcode.app.domain.runtime.RuntimeState
 import dev.androidcode.app.domain.runtime.StorageGroupUsage
 import dev.androidcode.app.flavor.FlavorCapabilities
@@ -270,7 +272,11 @@ private fun BackendRow(label: String, info: RuntimeBackendInfo, colors: AdeSeman
         RuntimeState.UNAVAILABLE, RuntimeState.ERROR -> colors.dangerText
         RuntimeState.UNKNOWN -> colors.textMuted
     }
-    HairlineCard(modifier = Modifier.fillMaxWidth()) {
+    HairlineCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) { testTag = "runtime_row_${info.kind}" },
+    ) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, color = colors.textPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

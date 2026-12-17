@@ -17,22 +17,24 @@ use ac_protocol::v1::{
 use crate::handlers::{ack_envelope, error_envelope};
 use crate::CoreDaemon;
 
+/// C1 (D-021): AVF is deferred in v1; the row stays listed but is always `unavailable` with this reason.
+const AVF_DEFERRED_REASON: &str = "AVF Linux: hoãn v1 — Tầng 3 SSH thay thế";
+
 /// Backends shown outside the sideload build. PRoot / LocalPack / Termux are never listed here.
-const PLAY_KINDS: [BackendKind; 4] = [
+/// C6 (D-021): `CloudSandbox` is deferred in v1 and hidden in every flavor.
+const PLAY_KINDS: [BackendKind; 3] = [
     BackendKind::Instant,
     BackendKind::AvfLinux,
     BackendKind::RemoteSsh,
-    BackendKind::CloudSandbox,
 ];
 
-const SIDELOAD_KINDS: [BackendKind; 7] = [
+const SIDELOAD_KINDS: [BackendKind; 6] = [
     BackendKind::Instant,
     BackendKind::LocalPack,
     BackendKind::ExternalTermux,
     BackendKind::ProotLinux,
     BackendKind::AvfLinux,
     BackendKind::RemoteSsh,
-    BackendKind::CloudSandbox,
 ];
 
 fn kinds_for_flavor(flavor: &str) -> &'static [BackendKind] {
@@ -87,6 +89,15 @@ pub async fn handle_runtime_status(
     let mut backends = Vec::new();
     for kind in kinds_for_flavor(&req.flavor) {
         let name = kind.as_str();
+        if *kind == BackendKind::AvfLinux {
+            backends.push(entry_from_status(
+                name,
+                RuntimeBackendStatus::Unavailable {
+                    reason: AVF_DEFERRED_REASON.to_string(),
+                },
+            ));
+            continue;
+        }
         let entry = match daemon.backend_router.resolve(*kind) {
             Ok(backend) => entry_from_status(name, backend.status().await),
             Err(err) => entry_from_status(

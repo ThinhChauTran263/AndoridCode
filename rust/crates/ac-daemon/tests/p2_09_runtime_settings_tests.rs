@@ -127,16 +127,10 @@ async fn sideload_reports_real_status_proot_unavailable_avf_matches_backend() {
         .iter()
         .find(|b| b.kind == "avf_linux")
         .expect("avf listed");
-    let real = daemon
-        .backend_router
-        .resolve(BackendKind::AvfLinux)
-        .expect("avf resolves")
-        .status()
-        .await;
+    // C1 (D-021) supersedes the old "mirror ExecutionBackend::status()" expectation: AVF is deferred in v1.
     assert_eq!(
-        avf.state,
-        state_str(&real),
-        "AVF state must mirror ExecutionBackend::status()"
+        avf.state, "unavailable",
+        "AVF is deferred in v1 and must be reported unavailable (C1)"
     );
 
     let ssh = resp
@@ -255,4 +249,39 @@ async fn storage_clear_only_removes_esm_cache() {
         project_file.exists(),
         "project data must survive clear requests"
     );
+}
+
+/// C1 (D-021): AVF is deferred in v1. The UI row must be `unavailable` with the deferral reason,
+/// never `needs_setup`/`ready`, in every flavor that lists it.
+#[tokio::test]
+async fn avf_is_reported_unavailable_with_deferral_reason_in_every_flavor() {
+    let (_tmp, daemon) = new_daemon();
+    for flavor in ["play", "sideload"] {
+        let resp = runtime_status(&daemon, flavor).await;
+        let avf = resp
+            .backends
+            .iter()
+            .find(|b| b.kind == "avf_linux")
+            .unwrap_or_else(|| panic!("{flavor}: avf_linux must still be listed"));
+        assert_eq!(avf.state, "unavailable", "{flavor}: AVF must be unavailable");
+        assert!(
+            avf.detail.contains("hoãn v1") && avf.detail.contains("Tầng 3 SSH thay thế"),
+            "{flavor}: AVF reason must carry the deferral text, got {:?}",
+            avf.detail
+        );
+        assert!(avf.steps.is_empty(), "{flavor}: no setup steps for a deferred backend");
+    }
+}
+
+/// C6 (D-021): Cloud is deferred in v1 and hidden from the Runtime settings in every flavor.
+#[tokio::test]
+async fn cloud_sandbox_is_hidden_in_every_flavor() {
+    let (_tmp, daemon) = new_daemon();
+    for flavor in ["play", "sideload"] {
+        let resp = runtime_status(&daemon, flavor).await;
+        assert!(
+            resp.backends.iter().all(|b| b.kind != "cloud_sandbox"),
+            "{flavor}: cloud_sandbox must not be listed"
+        );
+    }
 }
