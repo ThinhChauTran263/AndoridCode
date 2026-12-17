@@ -1,0 +1,19 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-02\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.01s
+     Running tests\p4_02_pack_keys_tests.rs (D:/VibeCodeProject/AndroidCode/.worktrees/_shared-target\debug\build\ac-backend/75ebdebc2c57008c\out\p4_02_pack_keys_tests-75ebdebc2c57008c.exe)
+
+running 10 tests
+test production_keys_are_the_pinned_current_and_next_keys ... ok
+test production_keys_equal_the_embedded_pem_files ... ok
+test production_keys_reject_malformed_signatures ... ok
+test from_spki_pem_rejects_malformed_or_foreign_keys ... ok
+test from_spki_pem_roundtrips_a_generated_key ... ok
+test test_key_signature_is_not_accepted_by_production_keys ... ok
+test rotation_after_promotion_retired_key_is_rejected ... ok
+test rotation_next_key_is_accepted_and_reported_as_next ... ok
+test injected_keys_reject_a_signature_modified_by_one_byte_or_a_stranger ... ok
+test injected_keys_reject_a_manifest_modified_by_one_byte ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+EXIT=0
