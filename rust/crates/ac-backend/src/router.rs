@@ -610,6 +610,7 @@ pub struct BackendRouter {
     local_kiri: RwLock<Option<Arc<LocalKiriBackend>>>,
     external_termux: RwLock<Option<Arc<ExternalTermuxBackend>>>,
     avf_linux: RwLock<Arc<AvfLinuxBackend>>,
+    proot_linux: RwLock<Option<Arc<crate::proot::ProotLinuxBackend>>>,
     remote_ssh: RwLock<Option<Arc<RemoteSshBackend>>>,
     prefer_local_kiri_for_avf: AtomicBool,
     use_local_kiri_for_local_pack: AtomicBool,
@@ -641,6 +642,7 @@ impl BackendRouter {
             local_kiri: RwLock::new(cfg.local_kiri.map(Arc::new)),
             external_termux: RwLock::new(cfg.external_termux.map(Arc::new)),
             avf_linux: RwLock::new(Arc::new(cfg.avf_linux)),
+            proot_linux: RwLock::new(None),
             remote_ssh: RwLock::new(cfg.remote_ssh.map(Arc::new)),
             prefer_local_kiri_for_avf: AtomicBool::new(cfg.prefer_local_kiri_for_avf),
             use_local_kiri_for_local_pack: AtomicBool::new(cfg.use_local_kiri_for_local_pack),
@@ -680,6 +682,13 @@ impl BackendRouter {
 
     pub fn set_external_termux(&self, backend: Option<ExternalTermuxBackend>) {
         if let Ok(mut guard) = self.external_termux.write() {
+            *guard = backend.map(Arc::new);
+        }
+    }
+
+    /// Installs (or clears) the sideload-only PRoot Debian backend (P2-06).
+    pub fn set_proot_linux(&self, backend: Option<crate::proot::ProotLinuxBackend>) {
+        if let Ok(mut guard) = self.proot_linux.write() {
             *guard = backend.map(Arc::new);
         }
     }
@@ -729,9 +738,18 @@ impl BackendRouter {
                 }
                 Ok(Arc::clone(ext) as Arc<dyn ExecutionBackend>)
             }
-            BackendKind::ProotLinux => Err(BackendError::Unavailable(
-                "PRoot Debian backend is not yet installed or enabled in this flavor".into(),
-            )),
+            BackendKind::ProotLinux => {
+                let guard = self
+                    .proot_linux
+                    .read()
+                    .map_err(|_| BackendError::Unavailable("backend router lock poisoned".into()))?;
+                match guard.as_ref() {
+                    Some(b) => Ok(Arc::clone(b) as Arc<dyn ExecutionBackend>),
+                    None => Err(BackendError::Unavailable(
+                        "PRoot Debian backend is not yet installed or enabled in this flavor".into(),
+                    )),
+                }
+            }
             BackendKind::AvfLinux => {
                 let _ = self.prefer_local_kiri_for_avf.load(Ordering::Relaxed);
                 let avf = self

@@ -173,7 +173,7 @@ if (-not $SkipSourceCheck) {
         }
     }
 
-    # 3e. Until P2-06 is unlocked, sideloadRelease source/APK must NEVER contain libproot* / libtalloc*
+    # 3e. sideloadRelease has no dedicated jniLibs overlay: it must not carry its own libproot* / libtalloc* copies
     $sideloadReleaseJni = Join-Path $RepoRoot 'android\app\src\sideloadRelease\jniLibs'
     if (Test-Path $sideloadReleaseJni) {
         Get-ChildItem -Path $sideloadReleaseJni -Recurse -File -Filter '*.so' | ForEach-Object {
@@ -182,17 +182,11 @@ if (-not $SkipSourceCheck) {
             }
         }
     }
-    $sideloadMainJni = Join-Path $RepoRoot 'android\app\src\sideload\jniLibs'
-    if (Test-Path $sideloadMainJni) {
-        Get-ChildItem -Path $sideloadMainJni -Recurse -File -Filter '*.so' | ForEach-Object {
-            if ($_.Name -match '^(libproot|libtalloc)') {
-                Add-Violation 'SIDELOAD-MAIN-FORBIDDEN-SO' "Forbidden proot/talloc binary in src/sideload/jniLibs (must be sideloadDebug-only until P2-06): $($_.FullName)"
-            }
-        }
-    }
+    # P2-06 unlocked (human decision T2A GO co dieu kien, EMULATOR_ACCEPTED): src/sideload/jniLibs MAY hold libproot*/libtalloc*.
+    # Play isolation is enforced by the Play APK native-lib scan above and by 3d (play sources).
 }
 
-# 4. If a sideloadRelease APK is passed or built on disk, verify it contains zero libproot*/libtalloc*
+# 4. P2-06 unlocked: only a Play APK must contain zero libproot*/libtalloc* (sideload APKs legitimately carry them)
 $releaseCandidates = @()
 if ($SideloadReleaseApkPath) {
     $releaseCandidates += $SideloadReleaseApkPath
@@ -208,7 +202,7 @@ foreach ($relApk in $releaseCandidates) {
         try {
             foreach ($entry in $rz.Entries) {
                 $name = $entry.FullName.Replace('\', '/')
-                if ($name -match '^lib/.*(libproot[^/]*|libtalloc[^/]*)\.so$') {
+                if (($relApk -match '[\\/]play[\\/]') -and ($name -match '^lib/.*(libproot[^/]*|libtalloc[^/]*)\.so$')) {
                     Add-Violation 'SIDELOAD-RELEASE-APK-FORBIDDEN-SO' "Forbidden proot/talloc binary inside sideloadRelease APK ($relApk): $name"
                 }
             }

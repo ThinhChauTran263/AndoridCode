@@ -1,0 +1,36 @@
+    Blocking waiting for file lock on build directory
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\rust\crates\ac-backend)
+error[E0432]: unresolved import `ac_backend::proot`
+ --> crates\ac-backend\tests\p2_06_proot_linux_tests.rs:9:17
+  |
+9 | use ac_backend::proot::{
+  |                 ^^^^^ could not find `proot` in `ac_backend`
+
+error[E0599]: no method named `set_proot_linux` found for struct `BackendRouter` in the current scope
+   --> crates\ac-backend\tests\p2_06_proot_linux_tests.rs:300:12
+    |
+300 |     router.set_proot_linux(Some(ProotLinuxBackend::new(
+    |            ^^^^^^^^^^^^^^^
+    |
+help: there is a method `set_avf_linux` with a similar name
+    |
+300 -     router.set_proot_linux(Some(ProotLinuxBackend::new(
+300 +     router.set_avf_linux(Some(ProotLinuxBackend::new(
+    |
+
+error[E0599]: no method named `set_proot_linux` found for struct `BackendRouter` in the current scope
+   --> crates\ac-backend\tests\p2_06_proot_linux_tests.rs:306:12
+    |
+306 |     router.set_proot_linux(None);
+    |            ^^^^^^^^^^^^^^^
+    |
+help: there is a method `set_avf_linux` with a similar name
+    |
+306 -     router.set_proot_linux(None);
+306 +     router.set_avf_linux(None);
+    |
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ac-backend` (test "p2_06_proot_linux_tests") due to 3 previous errors
+red_exit=101

@@ -1,0 +1,14 @@
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/arm64-v8a/libandroid-shmem.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/arm64-v8a/libandroidx.graphics.path.so
+PASS (16KB / >=0x4000, 2 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/arm64-v8a/libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/arm64-v8a/libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/arm64-v8a/libtalloc.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/x86_64/libandroid-shmem.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/x86_64/libandroidx.graphics.path.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/x86_64/libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/x86_64/libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk!/lib/x86_64/libtalloc.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/play/debug/app-play-debug.apk!/lib/arm64-v8a/libandroidx.graphics.path.so
+PASS (16KB / >=0x4000, 3 LOAD): android/app/build/outputs/apk/play/debug/app-play-debug.apk!/lib/x86_64/libandroidx.graphics.path.so
+PASS: All 12 ELF binaries are 16KB aligned.
+apk16_exit=0

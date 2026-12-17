@@ -5,6 +5,7 @@ pub mod fs;
 pub mod hosts;
 pub mod local_pack;
 pub mod pack_installer;
+pub mod proot;
 pub mod router;
 pub mod runtime_config;
 pub mod ssh;
