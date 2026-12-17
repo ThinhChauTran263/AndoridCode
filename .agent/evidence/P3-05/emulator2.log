@@ -1,0 +1,28 @@
+--- power
+  mWakefulness=Asleep
+Display Power: com.android.server.power.PowerManagerService$1@81cff87
+--- focus
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+  mFocusedApp=ActivityRecord{c7fb9e4 u0 dev.androidcode.app.sideload/dev.androidcode.app.MainActivity t427}
+--- pid
+19890
+--- logcat fatal
+12-17 21:41:46.540 19953 19955 I artd    : GetBestInfo checking odex next to the dex file (/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.odex)
+12-17 21:41:46.540 19953 19955 I artd    : Loading /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.odex with executable: 0
+12-17 21:41:46.540 19953 19955 I artd    : OatFileAssistant test for existing oat file /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.odex: File /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex does not exist.
+12-17 21:41:46.540 19953 19955 I artd    : GetBestInfo checking vdex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~OQ8mSEl2vwbSN-tdDbTYiQ==@dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==@base.apk@classes.vdex)
+12-17 21:41:46.540 19953 19955 I artd    : unable to open vdex file /data/dalvik-cache/x86_64/data@app@~~OQ8mSEl2vwbSN-tdDbTYiQ==@dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~OQ8mSEl2vwbSN-tdDbTYiQ==@dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==@base.apk@classes.vdex does not exist.
+12-17 21:41:46.540 19953 19955 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~OQ8mSEl2vwbSN-tdDbTYiQ==@dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~OQ8mSEl2vwbSN-tdDbTYiQ==@dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==@base.apk@classes.vdex does not exist.
+12-17 21:41:46.540 19953 19955 I artd    : GetBestInfo checking vdex next to the dex file (/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex)
+12-17 21:41:46.540 19953 19955 I artd    : unable to open vdex file /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex: File /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex does not exist.
+12-17 21:41:46.540 19953 19955 I artd    : OatFileAssistant test for existing oat file /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex: File /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/oat/x86_64/base.vdex does not exist.
+12-17 21:41:46.540 19953 19955 I artd    : GetBestInfo checking dm (/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm)
+12-17 21:41:46.540 19953 19955 W ziparchive: Unable to open '/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm': No such file or directory
+12-17 21:41:46.540 19953 19955 I artd    : OatFileAssistant test for existing oat file /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm: I/O error
+12-17 21:41:46.540 19953 19955 I artd    : GetBestInfo checking dm (/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm)
+12-17 21:41:46.540 19953 19955 W ziparchive: Unable to open '/data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm': No such file or directory
+12-17 21:41:46.540 19953 19955 I artd    : OatFileAssistant test for existing oat file /data/app/~~OQ8mSEl2vwbSN-tdDbTYiQ==/dev.androidcode.app.sideload--2q6AIf6W0mC0SnX9Q-D-Q==/base.dm: I/O error
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:41 .agent/evidence/P3-05/onboarding-sideload.png
+cat: C:/Program: No such file or directory
+cat: Files/Git/sdcard/ui.xml: No such file or directory
+EMU2_EXIT=0

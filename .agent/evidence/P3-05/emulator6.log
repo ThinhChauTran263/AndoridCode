@@ -1,0 +1,24 @@
+--- diag
+    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
+    KeyguardServiceDelegate
+      dreaming=false
+      deviceHasKeyguard=true
+      screenState=SCREEN_STATE_OFF
+      interactiveState=INTERACTIVE_STATE_SLEEP
+      KeyguardStateMonitor
+    mState=OFF
+  mSkipRampState=RAMP_STATE_SKIP_NONE
+--- actions
+Starting: Intent { cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+--- focus
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+a2f9d4714c4802db8bbf0b78fce3048a *.agent/evidence/P3-05/onboarding-sideload.png
+a5782a6720412e2411418bf0adbbef52 *.agent/evidence/P3-05/onboarding-sideload-d0.png
+--- ui texts
+text="09&#10;44"
+text="Thu, Dec 17"
+text="T-Mobile"
+EMU6_EXIT=0

@@ -1,0 +1,19 @@
+--- keyguard state
+      showing=true
+        mIsShowing=true
+    mIsImeShowing=false
+    isKeyguardShowing=true
+        mImeShowing=false        showImePostLayout not scheduled, mImeRequester=null
+--- locksettings
+false
+--- focus after unlock attempt
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+--- focus after launch
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:43 .agent/evidence/P3-05/onboarding-sideload.png
+a2f9d4714c4802db8bbf0b78fce3048a *.agent/evidence/P3-05/onboarding-sideload.png
+--- ui texts
+text="09&#10;43"
+text="Thu, Dec 17"
+text="T-Mobile"
+EMU4_EXIT=0
