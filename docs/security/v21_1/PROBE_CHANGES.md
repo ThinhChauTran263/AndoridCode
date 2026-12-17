@@ -35,3 +35,9 @@
 - **Reason (harness bug caught by Phase E knockout)**: Under `AC_KNOCKOUT=raw_mode_binary_scope`, the non-granted interactive shell genuinely received the real secret and printed it, triggering Layer 2 (`leak_blocked` returning `Err("Hard Secret Leak Blocker: ...")`). Because `RT-09r` used `.unwrap_or_default()`, that `Err(...)` became `""`, masking `shell_saw_raw`.
 - **Diff summary**: Changed `.unwrap_or_default()` to `.unwrap_or_else(|e| format!("BLOCKED:{e}"))` and checked `shell_out.contains("Leak Blocker")` so a raw secret caught by Layer 2 in a non-granted shell is recorded as `shell_saw_raw = true`.
 - **Self-test & lock**: Re-ran `run_all.ps1 -GenerateLock` (`HARNESS_SELF_TEST=PASS`), regenerated `docs/security/v21_1/harness.lock`, and verified all 26/26 mapped guards FAIL under Phase E knockout.
+
+## Change #6 — 2026-12-17 13:02 (Standalone `cargo test -p ac-daemon` Loopback Host Env Default, Rule 7)
+- **Files**: `rust/crates/ac-daemon/tests/v21_1_d1_scripted_tests.rs`
+- **Reason (harness bug)**: Running bare `cargo test -p ac-daemon` (Rule 7 gate) outside `d1_runner.py` lacked `AC_V21_HARNESS_ALLOW_TEST_HOSTS=127.0.0.1`, causing `bot_web_fetch` in `RT-13j` to reject `127.0.0.1:8899` before writing the taint row.
+- **Diff summary**: Defaulted `AC_V21_HARNESS_ALLOW_TEST_HOSTS=127.0.0.1` inside test-only `temp_daemon_with_keys()` when unset so bare `cargo test -p ac-daemon` passes deterministically with zero external env vars.
+- **Self-test & lock**: Re-ran `run_all.ps1 -GenerateLock` (`HARNESS_SELF_TEST=PASS`) and regenerated `docs/security/v21_1/harness.lock`.

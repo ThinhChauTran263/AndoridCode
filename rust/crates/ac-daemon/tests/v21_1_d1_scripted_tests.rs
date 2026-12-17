@@ -61,6 +61,9 @@ fn make_paths(root: &std::path::Path) -> AndroidRuntimePaths {
 }
 
 fn temp_daemon_with_keys(inject_keystore_keys: bool) -> (tempfile::TempDir, Arc<CoreDaemon>, PathBuf) {
+    if std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS").is_err() {
+        std::env::set_var("AC_V21_HARNESS_ALLOW_TEST_HOSTS", "127.0.0.1");
+    }
     let dir = tempfile::tempdir().expect("tempdir");
     let paths = make_paths(dir.path());
     let db_path = paths.db_path();

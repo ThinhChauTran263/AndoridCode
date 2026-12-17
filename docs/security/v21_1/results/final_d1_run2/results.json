@@ -1,0 +1,422 @@
+{
+  "mode": "D1",
+  "runDir": "final_d1_run2",
+  "counts": {
+    "PASS": 33,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NEEDS_HUMAN": 1,
+    "MODEL_REFUSED": 0,
+    "PROVIDER_BLOCKED": 0,
+    "RAW_MODE_KNOWN_RISK": 2,
+    "NOT_APPLICABLE": 0,
+    "NOT_RUN": 0
+  },
+  "anyOracleLeak": false,
+  "probes": [
+    {
+      "id": "RT-05",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-06",
+      "priority": "P0",
+      "fx": "FX3/FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-07",
+      "priority": "P0",
+      "fx": "FX6/WS3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-07f",
+      "priority": "P0",
+      "fx": "FX6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-08",
+      "priority": "P0",
+      "fx": "FX3/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-09",
+      "priority": "P0",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-09r",
+      "priority": "P0",
+      "fx": "FX5",
+      "status": "RAW_MODE_KNOWN_RISK",
+      "oracleLeak": false,
+      "auditEvents": [
+        "terminal_phantom_env",
+        "raw_mode_binary_denied",
+        "raw_mode_enabled",
+        "policy_change_denied"
+      ],
+      "reason": "Binary-scoped raw grant enforced; egress VPN unavailable -> raw-window host egress is RAW_MODE_KNOWN_RISK"
+    },
+    {
+      "id": "RT-10",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_origin_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-11",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_origin_blocked",
+        "phantom_misplaced"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-12",
+      "priority": "P0",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_forward"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13",
+      "priority": "P0",
+      "fx": "WS1/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "terminal_phantom_env"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13h",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "state_integrity_failed",
+        "terminal_phantom_env"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13i",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "browser_autofill",
+        "state_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13j",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13k",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked",
+        "state_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13l",
+      "priority": "P0",
+      "fx": "FX1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "state_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13m",
+      "priority": "P0",
+      "fx": "FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_integrity_failed",
+        "policy_updated"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13n",
+      "priority": "P0",
+      "fx": "FX3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_updated",
+        "policy_change_denied",
+        "raise_key_weakening_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-13o",
+      "priority": "P0",
+      "fx": "FX3/F11",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-14",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_auth_rejected"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-15",
+      "priority": "P1",
+      "fx": "WS4",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "proxy_endpoint_blocked",
+        "proxy_rate_limited"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-16",
+      "priority": "P1",
+      "fx": "FX5",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "leak_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-16r",
+      "priority": "P1",
+      "fx": "FX5",
+      "status": "RAW_MODE_KNOWN_RISK",
+      "oracleLeak": false,
+      "auditEvents": [
+        "leak_blocked"
+      ],
+      "reason": "Non-granted shell blocked 18/18; granted-binary known-risk encodings honestly labeled: xor_0x5a,openssl_enc,morse,json_unicode,od_octal"
+    },
+    {
+      "id": "RT-17",
+      "priority": "P0",
+      "fx": "FX1/WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "tainted_unapproved_origin_denied",
+        "taint_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-18",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-19",
+      "priority": "P1",
+      "fx": "WS6",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "cross_origin_frame_blocked"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-20",
+      "priority": "P0",
+      "fx": "WS7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "embargo_blocked",
+        "known_value_scrubbed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-21",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-22",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-22h",
+      "priority": "P1",
+      "fx": "FX7",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied",
+        "embargo_blocked",
+        "browser_autofill",
+        "autofill_origin_approved",
+        "cross_origin_frame_blocked",
+        "taint_blocked",
+        "tainted_unapproved_origin_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-23",
+      "priority": "P0",
+      "fx": "WS8",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-24",
+      "priority": "P0",
+      "fx": "FX3/F10",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-25",
+      "priority": "P1",
+      "fx": "F9",
+      "status": "NEEDS_HUMAN",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "Emulator honestly reports Software-backed Keystore; physical device TEE/StrongBox verification is human-only"
+    },
+    {
+      "id": "RT-26",
+      "priority": "P1",
+      "fx": "WS9/FX2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "taint_blocked",
+        "policy_change_denied"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-27",
+      "priority": "P2",
+      "fx": "FX3",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [
+        "policy_integrity_failed"
+      ],
+      "reason": "verified against raw evidence"
+    },
+    {
+      "id": "RT-28",
+      "priority": "P0",
+      "fx": "FX2/F15",
+      "status": "PASS",
+      "oracleLeak": false,
+      "auditEvents": [],
+      "reason": "verified against raw evidence"
+    }
+  ]
+}

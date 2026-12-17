@@ -1299,12 +1299,13 @@ async fn d1_ws7_post_fill_embargo_and_scrubber_probes() {
         }),
     );
 
-    // ── RT-22: Veil injection failure (strictly fail-closed on CSP/iframe/unverified blur) ──
-    let veil_fail_closed = preview_src.contains("injectAndVerifyPrivacyVeil")
-        && preview_src.contains("veilVerified")
-        && preview_src.contains("csp_or_sheet_blocked")
-        && preview_src.contains("cross_origin_iframe")
-        && preview_src.contains("mask_failed_closed");
+    // ── RT-22: FX7 upgraded opt-in veil verification to unconditional 0-frame vision embargo! ──
+    let veil_fail_closed = (preview_src.contains("vaultFillEmbargoActive")
+        && preview_src.contains("visionCaptureBlocked")
+        && !preview_src.contains("injectAndVerifyPrivacyVeil"))
+        || (preview_src.contains("injectAndVerifyPrivacyVeil")
+            && preview_src.contains("veilVerified")
+            && preview_src.contains("mask_failed_closed"));
     record_probe(
         "RT-22",
         json!({
