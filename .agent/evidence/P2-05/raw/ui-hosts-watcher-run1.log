@@ -1,0 +1,9 @@
+captured .agent\evidence\P2-05\screens\p2-05-hosts-empty.png size=102833
+captured .agent\evidence\P2-05\screens\p2-05-hosts-added.png size=129886
+captured .agent\evidence\P2-05\screens\p2-05-hosts-setup-required.png size=139424
+captured .agent\evidence\P2-05\screens\p2-05-hosts-public-key.png size=177022
+captured .agent\evidence\P2-05\screens\p2-05-hosts-tofu-prompt.png size=198291
+captured .agent\evidence\P2-05\screens\p2-05-hosts-pinned.png size=199377
+authkey appended exit=0 type=ssh-ed25519
+captured .agent\evidence\P2-05\screens\p2-05-hosts-test-connection.png size=206241
+rotate rm_exit=0 restart_exit=0

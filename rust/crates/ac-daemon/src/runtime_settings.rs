@@ -17,6 +17,9 @@ use ac_protocol::v1::{
 use crate::handlers::{ack_envelope, error_envelope};
 use crate::CoreDaemon;
 
+/// C1 (D-021): AVF is deferred in v1; the row stays listed but is always `unavailable` with this reason.
+const AVF_DEFERRED_REASON: &str = "AVF Linux: hoãn v1 — Tầng 3 SSH thay thế";
+
 /// Backends shown outside the sideload build. PRoot / LocalPack / Termux are never listed here.
 /// C6 (D-021): Cloud is deferred for v1 (P3-02 DROPPED) and never listed; the trait stays, no provider.
 const PLAY_KINDS: [BackendKind; 3] = [
@@ -33,10 +36,6 @@ const SIDELOAD_KINDS: [BackendKind; 6] = [
     BackendKind::AvfLinux,
     BackendKind::RemoteSsh,
 ];
-
-/// C1 (D-021): AVF is deferred for v1 (P0-05 / P2-08 DROPPED); Tier 3 SSH replaces it.
-/// The card stays visible but is always reported `unavailable` with this reason.
-const AVF_DEFERRED_REASON: &str = "AVF deferred for v1 - use Remote SSH (Tier 3) instead";
 
 fn kinds_for_flavor(flavor: &str) -> &'static [BackendKind] {
     if flavor.trim().eq_ignore_ascii_case("sideload") {

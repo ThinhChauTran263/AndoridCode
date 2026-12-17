@@ -77,3 +77,17 @@ Tong 30 file (+1834/-3), khong tinh evidence. Rust: `ac-daemon/src/{runtime_sett
 ## 9. NEEDS_DEVICE
 
 Khong cai APK nao len thiet bi, khong dung adb (khong co log cai/go). Chua kiem tren `emulator-5554`: hien thi thuc te man Runtime Environments / Storage, dialog xac nhan, banner, bo cuc 2 flavor. Can chup man hinh tren emulator-5554 de dong NEEDS_DEVICE.
+
+## 9. Bổ sung C7 - kiểm UI trên emulator-5554 (androidTest)
+
+Nhánh swarm/ui. Máy: emulator-5554 (androidcode_api35 AVD, Android 15). Không dùng emulator-5580.
+
+- Test: android/app/src/androidTestSideload/.../RuntimeSettingsSideloadUiTest.kt và android/app/src/androidTestPlay/.../RuntimeSettingsPlayUiTest.kt (dùng chung helper trong android/app/src/androidTest/.../ui/).
+- ĐỎ trước: ui-sideload-red.log, EXIT_CODE=1, assertion "AVF must be Unavailable, got: AVF Linux|Needs setup|..." (daemon cũ mirror status của backend).
+- Sửa: rust/crates/ac-daemon/src/runtime_settings.rs: AVF luôn unavailable với lý do "AVF Linux: hoãn v1 — Tầng 3 SSH thay thế" (C1); bỏ CloudSandbox khỏi PLAY_KINDS và SIDELOAD_KINDS (C6). Test Rust p2_09 cập nhật theo C1 (kỳ vọng cũ mirror status bị D-021 thay thế, không phải nới lỏng): rust-red.log (EXIT_CODE=101 ), rust-green.log (test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s EXIT_CODE=0 ).
+- Build lại libandroidcode.so x86_64 (jni-rebuild-x86_64.log, EXIT_CODE=0, script build-jni-x86_64.ps1). jniLibs không commit.
+- XANH sideload: raw/ui-sideload-green.log EXIT_CODE=0, raw/ui-sideload-green-result.xml tests=1 failures=0. Ảnh screens/p2-09-sideload-runtime-environments.png: PRoot Unavailable, AVF Unavailable + lý do hoãn v1, không có dòng Cloud, Local pack Needs setup.
+- XANH play: raw/ui-play.log EXIT_CODE=0, raw/ui-play-result.xml tests=1 failures=0. Ảnh screens/p2-09-play-runtime-environments.png: chỉ Instant, AVF, Remote SSH; PRoot/LocalPack/Termux/Cloud vắng.
+- Ảnh chụp bằng adb -s emulator-5554 exec-out screencap -p qua ui-shot-watcher.ps1.
+- Cờ còn lại: Storage/banner Phantom Killer chưa có test UI trên thiết bị trong lượt này (ngoài phạm vi yêu cầu C7 cho Runtime settings).
+- Đề xuất decision: ghi nhận C1/C6 đã thực thi ở tầng daemon (không chỉ UI); test mirror-status AVF cũ bị thay thế.

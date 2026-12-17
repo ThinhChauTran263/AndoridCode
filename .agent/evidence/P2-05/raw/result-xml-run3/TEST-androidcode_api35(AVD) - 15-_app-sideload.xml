@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.androidcode.app.ui.HostsSettingsUiTest" tests="1" failures="0" errors="0" skipped="0" time="54.098" timestamp="2026-12-17T13:40:22" hostname="localhost">
+  <properties>
+    <property name="device" value="androidcode_api35(AVD) - 15" />
+    <property name="flavor" value="sideload" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="addProbeTofuTestConnectionAndHostKeyMismatchBlock" classname="dev.androidcode.app.ui.HostsSettingsUiTest" time="53.283" />
+</testsuite>
