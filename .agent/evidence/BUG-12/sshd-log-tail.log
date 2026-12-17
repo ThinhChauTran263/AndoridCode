@@ -1,0 +1,233 @@
+2026-12-17 17:24:52.928457900  Server listening on 0.0.0.0 port 2222.
+2026-12-17 17:24:52.928673200  Server listening on :: port 2222.
+2026-12-17 17:24:52.934446200  Connection to localhost (::1) 2222 port [tcp/*] succeeded!
+2026-12-17 17:24:52.945647400  Connection closed by ::1 port 38248 [preauth]
+2026-12-17 17:24:54.219037800  Received SIGHUP; restarting.
+2026-12-17 17:24:54.223999400  Server listening on 0.0.0.0 port 2222.
+2026-12-17 17:24:54.224002800  Server listening on :: port 2222.
+2026-12-17 17:25:19.377354400  Connection closed by 172.17.0.1 port 60228 [preauth]
+2026-12-17 17:25:19.424867500  Accepted publickey for acdev from 172.17.0.1 port 60242 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:19.706522600  Connection closed by 172.17.0.1 port 60242
+2026-12-17 17:25:19.800044300  Connection closed by 172.17.0.1 port 60254 [preauth]
+2026-12-17 17:25:19.800047100  Connection closed by 172.17.0.1 port 60256 [preauth]
+2026-12-17 17:25:19.800049400  Connection closed by 172.17.0.1 port 60280 [preauth]
+2026-12-17 17:25:19.849631700  Accepted publickey for acdev from 172.17.0.1 port 60312 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:19.849635200  Accepted publickey for acdev from 172.17.0.1 port 60292 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:19.849727100  Accepted publickey for acdev from 172.17.0.1 port 60290 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:20.679830200  Connection closed by 172.17.0.1 port 60312
+2026-12-17 17:25:20.708619700  Connection closed by 172.17.0.1 port 60292
+2026-12-17 17:25:20.957400400  Connection closed by 172.17.0.1 port 60290
+2026-12-17 17:25:21.080197500  Connection closed by 172.17.0.1 port 60326 [preauth]
+2026-12-17 17:25:21.122733800  Accepted publickey for acdev from 172.17.0.1 port 60336 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:21.308247500  Connection closed by 172.17.0.1 port 60336
+2026-12-17 17:25:21.400899400  Connection closed by 172.17.0.1 port 60348 [preauth]
+2026-12-17 17:25:21.443343200  Accepted publickey for acdev from 172.17.0.1 port 60364 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:21.693473800  Connection closed by 172.17.0.1 port 60364
+2026-12-17 17:25:21.790708500  Connection closed by 172.17.0.1 port 60378 [preauth]
+2026-12-17 17:25:21.836593700  Accepted publickey for acdev from 172.17.0.1 port 60390 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:22.040146300  Connection closed by 172.17.0.1 port 60390
+2026-12-17 17:25:22.129937000  Connection closed by 172.17.0.1 port 60400 [preauth]
+2026-12-17 17:25:22.179011900  Accepted publickey for acdev from 172.17.0.1 port 60404 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:22.811128300  Connection closed by 172.17.0.1 port 60404
+2026-12-17 17:25:23.194842500  Connection closed by 172.17.0.1 port 60412 [preauth]
+2026-12-17 17:25:23.239515700  Accepted publickey for acdev from 172.17.0.1 port 60418 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:24.040938100  Connection closed by 172.17.0.1 port 60418
+2026-12-17 17:25:24.137146800  Connection closed by 172.17.0.1 port 60428 [preauth]
+2026-12-17 17:25:24.137149700  Connection closed by 172.17.0.1 port 60438 [preauth]
+2026-12-17 17:25:24.182195700  Accepted publickey for acdev from 172.17.0.1 port 60454 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:24.182201000  Accepted publickey for acdev from 172.17.0.1 port 60452 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:24.241803400  Connection closed by 172.17.0.1 port 60452
+2026-12-17 17:25:24.521330300  Connection closed by 172.17.0.1 port 60454
+2026-12-17 17:25:24.606936400  Connection closed by 172.17.0.1 port 60468 [preauth]
+2026-12-17 17:25:24.651618300  Accepted publickey for acdev from 172.17.0.1 port 60480 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:24.856692100  Connection closed by 172.17.0.1 port 60480
+2026-12-17 17:25:24.949982400  Connection closed by 172.17.0.1 port 60484 [preauth]
+2026-12-17 17:25:24.995662300  Accepted publickey for acdev from 172.17.0.1 port 60496 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:25.464862600  Connection closed by 172.17.0.1 port 60496
+2026-12-17 17:25:25.561646700  Connection closed by 172.17.0.1 port 60506 [preauth]
+2026-12-17 17:25:25.561662400  Connection closed by 172.17.0.1 port 60502 [preauth]
+2026-12-17 17:25:25.602858200  Accepted publickey for acdev from 172.17.0.1 port 64814 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:25.602928500  Accepted publickey for acdev from 172.17.0.1 port 64816 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:27.530917000  Connection closed by 172.17.0.1 port 64814
+2026-12-17 17:25:28.719613100  Connection closed by 172.17.0.1 port 64816
+2026-12-17 17:25:28.813612800  Connection closed by 172.17.0.1 port 64842 [preauth]
+2026-12-17 17:25:28.855383100  Accepted publickey for acdev from 172.17.0.1 port 64850 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:29.037971500  Connection closed by 172.17.0.1 port 64850
+2026-12-17 17:25:29.130740900  Connection closed by 172.17.0.1 port 64854 [preauth]
+2026-12-17 17:25:29.177776400  Accepted publickey for acdev from 172.17.0.1 port 64864 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:29.389982900  Connection closed by 172.17.0.1 port 64864
+2026-12-17 17:25:29.483855500  Connection closed by 172.17.0.1 port 64866 [preauth]
+2026-12-17 17:25:29.526359100  Accepted publickey for acdev from 172.17.0.1 port 64874 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:29.544981700  Connection closed by 172.17.0.1 port 64874
+2026-12-17 17:25:36.491950300  Connection closed by 172.17.0.1 port 58270 [preauth]
+2026-12-17 17:25:36.524944800  Accepted publickey for acdev from 172.17.0.1 port 58272 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:36.546067100  Connection closed by 172.17.0.1 port 58272
+2026-12-17 17:25:41.238794900  Connection closed by 172.17.0.1 port 58286 [preauth]
+2026-12-17 17:25:41.238797400  Connection closed by 172.17.0.1 port 58278 [preauth]
+2026-12-17 17:25:41.274468400  Accepted publickey for acdev from 172.17.0.1 port 58294 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:41.274471600  Accepted publickey for acdev from 172.17.0.1 port 58292 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:41.398233200  Connection closed by 172.17.0.1 port 58294
+2026-12-17 17:25:41.979872200  Connection closed by 172.17.0.1 port 58292
+2026-12-17 17:25:45.785795700  Connection closed by 172.17.0.1 port 56458 [preauth]
+2026-12-17 17:25:45.785797700  Connection closed by 172.17.0.1 port 56466 [preauth]
+2026-12-17 17:25:45.801656700  Connection closed by 172.17.0.1 port 56478 [preauth]
+2026-12-17 17:25:45.803266000  Connection closed by 172.17.0.1 port 56486 [preauth]
+2026-12-17 17:25:45.818036100  Connection closed by 172.17.0.1 port 56496 [preauth]
+2026-12-17 17:25:45.819100600  Connection closed by 172.17.0.1 port 56510 [preauth]
+2026-12-17 17:25:45.847573800  Accepted publickey for acdev from 172.17.0.1 port 56516 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:45.866723800  Received disconnect from 172.17.0.1 port 56516:11: AndroidCode disconnect
+2026-12-17 17:25:45.866806200  Disconnected from user acdev 172.17.0.1 port 56516
+2026-12-17 17:25:45.891274600  Accepted publickey for acdev from 172.17.0.1 port 56522 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:45.927952200  Connection closed by 172.17.0.1 port 56522
+2026-12-17 17:25:46.549134400  Connection closed by 172.17.0.1 port 56548 [preauth]
+2026-12-17 17:25:46.549166200  Connection closed by 172.17.0.1 port 56536 [preauth]
+2026-12-17 17:25:46.583346700  Accepted publickey for acdev from 172.17.0.1 port 56550 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:46.583348800  Accepted publickey for acdev from 172.17.0.1 port 56552 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:46.598595300  Connection closed by 172.17.0.1 port 56550
+2026-12-17 17:25:46.633718100  Connection closed by 172.17.0.1 port 56552
+2026-12-17 17:25:46.727985000  Connection closed by 172.17.0.1 port 56566 [preauth]
+2026-12-17 17:25:46.727988600  Connection closed by 172.17.0.1 port 56576 [preauth]
+2026-12-17 17:25:46.763772000  Accepted publickey for acdev from 172.17.0.1 port 56584 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:46.763803500  Accepted publickey for acdev from 172.17.0.1 port 56586 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:46.903435300  Connection closed by 172.17.0.1 port 56586
+2026-12-17 17:25:46.922744000  Connection closed by 172.17.0.1 port 56584
+2026-12-17 17:25:49.717040000  Connection closed by 172.17.0.1 port 56600 [preauth]
+2026-12-17 17:25:49.725683700  Connection closed by 172.17.0.1 port 56608 [preauth]
+2026-12-17 17:25:49.746593200  Accepted publickey for acdev from 172.17.0.1 port 56620 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:49.765662300  Connection closed by 172.17.0.1 port 56636 [preauth]
+2026-12-17 17:25:49.779330900  Connection closed by 172.17.0.1 port 56620
+2026-12-17 17:25:50.303911900  Connection closed by 172.17.0.1 port 56638 [preauth]
+2026-12-17 17:25:50.321494900  Connection closed by 172.17.0.1 port 56650 [preauth]
+2026-12-17 17:25:50.350278000  Accepted publickey for acdev from 172.17.0.1 port 56660 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:50.372051000  Attempt to write login records by non-root user (aborting)
+2026-12-17 17:25:50.373629500  Received disconnect from 172.17.0.1 port 56660:11: AndroidCode disconnect
+2026-12-17 17:25:50.373704100  Disconnected from user acdev 172.17.0.1 port 56660
+2026-12-17 17:25:50.373841800  Attempt to write login records by non-root user (aborting)
+2026-12-17 17:25:50.398322600  Accepted publickey for acdev from 172.17.0.1 port 56670 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:50.408974800  Received disconnect from 172.17.0.1 port 56670:11: AndroidCode disconnect
+2026-12-17 17:25:50.408988500  Disconnected from user acdev 172.17.0.1 port 56670
+2026-12-17 17:25:50.423627800  Connection closed by 172.17.0.1 port 56676 [preauth]
+2026-12-17 17:25:55.779764100  Connection closed by 172.17.0.1 port 57140 [preauth]
+2026-12-17 17:25:55.779766100  Connection closed by 172.17.0.1 port 57144 [preauth]
+2026-12-17 17:25:55.796528200  Connection closed by 172.17.0.1 port 57158 [preauth]
+2026-12-17 17:25:55.797130500  Connection closed by 172.17.0.1 port 57170 [preauth]
+2026-12-17 17:25:55.812708400  Connection closed by 172.17.0.1 port 57176 [preauth]
+2026-12-17 17:25:55.813430300  Connection closed by 172.17.0.1 port 57184 [preauth]
+2026-12-17 17:25:55.828837200  Connection closed by 172.17.0.1 port 57194 [preauth]
+2026-12-17 17:25:55.845167900  Connection closed by 172.17.0.1 port 57200 [preauth]
+2026-12-17 17:25:55.862383000  Connection closed by 172.17.0.1 port 57202 [preauth]
+2026-12-17 17:25:55.892368300  Accepted publickey for acdev from 172.17.0.1 port 57204 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:25:55.960691800  Connection closed by 172.17.0.1 port 57204
+2026-12-17 17:27:59.034227500  Connection closed by 172.17.0.1 port 65114 [preauth]
+2026-12-17 17:27:59.062748600  Accepted publickey for acdev from 172.17.0.1 port 65126 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:27:59.218379000  Connection closed by 172.17.0.1 port 65126
+2026-12-17 17:27:59.274216600  Connection closed by 172.17.0.1 port 65140 [preauth]
+2026-12-17 17:27:59.274219900  Connection closed by 172.17.0.1 port 65138 [preauth]
+2026-12-17 17:27:59.279583300  Connection closed by 172.17.0.1 port 65152 [preauth]
+2026-12-17 17:27:59.308170100  Accepted publickey for acdev from 172.17.0.1 port 65166 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:27:59.308215100  Accepted publickey for acdev from 172.17.0.1 port 65176 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:27:59.310946900  Accepted publickey for acdev from 172.17.0.1 port 65190 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:27:59.913291700  Connection closed by 172.17.0.1 port 65190
+2026-12-17 17:27:59.936147900  Connection closed by 172.17.0.1 port 65176
+2026-12-17 17:28:00.200705000  Connection closed by 172.17.0.1 port 65166
+2026-12-17 17:28:00.290175800  Connection closed by 172.17.0.1 port 65196 [preauth]
+2026-12-17 17:28:00.318965000  Accepted publickey for acdev from 172.17.0.1 port 65200 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:00.418006300  Connection closed by 172.17.0.1 port 65200
+2026-12-17 17:28:00.474650200  Connection closed by 172.17.0.1 port 65214 [preauth]
+2026-12-17 17:28:00.503128900  Accepted publickey for acdev from 172.17.0.1 port 65216 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:00.646709200  Connection closed by 172.17.0.1 port 65216
+2026-12-17 17:28:00.705912400  Connection closed by 172.17.0.1 port 65218 [preauth]
+2026-12-17 17:28:00.733830600  Accepted publickey for acdev from 172.17.0.1 port 65230 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:00.848604800  Connection closed by 172.17.0.1 port 65230
+2026-12-17 17:28:00.896515400  Connection closed by 172.17.0.1 port 65232 [preauth]
+2026-12-17 17:28:00.925614100  Accepted publickey for acdev from 172.17.0.1 port 65236 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:01.432909900  Connection closed by 172.17.0.1 port 65236
+2026-12-17 17:28:01.751758600  Connection closed by 172.17.0.1 port 65250 [preauth]
+2026-12-17 17:28:01.780543900  Accepted publickey for acdev from 172.17.0.1 port 65258 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:02.419356400  Connection closed by 172.17.0.1 port 65258
+2026-12-17 17:28:02.474168200  Connection closed by 172.17.0.1 port 65278 [preauth]
+2026-12-17 17:28:02.474205000  Connection closed by 172.17.0.1 port 65262 [preauth]
+2026-12-17 17:28:02.519236400  Accepted publickey for acdev from 172.17.0.1 port 65284 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:02.519238600  Accepted publickey for acdev from 172.17.0.1 port 65286 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:02.560942000  Connection closed by 172.17.0.1 port 65286
+2026-12-17 17:28:02.763145000  Connection closed by 172.17.0.1 port 65284
+2026-12-17 17:28:02.805544900  Connection closed by 172.17.0.1 port 65312 [preauth]
+2026-12-17 17:28:02.834178900  Accepted publickey for acdev from 172.17.0.1 port 65316 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:02.963393400  Connection closed by 172.17.0.1 port 65316
+2026-12-17 17:28:03.009937200  Connection closed by 172.17.0.1 port 65320 [preauth]
+2026-12-17 17:28:03.039155300  Accepted publickey for acdev from 172.17.0.1 port 65328 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:03.257890200  Connection closed by 172.17.0.1 port 65328
+2026-12-17 17:28:03.304066400  Connection closed by 172.17.0.1 port 65330 [preauth]
+2026-12-17 17:28:03.304197500  Connection closed by 172.17.0.1 port 65332 [preauth]
+2026-12-17 17:28:03.333359400  Accepted publickey for acdev from 172.17.0.1 port 65346 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:03.333792600  Accepted publickey for acdev from 172.17.0.1 port 65362 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:05.107622400  Connection closed by 172.17.0.1 port 65362
+2026-12-17 17:28:06.277489400  Connection closed by 172.17.0.1 port 65346
+2026-12-17 17:28:06.334183200  Connection closed by 172.17.0.1 port 63604 [preauth]
+2026-12-17 17:28:06.364131000  Accepted publickey for acdev from 172.17.0.1 port 63606 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:06.494812100  Connection closed by 172.17.0.1 port 63606
+2026-12-17 17:28:06.548217800  Connection closed by 172.17.0.1 port 63618 [preauth]
+2026-12-17 17:28:06.577150400  Accepted publickey for acdev from 172.17.0.1 port 63624 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:06.743772600  Connection closed by 172.17.0.1 port 63624
+2026-12-17 17:28:06.800487900  Connection closed by 172.17.0.1 port 63634 [preauth]
+2026-12-17 17:28:06.839147600  Accepted publickey for acdev from 172.17.0.1 port 63642 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:07.657567800  Connection closed by 172.17.0.1 port 63642
+2026-12-17 17:28:14.040067700  Connection closed by 172.17.0.1 port 63646 [preauth]
+2026-12-17 17:28:14.068020200  Accepted publickey for acdev from 172.17.0.1 port 63648 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:14.084738100  Connection closed by 172.17.0.1 port 63648
+2026-12-17 17:28:18.691598900  Connection closed by 172.17.0.1 port 61094 [preauth]
+2026-12-17 17:28:18.691601900  Connection closed by 172.17.0.1 port 61096 [preauth]
+2026-12-17 17:28:18.720279600  Accepted publickey for acdev from 172.17.0.1 port 61122 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:18.720746700  Accepted publickey for acdev from 172.17.0.1 port 61126 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:18.837808700  Connection closed by 172.17.0.1 port 61126
+2026-12-17 17:28:19.418538700  Connection closed by 172.17.0.1 port 61122
+2026-12-17 17:28:23.173069600  Connection closed by 172.17.0.1 port 61136 [preauth]
+2026-12-17 17:28:23.187226000  Connection closed by 172.17.0.1 port 61142 [preauth]
+2026-12-17 17:28:23.188614300  Connection closed by 172.17.0.1 port 61144 [preauth]
+2026-12-17 17:28:23.202543500  Connection closed by 172.17.0.1 port 61148 [preauth]
+2026-12-17 17:28:23.203832400  Connection closed by 172.17.0.1 port 61160 [preauth]
+2026-12-17 17:28:23.218897100  Connection closed by 172.17.0.1 port 61168 [preauth]
+2026-12-17 17:28:23.244330100  Accepted publickey for acdev from 172.17.0.1 port 61178 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.262803600  Received disconnect from 172.17.0.1 port 61178:11: AndroidCode disconnect
+2026-12-17 17:28:23.262856300  Disconnected from user acdev 172.17.0.1 port 61178
+2026-12-17 17:28:23.290154900  Accepted publickey for acdev from 172.17.0.1 port 61180 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.323589900  Connection closed by 172.17.0.1 port 61180
+2026-12-17 17:28:23.676048700  Connection closed by 172.17.0.1 port 61182 [preauth]
+2026-12-17 17:28:23.676051800  Connection closed by 172.17.0.1 port 61186 [preauth]
+2026-12-17 17:28:23.705047600  Accepted publickey for acdev from 172.17.0.1 port 61200 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.705404400  Accepted publickey for acdev from 172.17.0.1 port 61206 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.719560300  Connection closed by 172.17.0.1 port 61206
+2026-12-17 17:28:23.754362700  Connection closed by 172.17.0.1 port 61200
+2026-12-17 17:28:23.828594600  Connection closed by 172.17.0.1 port 61210 [preauth]
+2026-12-17 17:28:23.828672600  Connection closed by 172.17.0.1 port 61222 [preauth]
+2026-12-17 17:28:23.857965300  Accepted publickey for acdev from 172.17.0.1 port 61226 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.857967500  Accepted publickey for acdev from 172.17.0.1 port 61228 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:23.978070900  Connection closed by 172.17.0.1 port 61228
+2026-12-17 17:28:23.999226100  Connection closed by 172.17.0.1 port 61226
+2026-12-17 17:28:26.680958300  Connection closed by 172.17.0.1 port 63920 [preauth]
+2026-12-17 17:28:26.680961700  Connection closed by 172.17.0.1 port 63904 [preauth]
+2026-12-17 17:28:26.708761500  Accepted publickey for acdev from 172.17.0.1 port 63934 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:26.727411400  Connection closed by 172.17.0.1 port 63946 [preauth]
+2026-12-17 17:28:26.747889000  Connection closed by 172.17.0.1 port 63934
+2026-12-17 17:28:27.255334500  Connection closed by 172.17.0.1 port 63962 [preauth]
+2026-12-17 17:28:27.272871500  Connection closed by 172.17.0.1 port 63976 [preauth]
+2026-12-17 17:28:27.299808700  Accepted publickey for acdev from 172.17.0.1 port 63982 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:27.319570500  Attempt to write login records by non-root user (aborting)
+2026-12-17 17:28:27.320975200  Received disconnect from 172.17.0.1 port 63982:11: AndroidCode disconnect
+2026-12-17 17:28:27.321060900  Disconnected from user acdev 172.17.0.1 port 63982
+2026-12-17 17:28:27.321163400  Attempt to write login records by non-root user (aborting)
+2026-12-17 17:28:27.346161100  Accepted publickey for acdev from 172.17.0.1 port 63988 ssh2: ED25519 SHA256:G310koyKiTlFyB4VuftNs4qamaAwJBPgop/P1Ice9z4
+2026-12-17 17:28:27.356854300  Received disconnect from 172.17.0.1 port 63988:11: AndroidCode disconnect
+2026-12-17 17:28:27.356866600  Disconnected from user acdev 172.17.0.1 port 63988
+2026-12-17 17:28:27.371821500  Connection closed by 172.17.0.1 port 63990 [preauth]
+2026-12-17 17:28:32.588401900  Connection closed by 172.17.0.1 port 63998 [preauth]
+2026-12-17 17:28:32.599909700  Connection closed by 172.17.0.1 port 64012 [preauth]
+2026-12-17 17:28:32.604285200  Connection closed by 172.17.0.1 port 64018 [preauth]
+2026-12-17 17:28:32.616106300  Connection closed by 172.17.0.1 port 64030 [preauth]
+2026-12-17 17:28:32.619860800  Connection closed by 172.17.0.1 port 64034 [preauth]
+2026-12-17 17:28:32.632046000  Connection closed by 172.17.0.1 port 64050 [preauth]
+2026-12-17 17:28:32.640312100  Connection closed by 172.17.0.1 port 64052 [preauth]
+2026-12-17 17:28:32.671074200  Connection closed by 172.17.0.1 port 64054 [preauth]
+2026-12-17 17:28:32.688253400  Connection closed by 172.17.0.1 port 64066 [preauth]
+2026-12-17 17:28:32.688566500  srclimit_penalise: 172.17.0.1/32: activating ipv4 penalty of 15.485 seconds for penalty: connections without attempting authentication
+2026-12-17 17:28:32.689727600  drop connection #0 from [172.17.0.1]:64080 on [172.17.0.2]:2222 penalty: connections without attempting authentication

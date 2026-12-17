@@ -397,3 +397,11 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - BUG-11 (S2, moi truong): emulator-5554 van khoa PIN. P3-05 va P2-10 giu NEEDS_DEVICE (khong DONE). Khong doan PIN, khong clear khoa, khong wipe-data.
 - Ke hoach Phu luc C va Thiet ke Phu luc D la nhat ky v1.1 -> v1.2. Doi ten Phu luc B -> C trong Ke hoach vi trung ten voi Phu luc B Nguon tham khao co san.
 - Ghi chu doi chieu: BUG-10 nay dung so set-diff G-FULL-FINAL-3 (385 loi / 55 distinct, new_distinct=0), thay cho 445 cu.
+
+## D-035 (2026-12-18T00:23:40+07:00) - Quyet dinh con nguoi: cold-boot AVD test, noi day P2-05/P2-07/P3-01/P4-04/P4-01, kiem chung ro sshd-session, G-FULL day du
+- C13: duoc phep cold-boot emulator-5554 (AVD androidcode_api35) voi -wipe-data; neu khong khoi dong lai duoc thi tao AVD API 35 x86_64 khong khoa man hinh. Chi dung AVD test nay. Sau do lam P3-05 (anh onboarding sideload+play, smoke REAL_CRASH_LINES=0) va P2-10 (FastAPI+uvicorn, go build, cargo build trong PRoot Debian x86_64 4KB; vite dev HMR trong Browser app). Phan khong chay duoc -> mo BUG co chan doan.
+- C14: noi day hoac ha trang thai P2-05 (ssh:master Keystore -> SecretStore daemon), P2-07 (OciPuller vao ProotLinuxBackend), P3-01 (ContainerHost vao RemoteSshBackend::spawn khi bat container), P4-04 (leo thang T1->T2A vao BackendRouter), P4-01 (android_user_id that + canh bao user phu tren UI). Moi muc can caller trong luong that + test that; khong lam duoc thi IN_PROGRESS + BLOCKERS.
+- C15: do so sshd-session truoc/sau cargo test --workspace tren ac-test-sshd. Tang -> BUG-12 (S2). Ve 0 -> luu log, sua ghi chu cu o FINAL_REPORT.md + DISCREPANCIES.md.
+- C16: chay lai G-FULL day du tren HEAD cuoi + smoke emulator REAL_CRASH_LINES=0 that. Ghi 14/14 ELF thay vi 15 PASS.
+- C17: dong bo tai lieu v1.2 (dong 151 Dang lam, muc chap nhan offline = cache hit 11/11 vi chua test che do may bay that, don khoi dieu phoi cu o STATE.md).
+- P4-02/P4-05: giu NEEDS_CI_RUN; khong dung khoa tam de danh DONE. P0-06: NEEDS_DEVICE (S10).

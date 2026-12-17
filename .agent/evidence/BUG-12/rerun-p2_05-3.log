@@ -1,0 +1,23 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running tests\p2_05_hosts_rpc_tests.rs (rust\target\debug\build\ac-daemon/1d1cf278c82401e9\out\p2_05_hosts_rpc_tests-1d1cf278c82401e9.exe)
+
+running 2 tests
+test hosts_rpc_changed_host_key_is_hard_blocked ... FAILED
+test hosts_rpc_full_flow_against_real_sshd ... FAILED
+
+failures:
+
+---- hosts_rpc_changed_host_key_is_hard_blocked stdout ----
+Error: "hosts.checkHostKey: (\"UNREACHABLE\", \"failed to retrieve SSH host key from 127.0.0.1:22229\")"
+
+---- hosts_rpc_full_flow_against_real_sshd stdout ----
+Error: "hosts.checkHostKey: (\"UNREACHABLE\", \"failed to retrieve SSH host key from 127.0.0.1:22229\")"
+
+
+failures:
+    hosts_rpc_changed_host_key_is_hard_blocked
+    hosts_rpc_full_flow_against_real_sshd
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p ac-daemon --test p2_05_hosts_rpc_tests`

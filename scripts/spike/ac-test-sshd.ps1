@@ -45,8 +45,16 @@ if (-not $ready) { throw 'sshd did not become ready within 60s' }
 
 # Them dung 1 dong cho test (BUG-5/D-022): client test probe host key (TOFU) dong ket noi khong xac thuc;
 # sshd >= 9.8 cong penalty theo nguon (xem srclimit_penalise trong /config/logs/openssh/current).
-& docker exec $Name sh -c 'grep -q "^PerSourcePenaltyExemptList" /config/sshd/sshd_config || printf "\n# test-only (BUG-5/D-022): exempt docker gateway test client from PerSourcePenalties\nPerSourcePenaltyExemptList 172.17.0.0/16\n" >> /config/sshd/sshd_config'
-& docker exec $Name sh -c 'pkill -HUP -f "^sshd.pam: /usr/sbin/sshd.pam -D"'
+& docker exec $Name sh -c 'grep -q ''^PerSourcePenaltyExemptList'' /config/sshd/sshd_config || printf ''\n# test-only (BUG-5/D-022, BUG-13): exempt docker gateway test client from PerSourcePenalties\nPerSourcePenaltyExemptList 172.17.0.0/16\n'' >> /config/sshd/sshd_config'
+& docker exec $Name sh -c 'pkill -HUP -f ''^sshd.pam: /usr/sbin/sshd.pam -D'''
+Start-Sleep -Seconds 2
+# BUG-13: PowerShell 5.1 strips inner double quotes when calling native exes; verify the line really landed (fail closed).
+$chk = (& docker exec $Name sh -c 'grep -c ''^PerSourcePenaltyExemptList'' /config/sshd/sshd_config' | Out-String).Trim()
+if ($chk -ne '1') { throw 'PerSourcePenaltyExemptList was not applied to sshd_config' }
+# Tests on remote workspaces run git inside the container (p2_03 live tests).
+& docker exec -u root $Name sh -c 'command -v git >/dev/null 2>&1 || apk add --no-cache git >/dev/null 2>&1'
+& docker exec $Name sh -c 'command -v git >/dev/null 2>&1'
+if ($LASTEXITCODE -ne 0) { throw 'git is not available in the test container' }
 
 Write-Host "ac-test-sshd ready on 127.0.0.1:$HostPort (user acdev, original sshd config)"
 Write-Host 'Env cho test (dat trong shell chay cargo test):'
