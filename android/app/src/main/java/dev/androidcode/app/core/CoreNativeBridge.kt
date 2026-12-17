@@ -51,6 +51,12 @@ object CoreNativeBridge {
 
     external fun nativeDeleteSecret(credentialRef: String): Int
 
+    external fun nativeSetVaultPolicyPublicKeys(
+        authPubKey65: ByteArray?,
+        raisePubKey65: ByteArray?,
+        authKeyPerUseEnforced: Boolean,
+    ): Int
+
     external fun nativeNotifySystemState(
         thermalStatus: Int,
         isNetworkAvailable: Boolean,
@@ -130,6 +136,19 @@ object CoreNativeBridge {
         if (!isNativeLoaded) return RESULT_NATIVE_UNAVAILABLE
         return try {
             nativeDeleteSecret(credentialRef)
+        } catch (_: UnsatisfiedLinkError) {
+            RESULT_NATIVE_UNAVAILABLE
+        }
+    }
+
+    fun safeSetVaultPolicyPublicKeys(
+        authPubKey65: ByteArray?,
+        raisePubKey65: ByteArray?,
+        authKeyPerUseEnforced: Boolean,
+    ): Int {
+        if (!isNativeLoaded) return RESULT_NATIVE_UNAVAILABLE
+        return try {
+            nativeSetVaultPolicyPublicKeys(authPubKey65, raisePubKey65, authKeyPerUseEnforced)
         } catch (_: UnsatisfiedLinkError) {
             RESULT_NATIVE_UNAVAILABLE
         }

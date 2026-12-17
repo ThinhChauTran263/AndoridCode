@@ -35,6 +35,7 @@ globset.workspace = true
 hex.workspace = true
 prost.workspace = true
 reqwest.workspace = true
+ring.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -51,7 +52,6 @@ libc.workspace = true
 [dev-dependencies]
 ed25519-dalek.workspace = true
 futures.workspace = true
-ring.workspace = true
 rusqlite.workspace = true
 tar.workspace = true
 tempfile.workspace = true

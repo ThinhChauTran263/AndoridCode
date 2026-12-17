@@ -7,6 +7,7 @@ import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
 import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
@@ -14,11 +15,14 @@ import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.math.BigInteger
+import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.SecureRandom
 import java.security.Signature
+import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -77,8 +81,59 @@ object VaultPolicyStore {
             bytes.fill(0)
         }
 
-        // 3. Ensure raise-only EC P-256 key exists (safe on all devices including emulators)
+        // 3. Ensure raise-only EC P-256 key (and auth-tier EC P-256 key when device is secured) exist,
+        // extract their 65-byte uncompressed public key points directly from AndroidKeyStore certificates,
+        // and push them into Rust daemon RAM exclusively over JNI (FX3 / RT-13o — NEVER read from disk!).
         runCatching { getOrCreateEcKey(context, authRequired = false) }
+        if (isDeviceSecured(context)) {
+            runCatching { getOrCreateEcKey(context, authRequired = true) }
+        }
+        pushPolicyPublicKeysToNative(context)
+    }
+
+    private fun bigIntToFixed32(value: BigInteger): ByteArray {
+        val raw = value.toByteArray()
+        val out = ByteArray(32)
+        if (raw.size == 32) {
+            System.arraycopy(raw, 0, out, 0, 32)
+        } else if (raw.size > 32) {
+            System.arraycopy(raw, raw.size - 32, out, 0, 32)
+        } else {
+            System.arraycopy(raw, 0, out, 32 - raw.size, raw.size)
+        }
+        return out
+    }
+
+    private fun exportUncompressedEcP256Point65(alias: String): ByteArray? {
+        return runCatching {
+            val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            val cert = ks.getCertificate(alias) ?: return@runCatching null
+            val ecPub = cert.publicKey as? ECPublicKey ?: return@runCatching null
+            val x = bigIntToFixed32(ecPub.w.affineX)
+            val y = bigIntToFixed32(ecPub.w.affineY)
+            ByteArray(65).apply {
+                this[0] = 0x04
+                System.arraycopy(x, 0, this, 1, 32)
+                System.arraycopy(y, 0, this, 33, 32)
+            }
+        }.getOrNull()
+    }
+
+    private fun isAuthKeyPerUseEnforced(): Boolean {
+        return runCatching {
+            val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+            val priv = ks.getKey(KEY_ALIAS_AUTH, null) as? PrivateKey ?: return@runCatching false
+            val kf = KeyFactory.getInstance(priv.algorithm, ANDROID_KEYSTORE)
+            val info = kf.getKeySpec(priv, KeyInfo::class.java)
+            info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0
+        }.getOrDefault(false)
+    }
+
+    fun pushPolicyPublicKeysToNative(context: Context) {
+        val raisePub = exportUncompressedEcP256Point65(KEY_ALIAS_RAISE)
+        val authPub = if (isDeviceSecured(context)) exportUncompressedEcP256Point65(KEY_ALIAS_AUTH) else null
+        val authPerUse = authPub != null && isAuthKeyPerUseEnforced()
+        CoreNativeBridge.safeSetVaultPolicyPublicKeys(authPub, raisePub, authPerUse)
     }
 
     private fun isDeviceSecured(context: Context): Boolean {

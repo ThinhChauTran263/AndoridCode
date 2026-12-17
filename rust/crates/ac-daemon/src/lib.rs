@@ -76,6 +76,7 @@ pub struct CoreDaemon {
     pub notification_hub: Arc<NotificationHub>,
     pub connectors: Arc<ConnectorsManager>,
     pub bots: Arc<BotsManager>,
+    pub pack_verifying_pubkey: Arc<std::sync::RwLock<Option<[u8; 32]>>>,
 }
 
 impl CoreDaemon {
@@ -183,6 +184,7 @@ impl CoreDaemon {
             notification_hub,
             connectors,
             bots,
+            pack_verifying_pubkey: Arc::new(std::sync::RwLock::new(None)),
         }))
     }
 
@@ -320,6 +322,27 @@ impl CoreDaemon {
 
     pub fn put_secret(&self, credential_ref: &str, secret: String) {
         self.secrets.put(credential_ref, secret);
+    }
+
+    /// FX3: Registers AndroidKeyStore ECDSA P-256 verification public keys (65-byte uncompressed
+    /// points `0x04 || X || Y`) directly into daemon RAM over JNI on every launch.
+    pub fn set_pack_public_key(&self, pubkey: [u8; 32]) {
+        if let Ok(mut guard) = self.pack_verifying_pubkey.write() {
+            *guard = Some(pubkey);
+        }
+    }
+
+    pub fn set_vault_policy_public_keys(
+        &self,
+        auth_pubkey_uncompressed: Option<[u8; 65]>,
+        raise_pubkey_uncompressed: Option<[u8; 65]>,
+        auth_key_per_use_enforced: bool,
+    ) {
+        self.bots.set_vault_policy_public_keys(
+            auth_pubkey_uncompressed,
+            raise_pubkey_uncompressed,
+            auth_key_per_use_enforced,
+        );
     }
 
     pub fn delete_secret(&self, credential_ref: &str) {

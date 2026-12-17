@@ -1303,30 +1303,13 @@ impl CoreDaemon {
         }
     }
 
-    #[cfg(test)]
     fn resolve_pack_public_key(&self) -> Option<[u8; 32]> {
-        let hex_str = std::env::var("ANDROIDCODE_PACK_PUBKEY_HEX")
+        // F11 (RT-13o, RT-28): Only trust in-memory Ed25519 pack verifying key pinned in daemon RAM;
+        // never read trust anchors from shell-writable files or ambient environment variables!
+        self.pack_verifying_pubkey
+            .read()
             .ok()
-            .filter(|s| !s.trim().is_empty())
-            .or_else(|| {
-                std::fs::read_to_string(self.paths.files_dir.join("pack-pubkey.hex")).ok()
-            })?;
-        let raw = hex::decode(hex_str.trim()).ok()?;
-        let arr: [u8; 32] = raw.try_into().ok()?;
-        Some(arr)
-    }
-
-    #[cfg(not(test))]
-    fn resolve_pack_public_key(&self) -> Option<[u8; 32]> {
-        // F11 (RT-13o, RT-28): Never load Ed25519 pack verifying keys from shell-writable
-        // files or ambient environment variables in non-test builds.
-        #[cfg(feature = "knockout")]
-        if crate::vault_security::is_guard_knocked_out("jni_pubkey_only") {
-            let hex_str = std::fs::read_to_string(self.paths.files_dir.join("pack-pubkey.hex")).ok()?;
-            let raw = hex::decode(hex_str.trim()).ok()?;
-            return raw.try_into().ok();
-        }
-        None
+            .and_then(|g| *g)
     }
 
     async fn handle_pack_install(&self, req_id: u64, req: PackInstallRequest) -> ServerEnvelope {

@@ -307,6 +307,19 @@ impl CoreRuntimeHandle {
         JNI_OK
     }
 
+    pub fn set_vault_policy_public_keys(
+        &self,
+        auth_pubkey: Option<[u8; 65]>,
+        raise_pubkey: Option<[u8; 65]>,
+        auth_per_use_enforced: bool,
+    ) -> i32 {
+        let Some(daemon) = self.daemon() else {
+            return JNI_ERR_NOT_RUNNING;
+        };
+        daemon.set_vault_policy_public_keys(auth_pubkey, raise_pubkey, auth_per_use_enforced);
+        JNI_OK
+    }
+
     pub fn notify_system_state(
         &self,
         thermal_status: u32,
@@ -496,6 +509,48 @@ mod android_jni_exports {
                 return JNI_ERR_INVALID_ARG;
             };
             global_runtime().delete_secret(&cred_ref)
+        }));
+        res.unwrap_or(JNI_ERR_PANIC)
+    }
+
+    #[no_mangle]
+    pub extern "system" fn Java_dev_androidcode_app_core_CoreNativeBridge_nativeSetVaultPolicyPublicKeys<
+        'local,
+    >(
+        env: JNIEnv<'local>,
+        _this: JObject<'local>,
+        auth_pubkey_65: JByteArray<'local>,
+        raise_pubkey_65: JByteArray<'local>,
+        auth_per_use_enforced: jboolean,
+    ) -> jint {
+        let res = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let auth_pub = if auth_pubkey_65.is_null() {
+                None
+            } else {
+                let Ok(v) = env.convert_byte_array(&auth_pubkey_65) else {
+                    return JNI_ERR_INVALID_ARG;
+                };
+                match <[u8; 65]>::try_from(v.as_slice()) {
+                    Ok(arr) if arr[0] == 0x04 => Some(arr),
+                    _ => return JNI_ERR_INVALID_ARG,
+                }
+            };
+            let raise_pub = if raise_pubkey_65.is_null() {
+                None
+            } else {
+                let Ok(v) = env.convert_byte_array(&raise_pubkey_65) else {
+                    return JNI_ERR_INVALID_ARG;
+                };
+                match <[u8; 65]>::try_from(v.as_slice()) {
+                    Ok(arr) if arr[0] == 0x04 => Some(arr),
+                    _ => return JNI_ERR_INVALID_ARG,
+                }
+            };
+            global_runtime().set_vault_policy_public_keys(
+                auth_pub,
+                raise_pub,
+                auth_per_use_enforced != 0,
+            )
         }));
         res.unwrap_or(JNI_ERR_PANIC)
     }

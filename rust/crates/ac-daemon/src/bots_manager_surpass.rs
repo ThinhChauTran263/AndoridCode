@@ -57,12 +57,14 @@ use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
     append_audit_ring, append_security_audit_chained, build_vault_upstream_client,
-    canonical_policy_patch_digest, is_security_tier_audit_event, scrub_upstream_reflection,
-    verify_audit_chain, verify_native_policy_auth_proof, verify_origin_strict_v21,
-    write_policy_file_atomic, VaultAuditEntry, VaultSecurityPolicy, CURRENT_APP_VERSION_CODE,
-    KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_SECURITY_AUDIT,
-    KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF,
-    VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
+    canonical_policy_patch_digest, is_guard_knocked_out, is_security_tier_audit_event,
+    scrub_upstream_reflection, validate_known_policy_param_fields, verify_audit_chain,
+    verify_ecdsa_p256_asn1, verify_native_policy_auth_proof, verify_origin_strict_v21,
+    verify_raise_tier_non_weakening, write_policy_file_atomic, VaultAuditEntry,
+    VaultPolicyPublicKeys, VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
+    CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG, KV_VAULT_POLICY_LAST_SEQ,
+    KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, MAX_UNSAFE_RAW_MODE_MINUTES,
+    VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF, VAULT_POLICY_SCHEMA_VERSION,
 };
 
 fn used_native_policy_nonces() -> &'static std::sync::Mutex<HashSet<String>> {
@@ -3391,6 +3393,44 @@ impl BotsManager {
         }
     }
 
+    pub fn set_vault_policy_public_keys(
+        &self,
+        auth_pubkey_uncompressed: Option<[u8; 65]>,
+        raise_pubkey_uncompressed: Option<[u8; 65]>,
+        auth_key_per_use_enforced: bool,
+    ) {
+        if let Ok(mut guard) = self.vault_policy_pubkeys.write() {
+            guard.auth_pubkey_uncompressed = auth_pubkey_uncompressed;
+            guard.raise_pubkey_uncompressed = raise_pubkey_uncompressed;
+            guard.auth_key_per_use_enforced = auth_key_per_use_enforced;
+        }
+    }
+
+    pub fn effective_vault_policy_pubkeys(&self) -> VaultPolicyPublicKeys {
+        #[cfg_attr(not(feature = "knockout"), allow(unused_mut))]
+        let mut keys = self
+            .vault_policy_pubkeys
+            .read()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        // Phase E knockout ONLY: when `jni_pubkey_only` guard is knocked out, load on-disk pubkey
+        // to prove RT-13o detects on-disk trust anchor replacement!
+        #[cfg(feature = "knockout")]
+        if is_guard_knocked_out("jni_pubkey_only") {
+            if let Some(ref dir) = self.data_dir {
+                if let Ok(raw_hex) = std::fs::read_to_string(dir.join("vault_policy_pubkey.hex")) {
+                    if let Ok(bytes) = hex::decode(raw_hex.trim()) {
+                        if let Ok(arr) = <[u8; 65]>::try_from(bytes.as_slice()) {
+                            keys.auth_pubkey_uncompressed = Some(arr);
+                            keys.auth_key_per_use_enforced = true;
+                        }
+                    }
+                }
+            }
+        }
+        keys
+    }
+
     pub fn get_vault_integrity_hmac_key(&self) -> Vec<u8> {
         self.try_vault_integrity_hmac_key()
             .map(|z| z.to_vec())
@@ -3476,7 +3516,15 @@ impl BotsManager {
             return VaultSecurityPolicy::fail_closed_default();
         }
 
-        if let Err(reason) = parsed.verify_integrity(Some(key_guard.as_slice()), last_seq, CURRENT_APP_VERSION_CODE) {
+        let pubkeys = self.effective_vault_policy_pubkeys();
+        let baseline_default = VaultSecurityPolicy::default();
+        if let Err(reason) = parsed.verify_integrity_with_pubkeys(
+            Some(key_guard.as_slice()),
+            &pubkeys,
+            &baseline_default,
+            last_seq,
+            CURRENT_APP_VERSION_CODE,
+        ) {
             self.record_vault_audit(VaultAuditEntry::new(
                 "system",
                 "Zero-Trust Guard",
@@ -3515,6 +3563,19 @@ impl BotsManager {
                 "Vault integrity key unavailable — Vault locked fail-closed",
             ));
         };
+        // FX3: Reject ANY unknown field in policy update request fail-closed!
+        if let Err(unknown_err) = validate_known_policy_param_fields(param) {
+            self.record_vault_audit(VaultAuditEntry::new(
+                "system",
+                "Zero-Trust Guard",
+                "policy_change_denied",
+                "",
+                "Zero-Trust Policy",
+                "blocked",
+                unknown_err.clone(),
+            ));
+            return Err(RpcError::invalid_params(unknown_err));
+        }
         let now = Utc::now().timestamp_millis();
         let current = self.get_vault_security_policy();
         let last_seq: u64 = self
@@ -3606,7 +3667,39 @@ impl BotsManager {
         }
 
         let is_lowering = next.is_lowering_compared_to(&current, now);
+        let requested_tier = param
+            .get("signerTier")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("");
+        if !requested_tier.is_empty()
+            && !matches!(requested_tier, "auth" | "auth_key" | "raise" | "raise_key")
+        {
+            return Err(RpcError::invalid_params(format!(
+                "Unknown signerTier '{requested_tier}' rejected"
+            )));
+        }
+
+        // FX3 (RT-13n): A request signed/tagged with `raise` tier MUST NEVER weaken ANY field!
+        if matches!(requested_tier, "raise" | "raise_key") {
+            if let Err(reason) = verify_raise_tier_non_weakening(&current, &next, now, false) {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
+                    "",
+                    "Zero-Trust Policy",
+                    "blocked",
+                    reason.clone(),
+                ));
+                return Err(RpcError::invalid_params(reason));
+            }
+        }
+
+        let pubkeys = self.effective_vault_policy_pubkeys();
         if is_lowering {
+            let bypass_auth = is_guard_knocked_out("policy_lower_auth")
+                || is_guard_knocked_out("native_auth_crypto_object");
             let nonce = param
                 .get("nativeAuthNonce")
                 .and_then(Value::as_str)
@@ -3630,7 +3723,9 @@ impl BotsManager {
                 .unwrap_or_default();
             let canonical_patch = canonical_policy_patch_digest(param);
 
-            let replay_free = {
+            let replay_free = if bypass_auth {
+                true
+            } else {
                 let mut used = used_native_policy_nonces()
                     .lock()
                     .unwrap_or_else(|e| e.into_inner());
@@ -3658,10 +3753,58 @@ impl BotsManager {
                     "auth_required: lowering Vault security guards requires verified native BiometricPrompt CryptoObject authorization",
                 ));
             }
-            next.signer_tier = "auth_key".to_string();
+            if !bypass_auth {
+                if let Some(auth_pub) = pubkeys.auth_pubkey_uncompressed.as_ref() {
+                    if !pubkeys.auth_key_per_use_enforced {
+                        return Err(RpcError::invalid_params(
+                            "auth_required: auth key does not enforce per-use user authentication",
+                        ));
+                    }
+                    let patch_msg = format!("{nonce}:{canonical_patch}");
+                    let mut sig_ok = verify_ecdsa_p256_asn1(auth_pub, patch_msg.as_bytes(), ecdsa_sig).is_ok();
+                    if !sig_ok {
+                        let mut preview = next.clone();
+                        preview.seq = current.seq.max(last_seq).saturating_add(1);
+                        preview.signer_tier = "auth".to_string();
+                        sig_ok = verify_ecdsa_p256_asn1(
+                            auth_pub,
+                            &preview.canonical_signing_bytes(),
+                            ecdsa_sig,
+                        )
+                        .is_ok();
+                    }
+                    if !sig_ok {
+                        self.record_vault_audit(VaultAuditEntry::new(
+                            "system",
+                            "Zero-Trust Guard",
+                            "policy_change_denied",
+                            "",
+                            "Zero-Trust Policy",
+                            "blocked",
+                            "Rejected policy lowering: invalid ECDSA P-256 auth-key signature",
+                        ));
+                        return Err(RpcError::invalid_params(
+                            "auth_required: invalid ECDSA P-256 signature from auth-tier AndroidKeyStore key",
+                        ));
+                    }
+                }
+            }
+            next.signer_tier = "auth".to_string();
             next.ecdsa_signature_b64 = ecdsa_sig.to_string();
         } else {
-            next.signer_tier = "raise_key".to_string();
+            if let Err(reason) = verify_raise_tier_non_weakening(&current, &next, now, false) {
+                self.record_vault_audit(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
+                    "",
+                    "Zero-Trust Policy",
+                    "blocked",
+                    reason.clone(),
+                ));
+                return Err(RpcError::invalid_params(reason));
+            }
+            next.signer_tier = "raise".to_string();
             next.ecdsa_signature_b64 = param
                 .get("ecdsaSignatureB64")
                 .and_then(Value::as_str)

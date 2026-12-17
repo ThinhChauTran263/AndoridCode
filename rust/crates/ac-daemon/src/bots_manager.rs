@@ -89,6 +89,7 @@ pub struct BotsManager {
     pub(crate) active_cancels: Arc<tokio::sync::Mutex<HashMap<String, CancellationToken>>>,
     pub(crate) active_runtime_states: Arc<std::sync::RwLock<HashMap<String, BotLiveActivityState>>>,
     pub(crate) model_cooldowns: Arc<std::sync::RwLock<HashMap<String, i64>>>,
+    pub(crate) vault_policy_pubkeys: Arc<std::sync::RwLock<crate::vault_security::VaultPolicyPublicKeys>>,
 }
 
 impl BotsManager {
@@ -110,6 +111,9 @@ impl BotsManager {
             active_cancels: Arc::new(tokio::sync::Mutex::new(HashMap::new())),
             active_runtime_states: Arc::new(std::sync::RwLock::new(HashMap::new())),
             model_cooldowns: Arc::new(std::sync::RwLock::new(HashMap::new())),
+            vault_policy_pubkeys: Arc::new(std::sync::RwLock::new(
+                crate::vault_security::VaultPolicyPublicKeys::default(),
+            )),
         };
         mgr.seed_initial_bots_once();
         mgr.ensure_builtin_primary_bot();

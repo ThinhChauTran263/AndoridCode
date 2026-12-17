@@ -87,10 +87,9 @@ async fn pack_install_rpc_verifies_ed25519_extracts_and_rejects_tampered() {
     };
     let daemon = CoreDaemon::new(paths.clone()).expect("daemon");
 
-    // Generate deterministic Ed25519 signing key & install its pubkey into files/pack-pubkey.hex
+    // Generate deterministic Ed25519 signing key & pin its pubkey directly in daemon RAM (F11)
     let signing_key = SigningKey::from_bytes(&[7u8; 32]);
-    let pubkey_hex = hex::encode(signing_key.verifying_key().to_bytes());
-    std::fs::write(paths.files_dir.join("pack-pubkey.hex"), &pubkey_hex).expect("write pubkey");
+    daemon.set_pack_public_key(signing_key.verifying_key().to_bytes());
 
     // Build a real .tar.zst runtime pack containing bin/demo-tool
     let archive_path = tmp.path().join("base-1.0.0.tar.zst");

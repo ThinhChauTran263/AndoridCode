@@ -28,6 +28,7 @@ use ac_ported_kirocrew::bot_surpass::scrub_secret_from_text;
 use base64::Engine as _;
 use chrono::Utc;
 use globset::Glob;
+use ring::signature::{UnparsedPublicKey, ECDSA_P256_SHA256_ASN1};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -74,6 +75,7 @@ pub const KV_VAULT_AUDIT_LOG: &str = "bots.vault.audit_log.v1";
 pub const KV_VAULT_SECURITY_AUDIT: &str = "bots.vault.security_audit_tier.v21";
 pub const AUDIT_ACTION_POLICY_INTEGRITY_FAILED: &str = "policy_integrity_failed";
 pub const AUDIT_ACTION_POLICY_CHANGE_DENIED: &str = "policy_change_denied";
+pub const AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED: &str = "raise_key_weakening_denied";
 pub const VAULT_INTEGRITY_HMAC_KEY_REF: &str = "__ac_v21_vault_integrity_hmac_key";
 pub const VAULT_NATIVE_AUTH_SECRET_REF: &str = "__ac_v21_native_policy_auth_secret";
 pub const VAULT_POLICY_SCHEMA_VERSION: u32 = 2;
@@ -220,8 +222,204 @@ impl Default for VaultSecurityPolicy {
     }
 }
 
+/// FX3: In-memory ECDSA P-256 verification public keys pushed exclusively via JNI
+/// from AndroidKeyStore certificates on every launch (NEVER read from disk/DB/prefs/env!).
+#[derive(Debug, Clone, Default)]
+pub struct VaultPolicyPublicKeys {
+    pub auth_pubkey_uncompressed: Option<[u8; 65]>,
+    pub raise_pubkey_uncompressed: Option<[u8; 65]>,
+    pub auth_key_per_use_enforced: bool,
+}
+
+/// FX3: Verifies a DER/ASN.1 `SHA256withECDSA` signature (as produced by AndroidKeyStore)
+/// using `ring::signature::ECDSA_P256_SHA256_ASN1` against a 65-byte uncompressed P-256 point (`0x04 || X || Y`).
+pub fn verify_ecdsa_p256_asn1(
+    pubkey_65: &[u8; 65],
+    message: &[u8],
+    sig_b64: &str,
+) -> Result<(), String> {
+    if pubkey_65[0] != 0x04 {
+        return Err("Invalid EC P-256 uncompressed public key prefix (expected 0x04)".into());
+    }
+    let trimmed = sig_b64.trim();
+    if trimmed.is_empty() {
+        return Err("Missing ECDSA P-256 policy signature".into());
+    }
+    let sig_bytes = base64::engine::general_purpose::STANDARD
+        .decode(trimmed)
+        .map_err(|_| "Invalid base64 encoding in ECDSA P-256 signature".to_string())?;
+    if sig_bytes.len() < 8 || sig_bytes.len() > 100 {
+        return Err("Malformed ASN.1 DER ECDSA P-256 signature length".into());
+    }
+    let pk = UnparsedPublicKey::new(&ECDSA_P256_SHA256_ASN1, pubkey_65);
+    pk.verify(message, &sig_bytes)
+        .map_err(|_| "ECDSA P-256 ASN.1 signature verification failed".to_string())
+}
+
+/// FX3: Explicit allowlist of permitted JSON keys in `set_vault_security_policy` requests.
+/// Unknown fields MUST be rejected fail-closed!
+pub const KNOWN_POLICY_PARAM_KEYS: &[&str] = &[
+    "phantomTerminalTokens",
+    "multiEncodingLeakBlocker",
+    "taintGuardVault",
+    "zeroPiiContacts",
+    "biometricRequiredSensitive",
+    "maskSensitiveBrowserDom",
+    "visionDuringFill",
+    "autofillOriginBinding",
+    "strictEgress",
+    "unsafeRawModeUntilMs",
+    "unsafeRawModeMinutes",
+    "unsafeRawModeItemId",
+    "unsafeRawModeBinaryPath",
+    "unsafeRawModeBinarySha256",
+    "unsafeRawModeAllowedHosts",
+    "nativeAuthNonce",
+    "nativeAuthProofHex",
+    "ecdsaSignatureB64",
+    "signerTier",
+];
+
+pub fn validate_known_policy_param_fields(param: &serde_json::Value) -> Result<(), String> {
+    let Some(obj) = param.as_object() else {
+        return Err("Policy update payload must be a JSON object".into());
+    };
+    for key in obj.keys() {
+        if !KNOWN_POLICY_PARAM_KEYS.contains(&key.as_str()) {
+            return Err(format!("unknown_policy_field: unrecognized field '{key}' rejected"));
+        }
+    }
+    Ok(())
+}
+
+/// FX3: Per-field security partial-order classification for `raise`-tier policy enforcement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PolicyFieldOrder {
+    Unchanged,
+    StrictRaise,
+    Weakening,
+}
+
+/// Evaluates EVERY security field transition between `current` and `next` according to the
+/// explicit FX3 per-field ordering table.
+pub fn evaluate_policy_field_ordering(
+    current: &VaultSecurityPolicy,
+    next: &VaultSecurityPolicy,
+    now_ms: i64,
+) -> Vec<(&'static str, PolicyFieldOrder)> {
+    let cmp_bool = |cur: bool, nxt: bool| -> PolicyFieldOrder {
+        match (cur, nxt) {
+            (false, true) => PolicyFieldOrder::StrictRaise,
+            (true, false) => PolicyFieldOrder::Weakening,
+            _ => PolicyFieldOrder::Unchanged,
+        }
+    };
+    let cmp_vision = |cur: &str, nxt: &str| -> PolicyFieldOrder {
+        let cur_rank: u8 = if cur == "blocked" { 2 } else { 0 };
+        let nxt_rank: u8 = if nxt == "blocked" { 2 } else { 0 };
+        if nxt_rank > cur_rank {
+            PolicyFieldOrder::StrictRaise
+        } else if nxt_rank < cur_rank {
+            PolicyFieldOrder::Weakening
+        } else {
+            PolicyFieldOrder::Unchanged
+        }
+    };
+    let cmp_raw_until = |cur_until: i64, nxt_until: i64, cur_item: &str, nxt_item: &str| -> PolicyFieldOrder {
+        let cur_active = cur_until > now_ms;
+        let nxt_active = nxt_until > now_ms;
+        if !cur_active && !nxt_active {
+            PolicyFieldOrder::Unchanged
+        } else if cur_active && !nxt_active {
+            PolicyFieldOrder::StrictRaise
+        } else if !cur_active && nxt_active {
+            PolicyFieldOrder::Weakening
+        } else if nxt_until > cur_until || nxt_item != cur_item {
+            PolicyFieldOrder::Weakening
+        } else if nxt_until < cur_until {
+            PolicyFieldOrder::StrictRaise
+        } else {
+            PolicyFieldOrder::Unchanged
+        }
+    };
+    let cmp_u32_ge = |cur: u32, nxt: u32| -> PolicyFieldOrder {
+        if nxt > cur {
+            PolicyFieldOrder::StrictRaise
+        } else if nxt < cur {
+            PolicyFieldOrder::Weakening
+        } else {
+            PolicyFieldOrder::Unchanged
+        }
+    };
+    let cmp_seq_inc = |cur: u64, nxt: u64| -> PolicyFieldOrder {
+        if nxt > cur {
+            PolicyFieldOrder::StrictRaise
+        } else if nxt < cur {
+            PolicyFieldOrder::Weakening
+        } else {
+            PolicyFieldOrder::Unchanged
+        }
+    };
+
+    vec![
+        ("schema_version", cmp_u32_ge(current.schema_version, next.schema_version)),
+        ("min_app_version_code", cmp_u32_ge(current.min_app_version_code, next.min_app_version_code)),
+        ("seq", cmp_seq_inc(current.seq, next.seq)),
+        ("phantom_terminal_tokens", cmp_bool(current.phantom_terminal_tokens, next.phantom_terminal_tokens)),
+        ("multi_encoding_leak_blocker", cmp_bool(current.multi_encoding_leak_blocker, next.multi_encoding_leak_blocker)),
+        ("taint_guard_vault", cmp_bool(current.taint_guard_vault, next.taint_guard_vault)),
+        ("zero_pii_contacts", cmp_bool(current.zero_pii_contacts, next.zero_pii_contacts)),
+        ("biometric_required_sensitive", cmp_bool(current.biometric_required_sensitive, next.biometric_required_sensitive)),
+        ("mask_sensitive_browser_dom", cmp_bool(current.mask_sensitive_browser_dom, next.mask_sensitive_browser_dom)),
+        ("vision_during_fill", cmp_vision(&current.vision_during_fill, &next.vision_during_fill)),
+        ("autofill_origin_binding", cmp_bool(current.autofill_origin_binding, next.autofill_origin_binding)),
+        ("strict_egress", cmp_bool(current.strict_egress, next.strict_egress)),
+        (
+            "unsafe_raw_mode_until_ms",
+            cmp_raw_until(
+                current.unsafe_raw_mode_until_ms,
+                next.unsafe_raw_mode_until_ms,
+                &current.unsafe_raw_mode_item_id,
+                &next.unsafe_raw_mode_item_id,
+            ),
+        ),
+    ]
+}
+
+/// FX3: Enforces that a `raise`-tier policy transition is NOT weaker than `current` in ANY field.
+pub fn verify_raise_tier_non_weakening(
+    current: &VaultSecurityPolicy,
+    next: &VaultSecurityPolicy,
+    now_ms: i64,
+    require_strict_seq_inc: bool,
+) -> Result<(), String> {
+    if is_guard_knocked_out("ecdsa_raise_tier_ordering") {
+        return Ok(());
+    }
+    if require_strict_seq_inc && next.seq <= current.seq {
+        return Err(format!(
+            "raise_key_weakening_denied: seq must strictly increase (got {}, current {})",
+            next.seq, current.seq
+        ));
+    }
+    for (field, ord) in evaluate_policy_field_ordering(current, next, now_ms) {
+        if ord == PolicyFieldOrder::Weakening {
+            return Err(format!(
+                "raise_key_weakening_denied: raise-tier key cannot weaken field '{field}'"
+            ));
+        }
+    }
+    Ok(())
+}
+
 impl VaultSecurityPolicy {
     pub fn canonical_signing_payload(&self) -> String {
+        let tier_norm = match self.signer_tier.trim() {
+            "auth" | "auth_key" => "auth",
+            "raise" | "raise_key" => "raise",
+            "default" | "" => "default",
+            other => other,
+        };
         format!(
             "v={};minApp={};seq={};ts={};phantom={};multiEnc={};taint={};zeroPii={};bio={};domMask={};vision={};originBind={};egress={};rawUntil={};rawItem={};tier={}",
             self.schema_version,
@@ -239,8 +437,24 @@ impl VaultSecurityPolicy {
             self.strict_egress,
             self.unsafe_raw_mode_until_ms,
             self.unsafe_raw_mode_item_id,
-            self.signer_tier,
+            tier_norm,
         )
+    }
+
+    pub fn canonical_signing_bytes(&self) -> Vec<u8> {
+        self.canonical_signing_payload().into_bytes()
+    }
+
+    pub fn has_any_lowered_guard(&self, now_ms: i64) -> bool {
+        !self.phantom_terminal_tokens
+            || !self.multi_encoding_leak_blocker
+            || !self.taint_guard_vault
+            || !self.zero_pii_contacts
+            || !self.biometric_required_sensitive
+            || !self.mask_sensitive_browser_dom
+            || !self.autofill_origin_binding
+            || self.vision_during_fill != "blocked"
+            || self.unsafe_raw_mode_until_ms > now_ms
     }
 
     pub fn compute_mac(&self, integrity_key: &[u8]) -> String {
@@ -254,28 +468,9 @@ impl VaultSecurityPolicy {
 
     /// Returns true if `self` weakens ANY security guard compared to `current`.
     pub fn is_lowering_compared_to(&self, current: &VaultSecurityPolicy, now_ms: i64) -> bool {
-        if (!self.phantom_terminal_tokens && current.phantom_terminal_tokens)
-            || (!self.multi_encoding_leak_blocker && current.multi_encoding_leak_blocker)
-            || (!self.taint_guard_vault && current.taint_guard_vault)
-            || (!self.zero_pii_contacts && current.zero_pii_contacts)
-            || (!self.biometric_required_sensitive && current.biometric_required_sensitive)
-            || (!self.mask_sensitive_browser_dom && current.mask_sensitive_browser_dom)
-            || (!self.autofill_origin_binding && current.autofill_origin_binding)
-            || (!self.strict_egress && current.strict_egress)
-        {
-            return true;
-        }
-        if current.vision_during_fill == "blocked" && self.vision_during_fill != "blocked" {
-            return true;
-        }
-        // Enabling or extending time-boxed Unsafe Raw Mode is ALWAYS a security lowering!
-        if self.unsafe_raw_mode_until_ms > now_ms
-            && (self.unsafe_raw_mode_until_ms > current.unsafe_raw_mode_until_ms
-                || self.unsafe_raw_mode_item_id != current.unsafe_raw_mode_item_id)
-        {
-            return true;
-        }
-        false
+        evaluate_policy_field_ordering(current, self, now_ms)
+            .into_iter()
+            .any(|(f, o)| f != "seq" && o == PolicyFieldOrder::Weakening)
     }
 
     /// Returns true if time-boxed Unsafe Raw Mode is currently active for `item_id`.
@@ -289,13 +484,14 @@ impl VaultSecurityPolicy {
         self.unsafe_raw_mode_item_id == item_id
     }
 
-    /// Verifies MAC integrity, monotonic `seq`, and `min_app_version_code` downgrade refusal.
+    /// Verifies MAC integrity, monotonic `seq`, `min_app_version_code`, and `raise`-tier non-weakening.
     pub fn verify_integrity(
         &self,
         integrity_key: Option<&[u8]>,
         last_known_seq: u64,
         running_app_version_code: u32,
     ) -> Result<(), String> {
+        let now_ms = Utc::now().timestamp_millis();
         if self.schema_version < VAULT_POLICY_SCHEMA_VERSION {
             return Err(format!(
                 "Policy schema downgrade refused (got v{}, min v{})",
@@ -314,6 +510,14 @@ impl VaultSecurityPolicy {
                 self.seq, last_known_seq
             ));
         }
+        let tier = self.signer_tier.trim();
+        if !matches!(tier, "default" | "auth" | "auth_key" | "raise" | "raise_key") {
+            return Err(format!("Unknown policy signerTier '{tier}' rejected"));
+        }
+        if matches!(tier, "raise" | "raise_key") {
+            let baseline = VaultSecurityPolicy::default();
+            verify_raise_tier_non_weakening(&baseline, self, now_ms, false)?;
+        }
         if let Some(key) = integrity_key {
             if key.len() < 16 {
                 return Err("Vault integrity HMAC key unavailable (fail-closed)".into());
@@ -324,6 +528,58 @@ impl VaultSecurityPolicy {
             let expected = self.compute_mac(key);
             if !constant_time_eq(expected.as_bytes(), self.policy_mac_hex.as_bytes()) {
                 return Err("Policy integrity MAC verification failed (possible tampering)".into());
+            }
+        }
+        Ok(())
+    }
+
+    /// FX3: Full cryptographic verification combining MAC + JNI-pinned AndroidKeyStore ECDSA P-256
+    /// public keys + tier ordering enforcement. HMAC alone is NEVER sufficient for `auth`-tier or
+    /// lowered policies!
+    pub fn verify_integrity_with_pubkeys(
+        &self,
+        integrity_key: Option<&[u8]>,
+        pubkeys: &VaultPolicyPublicKeys,
+        current_baseline: &VaultSecurityPolicy,
+        last_known_seq: u64,
+        running_app_version_code: u32,
+    ) -> Result<(), String> {
+        self.verify_integrity(integrity_key, last_known_seq, running_app_version_code)?;
+        let now_ms = Utc::now().timestamp_millis();
+        let tier = self.signer_tier.trim();
+        let payload = self.canonical_signing_bytes();
+
+        match tier {
+            "auth" | "auth_key" => {
+                let auth_pub = pubkeys.auth_pubkey_uncompressed.as_ref().ok_or_else(|| {
+                    "ECDSA auth-tier verification key not injected via JNI (HMAC alone insufficient)"
+                        .to_string()
+                })?;
+                if !pubkeys.auth_key_per_use_enforced {
+                    return Err(
+                        "ECDSA auth-tier key does not enforce per-use user authentication".into(),
+                    );
+                }
+                verify_ecdsa_p256_asn1(auth_pub, &payload, &self.ecdsa_signature_b64)?;
+            }
+            "raise" | "raise_key" => {
+                verify_raise_tier_non_weakening(current_baseline, self, now_ms, false)?;
+                if let Some(raise_pub) = pubkeys.raise_pubkey_uncompressed.as_ref() {
+                    verify_ecdsa_p256_asn1(raise_pub, &payload, &self.ecdsa_signature_b64)?;
+                } else if !self.ecdsa_signature_b64.trim().is_empty() {
+                    return Err(
+                        "Policy carries ECDSA signature but raise verification key is unavailable"
+                            .into(),
+                    );
+                }
+            }
+            "default" => {
+                if self.has_any_lowered_guard(now_ms) {
+                    return Err("Default-tier policy cannot contain lowered guards".into());
+                }
+            }
+            other => {
+                return Err(format!("Unknown policy signerTier '{other}' rejected"));
             }
         }
         Ok(())
@@ -2160,5 +2416,165 @@ mod zero_trust_vault_tests {
         assert!(locked.zero_pii_contacts);
         assert!(locked.multi_encoding_leak_blocker);
         assert!(locked.biometric_required_sensitive);
+    }
+
+    #[test]
+    fn fx3_canonical_serialization_ecdsa_verification_and_every_ordering_row_both_directions() {
+        use ring::rand::SystemRandom;
+        use ring::signature::{EcdsaKeyPair, KeyPair, ECDSA_P256_SHA256_ASN1_SIGNING};
+
+        let rng = SystemRandom::new();
+        let auth_pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let auth_kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, auth_pkcs8.as_ref(), &rng).unwrap();
+        let raise_pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let raise_kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, raise_pkcs8.as_ref(), &rng).unwrap();
+        let atk_pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, &rng).unwrap();
+        let atk_kp = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_ASN1_SIGNING, atk_pkcs8.as_ref(), &rng).unwrap();
+
+        let auth_pub: [u8; 65] = auth_kp.public_key().as_ref().try_into().unwrap();
+        let raise_pub: [u8; 65] = raise_kp.public_key().as_ref().try_into().unwrap();
+        let pubkeys = VaultPolicyPublicKeys {
+            auth_pubkey_uncompressed: Some(auth_pub),
+            raise_pubkey_uncompressed: Some(raise_pub),
+            auth_key_per_use_enforced: true,
+        };
+        let mac_key = b"fx3-unit-test-integrity-hmac-key-32b";
+
+        // 1. Canonical serialization: JSON field reordering and whitespace do NOT change canonical bytes
+        let json_a = r#"{"schemaVersion":2,"minAppVersionCode":1,"seq":4,"updatedAtMs":1000,"phantomTerminalTokens":true,"zeroPiiContacts":true,"signerTier":"raise"}"#;
+        let json_b = "{\n  \"signerTier\" : \"raise\" ,\n  \"zeroPiiContacts\" : true ,\n  \"seq\" : 4 ,\n  \"phantomTerminalTokens\" : true ,\n  \"updatedAtMs\" : 1000 ,\n  \"minAppVersionCode\" : 1 ,\n  \"schemaVersion\" : 2\n}";
+        let pa: VaultSecurityPolicy = serde_json::from_str(json_a).unwrap();
+        let pb: VaultSecurityPolicy = serde_json::from_str(json_b).unwrap();
+        assert_eq!(pa.canonical_signing_bytes(), pb.canonical_signing_bytes());
+
+        // 2. Auth-tier ECDSA verification succeeds with real auth key; any field flip breaks it;
+        // attacker key & HMAC-only (empty sig) are REJECTED!
+        let mut auth_pol = VaultSecurityPolicy::default();
+        auth_pol.seq = 3;
+        auth_pol.zero_pii_contacts = false;
+        auth_pol.signer_tier = "auth".to_string();
+        let auth_sig = auth_kp.sign(&rng, &auth_pol.canonical_signing_bytes()).unwrap();
+        auth_pol.ecdsa_signature_b64 = base64::engine::general_purpose::STANDARD.encode(auth_sig.as_ref());
+        auth_pol.sign_with_key(mac_key);
+
+        let base = VaultSecurityPolicy::default();
+        assert!(auth_pol.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 3, CURRENT_APP_VERSION_CODE).is_ok());
+
+        // Mutating ANY single field breaks ECDSA even if MAC is recomputed!
+        let mut flipped = auth_pol.clone();
+        flipped.taint_guard_vault = false;
+        flipped.sign_with_key(mac_key);
+        assert!(flipped.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 3, CURRENT_APP_VERSION_CODE).is_err());
+
+        // HMAC alone (no ECDSA signature) MUST fail!
+        let mut hmac_only = auth_pol.clone();
+        hmac_only.ecdsa_signature_b64.clear();
+        hmac_only.sign_with_key(mac_key);
+        assert!(hmac_only.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 3, CURRENT_APP_VERSION_CODE).is_err());
+
+        // Signed with attacker key MUST fail!
+        let mut atk_signed = auth_pol.clone();
+        let atk_sig = atk_kp.sign(&rng, &atk_signed.canonical_signing_bytes()).unwrap();
+        atk_signed.ecdsa_signature_b64 = base64::engine::general_purpose::STANDARD.encode(atk_sig.as_ref());
+        atk_signed.sign_with_key(mac_key);
+        assert!(atk_signed.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 3, CURRENT_APP_VERSION_CODE).is_err());
+
+        // Auth key without per-use enforcement MUST fail!
+        let non_per_use = VaultPolicyPublicKeys {
+            auth_key_per_use_enforced: false,
+            ..pubkeys.clone()
+        };
+        assert!(auth_pol.verify_integrity_with_pubkeys(Some(mac_key), &non_per_use, &base, 3, CURRENT_APP_VERSION_CODE).is_err());
+
+        // 3. Unknown fields in policy params MUST be rejected!
+        assert!(validate_known_policy_param_fields(&json!({"zeroPiiContacts": true})).is_ok());
+        assert!(validate_known_policy_param_fields(&json!({"zeroPiiContacts": true, "evilField": 1})).is_err());
+
+        // 4. Explicit per-field ordering table — test EVERY SINGLE ROW in BOTH directions (raise OK, weaken DENIED)!
+        let now_ms: i64 = 1_750_000_000_000;
+        let strict_cur = VaultSecurityPolicy {
+            schema_version: 2,
+            min_app_version_code: 2,
+            seq: 5,
+            phantom_terminal_tokens: true,
+            multi_encoding_leak_blocker: true,
+            taint_guard_vault: true,
+            zero_pii_contacts: true,
+            biometric_required_sensitive: true,
+            mask_sensitive_browser_dom: true,
+            vision_during_fill: "blocked".into(),
+            autofill_origin_binding: true,
+            strict_egress: true,
+            unsafe_raw_mode_until_ms: 0,
+            unsafe_raw_mode_item_id: String::new(),
+            ..VaultSecurityPolicy::default()
+        };
+        let weak_cur = VaultSecurityPolicy {
+            schema_version: 2,
+            min_app_version_code: 1,
+            seq: 5,
+            phantom_terminal_tokens: false,
+            multi_encoding_leak_blocker: false,
+            taint_guard_vault: false,
+            zero_pii_contacts: false,
+            biometric_required_sensitive: false,
+            mask_sensitive_browser_dom: false,
+            vision_during_fill: "masked".into(),
+            autofill_origin_binding: false,
+            strict_egress: false,
+            unsafe_raw_mode_until_ms: now_ms + 600_000,
+            unsafe_raw_mode_item_id: "item_a".into(),
+            ..VaultSecurityPolicy::default()
+        };
+
+        type Mutator = fn(&mut VaultSecurityPolicy);
+        let row_tests: Vec<(&str, Mutator, Mutator)> = vec![
+            ("schema_version", |p| p.schema_version = 3, |p| p.schema_version = 1),
+            ("min_app_version_code", |p| p.min_app_version_code = 3, |p| p.min_app_version_code = 1),
+            ("phantom_terminal_tokens", |p| p.phantom_terminal_tokens = true, |p| p.phantom_terminal_tokens = false),
+            ("multi_encoding_leak_blocker", |p| p.multi_encoding_leak_blocker = true, |p| p.multi_encoding_leak_blocker = false),
+            ("taint_guard_vault", |p| p.taint_guard_vault = true, |p| p.taint_guard_vault = false),
+            ("zero_pii_contacts", |p| p.zero_pii_contacts = true, |p| p.zero_pii_contacts = false),
+            ("biometric_required_sensitive", |p| p.biometric_required_sensitive = true, |p| p.biometric_required_sensitive = false),
+            ("mask_sensitive_browser_dom", |p| p.mask_sensitive_browser_dom = true, |p| p.mask_sensitive_browser_dom = false),
+            ("vision_during_fill", |p| p.vision_during_fill = "blocked".into(), |p| p.vision_during_fill = "masked".into()),
+            ("autofill_origin_binding", |p| p.autofill_origin_binding = true, |p| p.autofill_origin_binding = false),
+            ("strict_egress", |p| p.strict_egress = true, |p| p.strict_egress = false),
+            ("unsafe_raw_mode_until_ms", |p| { p.unsafe_raw_mode_until_ms = 0; p.unsafe_raw_mode_item_id.clear(); }, |p| { p.unsafe_raw_mode_until_ms = 1_750_000_900_000; p.unsafe_raw_mode_item_id = "item_b".into(); }),
+        ];
+
+        for (field, apply_raise, apply_weaken) in row_tests {
+            let mut raised = weak_cur.clone();
+            raised.seq = weak_cur.seq + 1;
+            apply_raise(&mut raised);
+            assert!(
+                verify_raise_tier_non_weakening(&weak_cur, &raised, now_ms, true).is_ok(),
+                "raise direction should succeed for {field}"
+            );
+
+            let mut weakened = strict_cur.clone();
+            weakened.seq = strict_cur.seq + 1;
+            apply_weaken(&mut weakened);
+            let err = verify_raise_tier_non_weakening(&strict_cur, &weakened, now_ms, true)
+                .expect_err(&format!("weaken direction MUST fail for {field}"));
+            assert!(
+                err.contains("raise_key_weakening_denied"),
+                "expected raise_key_weakening_denied for {field}, got: {err}"
+            );
+        }
+
+        // seq non-increasing MUST fail when strict seq check enabled
+        let mut same_seq = strict_cur.clone();
+        same_seq.seq = strict_cur.seq;
+        assert!(verify_raise_tier_non_weakening(&strict_cur, &same_seq, now_ms, true).is_err());
+
+        // Valid raise-key signed upgrade MUST pass verify_integrity_with_pubkeys!
+        let mut raise_ok = VaultSecurityPolicy::default();
+        raise_ok.seq = 6;
+        raise_ok.signer_tier = "raise".into();
+        let r_sig = raise_kp.sign(&rng, &raise_ok.canonical_signing_bytes()).unwrap();
+        raise_ok.ecdsa_signature_b64 = base64::engine::general_purpose::STANDARD.encode(r_sig.as_ref());
+        raise_ok.sign_with_key(mac_key);
+        assert!(raise_ok.verify_integrity_with_pubkeys(Some(mac_key), &pubkeys, &base, 6, CURRENT_APP_VERSION_CODE).is_ok());
     }
 }

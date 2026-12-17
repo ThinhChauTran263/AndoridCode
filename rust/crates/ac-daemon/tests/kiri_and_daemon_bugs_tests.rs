@@ -523,11 +523,7 @@ async fn daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_
 
     // Mismatched pack name check: legitimately signed "base" manifest requested as "node" must fail
     let signing_key = SigningKey::from_bytes(&[9u8; 32]);
-    std::fs::write(
-        daemon.paths.files_dir.join("pack-pubkey.hex"),
-        hex::encode(signing_key.verifying_key().to_bytes()),
-    )
-    .expect("pubkey");
+    daemon.set_pack_public_key(signing_key.verifying_key().to_bytes());
 
     let arch_path = tmp.path().join("base.tar.zst");
     std::fs::write(&arch_path, b"dummy").expect("arch");
