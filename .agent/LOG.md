@@ -258,3 +258,9 @@
 - Lỗi loại A đã sửa trong lát: clippy `needless_borrow` ở `document.rs` (`attempt1-clippy-needless-borrow.log`) → sửa, clippy 21=21, 0 lỗi mới.
 - G-FAST `P2-03-S5`: `cargo test -p ac-agent -p ac-tools` exit 0 (109/0/1 ignored có sẵn), chạy lại sau khi sửa clippy cũng 109/0/1. fmt-regressions 0. anti-fake 0. TEST_CHANGED P1-05 (D-012).
 - Kế tiếp: P2-03 lát 6 (`apply_patch`/`multi_edit`/`cd`/worktree), sau đó G-FULL rồi đóng P2-03.
+
+### 2026-12-17T16:55:00+07:00 — [P2-03] lát 6 + 6b (apply_patch / multi_edit / cd)
+- `apply_patch` (search/replace + unified add/update/delete/move), `multi_edit` và `cd` chạy qua `WorkspaceFs` trên workspace remote; 3 tool → `remote_safe = true` (D-013). Quan sát fs/replay giữ nguyên.
+- Red→green: `red-edit.log` 101, `red-cd.log` 101 → xanh `green-edit.log`/`green-cd.log` exit 0 (edit 2/2, cd 2/2, gate 1/1, kèm shell 3/3 và jobs 2/2). Lần thử lỗi: `attempt1-approval-timeout.log` (test `../` trong patch chờ phê duyệt, hành vi có sẵn, bỏ bước đó), `attempt1-cd-shell-cwd.log` (lỗi loại A thật: shell remote bỏ qua cwd của `cd`, đã sửa), `attempt2-cd-test-dot.log` (test sai: `cd .` không về gốc, đổi sang `cd ../..`).
+- G-FAST `P2-03-S6`: `cargo test -p ac-agent -p ac-tools` exit 0 (113/0/1 ignored có sẵn). Clippy 101 có sẵn (21=21, 0 mới). fmt-regressions 0. anti-fake 0. TEST_CHANGED P1-05 (D-013).
+- Còn lại của P2-03: `enter_worktree`/`exit_worktree` (lát 7), rồi G-FULL. `lsp` giữ false có lý do (D-012).

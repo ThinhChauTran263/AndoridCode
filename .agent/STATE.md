@@ -59,3 +59,6 @@
 
 ## Cập nhật 2026-12-17T16:42+07:00
 - P2-03 lát 5 xong G-FAST (D-012): `open_document`/`search_document`/`read_image` remote_safe=true; `lsp` false có lý do; `formatters.rs` không có caller production. Còn lát 6 (`apply_patch`/`multi_edit`/`cd`/worktree), sau đó G-FULL.
+
+## Cập nhật 2026-12-17T16:55+07:00
+- P2-03 lát 6/6b xong G-FAST (D-013): `apply_patch`/`multi_edit`/`cd` remote_safe=true. Còn `enter_worktree`/`exit_worktree` (lát 7) và `lsp` (false có lý do, D-012), sau đó G-FULL rồi đóng P2-03.

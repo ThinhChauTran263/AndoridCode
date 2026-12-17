@@ -5463,6 +5463,10 @@ impl ToolDispatcher {
                 }
             }
             "apply_patch" => {
+                // P2-03 lát 6: remote workspaces read/write through WorkspaceFs (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_apply_patch_remote(args).await;
+                }
                 if let Some(patch_text) = extract_unified_patch_arg(args) {
                     return self.execute_unified_patch(patch_text).await;
                 }
@@ -5526,6 +5530,10 @@ impl ToolDispatcher {
                 }
             }
             "multi_edit" => {
+                // P2-03 lát 6: remote workspaces read/write through WorkspaceFs (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_multi_edit_remote(args).await;
+                }
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
                     return ("missing required argument 'path'".into(), true, 1);
                 };
@@ -5644,6 +5652,16 @@ impl ToolDispatcher {
                         if !ws_path.as_str().is_empty() {
                             remote_cd = Some(ws_path.as_str().to_string());
                         }
+                    } else if let Some(rel) = self
+                        .current_cwd
+                        .strip_prefix(&self.workspace_root)
+                        .or_else(|_| self.current_cwd.strip_prefix(self.jail.workspace_root()))
+                        .ok()
+                        .map(|r| r.to_string_lossy().replace('\\', "/"))
+                        .filter(|r| !r.is_empty())
+                    {
+                        // P2-03 lát 6b: honour the remote cwd set by `cd`.
+                        remote_cd = Some(rel);
                     }
                 }
                 let effective_cwd = if remote_ws {
@@ -6348,6 +6366,10 @@ judgement, and ask again only if it is essential."
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
                     return ("missing required argument 'path'".into(), true, 1);
                 };
+                // P2-03 lát 6b: remote workspaces validate the directory on the host (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_cd_remote(path_str).await;
+                }
                 match self.resolve_path_from_cwd(path_str) {
                     Ok((canonical, rel_path)) => {
                         if !canonical.is_dir() {
@@ -7444,6 +7466,460 @@ judgement, and ask again only if it is essential."
     /// Parses and atomically applies an OpenCode/Codex `*** Begin Patch` unified patch
     /// via `ac_tools::gated_parse_apply_patch` and `ac_ported_opencode::patch::derive_typed`,
     /// jailing EVERY target and move path inside `self.jail` before mutating any file.
+    /// P2-03 lát 6b: `cd` on a workspace without `LOCAL_FS`. The directory is checked on the host
+    /// with `WorkspaceFs::stat` (path resolved by `WsPath`, I-6). `current_cwd` only keeps the
+    /// relative position under the local placeholder root; the placeholder disk is never touched.
+    async fn exec_cd_remote(&mut self, path_str: &str) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (format!("cd failed: {e}"), true, 1),
+        };
+        if wp.as_str().is_empty() {
+            self.current_cwd = self.workspace_root.clone();
+            return ("Changed working directory to '.'.".into(), false, 0);
+        }
+        match self.active_workspace_fs().stat(&wp).await {
+            Ok(entry) if entry.is_dir => {
+                self.current_cwd = self.workspace_root.join(wp.as_str());
+                (
+                    format!("Changed working directory to '{}'.", wp.as_str()),
+                    false,
+                    0,
+                )
+            }
+            Ok(_) => (
+                format!("cd failed: '{path_str}' is not an existing directory"),
+                true,
+                1,
+            ),
+            Err(e) => (format!("cd failed: '{path_str}': {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: reads a remote file for an edit through `WorkspaceFs`. Returns its UTF-8 text
+    /// and the fs-observation warning. The error side is a ready-to-return tool output.
+    async fn remote_read_for_edit(
+        &self,
+        wp: &ac_backend::WsPath,
+        op_kind: &str,
+        tool: &str,
+    ) -> Result<(String, String), (String, bool, i32)> {
+        let rel = wp.as_str().to_string();
+        let bytes = match self.active_workspace_fs().read(wp).await {
+            Ok(b) => b,
+            Err(e) => return Err((format!("{tool} read failed: {e}"), true, 1)),
+        };
+        let warn = self
+            .check_fs_observation_with(&rel, op_kind, || Some(bytes.clone()), || true)
+            .map_err(|e| (e, true, 1))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| (format!("{tool} failed: '{rel}' is not valid UTF-8"), true, 1))?;
+        Ok((text, warn.unwrap_or_default()))
+    }
+
+    /// P2-03 lát 6: `apply_patch` on a workspace without `LOCAL_FS` (search/replace or unified).
+    async fn exec_apply_patch_remote(&mut self, args: &Value) -> (String, bool, i32) {
+        if let Some(patch_text) = extract_unified_patch_arg(args) {
+            return self.execute_unified_patch_remote(patch_text).await;
+        }
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return (
+                "missing required argument 'patch' or 'path'".into(),
+                true,
+                1,
+            );
+        };
+        let Some(search) = args.get("search").and_then(Value::as_str) else {
+            return ("missing required argument 'search'".into(), true, 1);
+        };
+        let Some(replace) = args.get("replace").and_then(Value::as_str) else {
+            return ("missing required argument 'replace'".into(), true, 1);
+        };
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let (original, obs_warn) = match self.remote_read_for_edit(&wp, "edit", "apply_patch").await
+        {
+            Ok(v) => v,
+            Err(r) => return r,
+        };
+        match apply_search_replace(&original, search, replace) {
+            Ok(outcome) => {
+                let fs = self.active_workspace_fs();
+                match fs
+                    .write_atomic(&wp, outcome.updated_content.as_bytes())
+                    .await
+                {
+                    Ok(()) => {
+                        let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                        self.record_fs_observation_present(&rel_path, &new_sha);
+                        self.record_replay_edit(
+                            "Edit",
+                            &rel_path,
+                            original,
+                            outcome.updated_content.clone(),
+                        );
+                        (
+                            format!(
+                                "Patched {path_str} (+{} -{} lines, stage={}){obs_warn}",
+                                outcome.lines_added,
+                                outcome.lines_removed,
+                                outcome.stage.as_str()
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("apply_patch write failed: {e}"), true, 1),
+                }
+            }
+            Err(e) => (format!("apply_patch failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: `multi_edit` on a workspace without `LOCAL_FS`.
+    async fn exec_multi_edit_remote(&mut self, args: &Value) -> (String, bool, i32) {
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return ("missing required argument 'path'".into(), true, 1);
+        };
+        let Some(edits_arr) = args.get("edits").and_then(Value::as_array) else {
+            return ("missing required array 'edits'".into(), true, 1);
+        };
+        let mut edits = Vec::with_capacity(edits_arr.len());
+        for (i, item) in edits_arr.iter().enumerate() {
+            let Some(sr) = item.get("search").and_then(Value::as_str) else {
+                return (format!("edit #{i} missing 'search'"), true, 1);
+            };
+            let Some(rp) = item.get("replace").and_then(Value::as_str) else {
+                return (format!("edit #{i} missing 'replace'"), true, 1);
+            };
+            edits.push(SearchReplaceEdit {
+                search: sr.to_string(),
+                replace: rp.to_string(),
+            });
+        }
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let (original, obs_warn) = match self.remote_read_for_edit(&wp, "edit", "multi_edit").await
+        {
+            Ok(v) => v,
+            Err(r) => return r,
+        };
+        match apply_multi_edit(&original, &edits) {
+            Ok(outcome) => {
+                let fs = self.active_workspace_fs();
+                match fs
+                    .write_atomic(&wp, outcome.updated_content.as_bytes())
+                    .await
+                {
+                    Ok(()) => {
+                        let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                        self.record_fs_observation_present(&rel_path, &new_sha);
+                        self.record_replay_edit(
+                            "Edit",
+                            &rel_path,
+                            original,
+                            outcome.updated_content.clone(),
+                        );
+                        (
+                            format!(
+                                "Applied {} edits to {path_str} (+{} -{} lines){obs_warn}",
+                                outcome.edits_applied,
+                                outcome.total_lines_added,
+                                outcome.total_lines_removed
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("multi_edit write failed: {e}"), true, 1),
+                }
+            }
+            Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: unified patch on a workspace without `LOCAL_FS`. Same all-or-nothing staging
+    /// as [`Self::execute_unified_patch`], but every read/write/delete goes through `WorkspaceFs`.
+    async fn execute_unified_patch_remote(&mut self, patch_text: &str) -> (String, bool, i32) {
+        let hunks = match gated_parse_apply_patch(patch_text) {
+            Ok(h) => h,
+            Err(e) => return (format!("apply_patch parse failed: {e}"), true, 1),
+        };
+        if hunks.is_empty() {
+            return (
+                "apply_patch failed: patch contained no hunks".into(),
+                true,
+                1,
+            );
+        }
+        let fs = self.active_workspace_fs();
+
+        enum StagedOp {
+            Write {
+                rel: String,
+                wp: ac_backend::WsPath,
+                before: String,
+                bytes: Vec<u8>,
+                kind: &'static str,
+            },
+            Delete {
+                rel: String,
+                wp: ac_backend::WsPath,
+                before: String,
+            },
+            Move {
+                rel: String,
+                dest_rel: String,
+                from: ac_backend::WsPath,
+                to: ac_backend::WsPath,
+                before: String,
+                bytes: Vec<u8>,
+            },
+        }
+
+        let mut staged: Vec<StagedOp> = Vec::with_capacity(hunks.len());
+        for hunk in hunks {
+            match hunk {
+                Hunk::Add { path, contents } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let current = match fs.read(&wp).await {
+                        Ok(b) => Some(b),
+                        Err(ac_backend::FsError::NotFound(_)) => None,
+                        Err(e) => {
+                            return (
+                                format!("apply_patch read failed for '{path}': {e}"),
+                                true,
+                                1,
+                            )
+                        }
+                    };
+                    if let Err(e) = self.check_fs_observation_with(
+                        &rel,
+                        "write",
+                        || current.clone(),
+                        || current.is_some(),
+                    ) {
+                        return (e, true, 1);
+                    }
+                    let before = current
+                        .as_deref()
+                        .map(|b| String::from_utf8_lossy(b).into_owned())
+                        .unwrap_or_default();
+                    staged.push(StagedOp::Write {
+                        rel,
+                        wp,
+                        before,
+                        bytes: contents.into_bytes(),
+                        kind: "added",
+                    });
+                }
+                Hunk::Delete { path } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let bytes = match fs.read(&wp).await {
+                        Ok(b) => b,
+                        Err(ac_backend::FsError::NotFound(_)) => {
+                            return (
+                                format!("apply_patch delete failed: '{path}' does not exist"),
+                                true,
+                                1,
+                            )
+                        }
+                        Err(e) => {
+                            return (
+                                format!("apply_patch read failed for '{path}': {e}"),
+                                true,
+                                1,
+                            )
+                        }
+                    };
+                    if let Err(e) = self.check_fs_observation_with(
+                        &rel,
+                        "delete",
+                        || Some(bytes.clone()),
+                        || true,
+                    ) {
+                        return (e, true, 1);
+                    }
+                    staged.push(StagedOp::Delete {
+                        rel,
+                        wp,
+                        before: String::from_utf8_lossy(&bytes).into_owned(),
+                    });
+                }
+                Hunk::Update {
+                    path,
+                    move_path,
+                    chunks,
+                } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let original = match self.remote_read_for_edit(&wp, "edit", "apply_patch").await
+                    {
+                        Ok((text, _warn)) => text,
+                        Err(r) => return r,
+                    };
+                    let had_crlf = original.contains("\r\n");
+                    let normalized = original.replace("\r\n", "\n");
+                    let derived = match derive_typed(&path, &chunks, &normalized) {
+                        Ok(d) => d,
+                        Err(e) => return (format!("apply_patch failed: {e}"), true, 1),
+                    };
+                    let mut final_text = bom_join(&derived.content, derived.bom);
+                    if had_crlf {
+                        final_text = final_text.replace('\n', "\r\n");
+                    }
+                    if let Some(dest_rel) = move_path {
+                        let dest = match self.resolve_ws_path_from_cwd(&dest_rel) {
+                            Ok(v) => v,
+                            Err(e) => {
+                                return (
+                                    format!(
+                                        "apply_patch move destination error for '{dest_rel}': {e}"
+                                    ),
+                                    true,
+                                    1,
+                                )
+                            }
+                        };
+                        let dest_norm = dest.as_str().to_string();
+                        staged.push(StagedOp::Move {
+                            rel: format!("{rel} -> {dest_norm}"),
+                            dest_rel: dest_norm,
+                            from: wp,
+                            to: dest,
+                            before: original,
+                            bytes: final_text.into_bytes(),
+                        });
+                    } else {
+                        staged.push(StagedOp::Write {
+                            rel,
+                            wp,
+                            before: original,
+                            bytes: final_text.into_bytes(),
+                            kind: "updated",
+                        });
+                    }
+                }
+            }
+        }
+
+        let (mut added, mut updated, mut deleted, mut moved) = (0usize, 0usize, 0usize, 0usize);
+        let mut total_lines_added = 0usize;
+        let mut total_lines_removed = 0usize;
+        let mut touched = Vec::with_capacity(staged.len());
+        for op in staged {
+            match op {
+                StagedOp::Write {
+                    rel,
+                    wp,
+                    before,
+                    bytes,
+                    kind,
+                } => {
+                    if let Err(e) = fs.write_atomic(&wp, &bytes).await {
+                        return (
+                            format!("apply_patch write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    self.record_fs_observation_present(&rel, &sha256_hex(&bytes));
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit(
+                        if kind == "added" { "Write" } else { "Edit" },
+                        &rel,
+                        before,
+                        after,
+                    );
+                    if kind == "added" {
+                        added += 1;
+                    } else {
+                        updated += 1;
+                    }
+                    touched.push(rel);
+                }
+                StagedOp::Delete { rel, wp, before } => {
+                    if let Err(e) = fs.remove(&wp, false).await {
+                        return (
+                            format!("apply_patch delete failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    self.record_fs_observation_absent(&rel);
+                    let (la, lr) = compute_line_add_del(&before, "");
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &rel, before, String::new());
+                    deleted += 1;
+                    touched.push(rel);
+                }
+                StagedOp::Move {
+                    rel,
+                    dest_rel,
+                    from,
+                    to,
+                    before,
+                    bytes,
+                } => {
+                    if let Err(e) = fs.write_atomic(&to, &bytes).await {
+                        return (
+                            format!("apply_patch move write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    if from.as_str() != to.as_str() {
+                        let _ = fs.remove(&from, false).await;
+                        self.record_fs_observation_absent(from.as_str());
+                    }
+                    self.record_fs_observation_present(&dest_rel, &sha256_hex(&bytes));
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &dest_rel, before, after);
+                    moved += 1;
+                    touched.push(dest_rel);
+                }
+            }
+        }
+        (
+            format!(
+                "Applied unified patch ({updated} updated, {added} added, {deleted} deleted, {moved} moved, +{total_lines_added} -{total_lines_removed} lines): {}",
+                touched.join(", ")
+            ),
+            false,
+            0,
+        )
+    }
+
     async fn execute_unified_patch(&mut self, patch_text: &str) -> (String, bool, i32) {
         let hunks = match gated_parse_apply_patch(patch_text) {
             Ok(h) => h,

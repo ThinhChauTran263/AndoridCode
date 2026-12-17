@@ -34,7 +34,9 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
     // CheckpointStore::restore_file_fs on WorkspaceFs (live test
     // p2_03_remote_checkpoint_tests) and moved below; see D-011.
     // P2-03 lát 5 TEST_CHANGED: open_document/search_document now read bytes through
-    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.)
+    // WorkspaceFs (live test p2_03_remote_document_tests) and moved below; see D-012.
+    // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit now read/write through WorkspaceFs
+    // (live test p2_03_remote_edit_tests) and moved below; see D-013.)
     for local_only in ["lsp", "enter_worktree", "exit_worktree"] {
         assert!(
             !is_remote_safe_tool(local_only),
@@ -65,6 +67,8 @@ fn every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_
         "open_document",
         "search_document",
         "read_image",
+        "apply_patch",
+        "multi_edit",
         "web_fetch",
         "ask_user",
         "memory_query",

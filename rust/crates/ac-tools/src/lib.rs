@@ -151,7 +151,8 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 }
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            // P2-03 lát 6: reads/writes through WorkspaceFs on remote workspaces (D-013).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "multi_edit".into(),
@@ -176,7 +177,8 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
                 "required": ["path", "edits"]
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            // P2-03 lát 6: reads/writes through WorkspaceFs on remote workspaces (D-013).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "list_dir".into(),
@@ -582,7 +584,8 @@ you can answer by reading the workspace."
                 "required": ["path"]
             }),
             concurrency_safe: false,
-            remote_safe: false,
+            // P2-03 lát 6b: validated on the host via WorkspaceFs::stat (D-013).
+            remote_safe: true,
         },
         ToolDefinition {
             name: "cancel".into(),
@@ -1000,14 +1003,13 @@ you can answer by reading the workspace."
 /// `job_output`, `job_list`, `job_kill` (remote jobs on the workspace host, `ac-agent::remote_jobs`),
 /// `repo_map` (`WorkspaceFs::list` + `read`, pure core `build_repo_map_from_sources`),
 /// `revert_stage`, `revert_redo` (checkpoint restore through `WorkspaceFs`),
-/// `read_image`, `open_document`, `search_document` (bytes via `WorkspaceFs::read`, pure cores).
+/// `read_image`, `open_document`, `search_document` (bytes via `WorkspaceFs::read`, pure cores),
+/// `apply_patch`, `multi_edit` (read + `write_atomic` via `WorkspaceFs`),
+/// `cd` (`WorkspaceFs::stat`).
 pub fn is_remote_safe_tool(name: &str) -> bool {
     !matches!(
         name,
-        "apply_patch"
-            | "multi_edit"
-            | "cd"
-            | "lsp"
+        "lsp"
             | "enter_worktree"
             | "exit_worktree"
     )

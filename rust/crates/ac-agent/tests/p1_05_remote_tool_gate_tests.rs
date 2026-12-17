@@ -120,7 +120,10 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
     // as the local-only example is taken by `search_document`, also concurrency-safe.
     // P2-03 lát 5 TEST_CHANGED: open_document/search_document migrated to WorkspaceFs (D-012) →
     // now visible; the concurrency-safe local-only example is `lsp` (needs interactive stdio).)
-    for hidden in ["apply_patch", "multi_edit", "lsp", "enter_worktree"] {
+    // P2-03 lát 6 TEST_CHANGED: apply_patch/multi_edit migrated to WorkspaceFs (D-013) → now
+    // visible; hidden examples are the tools still local-only.
+    // `cd` migrated too (D-013, slice 6b).
+    for hidden in ["lsp", "enter_worktree", "exit_worktree"] {
         assert!(
             !names.contains(hidden),
             "expected '{hidden}' to be hidden without Capabilities::LOCAL_FS"
@@ -142,6 +145,9 @@ async fn remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_
         "open_document",
         "search_document",
         "read_image",
+        "apply_patch",
+        "multi_edit",
+        "cd",
     ] {
         assert!(
             names.contains(visible),
