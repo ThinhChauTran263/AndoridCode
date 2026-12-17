@@ -341,3 +341,7 @@
 - Xung dot p2_09_runtime_settings_tests.rs giai quyet: giu logic C1 (AVF unavailable) cua P3-05, ap dung unwrap_or_else cua clippy. Sau gop: invariants 0, anti-fake 0, fmt-regressions 0, p2_09 5/5, p2_06 14/14.
 - OBSERVATION (chua ket luan flaky chac chan): ws_bridge_terminal_spawn_write_data_and_close timeout 1 lan khi chay song song cargo test -p ac-backend -p ac-daemon; chay lai zcode_bridge_daemon_tests 3 lan 25/25 PASS, chay rieng 2 lan PASS. Test khong nam trong file bi gop doi. Can theo doi neu tai dien.
 - clippy --all-targets (-D warnings) exit 101: 7 file loi, TAT CA untouched boi cac lan gop va co trong baseline be7c09da (ssh_core_tests, kiri_router_e2e_tests, pack_installer_tests, phase3_backends_tests, p1_03_project_detector_tests, ac-agent lib 3 type_complexity). Evidence: MERGE-CLIPPY.
+
+
+### 2026-12-17T22:06:00+07:00 - [MERGE] swarm/ui gop xong (970fa559)
+- Xung dot runtime_settings.rs va p2_09 tests giai quyet: giu logic C1/C6 cua HEAD, bo hang AVF_DEFERRED_REASON trung (giu ban tieng Viet ma test UI androidTest yeu cau), rustfmt 2 file. Sau gop: invariants 0, play-compliance PASS, anti-fake 0, fmt-regressions 0, p2_09 7/7, ac-daemon test exit 0, clippy ac-daemon --lib -D warnings exit 0, secret scan sach. Evidence: MERGE-UI.
