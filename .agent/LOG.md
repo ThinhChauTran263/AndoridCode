@@ -394,3 +394,8 @@
 - BUG-14 (b528ee4ef): type alias ConnectorTokenResolver thay 3 kieu phuc tap trong ac-agent; clippy workspace -D warnings exit 0 (B-03 dong).
 - G-FULL sau sua: fmt-regressions 0, cargo ndk arm64+x86_64 exit 0, verify-16kb 20/20, web-ui preview-engine test 15/15 + build 0, gradle test + assemble 2 flavor 0, invariants/play-compliance/anti-fake 0, cargo test --workspace 781/0/1.
 - Con lai: kiem tra sideloadRelease khong co libproot*, quet secret toan evidence, FINAL_REPORT.
+
+## 2026-12-18 (redact + release check)
+- Redact: chuoi mau AWS trong tai lieu (AKIA...EXAMPLE) trong 5 file JSON clippy BUG-S3 (clippy sao chep tu fixture test production_features_tests.rs/security_tests.rs) doi thanh AKIA-AWS-DOC-EXAMPLE-REDACTED; JSON van hop le; quet secret evidence = 0. Khong sua fixture ma nguon.
+- Release: playRelease 0 libproot*/libtalloc*; sideloadRelease mang libproot/libtalloc/libandroid-shmem theo quyet dinh da chap nhan (DECISIONS D-031, muc sideloadRelease mang libproot CHON a); check-play-compliance (play release + -SideloadReleaseApkPath) exit 0; verify-16kb 20/20.
+- Luu y: lan chay check-play-compliance dau (exit 1) do truyen sai tham so (APK sideload vao -ApkPath), da chay lai dung.
