@@ -12,7 +12,7 @@ object FlavorCapabilities {
     const val FLAVOR_LABEL: String = "play"
 
     /** Backend duoc phep hien thi o Settings -> Runtime Environments trong ban play. */
-    val VISIBLE_RUNTIME_KINDS: Set<String> = setOf("instant", "avf_linux", "remote_ssh", "cloud_sandbox")
+    val VISIBLE_RUNTIME_KINDS: Set<String> = setOf("instant", "avf_linux", "remote_ssh")
 
     /** Nhom dung luong duoc phep hien thi o Settings -> Storage trong ban play. */
     val VISIBLE_STORAGE_GROUPS: Set<String> = setOf("pnpm_store", "esm_cache", "projects")
@@ -28,7 +28,6 @@ object FlavorCapabilities {
         "instant" -> R.string.runtime_kind_instant
         "avf_linux" -> R.string.runtime_kind_avf_linux
         "remote_ssh" -> R.string.runtime_kind_remote_ssh
-        "cloud_sandbox" -> R.string.runtime_kind_cloud_sandbox
         else -> null
     }
 

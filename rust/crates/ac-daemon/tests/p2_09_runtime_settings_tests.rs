@@ -8,7 +8,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use ac_backend::{AndroidRuntimePaths, BackendKind, RuntimeBackendStatus};
+use ac_backend::AndroidRuntimePaths;
 use ac_daemon::supervisor::{PROCESS_COUNT_BLOCK_THRESHOLD, PROCESS_COUNT_WARN_THRESHOLD};
 use ac_daemon::CoreDaemon;
 use ac_protocol::v1::{
@@ -64,17 +64,6 @@ async fn storage_usage(daemon: &CoreDaemon) -> StorageUsageResponse {
     }
 }
 
-fn state_str(status: &RuntimeBackendStatus) -> &'static str {
-    match status {
-        RuntimeBackendStatus::Ready => "ready",
-        RuntimeBackendStatus::NeedsSetup { .. } => "needs_setup",
-        RuntimeBackendStatus::Installing { .. } => "installing",
-        RuntimeBackendStatus::Degraded { .. } => "degraded",
-        RuntimeBackendStatus::Unavailable { .. } => "unavailable",
-        RuntimeBackendStatus::Error { .. } => "error",
-    }
-}
-
 fn write_bytes(path: &Path, len: usize) {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).expect("mkdir");
@@ -95,7 +84,13 @@ async fn play_flavor_never_lists_proot_local_pack_or_termux() {
     let (_tmp, daemon) = new_daemon();
     let resp = runtime_status(&daemon, "play").await;
     let kinds: BTreeSet<String> = resp.backends.iter().map(|b| b.kind.clone()).collect();
-    for hidden in ["local_pack", "external_termux", "proot_linux", "local_kiri"] {
+    for hidden in [
+        "local_pack",
+        "external_termux",
+        "proot_linux",
+        "local_kiri",
+        "cloud_sandbox",
+    ] {
         assert!(
             !kinds.contains(hidden),
             "play response must not contain {hidden}: {kinds:?}"
@@ -127,16 +122,18 @@ async fn sideload_reports_real_status_proot_unavailable_avf_matches_backend() {
         .iter()
         .find(|b| b.kind == "avf_linux")
         .expect("avf listed");
-    let real = daemon
-        .backend_router
-        .resolve(BackendKind::AvfLinux)
-        .expect("avf resolves")
-        .status()
-        .await;
+    // C1 (D-021): AVF deferred for v1 -> always unavailable, with a reason.
     assert_eq!(
-        avf.state,
-        state_str(&real),
-        "AVF state must mirror ExecutionBackend::status()"
+        avf.state, "unavailable",
+        "AVF must be reported Unavailable (C1)"
+    );
+    assert!(
+        !avf.detail.is_empty(),
+        "AVF unavailable must carry a reason"
+    );
+    assert!(
+        !resp.backends.iter().any(|b| b.kind == "cloud_sandbox"),
+        "Cloud must be hidden (C6)"
     );
 
     let ssh = resp

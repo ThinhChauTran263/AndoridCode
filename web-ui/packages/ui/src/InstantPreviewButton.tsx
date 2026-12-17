@@ -33,7 +33,6 @@ const TIER_LABELS: Record<string, string> = {
   avf_linux: "AVF Linux VM (T2B)",
   proot_linux: "PRoot Debian (T2A)",
   remote_ssh: "Remote SSH (T3)",
-  cloud_sandbox: "Cloud Sandbox (T3)",
 };
 
 export interface InstantPreviewButtonProps {
