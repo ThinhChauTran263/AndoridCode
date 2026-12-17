@@ -100,7 +100,7 @@ tasks:
       - ".agent/evidence/FIX-1/gfull/"
       - "scripts/check-fmt-regressions.ps1 (regression test, giữ trong G-FAST)"
     commits:
-      - "PENDING_SHA"
+      - "21be4d68"
     flags: []
 
   - id: BUG-1
