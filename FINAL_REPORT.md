@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-18. Nhánh `runtime-4-tier`, worktree `.worktrees/runtime-4-tier`. Bản đồng bộ: `.agent/FINAL_REPORT.md` trỏ về file này.
 
-> Trạng thái vòng chốt sổ: P3-05 và P2-10 CHƯA đóng. `emulator-5554` vẫn hiện màn hình `Enter PIN` (uiautomator, 2026-12-18 00:05) dù yêu cầu nói PIN đã tắt. Agent không đoán PIN, không xóa khóa. Xem mục 6 (BUG-11).
+> Trạng thái (cập nhật 2026-12-18 01:05): BUG-11 đã đóng (D-035 C13, cold-boot AVD, hết khóa PIN). P2-10 tiêu chí FastAPI/Go/Rust đã có log thật trên emulator-5554 nhưng P2-10 và P3-05 vẫn giữ trạng thái trong `tasks.yaml` vì còn thiếu máy arm64 16KB, S10 và HMR trong Browser app. Xem mục 10.
 
 ## 1. Bảng toàn bộ task P0..P4 và BUG/FIX
 
@@ -46,7 +46,7 @@ Cập nhật: 2026-12-18. Nhánh `runtime-4-tier`, worktree `.worktrees/runtime-
 | P2-07 | DONE [EMULATOR_ACCEPTED] | b61fb3e2, 9f4f535e | `.agent/evidence/MERGE-PROOT-CHAIN/check-anti-fake.log (+21)` |
 | P2-08 | DROPPED | - | `-` |
 | P2-09 | DONE [EMULATOR_UI_VERIFIED, UI_PARTIAL] | 20e8980d, a40c0a20, 9c68bdc5 | `.agent/evidence/P2-09/screens/p2-09-play-runtime-environments.png (+29)` |
-| P2-10 | NEEDS_DEVICE [PARTIAL_ACCEPTANCE, NEEDS_DEVICE, FASTAPI_GO_RUST_UNVERIFIED] | e329bee4 | `.agent/evidence/P2-10/ACCEPTANCE.md (+4)` |
+| P2-10 | NEEDS_DEVICE [PARTIAL_ACCEPTANCE, NEEDS_DEVICE] | e329bee4, 0a5b84fa4 | `.agent/evidence/P2-10/ACCEPTANCE.md (+8)`, `.agent/evidence/P2-10-live/` |
 | P3-01 | DONE | 182a9ef7, 3ff034d3, 1d01619b, 2916f536, b77b3eb4 | `.agent/evidence/P3-01/REPORT.md (+29)` |
 | P3-02 | DROPPED | - | `-` |
 | P3-03 | DONE | 7af9c845, 977db019, a023470b | `.agent/evidence/P3-03/final/ui-wasm-green.log (+23)` |
@@ -66,7 +66,9 @@ Cập nhật: 2026-12-18. Nhánh `runtime-4-tier`, worktree `.worktrees/runtime-
 | FIX-5 | DONE | 439c6682 | `.agent/evidence/FIX-5/REPORT.md (+9)` |
 | BUG-9 | OPEN [HUMAN_ACCEPT_REQUIRED] | - | `.agent/AUDIT-TABLES.md (+1)` |
 | BUG-10 | ACCEPTED_BASELINE | - | `.agent/evidence/G-FULL-FINAL/clippy-workspace.log (+1)` |
-| BUG-11 | OPEN [HUMAN_ACTION_REQUIRED] | - | `.agent/evidence/BUG-11/diagnostics.log (+1)` |
+| BUG-11 | DONE | 997a19493 | `.agent/evidence/BUG-11-fix/coldboot-diagnostics.log (+3)` |
+| BUG-13 | DONE | 997a19493 | `.agent/evidence/BUG-13/after-fix.log (+6)` |
+| BUG-14 | DONE | b528ee4ef | `.agent/evidence/BUG-14/clippy-workspace.log (+5)` |
 
 Nguồn: `.agent/tasks.yaml` (sinh tự động từ file này, không sửa tay).
 
@@ -104,7 +106,7 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 | 1 | Next.js được nhận diện, không crash | P1-03 | `.agent/evidence/P1-03/red-test.log` + test ProjectDetector | PASS ở mức test Rust (DONE trong tasks.yaml) |
 | 1 | REAL_CRASH_LINES = 0, cả sideload và play | P1-13 | `.agent/evidence/P1-13/*/acceptance-summary.log` | PASS trên emulator-5554 và S10 |
 | 2 | pnpm create vite, install, dev, PortDetector 5173, HMR trong Browser app | P0-04, P2-10 | `docs/spike/REPORT-dot0.md`, `.agent/evidence/P2-10/ACCEPTANCE.md` | PARTIAL: API 37 4KB VITE_HTTP=200. HMR thật trong Browser của app chưa chạy. P2-10 NEEDS_DEVICE |
-| 2 | FastAPI + Go/Rust biên dịch trong PRoot Debian | P2-10 | - | KHÔNG CÓ BẰNG CHỨNG (chưa chạy) |
+| 2 | FastAPI + Go/Rust biên dịch trong PRoot Debian | P2-10 | `.agent/evidence/P2-10-live/{fastapi,go,rust}-proot-app-process.log` | PASS trên emulator-5554 (x86_64, API 35, 4KB, sideloadDebug): uvicorn trả `{"ok":true,"fw":"fastapi"}`; go 1.19.8 và rustc 1.63/cargo 1.65 build và chạy; REAL_CRASH_LINES=0. Chưa thử arm64 16KB thật. |
 | 2 | Host SSH từ play và sideload: SftpFs, grep/git phía server, vite từ xa, preview HMR | P2-01..P2-05 | `.agent/evidence/P2-02/`, `P2-03/`, `P2-04/`, `P2-05/` | PASS ở mức host/daemon trên Docker sshd thật; UI trên máy thật UNVERIFIED |
 | 2 | verify-16kb PASS mọi .so, REAL_CRASH_LINES = 0 | P2-06, G-FULL | `G-FULL-FINAL-3/verify-16kb-*.log` | PASS 14/14 ELF; REAL_CRASH_LINES=0 từ log P1-13 cũ |
 | 3 | docker/vite trên Cloud Sandbox từ play | P3-02 | D-031 | DROPPED (Cloud hoãn v1) |
@@ -133,10 +135,10 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 - Podman chưa thử trên host thật (P3-01).
 - BUG-9 (S3, đã CHẤP NHẬN cho v1 theo D-033): `ToolDispatcher::new` giữ nguyên; `spill_dir`, `economizer_*`, `CrewCoordinator` dùng `workspace_root/.androidcode`, trên workspace remote là thư mục placeholder cục bộ. Backlog v2.
 - P4-02 và P4-05 chờ chạy `packs.yml` thật trên GitHub; chưa có số đo T1 nên chưa kiểm được mục tiêu >= 3x.
-- P2-10: thiếu bằng chứng FastAPI, Go build, Rust build trong PRoot và HMR thật trong Browser của app.
-- P3-05: chưa chụp màn hình onboarding sideload/play trên emulator (khóa PIN).
-- Baseline clippy (BUG-10, 385 lỗi / 55 distinct) và rustfmt drift (B-02) còn tồn tại; cổng chỉ chặn lỗi MỚI.
-- sshd test dùng chung: số tiến trình sshd-session tăng sau test workspace, có thể có phiên SSH chưa đóng (S3, chưa điều tra).
+- P2-10: FastAPI, Go, Rust trong PRoot đã có log thật trên emulator x86_64 4KB; còn thiếu HMR thật trong Browser của app, S10 (RF8M718CK6F không kết nối) và máy arm64 16KB.
+- P3-05: đã chụp màn hình chính của play và sideload sau cold-boot AVD (`.agent/evidence/P3-05/live/`), REAL_CRASH_LINES=0; chưa kiểm trên thiết bị thật.
+- Baseline clippy `--all-targets` (BUG-10, 385 lỗi / 55 distinct) và rustfmt drift (B-02) còn tồn tại; cổng chỉ chặn lỗi MỚI. `cargo clippy --workspace --lib -D warnings` nay exit 0 sau BUG-14.
+- sshd test dùng chung: nguyên nhân test rớt ngẫu nhiên là BUG-13 (exempt list không được ghi do quoting PowerShell 5.1, container thiếu git), đã sửa. `sshd-session` = 0 trước và sau `cargo test --workspace` (BUG-12 không mở).
 - Ổ D gần đầy: `rust/target` khoảng 80 GB.
 - Bước no-proot-in-apks cũ của G-FULL-FINAL-2 không kiểm thật; đã thay bằng quy tắc D-033.
 
@@ -144,9 +146,9 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 
 | Mục | Trạng thái | Chẩn đoán |
 |---|---|---|
-| BUG-11 (S2, môi trường) emulator-5554 khóa PIN | OPEN | `dumpsys window`: `isKeyguardShowing=true`, `mCurrentFocus=NotificationShade`; uiautomator thấy `keyguard_pin_view` + text `Enter PIN`; `locksettings get-disabled` = false; `locksettings verify` báo Credential null. Vuốt/wake không mở được. Không đoán PIN, không xóa khóa. Cần con người mở khóa hoặc đưa PIN, hoặc cho phép cold-boot AVD với `-wipe-data`. |
-| P3-05 | NEEDS_DEVICE [EMULATOR_BLOCKED] | Bị BUG-11 chặn. Cần chụp onboarding sideload/play, smoke `MainActivity` (REAL_CRASH_LINES=0), rồi gỡ app test. |
-| P2-10 | NEEDS_DEVICE | Bị BUG-11 chặn: FastAPI+uvicorn, go build, cargo build, vite HMR trong Browser app. S10 (RF8M718CK6F) không kết nối. |
+| BUG-11 (S2, môi trường) emulator-5554 khóa PIN | DONE | Con người cho phép cold-boot AVD (D-035 C13); `-wipe-data` xong, hết khóa PIN, play và sideload khởi động sạch. Lưu ý applicationId sideload là `dev.androidcode.app.sideload`. |
+| P3-05 | theo `tasks.yaml` | Hết bị chặn bởi BUG-11. Đã có ảnh màn hình chính play/sideload và smoke REAL_CRASH_LINES=0 trong `.agent/evidence/P3-05/live/`. Trạng thái cuối do `tasks.yaml` quyết định. |
+| P2-10 | NEEDS_DEVICE | FastAPI, go build, cargo build đã có log thật. Còn thiếu: vite HMR trong Browser app, S10 (không kết nối), máy arm64 16KB, Android 16/17 thật. |
 | packs.yml | Chờ con người | `origin/main` chỉ có `build-runtime-packs.yml` và `ci-rust-android.yml`; cần đưa `packs.yml` lên `main` rồi Run workflow. |
 | Nâng tài liệu v1.2 | Đang làm | Kế hoạch và Thiết kế nâng v1.2 theo hiện trạng, kèm nhật ký thay đổi; UNVERIFIED đã xử lý ở `.agent/DISCREPANCIES.md`. |
 
@@ -185,3 +187,23 @@ Ghi chú:
 - 1 test `ignored` trong `cargo test` cần đối chiếu với baseline trước khi coi là có sẵn từ trước; `check-anti-fake` exit 0.
 - Quét secret trong `.agent/evidence/**`: 0 secret thật. Các điểm khớp mẫu `AKIA...` (5 file clippy JSON) và `BEGIN ... PRIVATE KEY` (16 file log fmt) đều là chuỗi giả/placeholder `[REDACTED_*]` của test redaction bị in lại trong diff rustfmt/clippy, không có thân khóa PEM. Chi tiết: `secret-scan.md`.
 - Test `ignored` duy nhất là `live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku` (cần proxy `.env.test`, chạy bằng `--ignored`); đây là test live có chủ đích, không phải test bị vô hiệu hóa để qua cổng.
+
+## 10. Cổng cuối G-FULL-FINAL-5 (2026-12-18, sau BUG-13 và BUG-14)
+
+PASS/FAIL lấy từ exit code. Evidence: `.agent/evidence/FINAL-GFULL/`, `.agent/evidence/BUG-14/`.
+
+| Cổng | Kết quả |
+| --- | --- |
+| `cargo clippy --workspace --lib -- -D warnings` | exit 0 sau BUG-14 (type alias `ConnectorTokenResolver`, không thêm `allow`); trước đó exit 101 do 3 lỗi `type_complexity` (B-03) |
+| `cargo test --workspace --no-fail-fast` (Docker sshd thật, `ANDROIDCODE_TEST_SSH_REQUIRED=1`) | exit 0, 781 passed, 0 failed, 1 ignored; `sshd-session` = 0 trước và sau |
+| `check-fmt-regressions.ps1` | exit 0 |
+| `cargo ndk` arm64-v8a + x86_64 (jni, pty) | exit 0 |
+| `verify-16kb.ps1` jniLibs, APK debug, APK release | exit 0, 20/20 ELF |
+| web-ui preview-engine typecheck, test, build | exit 0, 15/15 test |
+| gradle test + `assembleSideloadDebug` + `assemblePlayDebug` | exit 0 |
+| gradle `assembleSideloadRelease` + `assemblePlayRelease` | exit 0; play = 0 `libproot*`/`libtalloc*`; sideload = 6 file (+ `libandroid-shmem`) theo D-033 |
+| `check-play-compliance.ps1` debug và release (`-SideloadReleaseApkPath`) | exit 0, 0 vi phạm |
+| `check-invariants.ps1`, `check-anti-fake.ps1` | exit 0 |
+| Quét secret `.agent/evidence/**` | 0 khớp sau khi thay chuỗi mẫu AWS trong tài liệu (5 file clippy JSON, JSON vẫn hợp lệ) |
+
+Ghi chú: lần chạy `check-play-compliance` đầu trên release trả exit 1 do truyền sai tham số (APK sideload vào `-ApkPath`); đã chạy lại đúng. Chưa chạy lại `cargo clippy --all-targets` và `cargo fmt --all --check` trong vòng này; hai mục đó vẫn là baseline đã duyệt (BUG-10, B-02).
