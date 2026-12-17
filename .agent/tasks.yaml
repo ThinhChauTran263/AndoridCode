@@ -1228,16 +1228,44 @@ tasks:
     phase: 2
     depends: [P0-08, P1-04, P1-06]
     gate: HG-2
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 3.1, Phụ lục C.1, C.2, C.5", "Kế hoạch 4.3.1, Đợt 2"]
     dod:
       - "Chỉ mở nếu HG-2 chốt T2A=Go (No-go -> DROPPED)"
       - "ProotLinuxBackend hoàn chỉnh, jniLibs 16KB chỉ ở sideload (I-1, I-3), fake-proc, ac-setup-debian.sh, ac-install kiểm SHA-256"
-    evidence: []
-    commits: []
-    flags: []
-    notes: "Mo khoa theo D-031 (C2): HG-2 chot T2A=GO co dieu kien, cuoi cung gan co EMULATOR_ACCEPTED khi xong."
+    evidence:
+      - ".agent/evidence/MERGE-P2-06/check-anti-fake.log"
+      - ".agent/evidence/MERGE-P2-06/check-invariants.log"
+      - ".agent/evidence/MERGE-P2-06/clippy-ac-backend-lib-merged.log"
+      - ".agent/evidence/MERGE-P2-06/fmt-merged-full.log"
+      - ".agent/evidence/MERGE-P2-06/fmt-merged.log"
+      - ".agent/evidence/MERGE-P2-06/test-ac-backend-merged.log"
+      - ".agent/evidence/MERGE-P2-06/test-p2_06-merged.log"
+      - ".agent/evidence/MERGE-P2-06/verify-16kb-main-default-scan.log"
+      - ".agent/evidence/MERGE-P2-06/verify-16kb-sideload-jniLibs.log"
+      - ".agent/evidence/P2-06/RESULT.md"
+      - ".agent/evidence/P2-06/anti-fake.log"
+      - ".agent/evidence/P2-06/check-invariants.log"
+      - ".agent/evidence/P2-06/gfast-clippy-lib.log"
+      - ".agent/evidence/P2-06/gfast-clippy-p2_06-test.log"
+      - ".agent/evidence/P2-06/gfast-clippy.log"
+      - ".agent/evidence/P2-06/gfast-fmt.log"
+      - ".agent/evidence/P2-06/gfast-test-ac-backend.log"
+      - ".agent/evidence/P2-06/gradle-assemble.log"
+      - ".agent/evidence/P2-06/green-after-impl.log"
+      - ".agent/evidence/P2-06/jnilibs.sha256"
+      - ".agent/evidence/P2-06/play-compliance-final.log"
+      - ".agent/evidence/P2-06/play-compliance.log"
+      - ".agent/evidence/P2-06/red-before-impl.log"
+      - ".agent/evidence/P2-06/test-check-invariants.log"
+      - ".agent/evidence/P2-06/test-verify-16kb.log"
+      - ".agent/evidence/P2-06/verify-16kb-apks.log"
+      - ".agent/evidence/P2-06/verify-16kb-jnilibs-final.log"
+      - ".agent/evidence/P2-06/verify-16kb-jnilibs.log"
+    commits: ["6f140a15", "ccbf297b", "ab7ebe74"]
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-031 (C2, C5): T2A=GO co dieu kien. Co EMULATOR_ACCEPTED: arm64 tren may that 16KB chua thu; PRoot launch rootfs Debian tren thiet bi chua chay trong task nay (chi unit test argv/env). Rui ro kernel OEM khac emulator ghi vao FINAL_REPORT.md. fmt/clippy --all-targets do la baseline co san (1623 diff fmt, khong nam trong file P2-06)."
 
   - id: P2-07
     type: feature

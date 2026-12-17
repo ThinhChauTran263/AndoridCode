@@ -6,7 +6,7 @@
 - **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).
 - **Tong so task:** 58 - ACCEPTED_BASELINE 1, DONE 40, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 7
 - **DROPPED:** P0-05, P2-08, P3-02
-- **TODO (da mo khoa):** P2-06, P2-07, P2-10, P3-05, P4-02, P4-04, P4-05
+- **TODO (da mo khoa):** P2-07, P2-10, P3-05, P4-02, P4-04, P4-05
 - **NEEDS_DEVICE:** P0-06, P2-05, P2-09, P3-01, P3-03, P4-03
 - **IN_PROGRESS / BLOCKED:** (khong) / (khong)
 - **BUG/FIX chua DONE:** BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)

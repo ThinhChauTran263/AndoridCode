@@ -6,7 +6,7 @@
 ## 0. HIEN TRANG HIEN TAI (uu tien hon cac muc 1-7 ben duoi, la lich su)
 
 - Quyet dinh: D-031 - DROPPED P0-05, P2-08, P3-02; T2A = GO co dieu kien (EMULATOR_ACCEPTED); P0-04 va P0-08 DONE; bo php-wasm/kiri; baseline clippy+fmt duoc duyet.
-- Task: ACCEPTED_BASELINE 1, DONE 40, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 7. TODO da mo khoa: P2-06, P2-07, P2-10, P3-05, P4-02, P4-04, P4-05.
+- Task: ACCEPTED_BASELINE 1, DONE 41, DROPPED 3, NEEDS_DEVICE 6, OPEN 1, TODO 6. TODO da mo khoa: P2-07, P2-10, P3-05, P4-02, P4-04, P4-05.
 - BUG/FIX chua DONE: BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE). BUG-9 CHUA SUA, can con nguoi chap nhan.
 - Con nguoi can lam: xem `.agent/HUMAN_REQUEST.md`.
 - **Swarm dang chay (theo dieu phoi):** ui-p3-03, p4-03-termux, p4-02-packkey, p2-10-wiring, p3-05-android-cleanup, proot-chain, clippy-baseline.
@@ -128,7 +128,7 @@
 
 - **I-1..I-11** nguyên văn từ Prompt:
   - `play` APK (`dev.androidcode.app`): ZERO `libproot*`, `libtalloc*`, `com.termux` permission/queries, tải/chạy ELF/pack/rootfs, nút dẫn tải APK ngoài.
-  - `sideloadRelease` APK (`dev.androidcode.app.sideload`): ZERO `libproot*`/`libtalloc*` (chưa mở `P2-06`).
+  - `sideloadRelease` APK (`dev.androidcode.app.sideload`): ZERO `libproot*`/`libtalloc*` (lịch sử, trước P2-06; từ ccbf297b sideload có libproot* 16KB, bản play vẫn ZERO).
   - Mọi `.so` build với `-Wl,-z,max-page-size=16384`; `scripts/verify-16kb.ps1` PASS 100%.
   - ZERO secret trong code, git, `.agent/evidence/**`, log, test fixture (khóa test SSH sinh tạm trong `.agent/tmp/` đã gitignore).
   - `HostKeyMismatch` luôn chặn cứng, không có cờ bypass mặc định (I-8).

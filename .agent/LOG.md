@@ -332,3 +332,6 @@
 
 ### 2026-12-17T21:46:24+07:00 - [DOCS] ghi quyet dinh PHAN C (D-031)
 - DROPPED P0-05/P2-08/P3-02; P0-04, P0-08 DONE + EMULATOR_ACCEPTED (evidence C2 da gop ed47d8f1); mo BUG-9 (S3 OPEN) va BUG-10 (S3 ACCEPTED_BASELINE); viet lai HUMAN_REQUEST.md, dau STATE.md, HANDOFF.md. Khong doi ma nguon.
+
+### 2026-12-17T21:58:00+07:00 - [P2-06] DONE + EMULATOR_ACCEPTED (gop swarm/proot-chain)
+- Gop 6f140a15 thanh ccbf297b theo D-031 (C2/C5). Sau gop: check-invariants 0, check-anti-fake 0, verify-16kb sideload jniLibs 8/8 PASS, p2_06 14/14, ac-backend test 0, clippy ac-backend --lib -D warnings 0. fmt exit 1 = baseline 1623 diff (khong nam trong file P2-06). Play khong co libproot*. Evidence: P2-06, MERGE-P2-06.
