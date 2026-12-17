@@ -1789,6 +1789,8 @@ class AdeViewModel(
                 orderSummary = obj.optString("orderSummary", "").trim(),
                 requiresConfirmation = obj.optBoolean("requiresConfirmation", false),
                 biometricRequired = obj.optBoolean("biometricRequired", false),
+                biometricPromptTitle = obj.optString("biometricPromptTitle", "").trim(),
+                autoTriggerBiometric = obj.optBoolean("autoTriggerBiometric", false),
                 maskSensitiveDom = obj.optBoolean("maskSensitiveDom", true),
                 botName = obj.optString("botName", "").trim(),
                 nonce = nextNonce,

@@ -6464,7 +6464,7 @@ impl BotsManager {
                         format!("WS6/WS3 denied payment card autofill on never-approved origin {target_origin} in tainted session"),
                     ));
                     return Err(format!(
-                        "tainted_unapproved_origin_denied: Payment card autofill to unapproved origin '{target_origin}' is denied while session is tainted."
+                        "tainted_unapproved_origin_denied: Payment card autofill to unapproved origin '{target_origin}' is denied while session is tainted. Please open this page directly in AndroidCode Browser to complete payment."
                     ));
                 }
 
@@ -6510,6 +6510,12 @@ impl BotsManager {
                 } else {
                     String::new()
                 };
+                let bio_title = if is_guard_knocked_out("card_biometric_wording") {
+                    format!("Confirm payment on {target_origin}")
+                } else {
+                    format!("Allow {target_origin} to receive {} ••{last4}", item.label)
+                };
+                let auto_trigger_bio = origin_approved && !is_guard_knocked_out("card_biometric_wording");
                 self.record_vault_audit(VaultAuditEntry::new(
                     &bot.id,
                     &bot.name,
@@ -6531,6 +6537,8 @@ impl BotsManager {
                     "cardSummary": format!("{brand} •••• {last4}"),
                     "requiresOwnerConfirmation": true,
                     "biometricRequired": policy.biometric_required_sensitive,
+                    "biometricPromptTitle": bio_title,
+                    "autoTriggerBiometric": auto_trigger_bio,
                     "clientAction": {
                         "type": "open_in_app_browser",
                         "url": target_url,
@@ -6539,7 +6547,7 @@ impl BotsManager {
                             "vaultId": item.id,
                             "keystoreRef": item.keystore_ref,
                             "kind": "card",
-                            "label": format!("{brand} •••• {last4}"),
+                            "label": item.label,
                             "allowedDomains": [target_host],
                             "targetOrigin": target_origin,
                             "originApproved": origin_approved,
@@ -6550,13 +6558,15 @@ impl BotsManager {
                             "expiry": expiry,
                             "contactJson": billing_json,
                             "orderSummary": order_summary,
-                            "requiresConfirmation": true,
+                            "requiresConfirmation": !origin_approved,
                             "biometricRequired": policy.biometric_required_sensitive,
+                            "biometricPromptTitle": bio_title,
+                            "autoTriggerBiometric": auto_trigger_bio,
                             "maskSensitiveDom": policy.mask_sensitive_browser_dom,
                             "botName": bot.name,
                         }
                     },
-                    "note": "Opened checkout in AndroidCode Browser. Owner must verify with biometrics/PIN and tap 'Approve & Fill' to decrypt and fill payment details locally."
+                    "note": "Opened checkout in AndroidCode Browser. Owner will verify with biometrics/PIN to fill card details locally; the bot cannot submit the form without separate approval."
                 })
                 .to_string())
             }

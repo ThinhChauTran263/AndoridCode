@@ -7,6 +7,7 @@ license.workspace = true
 [features]
 default = []
 knockout = []
+v21_2_d2_test_harness = []
 
 [[bin]]
 name = "androidcode-cored"

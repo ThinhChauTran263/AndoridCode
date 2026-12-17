@@ -8,6 +8,10 @@ license.workspace = true
 name = "androidcode"
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = []
+v21_2_d2_test_harness = ["ac-daemon/v21_2_d2_test_harness"]
+
 [dependencies]
 ac-backend = { path = "../ac-backend" }
 ac-daemon = { path = "../ac-daemon" }

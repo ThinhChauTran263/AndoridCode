@@ -249,6 +249,8 @@ data class VaultBrowserAutofillState(
     val orderSummary: String = "",
     val requiresConfirmation: Boolean = false,
     val biometricRequired: Boolean = false,
+    val biometricPromptTitle: String = "",
+    val autoTriggerBiometric: Boolean = false,
     val maskSensitiveDom: Boolean = true,
     val botName: String = "",
     val nonce: Int = 0,

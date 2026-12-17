@@ -358,6 +358,7 @@ fun PreviewScreen(
     var vaultFillEmbargoUrl by remember { mutableStateOf("") }
     var cardFillOrigin by remember { mutableStateOf("") }
     var userOnlyBankVerificationActive by remember { mutableStateOf(false) }
+    var autoTriggeredVaultNonce by remember { mutableIntStateOf(-1) }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -1163,8 +1164,110 @@ fun PreviewScreen(
 
         // Mediated Hardware-Encrypted Vault Auto-Fill Bar (raw secrets decrypted ONLY in native memory)
         val pendingVault = state.pendingVaultAutofill
+        val invokeVaultFill: (VaultBrowserAutofillState) -> Unit = { targetVault ->
+            val wv = webViewRef
+            if (wv == null) {
+                vaultStatusMessage = "Wait for the page to load before filling."
+                vaultStatusIsError = true
+            } else {
+                val liveUrl = wv.url ?: activeTab.url
+                val liveLow = liveUrl.trim().lowercase()
+                val liveHost = extractBrowserHost(liveUrl)
+                val liveOrigin = extractBrowserOrigin(liveUrl)
+                if (liveLow.isBlank() ||
+                    liveLow.startsWith("about:") ||
+                    liveLow.startsWith("data:") ||
+                    liveLow.startsWith("javascript:") ||
+                    liveLow.startsWith("blob:")
+                ) {
+                    vaultStatusMessage = "Blocked: opaque_origin ($liveUrl) cannot receive Vault autofill."
+                    vaultStatusIsError = true
+                } else if (targetVault.allowedDomains.isNotEmpty() &&
+                    !vaultHostMatchesAllowed(liveHost, targetVault.allowedDomains)
+                ) {
+                    vaultStatusMessage = "Blocked: current domain ($liveHost) does not match this Vault entry."
+                    vaultStatusIsError = true
+                } else {
+                    val executeFill: (String?) -> Unit = { authNote ->
+                        val script = buildMediatedVaultAutofillJs(targetVault, secretStore)
+                        if (script == null) {
+                            vaultStatusMessage = "Could not decrypt Vault entry from Android Keystore. Re-save it in Settings → Vault."
+                            vaultStatusIsError = true
+                        } else {
+                            wv.evaluateJavascript(script) { rawResult ->
+                                val unquoted = rawResult?.trim()?.trim('"')?.replace("\\\"", "\"") ?: ""
+                                val parsedObj = runCatching { org.json.JSONObject(unquoted) }.getOrNull()
+                                val errCode = parsedObj?.optString("error", "").orEmpty()
+                                val count = parsedObj?.optInt("filled", 0) ?: unquoted.toIntOrNull() ?: 0
+                                if (errCode.isNotBlank()) {
+                                    vaultStatusMessage = "Blocked ($errCode): refused unsafe frame or opaque origin."
+                                    vaultStatusIsError = true
+                                } else if (count > 0) {
+                                    vaultFillEmbargoActive = true
+                                    vaultFillEmbargoUrl = liveUrl
+                                    if (targetVault.kind == "card") {
+                                        cardFillOrigin = liveOrigin
+                                        dev.androidcode.app.connectors.AgentNotificationListener.freezeReadsForDuration()
+                                    }
+                                    val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
+                                    vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
+                                    vaultStatusIsError = false
+                                } else {
+                                    vaultStatusMessage = "Could not find matching visible form fields yet. Tap the sign-in/checkout form and retry."
+                                    vaultStatusIsError = true
+                                }
+                            }
+                        }
+                    }
+
+                    if (targetVault.biometricRequired || targetVault.kind == "card") {
+                        val displayOrigin = targetVault.targetOrigin.ifBlank { liveOrigin.ifBlank { liveHost } }
+                        val promptTitle = targetVault.biometricPromptTitle.ifBlank {
+                            "Allow $displayOrigin to receive ${targetVault.label}"
+                        }
+                        VaultBiometricGate.authenticate(
+                            context = context,
+                            title = promptTitle,
+                            subtitle = "Zero-Trust Vault fills fields locally only; you control any checkout button.",
+                            onAuthenticated = { method, deviceSecure ->
+                                val note = if (deviceSecure) "verified via $method" else "verified"
+                                executeFill(note)
+                            },
+                            onDenied = { reason ->
+                                vaultStatusMessage = "Verification cancelled: $reason"
+                                vaultStatusIsError = true
+                            },
+                        )
+                    } else {
+                        executeFill(null)
+                    }
+                }
+            }
+        }
+
+        // FX-G5 (RT-29b/c/f): On an already-approved card origin, trigger the single biometric
+        // sheet automatically once the page finishes loading (no extra Approve & Fill sheet).
+        LaunchedEffect(pendingVault?.nonce, activeTab.isLoading, activeTab.url) {
+            val pv = pendingVault ?: return@LaunchedEffect
+            if (activeTab.isLoading || webViewRef == null) return@LaunchedEffect
+            if (pv.kind != "card" || !pv.originApproved || !pv.autoTriggerBiometric || pv.requiresOriginApproval) {
+                return@LaunchedEffect
+            }
+            if (autoTriggeredVaultNonce == pv.nonce) return@LaunchedEffect
+            val liveUrl = webViewRef?.url?.takeIf { it.isNotBlank() } ?: activeTab.url
+            val liveOrigin = extractBrowserOrigin(liveUrl)
+            if (pv.targetOrigin.isNotBlank() && liveOrigin != pv.targetOrigin) return@LaunchedEffect
+            autoTriggeredVaultNonce = pv.nonce
+            invokeVaultFill(pv)
+        }
+
+        val showVaultBanner = pendingVault != null && (
+            !pendingVault.autoTriggerBiometric ||
+                pendingVault.requiresOriginApproval ||
+                vaultStatusMessage != null
+            )
         AnimatedVisibility(
-            visible = pendingVault != null,
+            visible = showVaultBanner,
             enter = expandVertically(tween(200)) + fadeIn(tween(180)),
             exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
         ) {
@@ -1181,83 +1284,7 @@ fun PreviewScreen(
                     domainVerified = domainVerified,
                     statusMessage = vaultStatusMessage,
                     statusIsError = vaultStatusIsError,
-                    onFillClick = {
-                        val wv = webViewRef
-                        if (wv == null) {
-                            vaultStatusMessage = "Wait for the page to load before filling."
-                            vaultStatusIsError = true
-                            return@VaultAutofillBanner
-                        }
-                        val liveUrl = wv.url ?: activeTab.url
-                        val liveLow = liveUrl.trim().lowercase()
-                        if (liveLow.isBlank() ||
-                            liveLow.startsWith("about:") ||
-                            liveLow.startsWith("data:") ||
-                            liveLow.startsWith("javascript:") ||
-                            liveLow.startsWith("blob:")
-                        ) {
-                            vaultStatusMessage = "Blocked: opaque_origin ($liveUrl) cannot receive Vault autofill."
-                            vaultStatusIsError = true
-                            return@VaultAutofillBanner
-                        }
-                        val liveHost = extractBrowserHost(liveUrl)
-                        if (pendingVault.allowedDomains.isNotEmpty() &&
-                            !vaultHostMatchesAllowed(liveHost, pendingVault.allowedDomains)
-                        ) {
-                            vaultStatusMessage = "Blocked: current domain ($liveHost) does not match this Vault entry."
-                            vaultStatusIsError = true
-                            return@VaultAutofillBanner
-                        }
-                        val executeFill: (String?) -> Unit = { authNote ->
-                            val script = buildMediatedVaultAutofillJs(pendingVault, secretStore)
-                            if (script == null) {
-                                vaultStatusMessage = "Could not decrypt Vault entry from Android Keystore. Re-save it in Settings → Vault."
-                                vaultStatusIsError = true
-                            } else {
-                                wv.evaluateJavascript(script) { rawResult ->
-                                    val unquoted = rawResult?.trim()?.trim('"')?.replace("\\\"", "\"") ?: ""
-                                    val parsedObj = runCatching { org.json.JSONObject(unquoted) }.getOrNull()
-                                    val errCode = parsedObj?.optString("error", "").orEmpty()
-                                    val count = parsedObj?.optInt("filled", 0) ?: unquoted.toIntOrNull() ?: 0
-                                    if (errCode.isNotBlank()) {
-                                        vaultStatusMessage = "Blocked ($errCode): refused unsafe frame or opaque origin."
-                                        vaultStatusIsError = true
-                                    } else if (count > 0) {
-                                        vaultFillEmbargoActive = true
-                                        vaultFillEmbargoUrl = liveUrl
-                                        if (pendingVault.kind == "card") {
-                                            cardFillOrigin = extractBrowserOrigin(liveUrl)
-                                            dev.androidcode.app.connectors.AgentNotificationListener.freezeReadsForDuration()
-                                        }
-                                        val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
-                                        vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
-                                        vaultStatusIsError = false
-                                    } else {
-                                        vaultStatusMessage = "Could not find matching visible form fields yet. Tap the sign-in/checkout form and retry."
-                                        vaultStatusIsError = true
-                                    }
-                                }
-                            }
-                        }
-
-                        if (pendingVault.biometricRequired || pendingVault.kind == "card") {
-                            VaultBiometricGate.authenticate(
-                                context = context,
-                                title = "Verify to fill ${pendingVault.label}",
-                                subtitle = "Zero-Trust Vault decrypts locally only after owner verification",
-                                onAuthenticated = { method, deviceSecure ->
-                                    val note = if (deviceSecure) "verified via $method" else "verified"
-                                    executeFill(note)
-                                },
-                                onDenied = { reason ->
-                                    vaultStatusMessage = "Verification cancelled: $reason"
-                                    vaultStatusIsError = true
-                                },
-                            )
-                        } else {
-                            executeFill(null)
-                        }
-                    },
+                    onFillClick = { invokeVaultFill(pendingVault) },
                     onDoneReturn = {
                         runCatching { CookieManager.getInstance().flush() }
                         onClearVaultAutofill()

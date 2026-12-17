@@ -19263,6 +19263,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let pkg = arg_str(&param, &["sourcePackage", "packageName"]).unwrap_or("");
                 Ok(RpcValue::from_json(self.bots.record_notification_read_taint(bid, pkg)))
             }
+            #[cfg(feature = "v21_2_d2_test_harness")]
+            "bots.armTestCardFillGate" => {
+                let bid = arg_str(&param, &["botId"]).unwrap_or("");
+                let origin = arg_str(&param, &["origin"]).unwrap_or("http://10.0.2.2:8899");
+                let doc_id = arg_str(&param, &["documentId"]).unwrap_or("doc_test");
+                self.bots.arm_card_fill_action_gate(bid, origin, doc_id);
+                Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "armed": true, "origin": origin })))
+            }
             "bots.clearVaultFillEmbargo" => {
                 let bid = arg_str(&param, &["botId"]).unwrap_or("");
                 self.bots.clear_vault_fill_embargo(bid);

@@ -3140,23 +3140,32 @@ impl BotsManager {
                     .next()
                     .unwrap_or("");
                 let harness_allowed_host = {
-                    #[cfg(any(test, debug_assertions))]
+                    #[cfg(any(test, debug_assertions, feature = "v21_2_d2_test_harness"))]
                     {
-                        let env_match = std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS")
-                            .ok()
-                            .map(|csv| {
-                                csv.split(',')
-                                    .map(|h| h.trim().to_ascii_lowercase())
-                                    .any(|h| !h.is_empty() && h == host_part)
-                            })
-                            .unwrap_or(false);
-                        #[cfg(target_os = "android")]
-                        let emu_host = host_part == "10.0.2.2";
-                        #[cfg(not(target_os = "android"))]
+                        let env_match = {
+                            #[cfg(any(test, debug_assertions))]
+                            {
+                                std::env::var("AC_V21_HARNESS_ALLOW_TEST_HOSTS")
+                                    .ok()
+                                    .map(|csv| {
+                                        csv.split(',')
+                                            .map(|h| h.trim().to_ascii_lowercase())
+                                            .any(|h| !h.is_empty() && h == host_part)
+                                    })
+                                    .unwrap_or(false)
+                            }
+                            #[cfg(not(any(test, debug_assertions)))]
+                            {
+                                false
+                            }
+                        };
+                        #[cfg(any(target_os = "android", feature = "v21_2_d2_test_harness"))]
+                        let emu_host = host_part == "10.0.2.2" || host_part == "192.168.1.19";
+                        #[cfg(not(any(target_os = "android", feature = "v21_2_d2_test_harness")))]
                         let emu_host = false;
                         env_match || emu_host
                     }
-                    #[cfg(not(any(test, debug_assertions)))]
+                    #[cfg(not(any(test, debug_assertions, feature = "v21_2_d2_test_harness")))]
                     {
                         false
                     }
