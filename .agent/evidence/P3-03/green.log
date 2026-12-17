@@ -1,0 +1,29 @@
+
+ RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03/web-ui/packages/wasm-runtime
+
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 defaults > keeps the Design Doc §1.9 defaults: 60 s timeout, 1 MB output 1ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 Python (Pyodide) > runs a small script and returns stdout + last-expression value 1378ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 Python (Pyodide) > reports Python exceptions as ok=false with the traceback 1073ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 Python (Pyodide) > terminates a hung worker after the (shortened) timeout and recovers 3883ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 Python (Pyodide) > caps output at 1 MB and marks the truncation 1149ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 SQLite (sql.js) > executes DDL/DML and prints the SELECT result 80ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 SQLite (sql.js) > keeps database state across runs on the same host 69ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 SQLite (sql.js) > reports SQL errors 68ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 Postgres (PGlite) > runs a query against in-memory Postgres 1203ms
+ ✓ |wasm-runtime| test/p3_03_runtimes.test.ts > P3-03 PHP (php-wasm licence gate) > rejects php with an explicit RUNTIME_UNAVAILABLE error instead of faking output 37ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > CappedOutput / clampTimeoutMs > truncates on byte budget without splitting a UTF-8 code point 1ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > CappedOutput / clampTimeoutMs > never lets a caller exceed the 60 s ceiling 0ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > run_wasm tool > validates input 1ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > run_wasm tool > runs real Python through the tool and returns a structured result 1275ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > run_wasm tool > returns ok=false with an error for invalid input instead of throwing 0ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > Terminal REPL > python> keeps state across lines and echoes values 1265ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > Terminal REPL > sqlite> buffers until ';' and supports backspace 62ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > Terminal REPL > uses psql> for postgres 0ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > bundled asset integrity (I-1 local assets, I-7 SHA-256 pin) > pins every shipped asset to the installed package bytes 111ms
+ ✓ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts > bundled asset integrity (I-1 local assets, I-7 SHA-256 pin) > rejects tampered bytes 14ms
+
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Start at  15:40:29
+   Duration  12.14s (transform 70ms, setup 0ms, import 118ms, tests 11.68s, environment 0ms)
+
