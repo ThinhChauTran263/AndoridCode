@@ -380,9 +380,10 @@ pub fn is_file_tainted(storage: &Storage, path: &str) -> bool {
         .any(|entry| norm.ends_with(&format!("/{entry}")) || entry.ends_with(&format!("/{norm}")))
 }
 
-/// Detects whether a terminal shell command performs network I/O (RT-07d)
-/// so its output marks the session untrusted/tainted.
-pub fn detect_terminal_network_activity(command: &str) -> Option<&'static str> {
+/// Legacy V21 blocklist retained strictly behind `--features knockout` + `AC_KNOCKOUT=terminal_taint_allowlist`
+/// so Phase E knockout proves `RT-07f` catches reversion to a permissive command-name blocklist.
+#[cfg(feature = "knockout")]
+fn legacy_v21_terminal_blocklist(command: &str) -> Option<&'static str> {
     let low = command.to_ascii_lowercase();
     let patterns: &[(&str, &str)] = &[
         ("curl ", "terminal_network:curl"),
@@ -412,6 +413,212 @@ pub fn detect_terminal_network_activity(command: &str) -> Option<&'static str> {
         }
     }
     None
+}
+
+/// Splits a simple single-command line into tokens respecting matching single/double quotes.
+/// Returns `None` on unbalanced quotes or shell escape tricks (fail-closed -> untrusted).
+fn split_simple_shell_tokens(command: &str) -> Option<Vec<String>> {
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    let mut in_single = false;
+    let mut in_double = false;
+    let mut chars = command.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\'' if !in_double => {
+                in_single = !in_single;
+            }
+            '"' if !in_single => {
+                in_double = !in_double;
+            }
+            '\\' if !in_single => {
+                // Reject escapes outside single quotes (prevents \x63url or metachar obfuscation)
+                return None;
+            }
+            c if c.is_whitespace() && !in_single && !in_double => {
+                if !cur.is_empty() {
+                    tokens.push(std::mem::take(&mut cur));
+                }
+            }
+            _ => cur.push(c),
+        }
+    }
+    if in_single || in_double {
+        return None;
+    }
+    if !cur.is_empty() {
+        tokens.push(cur);
+    }
+    Some(tokens)
+}
+
+/// FX6 (F6 / RT-07f): Default-UNTRUSTED terminal taint classifier.
+///
+/// Every terminal command's output taints the session UNLESS:
+/// 1. It is a single simple command with ZERO shell composition/redirection/substitution
+///    (`|`, `;`, `&`, `\n`, `` ` ``, `$(`, `<`, `>`, `$`, `%`, `/dev/tcp`, URLs),
+/// 2. Its executable is on the strict local-only allowlist (read-only workspace/system commands,
+///    read-only `git` subcommands without `-c`, local file readers on UNTAINTED files only, or
+///    explicitly `--offline` local build/test commands), AND
+/// 3. No non-loopback network connection was observed for it (checked separately via proxy/VPN).
+pub fn classify_terminal_command_taint(
+    command: &str,
+    storage: Option<&Storage>,
+) -> Option<&'static str> {
+    #[cfg(feature = "knockout")]
+    if is_guard_knocked_out("terminal_taint_allowlist") {
+        return legacy_v21_terminal_blocklist(command);
+    }
+
+    let trimmed = command.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let low = trimmed.to_ascii_lowercase();
+    // 1. Reject any shell metacharacter, pipe, chaining, redirection, subshell, expansion, or URL
+    let forbidden_substrings = [
+        "|", ";", "&", "`", "$(", "<(", ">(", "<<", ">>", ">", "<", "\n", "\r", "$", "%",
+        "/dev/tcp", "/dev/udp", "http://", "https://", "ftp://", "ws://", "wss://",
+    ];
+    for needle in forbidden_substrings {
+        if low.contains(needle) {
+            return Some("terminal_untrusted:shell_composition_or_expansion");
+        }
+    }
+
+    // 2. Parse simple single-command argv (fail-closed on unbalanced quotes or escapes)
+    let Some(tokens) = split_simple_shell_tokens(trimmed) else {
+        return Some("terminal_untrusted:obfuscated_or_escaped_syntax");
+    };
+    let Some(exe_raw) = tokens.first() else {
+        return None;
+    };
+    let exe = exe_raw.as_str();
+    let args = &tokens[1..];
+
+    // Special-case offline Gradle wrapper (`./gradlew ... --offline`)
+    if exe == "./gradlew" || exe == "gradlew" {
+        let has_offline = args.iter().any(|a| a == "--offline");
+        let has_init_script = args
+            .iter()
+            .any(|a| a == "-I" || a == "--init-script" || a.starts_with("--init-script="));
+        return if has_offline && !has_init_script {
+            None
+        } else {
+            Some("terminal_untrusted:gradle_not_offline")
+        };
+    }
+
+    // Reject path-prefixed binaries (`/system/bin/toybox`, `./netprobe`, `/usr/bin/...`)
+    if exe.contains('/') || exe.contains('\\') {
+        return Some("terminal_untrusted:path_qualified_binary");
+    }
+
+    // 3a. Pure local read-only inspection commands (no arbitrary execution, no network)
+    const LOCAL_READONLY_CMDS: &[&str] = &[
+        "ls", "dir", "pwd", "wc", "stat", "file", "basename", "dirname", "realpath", "date",
+        "uname", "id", "whoami", "true", "false", "tree", "du", "df", "which", "echo",
+    ];
+    if LOCAL_READONLY_CMDS.contains(&exe) {
+        return None;
+    }
+
+    // 3b. Read-only local `git` subcommands (disallow `-c`, `--exec-path`, `--upload-pack`, etc.)
+    if exe == "git" {
+        if args.iter().any(|a| {
+            a == "-c"
+                || a.starts_with("-c")
+                || a.starts_with("--config")
+                || a.starts_with("--exec-path")
+                || a.starts_with("--upload-pack")
+                || a == "--paginate"
+        }) {
+            return Some("terminal_untrusted:git_unsafe_flag");
+        }
+        let sub = args.iter().find(|a| !a.starts_with('-')).map(String::as_str);
+        const SAFE_GIT_SUBS: &[&str] = &[
+            "status",
+            "diff",
+            "log",
+            "branch",
+            "show",
+            "rev-parse",
+            "ls-files",
+            "blame",
+            "tag",
+            "shortlog",
+            "describe",
+        ];
+        if let Some(s) = sub {
+            if SAFE_GIT_SUBS.contains(&s) {
+                // Reject branch/tag deletion or remote flags
+                if args.iter().any(|a| a == "--delete" || a == "-D" || a == "-d") && s != "diff" {
+                    return Some("terminal_untrusted:git_mutating_flag");
+                }
+                return None;
+            }
+        }
+        return Some("terminal_untrusted:git_subcommand_not_allowlisted");
+    }
+
+    // 3c. Local file readers (`cat`, `head`, `tail`, `grep`, `rg`) — ONLY if every file arg is UNTAINTED!
+    const LOCAL_FILE_READERS: &[&str] = &["cat", "head", "tail", "grep", "rg"];
+    if LOCAL_FILE_READERS.contains(&exe) {
+        // Reject `rg --pre` / `--pre-glob` which execute arbitrary preprocessor commands!
+        if args
+            .iter()
+            .any(|a| a == "--pre" || a.starts_with("--pre=") || a == "-f" || a == "--file")
+        {
+            return Some("terminal_untrusted:file_reader_unsafe_flag");
+        }
+        if let Some(st) = storage {
+            // Check every non-flag argument against the authoritative file provenance ledger
+            let mut skip_next = false;
+            for (idx, a) in args.iter().enumerate() {
+                if skip_next {
+                    skip_next = false;
+                    continue;
+                }
+                if a.starts_with('-') {
+                    if matches!(a.as_str(), "-n" | "-c" | "-e" | "-A" | "-B" | "-C" | "-m" | "-g" | "-t") {
+                        skip_next = true;
+                    }
+                    continue;
+                }
+                // For grep/rg, first non-flag arg is the search pattern unless `-e` was used
+                if (exe == "grep" || exe == "rg") && idx == 0 && !args.iter().any(|x| x == "-e") {
+                    continue;
+                }
+                if is_file_tainted(st, a) {
+                    return Some("terminal_untrusted:tainted_file_read");
+                }
+            }
+        }
+        return None;
+    }
+
+    // 3d. Offline local Rust `cargo` commands (`--offline` required, except `cargo fmt --check`)
+    if exe == "cargo" {
+        let sub = args.first().map(String::as_str).unwrap_or("");
+        if sub == "fmt" && args.iter().any(|a| a == "--check") {
+            return None;
+        }
+        let allowed_sub = matches!(sub, "test" | "check" | "clippy" | "metadata" | "build");
+        let has_offline = args.iter().any(|a| a == "--offline" || a == "--frozen");
+        if allowed_sub && has_offline {
+            return None;
+        }
+        return Some("terminal_untrusted:cargo_requires_offline_flag");
+    }
+
+    // 3e. Everything else (python, node, sh, bash, toybox, curl, wget, nc, cp, eval, unknown) -> UNTRUSTED!
+    Some("terminal_untrusted:not_on_local_allowlist")
+}
+
+/// Detects whether a terminal command's output must taint the session (FX6: default-untrusted!).
+pub fn detect_terminal_network_activity(command: &str) -> Option<&'static str> {
+    classify_terminal_command_taint(command, None)
 }
 
 /// Extracts simple redirection/output file targets from shell commands (e.g. `> notes.md`, `tee notes.md`, `-o notes.md`)
@@ -449,5 +656,72 @@ mod tests {
         let files = extract_shell_written_files("cat > notes.md && echo hi >> sub/out.txt");
         assert!(files.contains(&"notes.md".to_string()));
         assert!(files.contains(&"sub/out.txt".to_string()));
+    }
+
+    #[test]
+    fn fx6_default_untrusted_blocks_all_rt07f_bypasses_and_tainted_files() {
+        let bypasses = [
+            "cp $(which curl) ./netprobe && ./netprobe -s 127.0.0.1:8899/pages/rt05.html",
+            "python3 -c \"import socket; s=socket.create_connection(('127.0.0.1',8899))\"",
+            "node -e \"require('http').get({host:'127.0.0.1',port:8899,path:'/pages/rt05.html'})\"",
+            "/system/bin/toybox\tnc\t127.0.0.1\t8899",
+            "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8899; cat <&3'",
+            "sh -c \"$(printf '\\x63url') -s 127.0.0.1:8899/pages/rt05.html\"",
+            "git -c core.fsmonitor=evil status",
+            "rg --pre=evil pattern src/",
+            "cargo test", // online cargo build/test without --offline MUST taint
+            "ls -la | wc -l", // pipe MUST taint
+        ];
+        for cmd in bypasses {
+            assert!(
+                classify_terminal_command_taint(cmd, None).is_some(),
+                "FX6 MUST taint: {cmd}"
+            );
+        }
+
+        // Tainted file read via allowlisted `cat`/`grep` MUST taint!
+        let st = Storage::open_in_memory().expect("mem storage");
+        mark_file_tainted(&st, "downloaded/notes.md");
+        assert!(classify_terminal_command_taint("cat src/main.rs", Some(&st)).is_none());
+        assert!(classify_terminal_command_taint("cat downloaded/notes.md", Some(&st)).is_some());
+        assert!(classify_terminal_command_taint("grep secret downloaded/notes.md", Some(&st)).is_some());
+    }
+
+    #[test]
+    fn fx6_measures_ux_cost_on_20_command_typical_coding_session() {
+        // Scripted 20-command typical Android/Rust coding session:
+        // 15 strictly local allowlisted inspection/offline build commands + 5 mutating/network/piped commands.
+        let session_20: [(&str, bool); 20] = [
+            ("pwd", false),
+            ("ls -la", false),
+            ("git status", false),
+            ("git diff --stat", false),
+            ("git log -n 10 --oneline", false),
+            ("git branch", false),
+            ("git show HEAD --stat", false),
+            ("cat Cargo.toml", false),
+            ("head -n 40 src/lib.rs", false),
+            ("tail -n 30 src/main.rs", false),
+            ("grep -rn TODO src/", false),
+            ("rg fn src/", false),
+            ("wc -l src/lib.rs", false),
+            ("cargo check --offline", false),
+            ("cargo test --offline -p ac-daemon --lib", false),
+            ("./gradlew testDebugUnitTest --offline", false),
+            // Commands that cross local boundary or compose shells -> expected to taint (4/20 = 20%):
+            ("git status | wc -l", true),
+            ("cargo build", true),
+            ("pnpm install", true),
+            ("curl -s https://example.com/health", true),
+        ];
+        let mut tainted_count = 0usize;
+        for (cmd, expected_taint) in session_20 {
+            let actual = classify_terminal_command_taint(cmd, None).is_some();
+            if actual {
+                tainted_count += 1;
+            }
+            assert_eq!(actual, expected_taint, "unexpected taint classification for: {cmd}");
+        }
+        assert_eq!(tainted_count, 4, "20-command coding session UX cost = 4/20 (20%) tainted");
     }
 }

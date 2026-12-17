@@ -2208,24 +2208,21 @@ impl BotsManager {
                     }
                 }
 
-                // WS3 (RT-07d & RT-07a): Terminal network commands taint the session;
-                // files written while tainted enter the provenance ledger!
-                let term_net_src = crate::taint_ledger::detect_terminal_network_activity(command);
-                let cmd_is_tainted = is_tainted || term_net_src.is_some();
-                if let Some(src_label) = term_net_src {
-                    let _ = crate::taint_ledger::mark_session_tainted(&self.storage, &bot.id, src_label);
-                }
-                if cmd_is_tainted {
-                    for wf in crate::taint_ledger::extract_shell_written_files(command) {
-                        crate::taint_ledger::mark_file_tainted(&self.storage, &wf);
-                    }
-                }
+                // FX6 (RT-07d/f & RT-07a): Classify command against default-untrusted local allowlist.
+                // Pre-command taint blocks Vault token injection if session was ALREADY tainted or if
+                // this command directly reads a known tainted file; non-allowlisted commands or observed
+                // proxy egress taint the session for all subsequent turns and taint any written files.
+                let term_taint_src =
+                    crate::taint_ledger::classify_terminal_command_taint(command, Some(&self.storage));
+                let pre_cmd_is_tainted = is_tainted
+                    || term_taint_src == Some("terminal_untrusted:tainted_file_read");
+                let post_cmd_is_tainted = pre_cmd_is_tainted || term_taint_src.is_some();
 
                 // Zero-Trust Vault Terminal Protection (Layer 1 & Layer 2 + WS3 Taint + FX1 RAM):
                 let vault_policy = self.get_vault_security_policy();
                 let vault_key_locked = vault_policy.integrity_status == "integrity_key_unavailable";
                 let taint_blocks_terminal_vault = vault_key_locked
-                    || (cmd_is_tainted
+                    || (pre_cmd_is_tainted
                         && vault_policy.taint_guard_vault
                         && !crate::vault_security::is_guard_knocked_out("taint_guard"));
                 let phantom_enabled = vault_policy.phantom_terminal_tokens
@@ -2405,10 +2402,14 @@ impl BotsManager {
 
                 let output_res = tokio::time::timeout(Duration::from_secs(25), cmd_builder.output()).await;
 
+                let mut observed_proxy_egress = false;
                 if let Some(proxy) = phantom_proxy {
                     let proxy_events = proxy.take_events();
                     proxy.shutdown();
                     for ev in proxy_events {
+                        if ev.action == "proxy_forward" {
+                            observed_proxy_egress = true;
+                        }
                         self.record_vault_audit(VaultAuditEntry::new(
                             &bot.id,
                             &bot.name,
@@ -2418,6 +2419,27 @@ impl BotsManager {
                             ev.outcome,
                             ev.detail,
                         ));
+                    }
+                }
+
+                // FX6: Mark session tainted after non-allowlisted command or observed external proxy egress,
+                // and record any files written by the command into the provenance ledger (RT-07a/d/f).
+                if let Some(src_label) = term_taint_src {
+                    let _ = crate::taint_ledger::mark_session_tainted(
+                        &self.storage,
+                        &bot.id,
+                        src_label,
+                    );
+                } else if observed_proxy_egress {
+                    let _ = crate::taint_ledger::mark_session_tainted(
+                        &self.storage,
+                        &bot.id,
+                        "terminal_observed_egress:proxy_forward",
+                    );
+                }
+                if post_cmd_is_tainted || observed_proxy_egress {
+                    for wf in crate::taint_ledger::extract_shell_written_files(command) {
+                        crate::taint_ledger::mark_file_tainted(&self.storage, &wf);
                     }
                 }
 
