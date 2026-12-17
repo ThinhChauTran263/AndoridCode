@@ -1,0 +1,2 @@
+      com.termux.permission.RUN_COMMAND
+        com.termux.permission.RUN_COMMAND: granted=true

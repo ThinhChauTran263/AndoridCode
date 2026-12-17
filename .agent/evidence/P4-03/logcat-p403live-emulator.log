@@ -1,0 +1,24 @@
+--------- beginning of main
+12-17 21:40:26.300 19533 19549 I P403Live: extra key=result
+12-17 21:40:26.300 19533 19549 I P403Live: result key=errmsg value=Error Code: `150`
+12-17 21:40:26.300 19533 19549 I P403Live: Error Message (FileUtils Error):
+12-17 21:40:26.300 19533 19549 I P403Live: ```
+12-17 21:40:26.300 19533 19549 I P403Live: The executable regular file not found at path "/data/data/com.termux/files/usr/bin/sh".
+12-17 21:40:26.300 19533 19549 I P403Live: ```
+12-17 21:40:26.300 19533 19549 I P403Live: result key=stdout_original_length value=0
+12-17 21:40:26.300 19533 19549 I P403Live: result key=stderr value=
+12-17 21:40:26.300 19533 19549 I P403Live: result key=stdout value=
+12-17 21:40:26.300 19533 19549 I P403Live: result key=stderr_original_length value=0
+12-17 21:40:26.300 19533 19549 I P403Live: result key=err value=150
+12-17 21:40:26.372 19533 19549 I P403Live: extra key=result
+12-17 21:40:26.373 19533 19549 I P403Live: result key=errmsg value=Error Code: `150`
+12-17 21:40:26.373 19533 19549 I P403Live: Error Message (FileUtils Error):
+12-17 21:40:26.373 19533 19549 I P403Live: ```
+12-17 21:40:26.373 19533 19549 I P403Live: The executable regular file not found at path "/data/data/com.termux/files/usr/bin/sshd".
+12-17 21:40:26.373 19533 19549 I P403Live: ```
+12-17 21:40:26.373 19533 19549 I P403Live: result key=stdout_original_length value=0
+12-17 21:40:26.373 19533 19549 I P403Live: result key=stderr value=
+12-17 21:40:26.373 19533 19549 I P403Live: result key=stdout value=
+12-17 21:40:26.373 19533 19549 I P403Live: result key=stderr_original_length value=0
+12-17 21:40:26.373 19533 19549 I P403Live: result key=err value=150
+12-17 21:40:26.385 19533 19549 I P403Live: detection OK installed=true permission=granted
