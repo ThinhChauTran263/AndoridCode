@@ -1,7 +1,7 @@
 # P2-03 — ghi chú đóng task (G-FULL FINAL, HEAD f4d4efb5)
 
 ## Kết quả thô (từ exit code và log trong thư mục này)
-- fmt-regressions=0, check-anti-fake=0, check-play-compliance=0, stub-grep=0, ndk-jni=0, ndk-pty=0, verify-16kb=0, pnpm-install=0, webui-test=0, webui-build=0, gradle=0, gradle-sideload-release=0, sideload-release-entries=0, sideload-release-proot-count=0, quét secret: 0 khớp.
+- fmt-regressions=0, check-anti-fake=0, check-play-compliance=0, stub-grep=0, ndk-jni=0, ndk-pty=0, verify-16kb=0, pnpm-install=0, webui-test=0, webui-build=0, gradle=0, gradle-sideload-release=0, sideload-release-entries=0, sideload-release-proot-count=0, secret-scan: token_grep_exit=1 và pem_body_grep_exit=1 (0 khớp, xem gfull-secret-scan.log).
 - cargo-clippy-workspace-keepgoing=101: 445 lỗi / 59 loại, bằng baseline BUG-3 (new_distinct=0) -> xem clippy-set-diff.txt. Không phải lỗi mới.
 - cargo-fmt-check=1: lệch rustfmt có sẵn (1618 dòng Diff); tiêu chí chặn là check-fmt-regressions = 0 lệch mới (B-01/B-02).
 - cargo-test-workspace lần 1 = 101: 703 pass, 1 fail (p2_05 hosts_rpc_full_flow_against_real_sshd, UNREACHABLE: SSH handshake Disconnected).
@@ -19,3 +19,7 @@
 - I-6: tên worktree đi qua WsPath::parse; đường dẫn exit được ánh xạ về WsPath.
 - I-1, I-2, I-3, I-7, I-8, I-10, I-11: không chạm; play-compliance, verify-16kb, sideload-release-proot-count=0 đều exit 0.
 - I-4: quét secret 0 khớp. I-9: không đổi trait ExecutionBackend.
+
+## Ghi chú quét secret (dương tính giả)
+- Quét thô mẫu header `BEGIN ... PRIVATE KEY` khớp 10 file log `cargo fmt --check` (BUG-2 x2, BUG-3, BUG-4, FINAL, MERGE-1, P2-03 x2, P2-03-S2, P2-03-S3). Dòng khớp là chuỗi literal trong mã test do rustfmt in lại (`let s = "xin chào ..."`), không kèm thân khóa base64.
+- Kiểm tra thân khóa sau header: 0 dòng base64 dài. Các mẫu sk-, ghp_, AKIA: 0 file. Cổng chính thức (grep có kiểm thân khóa) exit 1 = 0 khớp. Kết luận: không có secret trong evidence (I-4).
