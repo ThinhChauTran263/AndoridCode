@@ -88,6 +88,7 @@ describe("P1-13 Đợt 1 acceptance: all 6 tests/fixtures/t0/* projects", () => 
       expect(cold.bundleJs).toContain("__AC_REACT_COUNT");
       expect(cold.indexHtml).toContain("tailwindcss-browser.js");
       expect(cold.indexHtml).toContain('<style type="text/tailwindcss">');
+      expect(cold.indexHtml).not.toMatch(/@import\s+["']tailwindcss["']/);
       expect(cold.indexHtml).toContain('data-ac-shim="1"');
       expect(cold.sourcemapJson).toBeTruthy();
 

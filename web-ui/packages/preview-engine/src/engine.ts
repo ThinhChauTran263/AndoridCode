@@ -207,6 +207,13 @@ export class InstantWebPreviewEngine {
       detection.tailwind === "v4"
         ? Array.from(transformed.cssFiles.values())
             .filter((css) => /@import\s+["']tailwindcss["']|@theme\b/.test(css))
+            // `@tailwindcss/browser` auto-prepends `@import "tailwindcss";` when absent.
+            // Stripping the raw `@import "tailwindcss";` prevents Chromium's HTML preload
+            // scanner from issuing a bogus `GET /tailwindcss` (HTTP 404).
+            .map((css) =>
+              css.replace(/@import\s+["']tailwindcss["']\s*;?\s*/g, "").trim(),
+            )
+            .filter(Boolean)
             .map((css) => `<style type="text/tailwindcss">${css}</style>`)
             .join("\n")
         : "";

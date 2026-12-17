@@ -1115,11 +1115,13 @@ class FloatingPopupService : Service() {
                             runCatching {
                                 assets.open(assetPath)
                             }.getOrNull()?.let { stream ->
-                                return WebResourceResponse(
-                                    guessAssetMimeType(assetPath),
-                                    "utf-8",
-                                    stream,
-                                )
+                                val mime = guessAssetMimeType(assetPath)
+                                val enc = if (mime.startsWith("text/") || mime == "application/javascript" || mime == "image/svg+xml") {
+                                    "utf-8"
+                                } else {
+                                    null
+                                }
+                                return WebResourceResponse(mime, enc, stream)
                             }
                         }
                     }

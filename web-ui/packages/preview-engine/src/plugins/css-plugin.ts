@@ -109,6 +109,16 @@ export function createCssPlugin(
         }
 
         collectedCss.set(args.path, rewritten);
+        // Tailwind v4 stylesheets (`@import "tailwindcss"` / `@theme`) are emitted by
+        // `InstantWebPreviewEngine` inside `<style type="text/tailwindcss">` for
+        // `@tailwindcss/browser`. Injecting them into a regular `<style>` would cause
+        // the browser to request `/tailwindcss` (HTTP 404).
+        if (/@import\s+["']tailwindcss["']|@theme\b/.test(rewritten)) {
+          return {
+            contents: "export {};\n",
+            loader: "js",
+          };
+        }
         return {
           contents: buildStyleInjectorJs(args.path, rewritten),
           loader: "js",

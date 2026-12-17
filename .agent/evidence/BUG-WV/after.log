@@ -1,0 +1,79 @@
+﻿=== BUG-WV Step 5 Consolidated after.log (4/4 Real Dual-WebView PASS + G-FULL PASS) ===
+--- emulator-5554 sideload ---
+
+dev.androidcode.app.presentation.preview.Tier0WebViewAcceptanceTest:.
+
+Time: 6.445
+
+OK (1 test)
+
+
+--------- beginning of main
+12-17 11:15:20.422  7845  7865 I BUG_WV_TEST: WS_BRIDGE_READY port=46235
+12-17 11:15:22.123  7845  7865 I BUG_WV_TEST: MAIN_WEBVIEW_WASM={"origin":"https://appassets.androidplatform.net","status":200,"contentType":"application/wasm","streamingOk":true,"streamingErr":"","arrayBufOk":true}
+12-17 11:15:22.971  7845  7865 I BUG_WV_TEST: MAIN_WEBVIEW_PUBLISH ms=846 res={"ok":true,"url":"http://127.0.0.1:38081/","durationMs":440,"warnings":[]}
+12-17 11:15:23.668  7845  7865 I BUG_WV_TEST: PREVIEW_COLD ms=686 state={"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0} httpErrors=[] consoleErrors=[]
+12-17 11:15:23.670  7845  7865 I BUG_WV_TEST: PREVIEW_COOKIE_PRESENT=true
+12-17 11:15:23.780  7845  7865 I BUG_WV_TEST: PREVIEW_SECURITY={"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"}
+12-17 11:15:24.179  7845  7865 I BUG_WV_TEST: BUG_WV_TELEMETRY={"deviceModel":"sdk_gphone64_x86_64","sdkInt":35,"buildAndPublishColdMs":846,"coldPaintMs":686,"warmBuildMs":211,"warmPaintMs":188,"coldState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"warmState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"security":{"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"},"coldHttpErrors":"[]","coldConsoleErrors":"[]","warmHttpErrors":"[]","warmConsoleErrors":"[]"}
+--- emulator-5554 play ---
+
+dev.androidcode.app.presentation.preview.Tier0WebViewAcceptanceTest:.
+
+Time: 6.225
+
+OK (1 test)
+
+
+--------- beginning of main
+12-17 11:15:30.730  8069  8085 I BUG_WV_TEST: WS_BRIDGE_READY port=40683
+12-17 11:15:32.707  8069  8085 I BUG_WV_TEST: MAIN_WEBVIEW_WASM={"origin":"https://appassets.androidplatform.net","status":200,"contentType":"application/wasm","streamingOk":true,"streamingErr":"","arrayBufOk":true}
+12-17 11:15:33.538  8069  8085 I BUG_WV_TEST: MAIN_WEBVIEW_PUBLISH ms=830 res={"ok":true,"url":"http://127.0.0.1:40545/","durationMs":463,"warnings":[]}
+12-17 11:15:34.110  8069  8085 I BUG_WV_TEST: PREVIEW_COLD ms=562 state={"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0} httpErrors=[] consoleErrors=[]
+12-17 11:15:34.111  8069  8085 I BUG_WV_TEST: PREVIEW_COOKIE_PRESENT=true
+12-17 11:15:34.212  8069  8085 I BUG_WV_TEST: PREVIEW_SECURITY={"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"}
+12-17 11:15:34.627  8069  8085 I BUG_WV_TEST: BUG_WV_TELEMETRY={"deviceModel":"sdk_gphone64_x86_64","sdkInt":35,"buildAndPublishColdMs":830,"coldPaintMs":562,"warmBuildMs":186,"warmPaintMs":228,"coldState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"warmState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"security":{"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"},"coldHttpErrors":"[]","coldConsoleErrors":"[]","warmHttpErrors":"[]","warmConsoleErrors":"[]"}
+--- RF8M718CK6F sideload ---
+
+dev.androidcode.app.presentation.preview.Tier0WebViewAcceptanceTest:.
+
+Time: 6,572
+
+OK (1 test)
+
+
+--------- beginning of main
+12-17 11:20:22.403  1530  1553 I BUG_WV_TEST: WS_BRIDGE_READY port=36009
+12-17 11:20:24.832  1530  1553 I BUG_WV_TEST: MAIN_WEBVIEW_WASM={"origin":"https://appassets.androidplatform.net","status":200,"contentType":"application/wasm","streamingOk":true,"streamingErr":"","arrayBufOk":true}
+12-17 11:20:26.516  1530  1553 I BUG_WV_TEST: MAIN_WEBVIEW_PUBLISH ms=1683 res={"ok":true,"url":"http://127.0.0.1:37911/","durationMs":1220,"warnings":[]}
+12-17 11:20:27.008  1530  1553 I BUG_WV_TEST: PREVIEW_COLD ms=473 state={"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0} httpErrors=[] consoleErrors=[]
+12-17 11:20:27.012  1530  1553 I BUG_WV_TEST: PREVIEW_COOKIE_PRESENT=true
+12-17 11:20:27.109  1530  1553 I BUG_WV_TEST: PREVIEW_SECURITY={"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"}
+12-17 11:20:27.463  1530  1553 I BUG_WV_TEST: BUG_WV_TELEMETRY={"deviceModel":"SCV41","sdkInt":31,"buildAndPublishColdMs":1683,"coldPaintMs":473,"warmBuildMs":225,"warmPaintMs":128,"coldState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"warmState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"security":{"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"},"coldHttpErrors":"[]","coldConsoleErrors":"[]","warmHttpErrors":"[]","warmConsoleErrors":"[]"}
+--- RF8M718CK6F play ---
+
+dev.androidcode.app.presentation.preview.Tier0WebViewAcceptanceTest:.
+
+Time: 7,862
+
+OK (1 test)
+
+
+--------- beginning of main
+12-17 11:19:59.456   464   653 I BUG_WV_TEST: WS_BRIDGE_READY port=44353
+12-17 11:20:02.170   464   653 I BUG_WV_TEST: MAIN_WEBVIEW_WASM={"origin":"https://appassets.androidplatform.net","status":200,"contentType":"application/wasm","streamingOk":true,"streamingErr":"","arrayBufOk":true}
+12-17 11:20:03.784   464   653 I BUG_WV_TEST: MAIN_WEBVIEW_PUBLISH ms=1612 res={"ok":true,"url":"http://127.0.0.1:40719/","durationMs":1112,"warnings":[]}
+12-17 11:20:05.013   464   653 I BUG_WV_TEST: PREVIEW_COLD ms=1195 state={"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0} httpErrors=[] consoleErrors=[]
+12-17 11:20:05.016   464   653 I BUG_WV_TEST: PREVIEW_COOKIE_PRESENT=true
+12-17 11:20:05.107   464   653 I BUG_WV_TEST: PREVIEW_SECURITY={"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"}
+12-17 11:20:05.482   464   653 I BUG_WV_TEST: BUG_WV_TELEMETRY={"deviceModel":"SCV41","sdkInt":31,"buildAndPublishColdMs":1612,"coldPaintMs":1195,"warmBuildMs":216,"warmPaintMs":158,"coldState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"warmState":{"ready":true,"text":"ReactTailwindLucideOKCount: 42","reactCount":1,"svgCount":1,"tailwindApplied":true,"mainDisplay":"flex","cspViolations":0},"security":{"importMapNoncePresent":true,"shimNoncePresent":true,"eventsWsCookieOk":true,"wsBridgeFetchBlocked":true,"wsBridgeFetchStatus":"BLOCKED_EXCEPTION:TypeError: Failed to fetch","wsBridgeWsBlocked":true,"wsBridgeWsOutcome":"REJECTED_ONERROR"},"coldHttpErrors":"[]","coldConsoleErrors":"[]","warmHttpErrors":"[]","warmConsoleErrors":"[]"}
+--- verify-16kb ---
+PASS (16KB / >=0x4000): D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs\arm64-v8a\libandroidcode.so
+PASS (16KB / >=0x4000): D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs\arm64-v8a\libandroidcode_pty_helper.so
+PASS (16KB / >=0x4000): D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs\x86_64\libandroidcode.so
+PASS (16KB / >=0x4000): D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs\x86_64\libandroidcode_pty_helper.so
+PASS: All 4 ELF binaries are 16KB aligned.
+--- check-play-compliance ---
+PASS: check-play-compliance.ps1 verified 'D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\play\debug\app-play-debug.apk' (6 native libs, aapt2=True, 0 violations).
+--- check-anti-fake ---
+PASS: check-anti-fake.ps1 scanned 135 file(s) -- 0 violations.

@@ -140,3 +140,18 @@
 - Mở rộng `scripts/check-play-compliance.ps1` kiểm tra `package="dev.androidcode.app"` trên Play APK và chặn `libproot*`/`libtalloc*` trong `sideloadRelease`.
 - G-FULL PASS: `clippy=0`, `gradle=0` (`testSideloadDebugUnitTest`, `testPlayDebugUnitTest`, `assembleSideloadDebug`, `assemblePlayDebug`), `verify-16kb=0` (4/4), `check-play-compliance=0`, `check-anti-fake=0` (134 files).
 - Bằng chứng: `.agent/evidence/HG-1/device-info.log`, `.agent/evidence/HG0-01/`.
+
+
+## Vòng 19 — 2026-12-17 11:21 (+07:00) — BUG-WV (S1, DONE — đủ 6 bước mục 2B)
+- **Bước 1 (Tái hiện FAIL):** Viết instrumentation test thật `Tier0WebViewAcceptanceTest.kt` chạy trên cả 2 WebView của app (Main WebView `WebViewAssetLoader` + Preview WebView `127.0.0.1:<preview-port>` với `ac-daemon` `PreviewHost` + `ws_bridge` thật) → FAIL đúng 3 lỗi HTTP 404 (`/preview-engine/tailwindcss-browser.js`, `/tailwindcss`, `/favicon.ico`) và `tailwindApplied=false` (`.agent/evidence/BUG-WV/before.log`).
+- **Bước 2 (Nguyên nhân gốc):** Ghi vào `tasks.yaml` (`root_cause`): (1) `instantPreviewBridge.ts` trỏ `tailwindAssetUrl` sang `./preview-engine/tailwindcss-browser.js` không có trên `PreviewHost`; (2) `css-plugin.ts` & `engine.ts` phát nguyên văn `@import "tailwindcss"` trong `<style>` khiến Chromium preload scanner gọi `GET /tailwindcss` (404) dù `@tailwindcss/browser` tự thêm sẵn; (3) `PreviewHost` trả 404 cho `/favicon.ico`.
+- **Bước 3 (Sửa tối thiểu):** Publish `tailwindcss-browser.js` làm asset `/__ac/asset/tailwindcss-browser.js` từ `instantPreviewBridge.ts`, bỏ raw `@import "tailwindcss"` trong `css-plugin.ts` & `engine.ts` (+ regression test Vitest), trả `204 No Content` cho `/favicon.ico` trong `host.rs`.
+- **Bước 6 (Grep mẫu tương tự):** Kiểm tra `FloatingPopupService.kt` (`WebViewAssetLoader` + `guessAssetMimeType`): sửa encoding `null` cho `.wasm` nhị phân khớp `UiAssetsPathHandler`.
+- **Bước 4 & 5 (Regression PASS + G-FULL `after.log`):**
+  - `emulator-5554` `sideload`: `coldPaintMs=686ms`, `warmBuildMs=211ms`, `warmPaintMs=188ms`, `reactCount=1`, `tailwindApplied=true`, 0 lỗi HTTP/CSP/console (`OK (1 test)`).
+  - `emulator-5554` `play`: `coldPaintMs=562ms`, `warmBuildMs=186ms`, `warmPaintMs=228ms`, 0 lỗi (`OK (1 test)`).
+  - `RF8M718CK6F` (Samsung S10 SCV41, Android 12) `sideload`: `coldPaintMs=473ms`, `warmBuildMs=225ms`, `warmPaintMs=128ms`, 0 lỗi (`OK (1 test)`).
+  - `RF8M718CK6F` `play`: `coldPaintMs=1195ms`, `warmBuildMs=216ms`, `warmPaintMs=158ms`, 0 lỗi (`OK (1 test)`).
+  - Cả 4 lượt chứng minh: `esbuild.wasm` tải từ `https://appassets.androidplatform.net` (`application/wasm`, `streamingOk=true`, `arrayBufOk=true`), `importmap` & `shim` có `nonce`, cookie `ac_preview_token` xác thực `/__ac/events`, `fetch` và `WebSocket` tới `ws_bridge` đều bị từ chối.
+  - G-FULL PASS (`preview-engine` 15/15, `ac-daemon` tests, NDK 16KB 4/4, Gradle dual-flavor, `check-play-compliance` 0, `check-anti-fake` 0).
+- **Bằng chứng:** `.agent/evidence/BUG-WV/`.

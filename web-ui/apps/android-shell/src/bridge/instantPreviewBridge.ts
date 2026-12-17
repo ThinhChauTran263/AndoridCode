@@ -77,6 +77,20 @@ export function installInstantPreviewBridge(extensionsChannel: IChannel): () => 
   const transformer = new EsbuildWasmTransformer();
   const engine = new InstantWebPreviewEngine({ transformer });
   let initialized = false;
+  let cachedTailwindBrowserBase64: string | null = null;
+
+  async function loadTailwindBrowserBase64(): Promise<string | null> {
+    if (cachedTailwindBrowserBase64 !== null) {
+      return cachedTailwindBrowserBase64;
+    }
+    const res = await fetch("./preview-engine/tailwindcss-browser.js");
+    if (!res.ok) {
+      return null;
+    }
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    cachedTailwindBrowserBase64 = uint8ToBase64(bytes);
+    return cachedTailwindBrowserBase64;
+  }
 
   const runner = async (
     workspacePath?: string,
@@ -116,13 +130,20 @@ export function installInstantPreviewBridge(extensionsChannel: IChannel): () => 
         return { ok: false, error: "PreviewHost failed to start on loopback port." };
       }
 
+      const tailwindAssetUrl =
+        detection.tailwind === "v4"
+          ? "/__ac/asset/tailwindcss-browser.js"
+          : undefined;
+      const tailwindBase64 =
+        detection.tailwind === "v4" ? await loadTailwindBrowserBase64() : null;
+
       const lock = buildLockFromVfs(vfs, detection.dependencies);
       const built = await engine.build({
         vfs,
         lock,
         previewPort: previewHost.port,
         previewToken: previewHost.token,
-        tailwindAssetUrl: "./preview-engine/tailwindcss-browser.js",
+        ...(tailwindAssetUrl ? { tailwindAssetUrl } : {}),
       });
 
       if (!built.ok) {
@@ -138,6 +159,13 @@ export function installInstantPreviewBridge(extensionsChannel: IChannel): () => 
         contentType: a.contentType,
         base64: uint8ToBase64(a.bytes),
       }));
+      if (tailwindBase64) {
+        assetsPayload.push({
+          hash: "tailwindcss-browser.js",
+          contentType: "application/javascript; charset=utf-8",
+          base64: tailwindBase64,
+        });
+      }
 
       const published = (await extensionsChannel.call("runtime.publishPreview", {
         workspacePath,

@@ -312,6 +312,9 @@ async fn handle_preview_connection(
             )
             .await?;
         }
+        ("GET", "/favicon.ico") => {
+            write_http_response(&mut stream, 204, "No Content", "image/x-icon", &[], &[]).await?;
+        }
         ("GET", p) if p.starts_with("/bundle/") => {
             let name = &p["/bundle/".len()..];
             let published = inner

@@ -36,13 +36,13 @@ tasks:
   - id: BUG-WV
     type: bug
     severity: S1
-    root_cause: null
+    root_cause: "1) instantPreviewBridge.ts passed tailwindAssetUrl='./preview-engine/tailwindcss-browser.js' which 404s on PreviewHost (not served from PreviewHost); 2) css-plugin.ts and engine.ts emitted literal @import 'tailwindcss' inside <style>, causing Chromium's HTML preload scanner to issue GET /tailwindcss (HTTP 404) even though @tailwindcss/browser auto-prepends it; 3) PreviewHost returned 404 on WebView's automatic /favicon.ico request and real dual-WebView acceptance had not been wired."
     title: "Nghiệm thu P1-13 chưa kiểm chứng WebView thật của app (Main WebView WebViewAssetLoader + Preview WebView 127.0.0.1 + chặn ws_bridge)"
     phase: 1
     depends: [HG0-01]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "DECISIONS.md D-004 C.1, D-005 #2, #5 (mục 2B)"
       - "Thiết kế 1.4, 1.8, 1.10"
@@ -53,7 +53,19 @@ tasks:
       - "importmap + shim có nonce, 0 lỗi CSP; /npm/* và /__ac/events trên preview-port + cookie token đúng"
       - "Preview WebView gọi fetch/WebSocket sang cổng ws_bridge bị từ chối (403/blocked) có log chứng minh"
       - "cold <= 2s, warm <= 1s, window.__AC_REACT_COUNT === 1, 0 lỗi CSP/runtime"
-    evidence: []
+    evidence:
+      - ".agent/evidence/BUG-WV/before.log"
+      - ".agent/evidence/BUG-WV/before-logcat.log"
+      - ".agent/evidence/BUG-WV/after.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-sideload.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-play.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-sideload.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-play.log"
+      - ".agent/evidence/BUG-WV/preview-engine-vitest.log"
+      - ".agent/evidence/BUG-WV/test-daemon.log"
+      - ".agent/evidence/BUG-WV/verify-16kb.log"
+      - ".agent/evidence/BUG-WV/check-play-compliance.log"
+      - ".agent/evidence/BUG-WV/check-anti-fake.log"
     commits: []
     flags: []
 
