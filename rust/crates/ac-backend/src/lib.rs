@@ -41,9 +41,9 @@ pub use runtime_config::{
 pub use ssh::{
     build_tmux_attach_command, generate_ed25519_keypair, parse_openssh_private_key,
     public_key_info, sanitize_key_id, EncryptedSshKeyStore, GeneratedSshKey, HostKeyPolicy,
-    HostKeyVerification, KnownHostEntry, KnownHostsStore, ProbedHostKey, SshAuth, SshConnectConfig,
-    SshCore, SshPtyHandle, SshPublicKeyInfo, DEFAULT_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_MAX,
-    DEFAULT_RECONNECT_BACKOFF_SECS,
+    HostKeyVerification, KnownHostEntry, KnownHostsStore, ProbedHostKey, SftpFs, SshAuth,
+    SshConnectConfig, SshCore, SshPtyHandle, SshPublicKeyInfo, DEFAULT_KEEPALIVE_INTERVAL,
+    DEFAULT_KEEPALIVE_MAX, DEFAULT_RECONNECT_BACKOFF_SECS,
 };
 
 /// Distribution flavor of the running AndroidCode build (matches Gradle `distribution` dimension).

@@ -12,6 +12,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -23,11 +24,12 @@ use tokio_util::sync::CancellationToken;
 use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
 use crate::router::detect_kiri_binary;
 use crate::ssh::{
-    shell_escape, HostKeyPolicy, KnownHostsStore, SshAuth, SshConnectConfig, SshCore,
+    shell_escape, HostKeyPolicy, KnownHostsStore, SftpFs, SshAuth, SshConnectConfig, SshCore,
 };
 use crate::{
     AndroidRuntimePaths, BackendError, BackendErrorCode, BackendKind, Capabilities, CommandOutput,
     CommandSpec, ExecutionBackend, FileSlice, LineRange, RuntimeBackendStatus, SetupStep,
+    UnavailableWorkspaceFs, WorkspaceFs, WorkspaceRef,
 };
 
 /// Tier 0 Instant SPA Preview & WASM Runtime backend (Play + Sideload, Android 9-17).
@@ -637,6 +639,17 @@ impl ExecutionBackend for AvfLinuxBackend {
         core.exec(&remote_cmd, &env, spec.timeout, cancel).await
     }
 
+    /// P2-02: VM workspace files go through SFTP on the AVF guest (`ws.root_path` is the guest path).
+    fn workspace_fs(&self, ws: &WorkspaceRef) -> Arc<dyn WorkspaceFs> {
+        match self.resolve_ssh_core() {
+            Ok(core) => Arc::new(SftpFs::new(
+                core,
+                ws.root_path.to_string_lossy().replace('\\', "/"),
+            )),
+            Err(e) => Arc::new(UnavailableWorkspaceFs::new(e.to_string())),
+        }
+    }
+
     async fn read_file(
         &self,
         canonical_path: &Path,
@@ -808,6 +821,14 @@ impl ExecutionBackend for RemoteSshBackend {
         let remote_cmd = self.build_remote_command(&spec);
         let env = self.build_child_env(&spec.extra_env);
         core.exec(&remote_cmd, &env, spec.timeout, cancel).await
+    }
+
+    /// P2-02: remote workspace files go through SFTP rooted at `remote_workspace_root`.
+    fn workspace_fs(&self, _ws: &WorkspaceRef) -> Arc<dyn WorkspaceFs> {
+        match self.resolve_ssh_core() {
+            Ok(core) => Arc::new(SftpFs::new(core, self.remote_workspace_root.clone())),
+            Err(e) => Arc::new(UnavailableWorkspaceFs::new(e.to_string())),
+        }
     }
 
     async fn read_file(

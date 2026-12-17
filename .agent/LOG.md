@@ -194,3 +194,13 @@
 - Phát hiện: `rustfmt --check` qua stdin luôn exit 0 kể cả có diff (rustfmt 1.11.0 & 1.9.0) — một kết luận trung gian sai ("20 file sạch ở gốc") đã được rút lại và ghi D-006.
 - G-FULL: xem `.agent/evidence/FIX-1/after.log` — mọi bước PASS, chỉ còn B-02/B-03/B-04 có sẵn. emulator-5554 REAL_CRASH_LINES=0. Secret scan 0.
 - Mở **BUG-1 (S2)**: `#[allow(deprecated)]` vô hiệu trên `assert_eq!` ở `ac-backend/tests/kiri_router_e2e_tests.rs:102` (từ P1-01).
+
+
+### 2026-12-17T13:24:00+07:00 — [P2-02] SftpFs + search_text/git_exec phía host + watch
+- Tạo `ac-backend/src/ssh/sftp_fs.rs` (`SftpFs` implement đủ `WorkspaceFs` qua `russh-sftp`: read, write_atomic, list (bỏ qua node_modules/.git/target/.venv/dist), stat, remove, rename, watch dạng polling) và `ssh/sftp_remote_cmd.rs` (lệnh `rg`→`grep` fallback và `git` chạy trên host, mọi đối số qua `shell_escape`).
+- `RemoteSshBackend`/`AvfLinuxBackend` override `workspace_fs()` để trả `SftpFs`; chữ ký trait không đổi (I-9).
+- I-6: path được server `realpath` rồi kiểm tra so với gốc canonical; chặn `..`, path tuyệt đối, symlink trỏ ra ngoài.
+- Test đỏ trước (`E0432`) → test live trên Docker `openssh-server` thật, 2 cấu hình (busybox grep không có git; ripgrep + git), mỗi lần 2/2 PASS.
+- G-FULL: clippy `-p ac-backend --lib -D warnings` exit 0; NDK 16KB + verify-16kb PASS; Play compliance PASS; sideloadRelease 0 `libproot`; anti-fake 0; secret scan 0. `cargo test --workspace`: 627 pass, 1 fail (B-04 có sẵn → mở **BUG-2 S1**).
+- Clippy `--workspace` vẫn exit 101 do B-03 có sẵn; phạm vi B-03 đã cập nhật trong DISCREPANCIES.
+- **Bằng chứng:** `.agent/evidence/P2-02/`.

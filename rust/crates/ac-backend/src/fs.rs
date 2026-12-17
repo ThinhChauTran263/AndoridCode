@@ -292,7 +292,7 @@ pub trait WorkspaceFs: Send + Sync {
 }
 
 /// Directories skipped by default during workspace listing and watching.
-const DEFAULT_SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", ".venv", "dist"];
+pub(crate) const DEFAULT_SKIP_DIRS: &[&str] = &[".git", "node_modules", "target", ".venv", "dist"];
 
 fn modified_ms(meta: &std::fs::Metadata) -> u64 {
     meta.modified()

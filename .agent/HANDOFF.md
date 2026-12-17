@@ -158,3 +158,11 @@
 5. `android`: `.\gradlew.bat --no-daemon testSideloadDebugUnitTest testPlayDebugUnitTest assembleSideloadDebug assemblePlayDebug assembleSideloadRelease` (hoặc kiểm tra `sideloadRelease` không có `libproot*`).
 6. `scripts/check-play-compliance.ps1` PASS 0 vi phạm + `scripts/check-anti-fake.ps1 -BaseRef bots` PASS 0 vi phạm + quét secret toàn bộ `.agent/evidence/**`.
 7. Cập nhật đầy đủ `.agent/tasks.yaml`, `.agent/LOG.md`, `.agent/STATE.md` và commit sạch (`git status` sạch).
+
+---
+
+## 7. Cập nhật tiến độ của agent tiếp quản (cập nhật sau mỗi task)
+- 2026-12-17T13:24+07:00: **P2-02 DONE** (bằng chứng `.agent/evidence/P2-02/`). Mở **BUG-2 (S1)**: tool MCP chạy không qua phê duyệt (B-04). Theo 2B, BUG-2 được làm **trước P2-03**.
+- Thứ tự tiếp theo: BUG-2 → P2-03 → P2-04 → P2-05 → P2-09 → P3-01 → P3-03 → P3-04 → P4-01 → P4-03; BUG-1 (S2) làm trước P2-10.
+- Docker sshd test: container `openssh-server` vẫn chạy (để P2-03 dùng). Env: `ANDROIDCODE_TEST_SSH_PORT`, `ANDROIDCODE_TEST_SSH_KEY` (khóa nằm ở `.agent/tmp/`, không commit), `ANDROIDCODE_TEST_SSH_REQUIRED=1`. Dọn container khi kết thúc.
+- Clippy `--workspace` đỏ do B-03 có sẵn: dùng cổng `-p <crate> --lib -- -D warnings` theo COMMANDS.md.

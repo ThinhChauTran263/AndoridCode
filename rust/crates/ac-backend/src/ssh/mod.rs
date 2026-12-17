@@ -3,6 +3,8 @@
 pub mod keys;
 pub mod known_hosts;
 pub mod session;
+pub mod sftp_fs;
+pub(crate) mod sftp_remote_cmd;
 
 pub use keys::{
     generate_ed25519_keypair, parse_openssh_private_key, public_key_info, sanitize_key_id,
@@ -14,3 +16,4 @@ pub use session::{
     SshPtyHandle, DEFAULT_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_MAX,
     DEFAULT_RECONNECT_BACKOFF_SECS,
 };
+pub use sftp_fs::SftpFs;

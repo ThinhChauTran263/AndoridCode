@@ -124,6 +124,28 @@ tasks:
     commits: []
     flags: []
 
+  - id: BUG-2
+    type: bug
+    severity: S1
+    root_cause: "Giả thuyết (cần before.log xác nhận): e5b16e54 (bots, 2026-12-15, tổ tiên của e164df20) cho tool mcp__* đi đường connector (tools_dispatch.rs ~1885/2141/4487); classify_connector_tool_risk (ac-tools/src/connectors.rs:253) xếp tên không có từ khóa side-effect (vd mcp__math__calc_sum) vào mức không cần hỏi -> tool MCP chạy KHÔNG cần phê duyệt. Test production_features_tests.rs:537 kỳ vọng approvals=1, nhận 0. Có sẵn từ baseline P0-02 (B-04), không phải hồi quy của nhánh."
+    title: "Tool MCP (dịch vụ ngoài) chạy không qua phê duyệt — mcp_live_discovery_schema_injection_execution_and_health_diagnostics FAIL (B-04)"
+    phase: 2
+    depends: []
+    gate: null
+    status: TODO
+    attempts: 0
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DISCREPANCIES.md B-04"
+    dod:
+      - "before.log: cargo test -p ac-agent --test production_features_tests mcp_live_discovery FAIL (left 0, right 1)"
+      - "Sửa tối thiểu: tool mcp__* mặc định cần phê duyệt (không hạ mức ConnectorRisk của connector có sẵn); không sửa test"
+      - "after.log: test trên PASS; cargo test -p ac-agent + ac-tools PASS; G-FULL; grep mẫu tương tự"
+    evidence:
+      - ".agent/evidence/P2-02/gfull-cargo-test-workspace.log"
+    commits: []
+    flags: []
+
   # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
   - id: P0-01
     type: feature
@@ -802,12 +824,21 @@ tasks:
     phase: 2
     depends: [P2-01, P1-02]
     gate: null
-    status: TODO
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs: ["Thiết kế 4.3", "Kế hoạch 4.5, Đợt 2"]
     dod:
       - "SftpFs implement đủ WorkspaceFs: read, write_atomic, list (skip node_modules/.git/target/.venv/dist), stat, remove, rename, watch, search_text (rg/grep trên host), git_exec (git trên host)"
-    evidence: []
+    evidence:
+      - ".agent/evidence/P2-02/red-test.log"
+      - ".agent/evidence/P2-02/live-run1-busybox-grep-no-git.log"
+      - ".agent/evidence/P2-02/live-run2-ripgrep-git.log"
+      - ".agent/evidence/P2-02/cargo-test-ac-backend.log"
+      - ".agent/evidence/P2-02/gfull-cargo-clippy-ac-backend-lib.log"
+      - ".agent/evidence/P2-02/grep-i5-sftp.log"
+      - ".agent/evidence/P2-02/gfull-summary.txt"
+      - ".agent/evidence/P2-02/invariant-review.md"
+      - ".agent/evidence/P2-02/secret-scan.log"
     commits: []
     flags: []
 
