@@ -18,14 +18,14 @@ use ac_protocol::v1::{
 use tempfile::TempDir;
 
 fn new_daemon() -> (TempDir, Arc<CoreDaemon>) {
-    let tmp = TempDir::new().expect("tempdir");
+    let tmp = TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e:?}"));
     let paths = AndroidRuntimePaths {
         app_id: "dev.androidcode.app".into(),
         files_dir: tmp.path().join("files"),
         cache_dir: tmp.path().join("cache"),
         native_lib_dir: tmp.path().join("lib"),
     };
-    let daemon = CoreDaemon::new(paths).expect("create daemon");
+    let daemon = CoreDaemon::new(paths).unwrap_or_else(|e| panic!("create daemon: {e:?}"));
     (tmp, daemon)
 }
 
@@ -66,9 +66,9 @@ async fn storage_usage(daemon: &CoreDaemon) -> StorageUsageResponse {
 
 fn write_bytes(path: &Path, len: usize) {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).expect("mkdir");
+        fs::create_dir_all(parent).unwrap_or_else(|e| panic!("mkdir: {e:?}"));
     }
-    fs::write(path, vec![b'x'; len]).expect("write");
+    fs::write(path, vec![b'x'; len]).unwrap_or_else(|e| panic!("write: {e:?}"));
 }
 
 fn bytes_of(resp: &StorageUsageResponse, group: &str) -> u64 {
@@ -110,7 +110,7 @@ async fn sideload_reports_real_status_proot_unavailable_avf_matches_backend() {
         .backends
         .iter()
         .find(|b| b.kind == "proot_linux")
-        .expect("sideload lists proot_linux");
+        .unwrap_or_else(|| panic!("sideload lists proot_linux"));
     assert_eq!(
         proot.state, "unavailable",
         "PRoot must not be faked as ready"
@@ -121,7 +121,7 @@ async fn sideload_reports_real_status_proot_unavailable_avf_matches_backend() {
         .backends
         .iter()
         .find(|b| b.kind == "avf_linux")
-        .expect("avf listed");
+        .unwrap_or_else(|| panic!("avf listed"));
     // C1 (D-021): AVF deferred for v1 -> always unavailable, with a reason.
     assert_eq!(
         avf.state, "unavailable",
@@ -140,7 +140,7 @@ async fn sideload_reports_real_status_proot_unavailable_avf_matches_backend() {
         .backends
         .iter()
         .find(|b| b.kind == "remote_ssh")
-        .expect("ssh listed");
+        .unwrap_or_else(|| panic!("ssh listed"));
     assert_eq!(ssh.state, "unavailable", "no remote host configured");
 }
 
@@ -188,13 +188,13 @@ async fn storage_usage_measures_real_directories() {
         .groups
         .iter()
         .find(|g| g.group_id == "esm_cache")
-        .expect("esm");
+        .unwrap_or_else(|| panic!("esm"));
     assert!(esm.clearable);
     let projects = resp
         .groups
         .iter()
         .find(|g| g.group_id == "projects")
-        .expect("projects");
+        .unwrap_or_else(|| panic!("projects"));
     assert!(!projects.clearable, "user projects must never be clearable");
 
     #[cfg(unix)]

@@ -1,0 +1,4 @@
+warning: in the working copy of 'rust/crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/tests/p2_03_remote_worktree_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-backend/tests/p2_02_sftp_fs_tests.rs', LF will be replaced by CRLF the next time Git touches it
+PASS: check-fmt-regressions.ps1 -- 0 new rustfmt drift vs be7c09da (96 checked, 8 with pre-existing drift only).

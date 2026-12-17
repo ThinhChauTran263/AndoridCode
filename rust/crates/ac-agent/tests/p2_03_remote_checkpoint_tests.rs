@@ -362,10 +362,13 @@ async fn live_remote_restore_file_rejects_escape() -> TestResult {
         .ctx("seed")?;
     let store = CheckpointStore::new(dir.path().join("cp"));
     let cp = store.create_snapshot_fs(&sftp, "t").await.ctx("snapshot")?;
-    let err = store
+    let err = match store
         .restore_file_fs(&cp.checkpoint_id, "../outside.txt", &sftp)
         .await
-        .expect_err("escape must be rejected");
+    {
+        Err(e) => e,
+        Ok(_) => return Err("escape must be rejected".to_string()),
+    };
     assert_eq!(err.kind(), std::io::ErrorKind::InvalidInput, "{err}");
     assert_eq!(
         sh(&core, &format!("test ! -e {root}/../outside.txt")).await?,

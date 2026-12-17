@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use ac_agent::{ApprovalBroker, EventEmitter, MemoryStore, ToolDispatcher};
 use ac_backend::{
     EncryptedSshKeyStore, ExecutionBackend, HostKeyPolicy, KnownHostsStore, RemoteSshBackend,
-    SftpFs, SshAuth, SshConnectConfig, SshCore, WorkspaceFs, WsPath,
+    SshAuth, SshConnectConfig, SshCore,
 };
 use ac_protocol::v1::SessionEvent;
 use ac_sandbox::ApprovalPolicy;
@@ -96,18 +96,6 @@ async fn sh(core: &SshCore, cmd: &str) -> TestResult<i32> {
         .await
         .ctx("remote exec")?;
     Ok(out.exit_code)
-}
-
-fn ws(p: &str) -> TestResult<WsPath> {
-    WsPath::parse(p).ctx("valid ws path")
-}
-
-async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
-    match sftp.read(&ws(p)?).await {
-        Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned())),
-        Err(ac_backend::FsError::NotFound(_)) => Ok(None),
-        Err(e) => Err(format!("read {p}: {e:?}")),
-    }
 }
 
 fn make_dispatcher(

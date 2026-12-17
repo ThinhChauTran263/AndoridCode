@@ -1,0 +1,32 @@
+ac-agent|E0425|crates/ac-agent/src/tools_dispatch.rs|cannot find function `build_repo_map_from_sources` in crate `ac_tools`
+ac-agent|E0425|crates/ac-agent/src/tools_dispatch.rs|cannot find function `is_repo_map_candidate` in crate `ac_tools`
+ac-agent|E0425|crates/ac-agent/src/tools_dispatch.rs|cannot find value `REPO_MAP_MAX_SCANNED_FILES` in crate `ac_tools`
+ac-agent|E0432|crates/ac-agent/src/tools_dispatch.rs|unresolved imports `ac_tools::git_diff_args`, `ac_tools::git_status_args`, `ac_tools::git_worktree_create_remote`, `ac_tools::git_worktree_remove_remote`, `ac_tools::glob_match_paths`, `ac_tools::open_document_bytes`, `ac_tools::parse_git_status_porcelain_v2`, `ac_tools::search_document_bytes`
+ac-agent|E0599|crates/ac-agent/src/tools_dispatch.rs|no associated function or constant named `from_bytes` found for struct `ac_backend::FileSlice` in the current scope
+ac-agent|E0599|crates/ac-agent/src/tools_dispatch.rs|no method named `create_snapshot_fs` found for struct `std::sync::Arc<ac_tools::CheckpointStore>` in the current scope
+ac-agent|E0599|crates/ac-agent/src/tools_dispatch.rs|no method named `diff_against_fs` found for struct `std::sync::Arc<ac_tools::CheckpointStore>` in the current scope
+ac-agent|E0599|crates/ac-agent/src/tools_dispatch.rs|no method named `restore_file_fs` found for struct `std::sync::Arc<ac_tools::CheckpointStore>` in the current scope
+ac-agent|E0599|crates/ac-agent/src/tools_dispatch.rs|no method named `rollback_fs` found for struct `std::sync::Arc<ac_tools::CheckpointStore>` in the current scope
+ac-agent|E0599|crates/ac-agent/src/workflow.rs|no method named `create_snapshot_fs` found for reference `&ac_tools::CheckpointStore` in the current scope
+ac-backend|E0432|crates/ac-backend/tests/p2_02_sftp_fs_tests.rs|unresolved import `ac_backend::SftpFs`
+ac-backend|E0432|crates/ac-backend/tests/p2_04_port_forward_tests.rs|unresolved imports `ac_backend::parse_listen_ports`, `ac_backend::parse_url_ports`, `ac_backend::PortDelta`, `ac_backend::PortForwarder`, `ac_backend::RemotePortDetector`, `ac_backend::DETECT_INTERVAL`
+ac-backend|E0432|crates/ac-backend/tests/p2_04_support/ws.rs|unresolved import `ac_backend::PortDelta`
+ac-backend|E0432|crates/ac-backend/tests/p2_05_hosts_probe_tests.rs|unresolved imports `ac_backend::build_connect_config`, `ac_backend::check_host_key`, `ac_backend::parse_probe_output`, `ac_backend::probe_command`, `ac_backend::test_host_connection`, `ac_backend::HostConfig`, `ac_backend::HostKeyState`, `ac_backend::HostsConfigStore`, `ac_backend::HostsFile`, `ac_backend::HostsPaths`
+ac-backend|E0432|crates/ac-backend/tests/p3_01_container_runtime_tests.rs|unresolved imports `ac_backend::ContainerError`, `ac_backend::ContainerHost`, `ac_backend::ContainerMount`, `ac_backend::ContainerRuntime`, `ac_backend::ContainerSpec`, `ac_backend::ImagePolicy`, `ac_backend::ImageRef`, `ac_backend::NetworkPolicy`, `ac_backend::RuntimeAvailability`, `ac_backend::RuntimeProbe`
+ac-backend|E0432|crates/ac-backend/tests/p3_01_docker_engine_tests.rs|unresolved imports `ac_backend::ContainerError`, `ac_backend::ContainerMount`, `ac_backend::ContainerRuntime`, `ac_backend::ContainerSpec`, `ac_backend::ImagePolicy`, `ac_backend::ImageRef`, `ac_backend::NetworkPolicy`, `ac_backend::RuntimeAvailability`
+ac-backend|E0432|crates/ac-backend/tests/p3_01_docker_support/mod.rs|unresolved imports `ac_backend::ContainerHost`, `ac_backend::ContainerRuntime`, `ac_backend::ImageRef`, `ac_backend::RuntimeAvailability`
+ac-backend|E0432|crates/ac-backend/tests/p3_04_sync_tests.rs|unresolved import `ac_backend::SftpFs`
+ac-backend|E0432|crates/ac-backend/tests/p3_04_sync_tests.rs|unresolved import `ac_backend::sync`
+ac-backend|E0432|crates/ac-backend/tests/p3_04_sync_unit_tests.rs|unresolved import `ac_backend::sync`
+ac-backend|E0432|crates/ac-backend/tests/p4_01_common/mod.rs|unresolved imports `ac_backend::pack_installer::AtomicPackInstaller`, `ac_backend::pack_installer::InstallHooks`, `ac_backend::pack_installer::InstallLayout`, `ac_backend::pack_installer::JournalPhase`, `ac_backend::pack_installer::PackInstallError`, `ac_backend::pack_installer::PackKeys`, `ac_backend::pack_installer::PackManifestV2`
+ac-backend|E0432|crates/ac-backend/tests/p4_01_pack_installer_tests.rs|unresolved imports `ac_backend::pack_installer::JournalPhase`, `ac_backend::pack_installer::KeySlot`, `ac_backend::pack_installer::PackInstallError`, `ac_backend::pack_installer::RecoveryOutcome`
+ac-backend|E0432|crates/ac-backend/tests/p4_03_external_termux_tests.rs|unresolved import `ac_backend::termux`
+ac-backend|E0432|crates/ac-backend/tests/p4_03_termux_live_tests.rs|unresolved import `ac_backend::termux`
+ac-backend|E0433|crates/ac-backend/tests/p4_01_pack_installer_tests.rs|cannot find `AtomicPackInstaller` in `pack_installer`
+ac-backend|E0599|crates/ac-backend/tests/p3_01_docker_engine_tests.rs|no method named `bytes` found for type `!` in the current scope
+ac-backend|E0599|crates/ac-backend/tests/p3_01_docker_engine_tests.rs|no method named `len` found for type `!` in the current scope
+ac-backend|E0599|crates/ac-backend/tests/p4_03_external_termux_tests.rs|no associated function or constant named `with_ssh_core` found for struct `ac_backend::ExternalTermuxBackend` in the current scope
+ac-backend|E0599|crates/ac-backend/tests/p4_03_external_termux_tests.rs|no method named `is_ssh_attached` found for struct `ac_backend::ExternalTermuxBackend` in the current scope
+ac-backend|E0599|crates/ac-backend/tests/p4_03_termux_live_tests.rs|no associated function or constant named `with_ssh_core` found for struct `ac_backend::ExternalTermuxBackend` in the current scope
+ac-backend|method_call_on_diverging_infer_var|crates/ac-backend/tests/p3_01_docker_engine_tests.rs|method call on a diverging inference variable
+ac-backend|unreachable_code|crates/ac-backend/tests/p3_01_docker_engine_tests.rs|unreachable call
