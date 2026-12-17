@@ -1153,14 +1153,32 @@ tasks:
     phase: 2
     depends: [P1-06, P2-05]
     gate: null
-    status: TODO
-    attempts: 0
+    status: NEEDS_DEVICE
+    attempts: 1
     doc_refs: ["Thiết kế 5.1", "Kế hoạch 5.4, Đợt 2"]
     dod:
       - "Settings -> Runtime Environments (ẩn T1/T2A ở play), Settings -> Storage (dung lượng theo nhóm + dọn), banner Phantom Killer / StorageLow / đề xuất chuyển tầng"
-    evidence: []
-    commits: []
-    flags: []
+    evidence:
+      - ".agent/evidence/P2-09/REPORT.md"
+      - ".agent/evidence/MERGE-3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-3/attempt1-workspace-sshd-penalty.log"
+      - ".agent/evidence/MERGE-3/hosts-rpc-after-recovery.log"
+      - ".agent/evidence/MERGE-3/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-3/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-3/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-3/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-3/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-3/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-3/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-3/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-3/gfull-gradle.log"
+      - ".agent/evidence/MERGE-3/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-3/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-3/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-3/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-3/gfull-secret-scan-body.log"
+    commits: ["20e8980d", "a40c0a20"]
+    flags: [NEEDS_DEVICE]
 
   - id: P2-10
     type: feature

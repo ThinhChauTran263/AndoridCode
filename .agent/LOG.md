@@ -278,3 +278,9 @@
 - G-FULL `MERGE-2` xanh: clippy 445=445, fmt 0, anti-fake 0, NDK + 16KB PASS, web-ui 15/15 + 20/20 + build, Gradle + sideloadRelease 0 `libproot*`, play-compliance PASS, stub grep + secret scan sạch.
 - tasks.yaml: P2-05 NEEDS_DEVICE (UI chưa mở trên máy), P3-01 NEEDS_DEVICE/`NEEDS_HOST` (cần host có Docker; kiri UNVERIFIED).
 - Còn chạy: swarm `p4-01`, `p2-09`. P2-03 còn lát 7 (worktree) và `lsp` (false có lý do).
+
+### 2026-12-17T18:00:00+07:00 — [MERGE-3] gộp swarm P2-09 + G-FULL
+- Gộp `swarm/p2-09` (D-016). Workspace 690 pass; 1 lỗi do sshd phạt nguồn → chờ rồi chạy lại xanh 2/2. Clippy 445=445, fmt 0, anti-fake 0, NDK + 16KB PASS, web-ui 15/15 + 20/20 + build, Gradle + sideloadRelease 0 `libproot*`, play-compliance PASS, stub grep + secret scan sạch.
+- Test Kotlin theo flavor chạy thật: Play ẩn 5/5, Sideload hiện 3/3, model 6/6.
+- tasks.yaml: P2-09 NEEDS_DEVICE (chưa kiểm màn hình trên máy).
+- Còn lại: swarm `p4-01` (không có file đổi 95+ phút, không commit, không báo cáo), P2-03 lát 7 + đóng bằng G-FULL.

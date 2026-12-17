@@ -1,0 +1,149 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugShaders UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugJniLibFolders UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:syncWebUiAssets
+> Task :app:preBuild
+> Task :app:preSideloadDebugBuild
+> Task :app:generateSideloadDebugBuildConfig UP-TO-DATE
+> Task :app:generateSideloadDebugProtos
+> Task :app:checkSideloadDebugAarMetadata UP-TO-DATE
+> Task :app:generateSideloadDebugResValues UP-TO-DATE
+> Task :app:mapSideloadDebugSourceSetPaths
+> Task :app:generateSideloadDebugResources
+> Task :app:packageSideloadDebugResources
+> Task :app:parseSideloadDebugLocalResources FROM-CACHE
+> Task :app:createSideloadDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksSideloadDebug UP-TO-DATE
+> Task :app:processSideloadDebugMainManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebug UP-TO-DATE
+> Task :app:preSideloadDebugUnitTestBuild
+> Task :app:javaPreCompileSideloadDebugUnitTest UP-TO-DATE
+> Task :app:prePlayDebugBuild
+> Task :app:generatePlayDebugBuildConfig UP-TO-DATE
+> Task :app:mergeSideloadDebugResources
+> Task :app:generatePlayDebugProtos
+> Task :app:checkPlayDebugAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugResValues UP-TO-DATE
+> Task :app:mapPlayDebugSourceSetPaths
+> Task :app:generatePlayDebugResources
+> Task :app:packagePlayDebugResources
+> Task :app:parsePlayDebugLocalResources FROM-CACHE
+> Task :app:createPlayDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayDebug UP-TO-DATE
+> Task :app:processPlayDebugMainManifest UP-TO-DATE
+> Task :app:processPlayDebugManifest UP-TO-DATE
+> Task :app:processPlayDebugManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompilePlayDebug UP-TO-DATE
+> Task :app:prePlayDebugUnitTestBuild
+> Task :app:javaPreCompilePlayDebugUnitTest UP-TO-DATE
+> Task :app:mergeSideloadDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeSideloadDebugShaders UP-TO-DATE
+> Task :app:compileSideloadDebugShaders NO-SOURCE
+> Task :app:generateSideloadDebugAssets UP-TO-DATE
+> Task :app:mergePlayDebugResources
+> Task :app:processSideloadDebugResources
+> Task :app:mergeSideloadDebugAssets
+> Task :app:processPlayDebugResources
+> Task :app:l8DexDesugarLibSideloadDebug UP-TO-DATE
+> Task :app:compilePlayDebugKotlin FROM-CACHE
+> Task :app:compilePlayDebugJavaWithJavac FROM-CACHE
+> Task :app:processPlayDebugJavaRes
+> Task :app:bundlePlayDebugClassesToRuntimeJar
+> Task :app:bundlePlayDebugClassesToCompileJar
+> Task :app:checkSideloadDebugDuplicateClasses UP-TO-DATE
+> Task :app:compilePlayDebugUnitTestKotlin FROM-CACHE
+> Task :app:compilePlayDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processPlayDebugUnitTestJavaRes
+> Task :app:testPlayDebugUnitTest FROM-CACHE
+> Task :app:desugarSideloadDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexSideloadDebug UP-TO-DATE
+> Task :app:mergeLibDexSideloadDebug UP-TO-DATE
+> Task :app:mergeSideloadDebugJniLibFolders
+> Task :app:compressSideloadDebugAssets
+> Task :app:validateSigningSideloadDebug UP-TO-DATE
+> Task :app:writeSideloadDebugAppMetadata UP-TO-DATE
+> Task :app:writeSideloadDebugSigningConfigVersions UP-TO-DATE
+> Task :app:mergePlayDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergePlayDebugShaders UP-TO-DATE
+> Task :app:compilePlayDebugShaders NO-SOURCE
+> Task :app:generatePlayDebugAssets UP-TO-DATE
+> Task :app:mergeSideloadDebugNativeLibs
+> Task :app:mergePlayDebugAssets
+
+> Task :app:stripSideloadDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so.
+
+> Task :app:compressPlayDebugAssets FROM-CACHE
+> Task :app:l8DexDesugarLibPlayDebug UP-TO-DATE
+> Task :app:checkPlayDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarPlayDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexPlayDebug UP-TO-DATE
+> Task :app:mergeLibDexPlayDebug UP-TO-DATE
+> Task :app:dexBuilderPlayDebug FROM-CACHE
+> Task :app:mergePlayDebugGlobalSynthetics UP-TO-DATE
+> Task :app:mergeProjectDexPlayDebug FROM-CACHE
+> Task :app:mergePlayDebugJniLibFolders
+> Task :app:validateSigningPlayDebug UP-TO-DATE
+> Task :app:writePlayDebugAppMetadata UP-TO-DATE
+> Task :app:writePlayDebugSigningConfigVersions UP-TO-DATE
+> Task :app:mergePlayDebugNativeLibs
+
+> Task :app:stripPlayDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so.
+
+> Task :app:mergePlayDebugJavaResource
+> Task :app:compileSideloadDebugKotlin
+> Task :app:packagePlayDebug
+> Task :app:createPlayDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assemblePlayDebug
+
+> Task :app:compileSideloadDebugKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:compileSideloadDebugJavaWithJavac UP-TO-DATE
+> Task :app:processSideloadDebugJavaRes
+> Task :app:bundleSideloadDebugClassesToRuntimeJar
+> Task :app:bundleSideloadDebugClassesToCompileJar
+> Task :app:dexBuilderSideloadDebug
+> Task :app:mergeSideloadDebugGlobalSynthetics UP-TO-DATE
+> Task :app:mergeSideloadDebugJavaResource
+> Task :app:mergeProjectDexSideloadDebug
+> Task :app:packageSideloadDebug
+> Task :app:createSideloadDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleSideloadDebug
+> Task :app:compileSideloadDebugUnitTestKotlin
+> Task :app:compileSideloadDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processSideloadDebugUnitTestJavaRes
+> Task :app:testSideloadDebugUnitTest
+
+BUILD SUCCESSFUL in 1m 28s
+110 actionable tasks: 39 executed, 9 from cache, 62 up-to-date

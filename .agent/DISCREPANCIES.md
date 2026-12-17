@@ -70,3 +70,8 @@
 - Báo cáo P2-05 ghi "chưa chạy clippy baseline 174acbdf lại để so"; đã bù bằng so tập lỗi workspace (445 = 445, 0 lỗi mới) ở G-FULL `MERGE-2`.
 - `@zcode/session-control` vẫn không có test (xem mục trước).
 - sshd test dùng chung có `PerSourcePenalties`: chạy test SSH nhiều lần liên tiếp từ 127.0.0.1 làm sshd từ chối tạm. Dùng `--test-threads=1`, chờ vài phút nếu thấy `Not allowed at this time`.
+
+## 2026-12-17 (gộp P2-09)
+- Hai chuỗi Termux/Local Runtime Packs trong `values/strings.xml` còn lại trong APK play (S3, xem D-016 mục 4).
+- Phantom Killer thiếu tín hiệu `ApplicationExitInfo` (xem D-016 mục 5).
+- Báo cáo P2-09 ghi "chưa đối chiếu số lượng clippy tuyệt đối với baseline"; đã bù ở `MERGE-3` (445 = 445).
