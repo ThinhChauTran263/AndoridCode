@@ -2107,3 +2107,30 @@ tasks:
     commits: ["997a19493"]
     flags: []
     notes: "BUG-12 (C15 sshd-session tang) KHONG mo: sshd-session = 0 truoc/sau ca 3 lan chay. Thu muc evidence/BUG-12 la chan doan truoc khi xac dinh BUG-13."
+  - id: BUG-14
+    type: bug
+    severity: S3
+    root_cause: "Baseline B-03: 3 loi clippy::type_complexity cho kieu Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>> o ac-agent (lib.rs:1042, tools_dispatch.rs:653 va :813). Ba loi lam cargo clippy --workspace -D warnings exit 101 va chan cac crate phu thuoc ac-agent."
+    title: "Tach type alias ConnectorTokenResolver de clippy -D warnings xanh"
+    phase: 4
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DISCREPANCIES B-03"
+    dod:
+      - "cargo clippy --workspace --lib -- -D warnings exit 0, khong them allow"
+      - "cargo test --workspace 781 pass / 0 fail / 1 ignored voi Docker sshd that; sshd-session 0"
+      - "verify-16kb 20/20 ELF (jniLibs + 2 APK), check-invariants, check-play-compliance, check-anti-fake exit 0"
+    evidence:
+      - ".agent/evidence/FINAL-GFULL/clippy-workspace.log"
+      - ".agent/evidence/BUG-14/clippy-workspace.log"
+      - ".agent/evidence/BUG-14/cargo-test-workspace.log"
+      - ".agent/evidence/BUG-14/cargo-test-totals.txt"
+      - ".agent/evidence/BUG-14/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-14/gradle-test-assemble.log"
+    commits: ["b528ee4ef"]
+    flags: []
+    notes: "Chi doi kieu, khong doi hanh vi. B-03 (baseline) duoc dong."
