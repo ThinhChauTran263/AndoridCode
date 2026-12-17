@@ -1,0 +1,20 @@
+
+running 14 tests
+test devices_and_fifos_are_skipped ... ok
+test gc_removes_only_blobs_no_image_references ... ok
+test hard_link_is_materialized_as_independent_copy ... ok
+test layers_may_be_plain_gzip_or_zstd ... ok
+test opaque_whiteout_clears_lower_directory_contents ... ok
+test path_traversal_entries_are_rejected ... ok
+test pull_by_digest_verifies_manifest_bytes ... ok
+test pull_rejects_malformed_digest_in_manifest ... ok
+test pull_rejects_tampered_layer_with_digest_mismatch_and_leaves_no_trace ... ok
+test pull_resumes_partial_blob_with_range_offset ... ok
+test pull_selects_arm64_applies_layers_in_order_and_shares_base_blob ... ok
+test setuid_and_setgid_bits_are_stripped ... ok
+test symlink_in_lower_layer_cannot_redirect_writes_outside_rootfs ... ok
+test whiteout_removes_lower_file_and_directory ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+EXIT_CODE=0

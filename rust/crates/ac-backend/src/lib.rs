@@ -4,6 +4,7 @@ pub mod detect;
 pub mod fs;
 pub mod hosts;
 pub mod local_pack;
+pub mod oci;
 pub mod pack_installer;
 pub mod proot;
 pub mod router;
