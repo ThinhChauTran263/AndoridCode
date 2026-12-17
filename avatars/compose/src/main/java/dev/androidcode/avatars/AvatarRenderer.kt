@@ -1,23 +1,19 @@
 package dev.androidcode.avatars
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import dev.androidcode.avatars.v2.BotV2Avatar
+import dev.androidcode.avatars.v2.BotV2Looks
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -117,10 +113,12 @@ internal object DoiHinhPaths {
 }
 
 /**
- * Primary Jetpack Compose entry point for AndroidCode avatars (Bible Section 7).
+ * Primary Jetpack Compose entry point for AndroidCode avatars — v2 shared skeleton.
  *
- * Automatically switches to the ultra-crisp simplified [DoiHinhGlyph] at `<= 24.dp`,
- * and renders the full animated tabletop figurine via [DoiHinhCanvas] above `24.dp`.
+ * Every set (Đội Hình hero + 46 release skins) renders through [BotV2Avatar]: one foosball-bot body,
+ * dark visor, two glowing eyes, per-member palette / material / hat / pattern from [BotV2Looks].
+ * The optical-size master (bigger head + eyes, thicker rod) is picked automatically at <= 24.dp.
+ * No default ring: only a small corner status dot while thinking / working.
  */
 @Composable
 fun BotAvatar(
@@ -136,57 +134,33 @@ fun BotAvatar(
     val a11yModifier = modifier.semantics {
         contentDescription = params.contentDescription()
     }
-    if (sizeDp <= 24.dp) {
-        DoiHinhGlyph(
-            params = params,
+    val context = LocalContext.current
+    val view = LocalView.current
+    val reduceMotion = reduceMotionOverride ?: remember(context) { isSystemReduceMotionEnabled(context) }
+    // Eye glance follows device tilt only at >= 96dp and with motion enabled (Bible Section 4.4)
+    val enableTilt = sizeDp >= 96.dp && !params.disabled && !reduceMotion
+    val look = remember(params.skinId, params.seed, params.figure, params.paletteIndex) { BotV2Looks.forParams(params) }
+    // dustRecoveryTrigger: re-key so a dust-recovery event restarts the tap/transition animation
+    key(dustRecoveryTrigger) {
+        BotV2Avatar(
+            look = look,
+            state = params.effectiveState,
             sizeDp = sizeDp,
-            darkTheme = darkTheme,
             modifier = a11yModifier,
-        )
-        return
-    }
-
-    val motion = rememberAvatarMotion(
-        state = params.effectiveState,
-        disabled = params.disabled,
-        reduceMotionOverride = reduceMotionOverride,
-        dustRecoveryTrigger = dustRecoveryTrigger,
-    )
-
-    // Parallax only enabled at >= 96dp and when motion is enabled (Bible Section 4.4)
-    val enableParallax = sizeDp >= 96.dp && !params.disabled && (reduceMotionOverride != true)
-    val pxX = if (enableParallax) parallaxOffsetX.coerceIn(-1f, 1f) else 0f
-    val pxY = if (enableParallax) parallaxOffsetY.coerceIn(-1f, 1f) else 0f
-
-    if (params.skinId == "doi-hinh" || SkinRegistry.findReleaseSkin(params.skinId) == null) {
-        DoiHinhCanvas(
-            params = params,
-            sizeDp = sizeDp,
-            darkTheme = darkTheme,
-            motion = motion,
-            parallaxX = pxX,
-            parallaxY = pxY,
-            modifier = a11yModifier,
-        )
-    } else {
-        SkinAvatar(
-            params = params,
-            sizeDp = sizeDp,
-            darkTheme = darkTheme,
-            motion = motion,
-            parallaxX = pxX,
-            parallaxY = pxY,
-            modifier = a11yModifier,
+            disabled = params.disabled,
+            reduceMotion = reduceMotion,
+            tiltX = if (enableTilt) parallaxOffsetX.coerceIn(-1f, 1f) else 0f,
+            tiltY = if (enableTilt) parallaxOffsetY.coerceIn(-1f, 1f) else 0f,
+            evolution = params.evolution,
+            onTap = if (params.disabled) null else ({ AvatarHaptics.performTactileHaptic(view, TactileHaptic.TAP_POKE); Unit }),
         )
     }
 }
 
 /**
- * Animated Jetpack Compose renderer for all 46 release skins (Free / Premium / Seasonal).
- *
- * Drives the exact same 60fps [AvatarMotionFrame] state timelines (`idle`, `thinking`, `working`,
- * `success`, `error`, `sleeping`, `disabled`, `reduceMotion`) + gyroscope parallax over the
- * skin's WebP artwork (falling back cleanly to [DoiHinhCanvas] if skin asset isn't bundled yet).
+ * Release-skin entry point (Free / Premium / Seasonal). v2: skins are palette/material/hat/pattern
+ * variations of the shared skeleton, drawn as vectors by [BotV2Avatar] — no WebP decode needed.
+ * [motion] is kept for source compatibility; v2 drives its own 1.2 s loops and < 300 ms transitions.
  */
 @Composable
 fun SkinAvatar(
@@ -198,63 +172,23 @@ fun SkinAvatar(
     parallaxY: Float = 0f,
     modifier: Modifier = Modifier,
 ) {
-    val skin = SkinRegistry.findReleaseSkin(params.skinId)
-    if (skin == null) {
-        DoiHinhCanvas(params, sizeDp, darkTheme, motion, parallaxX, parallaxY, modifier)
-        return
-    }
-
     val context = LocalContext.current
-    val assetSize = when {
-        sizeDp <= 32.dp -> 48
-        sizeDp <= 64.dp -> 96
-        else -> 192
-    }
-    val assetPath = skin.webpAssetPath(params, assetSize)
-    val bitmap: Bitmap? = remember(context, assetPath) {
-        runCatching {
-            context.assets.open(assetPath)
-                .use { BitmapFactory.decodeStream(it) }
-        }.getOrNull()
-    }
-
-    if (bitmap == null) {
-        DoiHinhCanvas(params, sizeDp, darkTheme, motion, parallaxX, parallaxY, modifier)
-        return
-    }
-
-    val state = motion.displayState
-    val ringColor = AvatarTokens.stateColor(state, darkTheme)
-    Box(modifier = modifier.size(sizeDp), contentAlignment = Alignment.Center) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = null,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    val scalePx = size.width / DoiHinhPaths.VIEWBOX
-                    scaleY = motion.bodyScaleY
-                    translationX = (motion.bodyOffsetX + parallaxX * 10f) * scalePx
-                    translationY = (motion.bodyOffsetY + parallaxY * 10f) * scalePx
-                    rotationZ = motion.headTiltDeg * 0.35f
-                    alpha = motion.overallAlpha
-                },
-        )
-        // Live animated Compose state ring overlay (spins in thinking/working, pulses in success/error)
-        if (!params.disabled && state in setOf(BotState.THINKING, BotState.WORKING)) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val s = min(size.width, size.height) / DoiHinhPaths.VIEWBOX
-                scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
-                    drawStateBackground(state, ringColor, motion, params.progress)
-                }
-            }
-        }
-    }
+    BotV2Avatar(
+        look = remember(params.skinId, params.seed, params.figure, params.paletteIndex) { BotV2Looks.forParams(params) },
+        state = motion.displayState,
+        sizeDp = sizeDp,
+        modifier = modifier,
+        disabled = params.disabled,
+        reduceMotion = remember(context) { isSystemReduceMotionEnabled(context) },
+        tiltX = parallaxX.coerceIn(-1f, 1f),
+        tiltY = parallaxY.coerceIn(-1f, 1f),
+        evolution = params.evolution,
+    )
 }
 
 /**
- * Ultra-legible simplified jersey glyph for 16dp–24dp lists, chips, and notifications
- * (Bible Section 6.2, 6.3, and 7).
+ * Small-size (16dp–24dp) avatar for lists, chips and notifications. v2: the optical-size master of the
+ * shared skeleton (big head, big eyes, no fine detail), static — readable on #FAF9F5 and #0E1116.
  */
 @Composable
 fun DoiHinhGlyph(
@@ -263,168 +197,15 @@ fun DoiHinhGlyph(
     darkTheme: Boolean = isSystemInDarkTheme(),
     modifier: Modifier = Modifier,
 ) {
-    val palette = AvatarTokens.PALETTES[params.paletteIndex.coerceIn(0, AvatarTokens.PALETTES.lastIndex)]
-    val baseColor = AvatarTokens.BASES[params.baseIndex.coerceIn(0, AvatarTokens.BASES.lastIndex)].color
-    val state = params.effectiveState
-    val ringColor = AvatarTokens.stateColor(state, darkTheme)
-    val overallAlpha = when {
-        params.disabled -> 0.40f
-        state == BotState.SLEEPING -> 0.70f
-        else -> 1f
-    }
-
-    val (c1, c2) = remember(params.figure, palette, params.evolution.dustLevel, state) {
-        val raw = when {
-            params.figure.isRefereeKit -> Color(0xFF232832) to Color(0xFFF5F5F0)
-            params.figure.isCoat -> Color(0xFF333D4E) to Color(0xFFD8C6A0)
-            else -> palette.primary to palette.secondary
-        }
-        val desat = when {
-            params.evolution.dustLevel >= 2 -> 0.45f
-            params.evolution.dustLevel == 1 -> 0.15f
-            state == BotState.SLEEPING -> 0.35f
-            else -> 0f
-        }
-        raw.first.desaturate(desat) to raw.second.desaturate(desat)
-    }
-
-    Canvas(modifier = modifier.size(sizeDp)) {
-        val s = min(size.width, size.height) / DoiHinhPaths.VIEWBOX
-        scale(scaleX = s, scaleY = s, pivot = Offset.Zero) {
-            val shirtPath = if (params.figure.isCoat) DoiHinhPaths.glyphCoatPath else DoiHinhPaths.glyphShirtPath
-
-            // Compact state ring for <= 24dp (Bible Section 5)
-            if (!params.disabled && state != BotState.SLEEPING) {
-                val ringAlpha = if (state == BotState.IDLE) 0.35f else 0.92f
-                drawCircle(
-                    color = ringColor.copy(alpha = ringAlpha),
-                    radius = 236f,
-                    center = Offset(256f, 256f),
-                    style = Stroke(width = 24f),
-                )
-            }
-
-            // Base pill
-            drawOval(
-                color = baseColor.copy(alpha = 0.90f * overallAlpha),
-                topLeft = Offset(160f, 422f),
-                size = Size(192f, 28f),
-            )
-
-            // Dark-mode separation rim on very dark shirts
-            if (c1.luminance() < 0.12f) {
-                drawPath(
-                    path = shirtPath,
-                    color = Color(0xFFE2E8F0).copy(alpha = overallAlpha),
-                    style = Stroke(width = 26f, join = StrokeJoin.Round),
-                )
-            }
-
-            // Jersey fill
-            drawPath(path = shirtPath, color = c1.copy(alpha = overallAlpha))
-
-            // Clipped high-contrast pattern
-            if (!params.figure.isCoat && !params.figure.isRefereeKit) {
-                clipPath(shirtPath) {
-                    drawGlyphPattern(params.pattern, c2.copy(alpha = overallAlpha))
-                }
-            }
-
-            // Bold outer stroke
-            drawPath(
-                path = shirtPath,
-                color = AvatarTokens.Outline.copy(alpha = overallAlpha),
-                style = Stroke(width = 18f, join = StrokeJoin.Round),
-            )
-
-            // Substitute mesh bib
-            if (params.figure == Figure.DU_BI) {
-                drawRect(
-                    color = AvatarTokens.BibOrange.copy(alpha = overallAlpha),
-                    topLeft = Offset(168f, 168f),
-                    size = Size(176f, 250f),
-                )
-            }
-
-            // Distinctive role markers
-            when {
-                params.figure == Figure.THU_MON -> {
-                    drawRoundRect(
-                        color = AvatarTokens.GloveNeon.copy(alpha = overallAlpha),
-                        topLeft = Offset(92f, 256f),
-                        size = Size(76f, 114f),
-                        cornerRadius = CornerRadius(30f, 30f),
-                    )
-                    drawRoundRect(
-                        color = AvatarTokens.GloveNeon.copy(alpha = overallAlpha),
-                        topLeft = Offset(344f, 256f),
-                        size = Size(76f, 114f),
-                        cornerRadius = CornerRadius(30f, 30f),
-                    )
-                }
-                params.captain || params.accessory == Accessory.BANG_DOI_TRUONG -> {
-                    drawRoundRect(
-                        color = AvatarTokens.Gold.copy(alpha = overallAlpha),
-                        topLeft = Offset(342f, 160f),
-                        size = Size(72f, 42f),
-                        cornerRadius = CornerRadius(12f, 12f),
-                    )
-                }
-                params.figure.isRefereeKit -> {
-                    drawRoundRect(
-                        color = AvatarTokens.Gold.copy(alpha = overallAlpha),
-                        topLeft = Offset(308f, 98f),
-                        size = Size(76f, 106f),
-                        cornerRadius = CornerRadius(14f, 14f),
-                    )
-                    drawCircle(
-                        color = Color(0xFFE2E8F0).copy(alpha = overallAlpha),
-                        radius = 48f,
-                        center = Offset(240f, 294f),
-                    )
-                }
-                params.figure.isCoat -> {
-                    drawRoundRect(
-                        color = Color(0xFFF5F5F0).copy(alpha = overallAlpha),
-                        topLeft = Offset(208f, 236f),
-                        size = Size(96f, 126f),
-                        cornerRadius = CornerRadius(14f, 14f),
-                    )
-                }
-            }
-
-            // Giant pure-vector shirt number (no live font!)
-            if (params.number != null && !params.figure.isCoat && !params.figure.isRefereeKit) {
-                val bg = if (params.figure == Figure.DU_BI) AvatarTokens.BibOrange else c1
-                val (numFill, numStroke) = bestNumberColors(bg)
-                drawVectorNumber(
-                    number = params.number,
-                    cx = 256f,
-                    cy = 290f,
-                    height = 168f,
-                    fill = numFill.copy(alpha = overallAlpha),
-                    stroke = numStroke.copy(alpha = overallAlpha),
-                    strokeWidth = 21f,
-                )
-            }
-
-            // Evolution <= 24dp cap: at most 1 cue (gold border for level >= 4 or single medal dot)
-            if (params.evolution.level >= 4) {
-                drawCircle(
-                    color = AvatarTokens.evoGlow(darkTheme),
-                    radius = 244f,
-                    center = Offset(256f, 256f),
-                    style = Stroke(width = 10f),
-                )
-            } else if (params.evolution.visibleMedals.isNotEmpty()) {
-                drawCircle(
-                    color = params.evolution.visibleMedals.first().badgeColor,
-                    radius = 34f,
-                    center = Offset(404f, 404f),
-                )
-            }
-        }
-    }
+    BotV2Avatar(
+        look = remember(params.skinId, params.seed, params.figure, params.paletteIndex) { BotV2Looks.forParams(params) },
+        state = params.effectiveState,
+        sizeDp = sizeDp,
+        modifier = modifier,
+        disabled = params.disabled,
+        reduceMotion = true,
+        evolution = null,
+    )
 }
 
 /**

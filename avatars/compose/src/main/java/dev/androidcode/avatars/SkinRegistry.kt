@@ -35,11 +35,10 @@ data class SkinDefinition(
      * Exact static WebP asset filename for this skin member & state (Bible Section 6.6).
      */
     fun webpAssetName(params: AvatarParams, sizePx: Int): String {
+        // v2: every member ships all 6 states + disabled in 7 sizes
         val member = resolveMemberSlug(params)
-        val st = params.effectiveState
-        // Skins carry all 6 states on representative and idle on every member
-        val effectiveMember = if (st == BotState.IDLE) member else representative
-        return "avatar_${id}_${effectiveMember}_${st.slug}_${sizePx}.webp"
+        val st = if (params.disabled) "disabled" else params.effectiveState.slug
+        return "avatar_${id}_${member}_${st}_${sizePx}.webp"
     }
 
     /** Relative path inside `assets/` for the static WebP export. */
@@ -56,10 +55,9 @@ data class SkinDefinition(
 
     /** Clean ringless actor WebP sprite filename (`256px`) for 60fps spring-physics & morph compositing. */
     fun actorAssetName(params: AvatarParams): String {
+        // v2: actor sprites are generated on demand (tools/export_actor_sprites.py), never committed
         val member = resolveMemberSlug(params)
-        val st = params.effectiveState
-        val effectiveMember = if (st == BotState.IDLE) member else representative
-        return "actor_${id}_${effectiveMember}_${st.slug}_256.webp"
+        return "actor_${id}_${member}_${params.effectiveState.slug}_256.webp"
     }
 
     /** Relative path inside `assets/` for the clean ringless actor WebP sprite. */

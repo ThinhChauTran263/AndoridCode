@@ -25,10 +25,21 @@ TOOLS_DIR = Path(__file__).resolve().parent
 AVATARS_DIR = TOOLS_DIR.parent
 sys.path.insert(0, str(TOOLS_DIR))
 
-from skins.free_skins import FREE_SKIN_DEFS
-from skins.premium_skins import PREMIUM_SKIN_DEFS
-from skins.seasonal_skins import SEASONAL_SKIN_DEFS
-from skins.internal_skins import INTERNAL_SKIN_DEFS
+sys.path.insert(0, str(TOOLS_DIR / "v2"))
+from skins_v2 import SETS  # v2: set tiers + members come from the shared-skeleton skin table + avatar-manifest.csv
+from build_v2 import load_members
+
+_, _MEMBERS = load_members(str(AVATARS_DIR.parent / "avatar-manifest.csv"))
+
+
+def _defs(tier: str) -> List[Dict]:
+    return [{"set": s, "members": ms} for s, ms in _MEMBERS.items() if SETS[s][0] == tier]
+
+
+FREE_SKIN_DEFS = _defs("free")
+PREMIUM_SKIN_DEFS = _defs("premium")
+SEASONAL_SKIN_DEFS = _defs("seasonal")
+INTERNAL_SKIN_DEFS = _defs("internal")
 
 FORBIDDEN_SLUGS: Set[str] = {s["set"] for s in INTERNAL_SKIN_DEFS}
 FORBIDDEN_PREFIXES = ("mu-", "s-", "w-")
@@ -77,16 +88,21 @@ def build_android_bundle(out_dir: Path | None = None, include_static_sizes: tupl
 
     # 1. Design tokens & 54-expression motion spec
     for tok in sorted((AVATARS_DIR / "tokens").glob("*.json")):
+        if tok.name == "v2-members.json":  # build-time only (Kotlin gets BotV2SkinData.kt)
+            continue
         copy_file(tok, f"tokens/{tok.name}")
 
     # 2. Core Đội Hình static 96px WebPs for Glance Widgets (`avatars/webp/...`) + 24px glyphs
     core_webp = AVATARS_DIR / "core-doi-hinh" / "export" / "webp"
     for p in sorted(core_webp.glob("avatar_doi-hinh_*_96.webp")):
         copy_file(p, f"webp/{p.name}")
-    for p in sorted(core_webp.glob("avatar_doi-hinh_*_glyph24_24.webp")):
+    for p in sorted(core_webp.glob("avatar_doi-hinh_*_idle_24.webp")):
         copy_file(p, f"webp/{p.name}")
 
-    # 3. Core Đội Hình ringless actor sprites (256px)
+    # 3. Ringless actor sprites (256px) — v2: not committed, generated on demand here when missing
+    if not any((AVATARS_DIR / "core-doi-hinh" / "export" / "actor").glob("actor_doi-hinh_*_idle_256.webp")):
+        from export_actor_sprites import export_all_actor_sprites
+        export_all_actor_sprites(str(AVATARS_DIR))
     core_actor = AVATARS_DIR / "core-doi-hinh" / "export" / "actor"
     for p in sorted(core_actor.glob("actor_doi-hinh_*_idle_256.webp")):
         copy_file(p, f"core-doi-hinh/export/actor/{p.name}")
@@ -153,7 +169,7 @@ if __name__ == "__main__":
         f"  Sets included      : {info['releaseSetsCount']} (1 Core + 46 Public Skins; {len(info['excludedInternalSets'])} internal-only strictly excluded)\n"
         f"  Internal IP leaks  : {info['internalLeakCount']}\n"
         f"  Files packaged     : {info['fileCount']}\n"
-        f"  Core + 460 Actors  : {info['coreAndActorsMB']:.2f} MB (Bible < 3.0 MB gate: {'PASS' if info['withinBible3MbCoreBudget'] else 'OVER'})\n"
+        f"  Core + actors      : {info['coreAndActorsMB']:.2f} MB (Bible < 3.0 MB gate: {'PASS' if info['withinBible3MbCoreBudget'] else 'OVER'})\n"
         f"  Full bundle (+48/96): {info['totalMB']:.2f} MB"
     )
     if info["internalLeakCount"] != 0:
