@@ -391,6 +391,15 @@ export function BotVaultSecurityModal({
                     <div className="min-w-0 leading-snug">{hwStatus.summary}</div>
                   </div>
 
+                  {policy.integrityStatus === "vault_keys_changed" ? (
+                    <div
+                      data-testid="vault-keys-changed-banner"
+                      className="rounded-xl border border-rose-500/40 bg-rose-500/12 px-3.5 py-2.5 text-[12.5px] font-semibold text-rose-700 dark:text-rose-200"
+                    >
+                      Vault keys changed, re-confirm items
+                    </div>
+                  ) : null}
+
                   {policy.integrityStatus === "integrity_key_unavailable" ? (
                     <div
                       data-testid="vault-integrity-key-unavailable"

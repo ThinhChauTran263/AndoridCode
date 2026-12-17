@@ -48,6 +48,8 @@ object VaultPolicyStore {
     private const val NATIVE_AUTH_SECRET_REF = "__ac_v21_native_policy_auth_secret"
     private const val ECDSA_ALG = "SHA256withECDSA"
     private const val POLICY_MIRROR_FILE = "vault_policy.v21.signed.json"
+    private const val AUTH_KEY_META_FILE = "vault_auth_key_meta.v21_2.json"
+    const val BANNER_VAULT_KEYS_CHANGED = "Vault keys changed, re-confirm items"
 
     @Volatile
     private var launchNativeAuthSecretHex: String? = null
@@ -119,20 +121,83 @@ object VaultPolicyStore {
         }.getOrNull()
     }
 
-    private fun isAuthKeyPerUseEnforced(): Boolean {
+    private fun readPersistedSetupSecurityLevel(context: Context): Int? {
+        return runCatching {
+            val f = File(context.noBackupFilesDir, AUTH_KEY_META_FILE)
+            if (!f.exists()) return@runCatching null
+            val obj = JSONObject(f.readText(Charsets.UTF_8))
+            if (obj.has("setupSecurityLevel")) obj.getInt("setupSecurityLevel") else null
+        }.getOrNull()
+    }
+
+    private fun persistSetupKeyMetaIfAbsent(context: Context, secLevel: Int, pub65: ByteArray) {
+        runCatching {
+            val f = File(context.noBackupFilesDir, AUTH_KEY_META_FILE)
+            if (f.exists()) return@runCatching
+            val fp = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(pub65)
+                .joinToString("") { "%02x".format(it) }
+            val obj = JSONObject()
+                .put("setupSecurityLevel", secLevel)
+                .put("authPubkeyFingerprint", fp)
+                .put("recordedAtMs", System.currentTimeMillis())
+            val tmp = File(context.noBackupFilesDir, "$AUTH_KEY_META_FILE.tmp")
+            FileOutputStream(tmp).use { fos ->
+                fos.write(obj.toString().toByteArray(Charsets.UTF_8))
+                fos.flush()
+                fos.fd.sync()
+            }
+            if (!tmp.renameTo(f)) {
+                f.writeText(obj.toString(), Charsets.UTF_8)
+                tmp.delete()
+            }
+        }
+    }
+
+    /**
+     * FX-G1 (`RT-13q`): Strict launch-time `KeyInfo` verification for `KEY_ALIAS_AUTH`.
+     * Requires:
+     * - `isUserAuthenticationRequired == true`
+     * - `userAuthenticationValidityDurationSeconds <= 0` (per-use auth)
+     * - API 30+: `userAuthenticationType` includes `AUTH_BIOMETRIC_STRONG`
+     * - API 31+: `securityLevel >= persistedSetupSecurityLevel` (no TEE/StrongBox downgrade)
+     */
+    private fun validateAuthKeyParameters(context: Context, authPub65: ByteArray?): Boolean {
+        if (authPub65 == null || authPub65.size != 65 || authPub65[0] != 0x04.toByte()) {
+            return false
+        }
         return runCatching {
             val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
             val priv = ks.getKey(KEY_ALIAS_AUTH, null) as? PrivateKey ?: return@runCatching false
             val kf = KeyFactory.getInstance(priv.algorithm, ANDROID_KEYSTORE)
             val info = kf.getKeySpec(priv, KeyInfo::class.java)
-            info.isUserAuthenticationRequired && info.userAuthenticationValidityDurationSeconds <= 0
+            if (!info.isUserAuthenticationRequired) return@runCatching false
+            if (info.userAuthenticationValidityDurationSeconds > 0) return@runCatching false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                val authType = info.userAuthenticationType
+                if ((authType and KeyProperties.AUTH_BIOMETRIC_STRONG) == 0) {
+                    return@runCatching false
+                }
+            }
+            val currentSecLevel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                info.securityLevel
+            } else {
+                @Suppress("DEPRECATION")
+                if (info.isInsideSecureHardware) 1 else 0
+            }
+            val setupSecLevel = readPersistedSetupSecurityLevel(context)
+            if (setupSecLevel != null && currentSecLevel < setupSecLevel) {
+                return@runCatching false
+            }
+            persistSetupKeyMetaIfAbsent(context, currentSecLevel, authPub65)
+            true
         }.getOrDefault(false)
     }
 
     fun pushPolicyPublicKeysToNative(context: Context) {
         val raisePub = exportUncompressedEcP256Point65(KEY_ALIAS_RAISE)
         val authPub = if (isDeviceSecured(context)) exportUncompressedEcP256Point65(KEY_ALIAS_AUTH) else null
-        val authPerUse = authPub != null && isAuthKeyPerUseEnforced()
+        val authPerUse = authPub != null && validateAuthKeyParameters(context, authPub)
         CoreNativeBridge.safeSetVaultPolicyPublicKeys(authPub, raisePub, authPerUse)
     }
 
@@ -170,6 +235,9 @@ object VaultPolicyStore {
                 }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     builder.setInvalidatedByBiometricEnrollment(true)
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    builder.setUnlockedDeviceRequired(true)
                 }
             }
             if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

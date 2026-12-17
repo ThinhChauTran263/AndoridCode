@@ -348,6 +348,21 @@ pub fn mark_file_tainted(storage: &Storage, path: &str) {
     }
 }
 
+pub fn mark_file_clean_this_boot(storage: &Storage, path: &str) {
+    let norm = normalize_ledger_path(path);
+    if norm.is_empty() {
+        return;
+    }
+    if let Some(rt_arc) = lookup_runtime_state(storage) {
+        if let Ok(mut rt) = rt_arc.write() {
+            if rt.hydrated {
+                rt.tainted_files.remove(&norm);
+                rt.clean_files_this_boot.insert(norm);
+            }
+        }
+    }
+}
+
 pub fn is_file_tainted(storage: &Storage, path: &str) -> bool {
     if is_guard_knocked_out("taint_propagation") {
         return false;
@@ -359,15 +374,21 @@ pub fn is_file_tainted(storage: &Storage, path: &str) -> bool {
     if let Some(rt_arc) = lookup_runtime_state(storage) {
         if let Ok(rt) = rt_arc.read() {
             if rt.hydrated {
-                if rt.all_files_tainted_fail_closed {
-                    return true;
-                }
                 if rt.tainted_files.contains(&norm) {
                     return true;
                 }
-                return rt.tainted_files.iter().any(|entry| {
+                if rt.tainted_files.iter().any(|entry| {
                     norm.ends_with(&format!("/{entry}")) || entry.ends_with(&format!("/{norm}"))
-                });
+                }) {
+                    return true;
+                }
+                // FX-G1 (RT-13s): Across restarts, persisted file cleanliness is NOT trusted;
+                // files are treated as tainted unless freshly created/re-marked clean in a clean
+                // session during this boot.
+                if rt.all_files_tainted_fail_closed {
+                    return !rt.clean_files_this_boot.contains(&norm);
+                }
+                return false;
             }
         }
     }

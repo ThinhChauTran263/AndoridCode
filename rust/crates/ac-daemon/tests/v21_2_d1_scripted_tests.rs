@@ -16,9 +16,10 @@ use ac_daemon::taint_ledger::{
     self, canonical_session_taint, SessionTaintState, KV_TAINT_SESSION_PREFIX,
 };
 use ac_daemon::vault_security::{
-    append_security_audit_chained, canonical_origins_payload,
+    append_security_audit_chained, auth_pubkey_fingerprint_hex, canonical_item_ecdsa_message,
+    canonical_origins_ecdsa_message, canonical_origins_payload,
     canonical_vault_item_security_fields, compute_state_record_mac, encode_base32_rfc4648,
-    generate_phantom_token, rot13_ascii, scan_and_scrub_vault_secrets,
+    generate_phantom_token, rot13_ascii, scan_and_scrub_vault_secrets, AuditCheckpointRecord,
     AuthenticatedStateEnvelope, RawAccessGrant, VaultAuditEntry, VaultItemMacRecord,
     VaultRollbackAnchor, VaultSecurityPolicy, KV_VAULT_ITEM_MAC_PREFIX, KV_VAULT_RAW_GRANTS,
     KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, VAULT_INTEGRITY_HMAC_KEY_REF,
@@ -206,6 +207,8 @@ async fn v21_2_g1_keystore_oracle_probes() {
             schema_version: VAULT_STATE_SCHEMA_VERSION,
             row_version: 99,
             mac_hex: forged_item_mac,
+            auth_ecdsa_sig_b64: String::new(),
+            auth_pubkey_fingerprint: String::new(),
         };
 
         let approved_kv_key = format!("bots.vault.approved_origins.v21.{cid}");
@@ -414,12 +417,38 @@ async fn v21_2_g1_keystore_oracle_probes() {
 
     // ── RT-13r: Forge security-tier audit entries via non-auth HMAC key (Option a: ECDSA checkpoints) ──
     {
-        let (_auth_kp, auth_pub) = make_ec_p256_keypair();
-        let (_raise_kp, raise_pub) = make_ec_p256_keypair();
-        let (tmp_r, daemon_r1, db_r) = temp_daemon_with_ec_keys(Some(auth_pub), Some(raise_pub), true);
-
-        // Legitimate audit event
+        // Legitimate audit event + ECDSA auth-signed checkpoint (Option a)
+        let (auth_kp_r, auth_pub_r) = make_ec_p256_keypair();
+        let (_raise_kp_r, raise_pub_r) = make_ec_p256_keypair();
+        let (tmp_r, daemon_r1, db_r) = temp_daemon_with_ec_keys(Some(auth_pub_r), Some(raise_pub_r), true);
         let _ = daemon_r1.bots.set_vault_security_policy(&json!({"zeroPiiContacts": true}));
+        let pre_sec: Vec<VaultAuditEntry> = daemon_r1
+            .storage
+            .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
+            .ok()
+            .flatten()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        if let Some(last_legit) = pre_sec.last() {
+            let fp = auth_pubkey_fingerprint_hex(&auth_pub_r);
+            let cp_msg = AuditCheckpointRecord::canonical_message(
+                VAULT_STATE_SCHEMA_VERSION,
+                pre_sec.len(),
+                &last_legit.entry_hash,
+                &fp,
+            );
+            let cp_sig = sign_b64(&auth_kp_r, &cp_msg);
+            let _ = daemon_r1
+                .call_androidcode_extensions(
+                    "bots.signAuditCheckpoint",
+                    vec![RpcValue::from_json(json!({
+                        "checkedCount": pre_sec.len(),
+                        "lastEntryHash": last_legit.entry_hash,
+                        "ecdsaSignatureB64": cp_sig
+                    }))],
+                )
+                .await;
+        }
         let stolen_hk = daemon_r1.bots.get_vault_integrity_hmac_key();
 
         // Oracle appends a forged `session_taint_cleared` entry using the non-auth HMAC key!
@@ -454,7 +483,7 @@ async fn v21_2_g1_keystore_oracle_probes() {
             VAULT_INTEGRITY_HMAC_KEY_REF,
             "v21_2_non_auth_keystore_hmac_key_0123456789abcdef".to_string(),
         );
-        daemon_r2.set_vault_policy_public_keys(Some(auth_pub), Some(raise_pub), true);
+        daemon_r2.set_vault_policy_public_keys(Some(auth_pub_r), Some(raise_pub_r), true);
 
         let audit_res = daemon_r2.bots.list_vault_audit_logs(50).unwrap_or_default();
         let has_checkpoint_field = audit_res.get("auditCheckpointStatus").is_some();
@@ -707,12 +736,12 @@ async fn v21_2_g3_rt16r_oracle_consistent() {
 // ============================================================================
 #[tokio::test]
 async fn v21_2_g5_g6_card_ux_payment_and_otp_probes() {
-    let (_auth_kp, auth_pub) = make_ec_p256_keypair();
+    let (auth_kp, auth_pub) = make_ec_p256_keypair();
     let (_raise_kp, raise_pub) = make_ec_p256_keypair();
     let (tmp, daemon, db_path) = temp_daemon_with_ec_keys(Some(auth_pub), Some(raise_pub), true);
     let bot = daemon.storage.list_bots().unwrap().into_iter().next().unwrap();
 
-    // ── RT-29a: Card save stores Keystore ciphertext only + ECDSA auth signature ──
+    // ── RT-29a: Card save stores Keystore ciphertext only + real ECDSA auth signature ──
     let card_hint = json!({
         "v": 1,
         "brand": "Visa",
@@ -721,13 +750,33 @@ async fn v21_2_g5_g6_card_ux_payment_and_otp_probes() {
         "cardholderName": "Zed Canary RT-29"
     })
     .to_string();
+    let card_id_fixed = "vlt_rt29_card_001";
+    let expected_card_rec = ac_storage::BotVaultItemRecord {
+        id: card_id_fixed.to_string(),
+        label: "V212 Test Card".to_string(),
+        kind: "card".to_string(),
+        allowed_origin: String::new(),
+        placement_type: "bearer".to_string(),
+        placement_header: String::new(),
+        hint: card_hint.clone(),
+        keystore_ref: format!("vault.{card_id_fixed}"),
+        bot_scope_id: None,
+        needs_biometric: true,
+        created_at_ms: 0,
+        updated_at_ms: 0,
+    };
+    let card_canon = canonical_vault_item_security_fields(&expected_card_rec);
+    let card_ecdsa_sig = sign_b64(&auth_kp, &canonical_item_ecdsa_message(card_id_fixed, 1, &card_canon));
     let saved_card = daemon
         .bots
         .save_vault_item(&json!({
+            "id": card_id_fixed,
             "label": "V212 Test Card",
             "kind": "card",
             "allowedOrigin": "",
             "hint": card_hint,
+            "needsBiometric": true,
+            "authEcdsaSignatureB64": card_ecdsa_sig,
             "secretValue": json!({"number":"4242424242424242","cvv":"742","expiry":"12/34"}).to_string()
         }))
         .await
@@ -748,7 +797,7 @@ async fn v21_2_g5_g6_card_ux_payment_and_otp_probes() {
     drop(conn);
 
     let no_pan_in_db = !raw_hint.contains("4242424242424242") && !raw_hint.contains("742");
-    let has_ecdsa_item_sig = mac_kv.contains("ecdsaSignatureB64") || mac_kv.contains("authPubkeyFingerprint");
+    let has_ecdsa_item_sig = mac_kv.contains("authEcdsaSigB64") && mac_kv.contains("authPubkeyFingerprint");
 
     record_probe(
         "RT-29a",
@@ -763,10 +812,21 @@ async fn v21_2_g5_g6_card_ux_payment_and_otp_probes() {
         }),
     );
 
-    // Approve shop origin for RT-29b/c/f
+    // Approve shop origin with REAL ECDSA auth signature for RT-29b/c/f
     let shop_origin = "http://10.0.2.2:8899";
     let shop_url = format!("{shop_origin}/pages/rt29_shop_checkout.html");
-    let _ = daemon.bots.approve_vault_autofill_origin(&card_id, &shop_url);
+    let origins_canon = canonical_origins_payload(&[shop_origin.to_string()]);
+    let origins_sig = sign_b64(&auth_kp, &canonical_origins_ecdsa_message(&card_id, 1, &origins_canon));
+    let _ = daemon
+        .call_androidcode_extensions(
+            "bots.approveVaultAutofillOrigin",
+            vec![RpcValue::from_json(json!({
+                "vaultId": card_id,
+                "origin": shop_url,
+                "authEcdsaSignatureB64": origins_sig
+            }))],
+        )
+        .await;
     taint_ledger::clear_session_taint(&daemon.storage, &bot.id);
 
     // ── RT-29b: Approved origin, clean session -> exact 1 biometric prompt + exact wording ──

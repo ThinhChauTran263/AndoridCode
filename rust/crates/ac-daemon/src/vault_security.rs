@@ -79,6 +79,9 @@ pub const KV_VAULT_SECURITY_AUDIT: &str = "bots.vault.security_audit_tier.v21";
 pub const KV_VAULT_ITEM_MAC_PREFIX: &str = "bots.vault.item_mac.v21_1.";
 pub const KV_VAULT_RAW_GRANTS: &str = "bots.vault.raw_grants.v21_1";
 pub const KV_VAULT_TAINT_EPOCH: &str = "bots.vault.taint_epoch.v21_1";
+pub const KV_VAULT_BOOT_COUNT: &str = "bots.vault.boot_count.v21_2";
+pub const KV_VAULT_AUTH_PUBKEY_FINGERPRINT: &str = "bots.vault.auth_pubkey_fp.v21_2";
+pub const KV_VAULT_AUDIT_CHECKPOINT: &str = "bots.vault.audit_checkpoint.v21_2";
 pub const VAULT_RUNTIME_ANCHOR_FILE: &str = "vault_runtime_anchor.v21_1.json";
 pub const VAULT_STATE_SCHEMA_VERSION: u32 = 1;
 pub const AUDIT_ACTION_POLICY_INTEGRITY_FAILED: &str = "policy_integrity_failed";
@@ -649,6 +652,92 @@ impl VaultSecurityPolicy {
             ..Self::default()
         }
     }
+
+    pub fn keys_changed_fail_closed() -> Self {
+        Self {
+            integrity_status: "vault_keys_changed".to_string(),
+            ..Self::default()
+        }
+    }
+}
+
+/// FX-G1: Stable SHA-256 hex fingerprint of the JNI-injected 65-byte uncompressed
+/// AndroidKeyStore EC P-256 `auth` public key (`KEY_ALIAS_AUTH`).
+pub fn auth_pubkey_fingerprint_hex(pubkey_65: &[u8; 65]) -> String {
+    hex::encode(Sha256::digest(pubkey_65))
+}
+
+/// FX-G1: Canonical ECDSA P-256 signing message for `bot_vault_items` metadata.
+pub fn canonical_item_ecdsa_message(item_id: &str, row_version: u64, canonical_fields: &str) -> Vec<u8> {
+    format!(
+        "v21_2_item|v={VAULT_STATE_SCHEMA_VERSION}|id={item_id}|rv={row_version}|{canonical_fields}"
+    )
+    .into_bytes()
+}
+
+/// FX-G1: Canonical ECDSA P-256 signing message for `approved_origins`.
+pub fn canonical_origins_ecdsa_message(vault_id: &str, row_version: u64, canonical_origins: &str) -> Vec<u8> {
+    format!(
+        "v21_2_origins|v={VAULT_STATE_SCHEMA_VERSION}|vid={vault_id}|rv={row_version}|{canonical_origins}"
+    )
+    .into_bytes()
+}
+
+/// FX-G1 Option (a) (`RT-13r`): Security-tier audit checkpoint signed with per-use-auth
+/// ECDSA P-256 `KEY_ALIAS_AUTH` during existing biometric flows (0 extra prompts).
+/// Entries appended after `checked_count` are reported honestly as `unverified_tail`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuditCheckpointRecord {
+    pub schema_version: u32,
+    pub checked_count: usize,
+    pub last_entry_hash: String,
+    pub auth_pubkey_fingerprint: String,
+    pub ecdsa_signature_b64: String,
+    pub created_at_ms: i64,
+}
+
+impl AuditCheckpointRecord {
+    pub fn canonical_message(
+        schema_version: u32,
+        checked_count: usize,
+        last_entry_hash: &str,
+        auth_pubkey_fingerprint: &str,
+    ) -> Vec<u8> {
+        format!(
+            "v21_2_audit_cp|v={schema_version}|cnt={checked_count}|hash={last_entry_hash}|fp={auth_pubkey_fingerprint}"
+        )
+        .into_bytes()
+    }
+
+    pub fn verify(&self, auth_pub: &[u8; 65], entries: &[VaultAuditEntry]) -> Result<usize, String> {
+        let expected_fp = auth_pubkey_fingerprint_hex(auth_pub);
+        if !constant_time_eq(expected_fp.as_bytes(), self.auth_pubkey_fingerprint.as_bytes()) {
+            return Err("Audit checkpoint signed by different auth key fingerprint".into());
+        }
+        if self.checked_count == 0 || self.checked_count > entries.len() {
+            return Err(format!(
+                "Audit checkpoint count {} out of bounds for {} entries",
+                self.checked_count,
+                entries.len()
+            ));
+        }
+        let target_entry = &entries[self.checked_count - 1];
+        if !constant_time_eq(
+            target_entry.entry_hash.as_bytes(),
+            self.last_entry_hash.as_bytes(),
+        ) {
+            return Err("Audit checkpoint entry hash does not match security audit chain".into());
+        }
+        let msg = Self::canonical_message(
+            self.schema_version,
+            self.checked_count,
+            &self.last_entry_hash,
+            &self.auth_pubkey_fingerprint,
+        );
+        verify_ecdsa_p256_asn1(auth_pub, &msg, &self.ecdsa_signature_b64)?;
+        Ok(entries.len().saturating_sub(self.checked_count))
+    }
 }
 
 /// Verifies a native-issued policy-lowering authorization proof minted ONLY by Kotlin
@@ -892,6 +981,10 @@ pub struct AuthenticatedStateEnvelope<T> {
     pub row_version: u64,
     pub payload: T,
     pub mac_hex: String,
+    #[serde(default)]
+    pub auth_ecdsa_sig_b64: String,
+    #[serde(default)]
+    pub auth_pubkey_fingerprint: String,
 }
 
 impl<T> AuthenticatedStateEnvelope<T> {
@@ -920,6 +1013,8 @@ impl<T> AuthenticatedStateEnvelope<T> {
             row_version,
             payload,
             mac_hex,
+            auth_ecdsa_sig_b64: String::new(),
+            auth_pubkey_fingerprint: String::new(),
         }
     }
 
@@ -953,6 +1048,10 @@ pub struct VaultItemMacRecord {
     pub schema_version: u32,
     pub row_version: u64,
     pub mac_hex: String,
+    #[serde(default)]
+    pub auth_ecdsa_sig_b64: String,
+    #[serde(default)]
+    pub auth_pubkey_fingerprint: String,
 }
 
 /// FX1: Canonicalizes ALL security-relevant metadata of a `bot_vault_items` row,
@@ -1266,12 +1365,15 @@ pub struct RuntimeVaultItem {
 pub struct VaultSecurityRuntimeState {
     pub hydrated: bool,
     pub integrity_key: Option<Zeroizing<Vec<u8>>>,
+    pub auth_pubkey_fingerprint: Option<String>,
+    pub auth_keys_changed: bool,
     pub data_dir: Option<std::path::PathBuf>,
     pub items: HashMap<String, RuntimeVaultItem>,
     pub approved_origins: HashMap<String, (u64, Vec<String>)>,
     pub taint_sessions: HashMap<String, (u64, crate::taint_ledger::SessionTaintState)>,
     pub tainted_files_version: u64,
     pub tainted_files: HashSet<String>,
+    pub clean_files_this_boot: HashSet<String>,
     pub all_files_tainted_fail_closed: bool,
     pub raw_grants_version: u64,
     pub raw_grants: Vec<RawAccessGrant>,

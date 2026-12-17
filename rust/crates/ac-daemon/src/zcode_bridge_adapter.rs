@@ -19227,11 +19227,22 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "bots.approveVaultAutofillOrigin" => {
                 let vid = arg_str(&param, &["vaultId", "itemId"]).unwrap_or("");
                 let origin = arg_str(&param, &["origin", "url"]).unwrap_or("");
+                let sig = arg_str(&param, &["authEcdsaSignatureB64", "ecdsaSignatureB64"]);
                 let origins = self
                     .bots
-                    .approve_vault_autofill_origin(vid, origin)
+                    .approve_vault_autofill_origin_with_sig(vid, origin, sig)
                     .map_err(RpcError::invalid_params)?;
                 Ok(RpcValue::from_json(serde_json::json!({ "ok": true, "approvedOrigins": origins })))
+            }
+            "bots.signAuditCheckpoint" => {
+                let checked = param.get("checkedCount").and_then(Value::as_u64).unwrap_or(0) as usize;
+                let last_hash = arg_str(&param, &["lastEntryHash"]).unwrap_or("");
+                let sig = arg_str(&param, &["ecdsaSignatureB64", "authEcdsaSignatureB64"]).unwrap_or("");
+                let res = self
+                    .bots
+                    .sign_vault_audit_checkpoint(checked, last_hash, sig)
+                    .map_err(RpcError::invalid_params)?;
+                Ok(RpcValue::from_json(res))
             }
             "bots.clearVaultFillEmbargo" => {
                 let bid = arg_str(&param, &["botId"]).unwrap_or("");

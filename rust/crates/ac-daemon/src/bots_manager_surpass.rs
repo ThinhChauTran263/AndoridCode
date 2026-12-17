@@ -56,16 +56,18 @@ use crate::bots_manager_ext::{infer_mime_type_from_path, resolve_safe_bot_path};
 use crate::handlers::{api_format_str_to_zcode, StoredModelJson};
 use crate::notifications::CoreNotificationEvent;
 use crate::vault_security::{
-    append_audit_ring, append_security_audit_chained, build_vault_upstream_client,
+    append_audit_ring, append_security_audit_chained, auth_pubkey_fingerprint_hex,
+    build_vault_upstream_client, canonical_item_ecdsa_message, canonical_origins_ecdsa_message,
     canonical_origins_payload, canonical_policy_patch_digest, canonical_raw_grants_payload,
     canonical_vault_item_security_fields, compute_state_record_mac, is_guard_knocked_out,
     is_security_tier_audit_event, scrub_upstream_reflection, validate_known_policy_param_fields,
     verify_audit_chain, verify_ecdsa_p256_asn1, verify_native_policy_auth_proof,
     verify_origin_strict_v21, verify_raise_tier_non_weakening, verify_state_record_mac,
-    write_policy_file_atomic, AuthenticatedStateEnvelope, RawAccessGrant, RuntimeVaultItem,
-    VaultAuditEntry, VaultItemMacRecord, VaultPolicyPublicKeys, VaultRollbackAnchor,
-    VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
-    AUDIT_ACTION_STATE_INTEGRITY_FAILED, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_LOG,
+    write_policy_file_atomic, AuditCheckpointRecord, AuthenticatedStateEnvelope, RawAccessGrant,
+    RuntimeVaultItem, VaultAuditEntry, VaultItemMacRecord, VaultPolicyPublicKeys,
+    VaultRollbackAnchor, VaultSecurityPolicy, AUDIT_ACTION_RAISE_KEY_WEAKENING_DENIED,
+    AUDIT_ACTION_STATE_INTEGRITY_FAILED, CURRENT_APP_VERSION_CODE, KV_VAULT_AUDIT_CHECKPOINT,
+    KV_VAULT_AUDIT_LOG, KV_VAULT_AUTH_PUBKEY_FINGERPRINT, KV_VAULT_BOOT_COUNT,
     KV_VAULT_ITEM_MAC_PREFIX, KV_VAULT_POLICY_LAST_SEQ, KV_VAULT_RAW_GRANTS,
     KV_VAULT_SECURITY_AUDIT, KV_VAULT_SECURITY_POLICY, KV_VAULT_TAINT_EPOCH,
     MAX_UNSAFE_RAW_MODE_MINUTES, VAULT_INTEGRITY_HMAC_KEY_REF, VAULT_NATIVE_AUTH_SECRET_REF,
@@ -3227,6 +3229,15 @@ impl BotsManager {
         let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
             return;
         };
+        let pubkeys = self.effective_vault_policy_pubkeys();
+        let current_auth_fp = pubkeys
+            .auth_pubkey_uncompressed
+            .as_ref()
+            .map(auth_pubkey_fingerprint_hex);
+        let check_key_rotation = !is_guard_knocked_out("auth_key_param_and_rotation");
+        let require_ecdsa_auth = pubkeys.auth_pubkey_uncompressed.is_some()
+            && !is_guard_knocked_out("ecdsa_auth_item_and_origins");
+
         if let Ok(rt) = self.vault_runtime_state.read() {
             if rt.hydrated
                 && rt
@@ -3234,6 +3245,7 @@ impl BotsManager {
                     .as_ref()
                     .map(|k| k.as_slice() == key_guard.as_slice())
                     .unwrap_or(false)
+                && rt.auth_pubkey_fingerprint == current_auth_fp
             {
                 return;
             }
@@ -3246,11 +3258,72 @@ impl BotsManager {
         let skip_approved_mac = is_guard_knocked_out("state_mac_approved_origins");
         let skip_raw_mac = is_guard_knocked_out("state_mac_endpoint_and_raw");
         let skip_rollback_check = is_guard_knocked_out("cold_restart_rollback_taint");
+        let skip_startup_taint = is_guard_knocked_out("startup_unconditional_taint");
+
+        // FX-G1 (RT-13q): Strict auth-key parameter & rotation detection at every launch!
+        let db_items = self.storage.list_bot_vault_items(None).unwrap_or_default();
+        let stored_auth_fp = self
+            .storage
+            .get_bot_kv(KV_VAULT_AUTH_PUBKEY_FINGERPRINT)
+            .ok()
+            .flatten()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+        let mut auth_keys_changed = false;
+        if check_key_rotation {
+            match (&stored_auth_fp, &current_auth_fp) {
+                (Some(prev_fp), Some(cur_fp)) => {
+                    if prev_fp != cur_fp || !pubkeys.auth_key_per_use_enforced {
+                        auth_keys_changed = true;
+                        pending_audits.push(VaultAuditEntry::new(
+                            "system",
+                            "Zero-Trust Guard",
+                            AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                            "",
+                            "Auth Key Rotation Guard",
+                            "blocked",
+                            "Vault keys changed, re-confirm items: KEY_ALIAS_AUTH fingerprint or KeyInfo parameters changed.",
+                        ));
+                    }
+                }
+                (Some(_), None) => {
+                    auth_keys_changed = true;
+                    pending_audits.push(VaultAuditEntry::new(
+                        "system",
+                        "Zero-Trust Guard",
+                        AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                        "",
+                        "Auth Key Rotation Guard",
+                        "blocked",
+                        "Vault keys changed, re-confirm items: KEY_ALIAS_AUTH missing on launch.",
+                    ));
+                }
+                (None, Some(cur_fp)) => {
+                    if !pubkeys.auth_key_per_use_enforced {
+                        auth_keys_changed = true;
+                        pending_audits.push(VaultAuditEntry::new(
+                            "system",
+                            "Zero-Trust Guard",
+                            AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                            "",
+                            "Auth Key Parameter Guard",
+                            "blocked",
+                            "Vault keys changed, re-confirm items: KEY_ALIAS_AUTH does not enforce per-use user authentication.",
+                        ));
+                    } else if db_items.is_empty() {
+                        let _ = self
+                            .storage
+                            .put_bot_kv(KV_VAULT_AUTH_PUBKEY_FINGERPRINT, cur_fp);
+                    }
+                }
+                (None, None) => {}
+            }
+        }
 
         // 1. Load & verify `bot_vault_items` against `bots.vault.item_mac.v21_1.<id>`
+        // FX-G1 (RT-13p/q): When JNI `auth_pubkey` is present, non-auth HMAC alone is NEVER trusted!
         let mut items_map: HashMap<String, RuntimeVaultItem> = HashMap::new();
-        let db_items = self.storage.list_bot_vault_items(None).unwrap_or_default();
-        for rec in db_items {
+        for rec in db_items.clone() {
             let mac_key = format!("{KV_VAULT_ITEM_MAC_PREFIX}{}", rec.id);
             let mac_raw = self.storage.get_bot_kv(&mac_key).ok().flatten();
             if skip_item_mac {
@@ -3265,19 +3338,61 @@ impl BotsManager {
                 );
                 continue;
             }
+            if auth_keys_changed {
+                let reason = "Vault keys changed, re-confirm items".to_string();
+                pending_audits.push(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    AUDIT_ACTION_STATE_INTEGRITY_FAILED,
+                    &rec.id,
+                    &rec.label,
+                    "blocked",
+                    format!("Disabled Vault item '{}' — {reason}", rec.label),
+                ));
+                items_map.insert(
+                    rec.id.clone(),
+                    RuntimeVaultItem {
+                        record: rec,
+                        row_version: 0,
+                        integrity_ok: false,
+                        integrity_error: Some(reason),
+                    },
+                );
+                continue;
+            }
             let canon = canonical_vault_item_security_fields(&rec);
             let verified = match mac_raw {
                 Some(raw) => match serde_json::from_str::<VaultItemMacRecord>(&raw) {
-                    Ok(mrec) => verify_state_record_mac(
-                        key,
-                        "bot_vault_items",
-                        &rec.id,
-                        mrec.schema_version,
-                        mrec.row_version,
-                        &canon,
-                        &mrec.mac_hex,
-                    )
-                    .map(|_| mrec.row_version),
+                    Ok(mrec) => {
+                        let mac_ok = verify_state_record_mac(
+                            key,
+                            "bot_vault_items",
+                            &rec.id,
+                            mrec.schema_version,
+                            mrec.row_version,
+                            &canon,
+                            &mrec.mac_hex,
+                        );
+                        match (mac_ok, require_ecdsa_auth, pubkeys.auth_pubkey_uncompressed.as_ref()) {
+                            (Err(e), _, _) => Err(e),
+                            (Ok(()), true, Some(auth_pub)) => {
+                                let expected_fp = current_auth_fp.as_deref().unwrap_or("");
+                                if mrec.auth_ecdsa_sig_b64.trim().is_empty() {
+                                    Err("state_integrity_failed: missing ECDSA auth signature (non-auth HMAC rejected by FX-G1)".into())
+                                } else if !expected_fp.is_empty()
+                                    && mrec.auth_pubkey_fingerprint.trim() != expected_fp
+                                {
+                                    Err("Vault keys changed, re-confirm items (item signed by different auth key)".into())
+                                } else {
+                                    let msg = canonical_item_ecdsa_message(&rec.id, mrec.row_version, &canon);
+                                    verify_ecdsa_p256_asn1(auth_pub, &msg, &mrec.auth_ecdsa_sig_b64)
+                                        .map(|_| mrec.row_version)
+                                        .map_err(|e| format!("state_integrity_failed: ECDSA auth item signature invalid ({e})"))
+                                }
+                            }
+                            (Ok(()), _, _) => Ok(mrec.row_version),
+                        }
+                    }
                     Err(e) => Err(format!("state_integrity_failed: corrupt item MAC JSON ({e})")),
                 },
                 None => Err(format!(
@@ -3298,6 +3413,9 @@ impl BotsManager {
                     );
                 }
                 Err(reason) => {
+                    if reason.contains("Vault keys changed") {
+                        auth_keys_changed = true;
+                    }
                     pending_audits.push(VaultAuditEntry::new(
                         "system",
                         "Zero-Trust Guard",
@@ -3324,6 +3442,7 @@ impl BotsManager {
         }
 
         // 2. Load & verify `bots.vault.approved_origins.v21.<id>`
+        // FX-G1 (RT-13p/q): Require ECDSA auth signature when JNI `auth_pubkey` is present!
         let mut approved_map: HashMap<String, (u64, Vec<String>)> = HashMap::new();
         let approved_rows = self
             .storage
@@ -3347,21 +3466,42 @@ impl BotsManager {
                 }
                 continue;
             }
+            if auth_keys_changed {
+                approved_map.insert(vid.clone(), (0, Vec::new()));
+                continue;
+            }
             let verified = serde_json::from_str::<AuthenticatedStateEnvelope<Vec<String>>>(&raw)
                 .map_err(|_| {
                     format!("state_integrity_failed: unauthenticated approved_origins row for {vid}")
                 })
                 .and_then(|env| {
-                    env.verify_and_open(key, "bot_kv_settings", &kv_key, |v| {
+                    let ecdsa_sig = env.auth_ecdsa_sig_b64.clone();
+                    let ecdsa_fp = env.auth_pubkey_fingerprint.clone();
+                    let (rv, list) = env.verify_and_open(key, "bot_kv_settings", &kv_key, |v| {
                         canonical_origins_payload(v)
-                    })
+                    })?;
+                    if require_ecdsa_auth {
+                        let Some(auth_pub) = pubkeys.auth_pubkey_uncompressed.as_ref() else {
+                            return Err("state_integrity_failed: auth pubkey unavailable".into());
+                        };
+                        let expected_fp = current_auth_fp.as_deref().unwrap_or("");
+                        if ecdsa_sig.trim().is_empty() {
+                            return Err("state_integrity_failed: approved_origins missing ECDSA auth signature (non-auth HMAC rejected)".into());
+                        }
+                        if !expected_fp.is_empty() && ecdsa_fp.trim() != expected_fp {
+                            return Err("Vault keys changed, re-confirm items (approved_origins signed by different key)".into());
+                        }
+                        let msg = canonical_origins_ecdsa_message(&vid, rv, &canonical_origins_payload(&list));
+                        verify_ecdsa_p256_asn1(auth_pub, &msg, &ecdsa_sig)
+                            .map_err(|e| format!("state_integrity_failed: invalid ECDSA approved_origins sig ({e})"))?;
+                    }
+                    Ok((rv, list))
                 });
             match verified {
                 Ok((rv, list)) => {
                     approved_map.insert(vid, (rv, list));
                 }
                 Err(reason) => {
-                    // Fail-closed: treat approved_origins as EMPTY!
                     approved_map.insert(vid.clone(), (0, Vec::new()));
                     pending_audits.push(VaultAuditEntry::new(
                         "system",
@@ -3741,9 +3881,72 @@ impl BotsManager {
             }
         }
 
+        // FX-G1 (RT-13s / RT-29f): Unconditional startup taint, file provenance reset & raw-grant revocation!
+        let prior_boot_count: u64 = self
+            .storage
+            .get_bot_kv(KV_VAULT_BOOT_COUNT)
+            .ok()
+            .flatten()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0);
+        let is_process_restart = prior_boot_count >= 1
+            || !db_items.is_empty()
+            || !taint_map.is_empty()
+            || sec_audit_len > 0;
+        let _ = self
+            .storage
+            .put_bot_kv(KV_VAULT_BOOT_COUNT, &(prior_boot_count.saturating_add(1)).to_string());
+
+        if !skip_startup_taint {
+            // 1. Revoke ALL Temp Raw Access grants on every process start!
+            if !raw_grants.is_empty() {
+                raw_grants.clear();
+                let _ = self.storage.delete_bot_kv(KV_VAULT_RAW_GRANTS);
+                pending_audits.push(VaultAuditEntry::new(
+                    "system",
+                    "Zero-Trust Guard",
+                    "raw_grants_revoked_on_startup",
+                    "",
+                    "Temp Raw Access Grants",
+                    "blocked",
+                    "Revoked all Temp Raw Access grants unconditionally on process startup (FX-G1)",
+                ));
+            }
+            // 2. On process restart, EVERY existing session starts TAINTED and persisted file cleanliness is untrusted!
+            if is_process_restart {
+                let now_ms = Utc::now().timestamp_millis();
+                for bid in &all_bot_ids {
+                    let entry = taint_map.entry(bid.clone()).or_insert_with(|| {
+                        (0, crate::taint_ledger::SessionTaintState::default())
+                    });
+                    entry.1.is_tainted = true;
+                    if entry.1.tainted_at_ms == 0 {
+                        entry.1.tainted_at_ms = now_ms;
+                    }
+                    if !entry
+                        .1
+                        .sources
+                        .iter()
+                        .any(|s| s.source == "cold_restart_startup_taint")
+                    {
+                        entry.1.sources.insert(
+                            0,
+                            crate::taint_ledger::TaintSourceEntry {
+                                source: "cold_restart_startup_taint".into(),
+                                ts_ms: now_ms,
+                            },
+                        );
+                    }
+                }
+                all_files_tainted_fail_closed = true;
+            }
+        }
+
         if let Ok(mut rt) = self.vault_runtime_state.write() {
             rt.hydrated = true;
             rt.integrity_key = Some(key_guard);
+            rt.auth_pubkey_fingerprint = current_auth_fp;
+            rt.auth_keys_changed = auth_keys_changed;
             if rt.data_dir.is_none() {
                 rt.data_dir = self.data_dir.clone();
             }
@@ -3752,6 +3955,7 @@ impl BotsManager {
             rt.taint_sessions = taint_map;
             rt.tainted_files_version = tainted_files_ver;
             rt.tainted_files = tainted_files;
+            rt.clean_files_this_boot.clear();
             rt.all_files_tainted_fail_closed = all_files_tainted_fail_closed;
             rt.raw_grants_version = raw_grants_ver;
             rt.raw_grants = raw_grants;
@@ -4043,7 +4247,7 @@ impl BotsManager {
             .upsert_bot_vault_item(&rec)
             .map_err(|e| RpcError::internal(e.to_string()))?;
 
-        // FX1: Compute authenticated record MAC over canonical security fields & update authoritative RAM
+        // FX1 + FX-G1: Compute authenticated record MAC + verify/store optional ECDSA auth signature
         let next_row_version = self
             .vault_runtime_state
             .read()
@@ -4060,10 +4264,40 @@ impl BotsManager {
             next_row_version,
             &canon,
         );
+        let pubkeys = self.effective_vault_policy_pubkeys();
+        let supplied_ecdsa_sig = param
+            .get("authEcdsaSignatureB64")
+            .or_else(|| param.get("ecdsaSignatureB64"))
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .unwrap_or("")
+            .to_string();
+        let mut stored_ecdsa_sig = String::new();
+        let mut stored_auth_fp = String::new();
+        if let Some(auth_pub) = pubkeys.auth_pubkey_uncompressed.as_ref() {
+            let fp = auth_pubkey_fingerprint_hex(auth_pub);
+            if !supplied_ecdsa_sig.is_empty() {
+                let msg = canonical_item_ecdsa_message(&rec.id, next_row_version, &canon);
+                verify_ecdsa_p256_asn1(auth_pub, &msg, &supplied_ecdsa_sig).map_err(|e| {
+                    RpcError::invalid_params(format!(
+                        "FX-G1: invalid ECDSA auth signature for Vault item: {e}"
+                    ))
+                })?;
+                stored_ecdsa_sig = supplied_ecdsa_sig;
+                stored_auth_fp = fp.clone();
+                if pubkeys.auth_key_per_use_enforced {
+                    let _ = self
+                        .storage
+                        .put_bot_kv(KV_VAULT_AUTH_PUBKEY_FINGERPRINT, &fp);
+                }
+            }
+        }
         let mac_rec = VaultItemMacRecord {
             schema_version: VAULT_STATE_SCHEMA_VERSION,
             row_version: next_row_version,
             mac_hex,
+            auth_ecdsa_sig_b64: stored_ecdsa_sig,
+            auth_pubkey_fingerprint: stored_auth_fp,
         };
         if let Ok(mac_json) = serde_json::to_string(&mac_rec) {
             let _ = self
@@ -4149,6 +4383,12 @@ impl BotsManager {
             guard.raise_pubkey_uncompressed = raise_pubkey_uncompressed;
             guard.auth_key_per_use_enforced = auth_key_per_use_enforced;
         }
+        // FX-G1: Re-hydrate immediately so items, approved_origins, and key-rotation checks
+        // verify against the newly JNI-injected ECDSA `auth` public key!
+        if let Ok(mut rt) = self.vault_runtime_state.write() {
+            rt.hydrated = false;
+        }
+        self.hydrate_vault_security_state_once();
     }
 
     pub fn effective_vault_policy_pubkeys(&self) -> VaultPolicyPublicKeys {
@@ -4195,6 +4435,16 @@ impl BotsManager {
             ));
             return VaultSecurityPolicy::integrity_key_unavailable();
         };
+        if !is_guard_knocked_out("auth_key_param_and_rotation") {
+            let keys_changed = self
+                .vault_runtime_state
+                .read()
+                .map(|rt| rt.hydrated && rt.auth_keys_changed)
+                .unwrap_or(false);
+            if keys_changed {
+                return VaultSecurityPolicy::keys_changed_fail_closed();
+            }
+        }
         let raw_opt = self.storage.get_bot_kv(KV_VAULT_SECURITY_POLICY).ok().flatten();
         let last_seq: u64 = self
             .storage
@@ -4796,7 +5046,55 @@ impl BotsManager {
             .max(activity.iter().filter(|e| e.outcome == "blocked").count());
         let security_tier_count = security_tier.len();
         let entries: Vec<VaultAuditEntry> = merged.into_iter().take(take_n).collect();
-        Ok(json!({
+
+        // FX-G1 Option (a) (RT-13r): Verify ECDSA auth-signed audit checkpoint & compute unverified_tail!
+        let (checkpoint_verified, verified_up_to, unverified_tail_count, checkpoint_status) =
+            if is_guard_knocked_out("audit_ecdsa_checkpoints") {
+                (false, 0usize, 0usize, String::new())
+            } else {
+                let pubkeys = self.effective_vault_policy_pubkeys();
+                let cp_raw = self
+                    .storage
+                    .get_bot_kv(KV_VAULT_AUDIT_CHECKPOINT)
+                    .ok()
+                    .flatten();
+                match (pubkeys.auth_pubkey_uncompressed.as_ref(), cp_raw) {
+                    (Some(auth_pub), Some(raw)) if !raw.trim().is_empty() => {
+                        match serde_json::from_str::<AuditCheckpointRecord>(&raw)
+                            .map_err(|e| format!("corrupt checkpoint JSON: {e}"))
+                            .and_then(|cp| cp.verify(auth_pub, &security_tier).map(|tail| (cp.checked_count, tail)))
+                        {
+                            Ok((checked, 0)) => (true, checked, 0, "checkpoint_verified".to_string()),
+                            Ok((checked, tail)) => (
+                                true,
+                                checked,
+                                tail,
+                                "checkpoint_ok_with_unverified_tail".to_string(),
+                            ),
+                            Err(_) => (
+                                false,
+                                0,
+                                security_tier_count,
+                                "checkpoint_tampered_unverified_tail".to_string(),
+                            ),
+                        }
+                    }
+                    _ => {
+                        if security_tier_count == 0 {
+                            (true, 0, 0, "empty_verified".to_string())
+                        } else {
+                            (
+                                false,
+                                0,
+                                security_tier_count,
+                                "no_checkpoint_unverified_tail".to_string(),
+                            )
+                        }
+                    }
+                }
+            };
+
+        let mut payload = json!({
             "ok": true,
             "entries": entries,
             "securityEntries": security_tier,
@@ -4805,6 +5103,55 @@ impl BotsManager {
             "auditIntegrityError": audit_integrity_error,
             "blockedCount": blocked_count,
             "policy": self.get_vault_security_policy(),
+        });
+        if !checkpoint_status.is_empty() {
+            if let Some(obj) = payload.as_object_mut() {
+                obj.insert("checkpointVerified".into(), json!(checkpoint_verified));
+                obj.insert("verifiedUpToCount".into(), json!(verified_up_to));
+                obj.insert("unverifiedTailCount".into(), json!(unverified_tail_count));
+                obj.insert("auditCheckpointStatus".into(), json!(checkpoint_status));
+            }
+        }
+        Ok(payload)
+    }
+
+    /// FX-G1 Option (a) (RT-13r): Persists an ECDSA `KEY_ALIAS_AUTH`-signed checkpoint over
+    /// the current security-tier audit chain (piggybacked on existing biometric flows, 0 extra prompts).
+    pub fn sign_vault_audit_checkpoint(
+        &self,
+        checked_count: usize,
+        last_entry_hash: &str,
+        ecdsa_signature_b64: &str,
+    ) -> Result<Value, String> {
+        let pubkeys = self.effective_vault_policy_pubkeys();
+        let Some(auth_pub) = pubkeys.auth_pubkey_uncompressed.as_ref() else {
+            return Err("ECDSA auth verification key unavailable".into());
+        };
+        let sec_entries: Vec<VaultAuditEntry> = self
+            .storage
+            .get_bot_kv(KV_VAULT_SECURITY_AUDIT)
+            .ok()
+            .flatten()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default();
+        let fp = auth_pubkey_fingerprint_hex(auth_pub);
+        let cp = AuditCheckpointRecord {
+            schema_version: VAULT_STATE_SCHEMA_VERSION,
+            checked_count,
+            last_entry_hash: last_entry_hash.trim().to_string(),
+            auth_pubkey_fingerprint: fp,
+            ecdsa_signature_b64: ecdsa_signature_b64.trim().to_string(),
+            created_at_ms: Utc::now().timestamp_millis(),
+        };
+        let tail = cp.verify(auth_pub, &sec_entries)?;
+        let raw = serde_json::to_string(&cp).map_err(|e| e.to_string())?;
+        self.storage
+            .put_bot_kv(KV_VAULT_AUDIT_CHECKPOINT, &raw)
+            .map_err(|e| e.to_string())?;
+        Ok(json!({
+            "ok": true,
+            "checkedCount": checked_count,
+            "unverifiedTailCount": tail
         }))
     }
 
@@ -5521,40 +5868,69 @@ impl BotsManager {
         let _ = self.storage.put_bot_kv(&key, "");
     }
 
-    /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1).
+    /// Native-only RPC (`bots.approveVaultAutofillOrigin`) — NOT exposed as an LLM tool (WS6.1 + FX-G1).
     pub fn approve_vault_autofill_origin(&self, vault_id: &str, raw_url: &str) -> Result<Vec<String>, String> {
+        self.approve_vault_autofill_origin_with_sig(vault_id, raw_url, None)
+    }
+
+    pub fn approve_vault_autofill_origin_with_sig(
+        &self,
+        vault_id: &str,
+        raw_url: &str,
+        auth_ecdsa_sig_b64: Option<&str>,
+    ) -> Result<Vec<String>, String> {
         let Some(key_guard) = self.try_vault_integrity_hmac_key() else {
             return Err("Vault integrity key unavailable — Vault locked fail-closed".into());
         };
         self.ensure_vault_runtime_hydrated();
         let (origin, _, _) = Self::canonical_autofill_origin(raw_url)?;
-        let (next_ver, list) = {
+        let (prev_ver, mut next_list) = self
+            .vault_runtime_state
+            .read()
+            .map_err(|_| "vault runtime lock poisoned".to_string())?
+            .approved_origins
+            .get(vault_id)
+            .cloned()
+            .unwrap_or((0, Vec::new()));
+        if !next_list.iter().any(|o| o == &origin) {
+            next_list.push(origin.clone());
+        }
+        let next_ver = prev_ver.saturating_add(1);
+        let canon_origins = canonical_origins_payload(&next_list);
+
+        let pubkeys = self.effective_vault_policy_pubkeys();
+        let mut stored_sig = String::new();
+        let mut stored_fp = String::new();
+        if let (Some(auth_pub), Some(sig_b64)) = (
+            pubkeys.auth_pubkey_uncompressed.as_ref(),
+            auth_ecdsa_sig_b64.map(str::trim).filter(|s| !s.is_empty()),
+        ) {
+            let msg = canonical_origins_ecdsa_message(vault_id, next_ver, &canon_origins);
+            verify_ecdsa_p256_asn1(auth_pub, &msg, sig_b64)
+                .map_err(|e| format!("FX-G1: invalid ECDSA auth signature for approved_origins: {e}"))?;
+            stored_sig = sig_b64.to_string();
+            stored_fp = auth_pubkey_fingerprint_hex(auth_pub);
+        }
+
+        {
             let mut rt = self
                 .vault_runtime_state
                 .write()
                 .map_err(|_| "vault runtime lock poisoned".to_string())?;
-            let (prev_ver, mut list) = rt
-                .approved_origins
-                .get(vault_id)
-                .cloned()
-                .unwrap_or((0, Vec::new()));
-            if !list.iter().any(|o| o == &origin) {
-                list.push(origin.clone());
-            }
-            let next_ver = prev_ver.saturating_add(1);
             rt.approved_origins
-                .insert(vault_id.to_string(), (next_ver, list.clone()));
-            (next_ver, list)
-        };
+                .insert(vault_id.to_string(), (next_ver, next_list.clone()));
+        }
         let key = format!("{KV_VAULT_APPROVED_ORIGINS_PREFIX}{vault_id}");
-        let env = AuthenticatedStateEnvelope::seal(
+        let mut env = AuthenticatedStateEnvelope::seal(
             key_guard.as_slice(),
             "bot_kv_settings",
             &key,
             next_ver,
-            list.clone(),
+            next_list.clone(),
             |v| canonical_origins_payload(v),
         );
+        env.auth_ecdsa_sig_b64 = stored_sig;
+        env.auth_pubkey_fingerprint = stored_fp;
         let encoded = serde_json::to_string(&env).map_err(|e| e.to_string())?;
         self.storage.put_bot_kv(&key, &encoded).map_err(|e| e.to_string())?;
         self.record_vault_audit(VaultAuditEntry::new(
@@ -5566,7 +5942,7 @@ impl BotsManager {
             "allowed",
             format!("Owner approved autofill origin {origin} for item {vault_id}"),
         ));
-        Ok(list)
+        Ok(next_list)
     }
 
     pub fn execute_bot_vault_browser_autofill(

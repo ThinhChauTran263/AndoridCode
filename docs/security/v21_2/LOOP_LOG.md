@@ -14,3 +14,11 @@
   - Wrote `docs/security/v21_2/harness.lock` (52 files covering V21.1 + V21.2).
   - Ran Rule 8 failing baseline (`baseline_d1`) on unchanged `v21.1-hardening`: `PASS=33, FAIL=13, RAW_MODE_KNOWN_RISK=1 (RT-16r, oracleLeak=True), NEEDS_HUMAN=1 (RT-25)`. ALL 13 targeted probes (`RT-09r`, `RT-13p..s`, `RT-29a..h`) FAILED honestly.
   - **Next**: Commit Phase B, then implement **FX-G1** (`RT-13p..s`, `RT-29a`, `RT-29f` startup taint).
+
+- **2026-12-17 15:45 (+07:00) | Phase D — FX-G1 | Attempt 1**:
+  - Replaced non-auth HMAC trust for `bot_vault_items` and `approved_origins` with per-use-auth ECDSA P-256 (`KEY_ALIAS_AUTH`, verified via JNI public key only).
+  - Enforced strict launch `KeyInfo` checks (`isUserAuthenticationRequired`, timeout `0`, `AUTH_BIOMETRIC_STRONG`, `setUnlockedDeviceRequired`, `securityLevel >= setupSecurityLevel`) + auth key fingerprint rotation detection (`"Vault keys changed, re-confirm items"` fail-closed banner in Rust + Kotlin + `BotVaultSecurityModal.tsx`).
+  - Added Decision Option (a) ECDSA-signed security audit checkpoints (`AuditCheckpointRecord`, `bots.signAuditCheckpoint`, `unverifiedTailCount` reporting).
+  - Enforced unconditional startup taint on process restart, untrusted pre-restart file provenance (`clean_files_this_boot`), and unconditional raw-grant revocation on startup.
+  - Verified: `cargo test -p ac-daemon` 100% PASS (0 warnings); `fx_g1_verify` D1: `RT-13`..`RT-13s` 13/13 PASS, `RT-29a` PASS, 0 regressions (`PASS=38, FAIL=8, RAW_MODE_KNOWN_RISK=1, NEEDS_HUMAN=1`).
+  - **Next**: Commit FX-G1, then implement **FX-G3** (`VaultEgressVpnService` IPv6 + DNS sinkhole + live `/32` separation test on `emulator-5554`).
