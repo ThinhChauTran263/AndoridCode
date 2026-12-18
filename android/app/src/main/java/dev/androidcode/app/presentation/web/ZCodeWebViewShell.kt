@@ -175,8 +175,7 @@ object ZCodeWebShellContract {
 
     /**
      * Returns true when `MainActivity` should keep [ZCodeWebViewShell] mounted directly (including
-     * during the brief cold-boot window while `:core` publishes its loopback WS endpoint) instead
-     * of mounting and tearing down `AdaptiveAdeScaffold` on frame 0.
+     * during the brief cold-boot window while `:core` publishes its loopback WS endpoint).
      */
     fun shouldRenderWebShellHost(
         uiShellMode: UiShellMode,
@@ -779,7 +778,6 @@ fun ZCodeWebViewShell(
     onOpenExternal: (String) -> Unit,
     onShowFileChooser: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
     onRequestAudioPermission: (((Boolean) -> Unit) -> Unit)? = null,
-    onSwitchToClassicUi: () -> Unit,
     onExitAtRoot: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -944,7 +942,7 @@ fun ZCodeWebViewShell(
 
     // Fallback screen if Web UI assets are missing or loopback WS bridge did not come up after grace period.
     // During normal cold start (~300-800ms while :core binds its loopback WS port), hold the plain
-    // dark/light canvas so we never flash AdaptiveAdeScaffold or drop startup frames.
+    // dark/light canvas to avoid startup flash or dropped frames.
     if (!assetsAvailable || wsBridgeEndpoint == null || !wsBridgeEndpoint.isValid) {
         if (assetsAvailable && !bridgeWaitTimedOut) {
             Box(
@@ -957,7 +955,6 @@ fun ZCodeWebViewShell(
         ZCodeFallbackScreen(
             assetsAvailable = assetsAvailable,
             wsBridgeReady = wsBridgeEndpoint?.isValid == true,
-            onSwitchToClassicUi = onSwitchToClassicUi,
             onRetry = {
                 CoreForegroundService.start(context.applicationContext)
                 bridgeWaitTimedOut = false
@@ -1391,7 +1388,6 @@ fun ZCodeWebViewShell(
                     loadErrorMessage = null
                     webViewGeneration++
                 },
-                onSwitchToClassicUi = onSwitchToClassicUi,
             )
         }
 
@@ -1457,7 +1453,6 @@ private fun WebViewImeSyncEffect(
 private fun ZCodeWebLoadErrorOverlay(
     errorMessage: String,
     onRetry: () -> Unit,
-    onSwitchToClassicUi: () -> Unit,
 ) {
     val isDark = AdeTheme.colors.isDark
     val surfaceBg = if (isDark) Color(0xFF161616) else Color(0xFFF8F8F8)
@@ -1531,32 +1526,6 @@ private fun ZCodeWebLoadErrorOverlay(
                         softWrap = false,
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(buttonShape)
-                        .background(buttonBg)
-                        .border(1.dp, border, buttonShape)
-                        .clickable(role = Role.Button, onClick = onSwitchToClassicUi)
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = null,
-                        tint = textPrimary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.web_shell_switch_classic),
-                        color = textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
             }
         }
     }
@@ -1566,7 +1535,6 @@ private fun ZCodeWebLoadErrorOverlay(
 private fun ZCodeFallbackScreen(
     assetsAvailable: Boolean,
     wsBridgeReady: Boolean,
-    onSwitchToClassicUi: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1631,25 +1599,6 @@ private fun ZCodeFallbackScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.preview_retry_connection),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                        LiquidGlassButton(
-                            onClick = onSwitchToClassicUi,
-                            style = GlassButtonStyle.Primary,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapHoriz,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.web_shell_switch_classic),
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 softWrap = false,

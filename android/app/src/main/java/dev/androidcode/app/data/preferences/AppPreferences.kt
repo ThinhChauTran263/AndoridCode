@@ -21,10 +21,10 @@ enum class AppThemeMode(val prefValue: String) {
 
 enum class UiShellMode(val prefValue: String) {
     ZCODE_WEB("zcode_web"),
-    NATIVE_COMPOSE("native_compose"),
     ;
 
     companion object {
+        /** Legacy `"native_compose"` values automatically coerce to [ZCODE_WEB]. */
         fun fromPref(value: String?): UiShellMode =
             entries.firstOrNull { it.prefValue == value } ?: ZCODE_WEB
     }

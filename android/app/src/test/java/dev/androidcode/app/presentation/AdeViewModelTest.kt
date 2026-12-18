@@ -625,9 +625,9 @@ class AdeViewModelTest {
         vm.selectRuntimeBackend("remote_ssh_kiri")
         assertEquals("remote_ssh_kiri", persistedBackend)
 
-        vm.setUiShellMode(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE)
-        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, persistedShell)
-        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.NATIVE_COMPOSE, vm.uiState.value.uiShellMode)
+        vm.setUiShellMode(dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB)
+        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB, persistedShell)
+        assertEquals(dev.androidcode.app.data.preferences.UiShellMode.ZCODE_WEB, vm.uiState.value.uiShellMode)
     }
 
     private class FakeCoreGateway : CoreGateway {

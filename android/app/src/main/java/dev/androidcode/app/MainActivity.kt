@@ -7,8 +7,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
 import android.net.Uri
@@ -30,7 +28,6 @@ import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -59,11 +56,9 @@ import dev.androidcode.app.overlay.FloatingPopupService
 import dev.androidcode.app.data.ipc.CoreGatewayImpl
 import dev.androidcode.app.data.preferences.AppPreferences
 import dev.androidcode.app.data.preferences.AppThemeMode
-import dev.androidcode.app.data.preferences.UiShellMode
 import dev.androidcode.app.data.storage.SafProjectTransfer
 import dev.androidcode.app.data.storage.SafWorkspaceAutoSync
 import dev.androidcode.app.designsystem.AndroidCodeTheme
-import dev.androidcode.app.presentation.AdaptiveAdeScaffold
 import dev.androidcode.app.presentation.AdeEffect
 import dev.androidcode.app.presentation.AdeViewModel
 import dev.androidcode.app.presentation.web.AndroidCodeBridgeHost
@@ -78,7 +73,6 @@ import dev.androidcode.app.presentation.web.ZCodeWebViewShell
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
 
@@ -273,39 +267,6 @@ class MainActivity : AppCompatActivity() {
             pendingWebFileChooserCallback = null
             if (cb != null) {
                 cb.onReceiveValue(if (uris.isNullOrEmpty()) null else uris.toTypedArray())
-            }
-        }
-
-    private val pickImageLauncher =
-        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-            if (uri == null) return@registerForActivityResult
-            lifecycleScope.launch {
-                val jpegBytes = withContext(Dispatchers.IO) {
-                    runCatching {
-                        contentResolver.openInputStream(uri)?.use { input ->
-                            val raw = BitmapFactory.decodeStream(input) ?: return@use null
-                            val maxDim = 1024
-                            val scaled = if (raw.width > maxDim || raw.height > maxDim) {
-                                val scale = maxDim.toFloat() / maxOf(raw.width, raw.height).toFloat()
-                                val dstW = (raw.width * scale).toInt().coerceAtLeast(1)
-                                val dstH = (raw.height * scale).toInt().coerceAtLeast(1)
-                                Bitmap.createScaledBitmap(raw, dstW, dstH, true).also {
-                                    if (it !== raw) raw.recycle()
-                                }
-                            } else {
-                                raw
-                            }
-                            val baos = ByteArrayOutputStream()
-                            scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
-                            scaled.recycle()
-                            baos.toByteArray()
-                        }
-                    }.getOrNull()
-                }
-                if (jpegBytes != null && jpegBytes.isNotEmpty()) {
-                    val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "image.jpg" } ?: "image.jpg"
-                    adeViewModel.addImageAttachment(label, jpegBytes)
-                }
             }
         }
 
@@ -1670,56 +1631,24 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            val webShellReady = wsBridgeEndpoint?.isValid == true && hasBundledWebUiAssets
-            val useZCodeWebShell = ZCodeWebShellContract.shouldRenderWebShellHost(
-                uiShellMode = uiState.uiShellMode,
-                assetsAvailable = hasBundledWebUiAssets,
-            )
-
             AndroidCodeTheme(themeMode = uiState.themeMode) {
-                if (useZCodeWebShell) {
-                    ZCodeWebViewShell(
-                        state = uiState,
-                        viewModel = adeViewModel,
-                        wsBridgeEndpoint = wsBridgeEndpoint,
-                        assetsAvailable = hasBundledWebUiAssets,
-                        deviceId = deviceId,
-                        jsBridge = jsBridge,
-                        callbackDispatcher = webCallbackDispatcher,
-                        activeOverlay = activeWebOverlay,
-                        webUiReadySignal = webUiReadySignal,
-                        onDismissOverlay = { activeWebOverlay = NativeWebOverlay.NONE },
-                        onSwitchOverlay = { next -> activeWebOverlay = next },
-                        onOpenExternal = ::openExternalSafe,
-                        onShowFileChooser = ::handleWebFileChooser,
-                        onRequestAudioPermission = ::requestAudioPermissionForWebView,
-                        onSwitchToClassicUi = {
-                            activeWebOverlay = NativeWebOverlay.NONE
-                            adeViewModel.setUiShellMode(UiShellMode.NATIVE_COMPOSE)
-                        },
-                        onExitAtRoot = { moveTaskToBack(false) },
-                    )
-                } else {
-                    AdaptiveAdeScaffold(
-                        state = uiState,
-                        viewModel = adeViewModel,
-                        onImportSafFolder = {
-                            pendingJsDirectoryCallbackId = null
-                            importTreeLauncher.launch(null)
-                        },
-                        onExportSafFolder = {
-                            pendingExportWorkspaceDir = null
-                            exportTreeLauncher.launch(null)
-                        },
-                        onPickImageAttachment = {
-                            pickImageLauncher.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
-                            )
-                        },
-                        onStartVoiceInput = { launchVoiceInput() },
-                        webShellAvailable = webShellReady,
-                    )
-                }
+                ZCodeWebViewShell(
+                    state = uiState,
+                    viewModel = adeViewModel,
+                    wsBridgeEndpoint = wsBridgeEndpoint,
+                    assetsAvailable = hasBundledWebUiAssets,
+                    deviceId = deviceId,
+                    jsBridge = jsBridge,
+                    callbackDispatcher = webCallbackDispatcher,
+                    activeOverlay = activeWebOverlay,
+                    webUiReadySignal = webUiReadySignal,
+                    onDismissOverlay = { activeWebOverlay = NativeWebOverlay.NONE },
+                    onSwitchOverlay = { next -> activeWebOverlay = next },
+                    onOpenExternal = ::openExternalSafe,
+                    onShowFileChooser = ::handleWebFileChooser,
+                    onRequestAudioPermission = ::requestAudioPermissionForWebView,
+                    onExitAtRoot = { moveTaskToBack(false) },
+                )
             }
         }
     }

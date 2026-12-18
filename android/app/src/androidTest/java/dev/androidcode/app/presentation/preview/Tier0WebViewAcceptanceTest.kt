@@ -22,8 +22,6 @@ import androidx.test.rule.GrantPermissionRule
 import dev.androidcode.app.MainActivity
 import dev.androidcode.app.core.CoreProcessManager
 import dev.androidcode.app.core.WsBridgeEndpoint
-import dev.androidcode.app.data.preferences.AppPreferences
-import dev.androidcode.app.data.preferences.UiShellMode
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,7 +66,6 @@ class Tier0WebViewAcceptanceTest {
     @Test
     fun mainAndPreviewWebViewsEnforceWasmCspCookieIsolationAndLatency() {
         val targetCtx = InstrumentationRegistry.getInstrumentation().targetContext
-        AppPreferences(targetCtx).setUiShellMode(UiShellMode.ZCODE_WEB)
 
         // Stage exact react-tailwind-lucide fixture inside app private filesDir
         val wsDir = File(targetCtx.filesDir, "home/projects/bug_wv_react_fixture")

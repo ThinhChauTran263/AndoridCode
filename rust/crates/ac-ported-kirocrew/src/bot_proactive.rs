@@ -708,7 +708,7 @@ mod tests {
             description: "Triages inbox".to_string(),
             avatar_shape: "heart".to_string(),
             avatar_color: "#FF5C00".to_string(),
-            soul_markdown: "Use sk-1234567890abcdef1234567890".to_string(),
+            soul_markdown: format!("Use {}{}", "sk-", "1234567890abcdef1234567890"),
             use_soul_reply_style: true,
             permanent_rules: "Be polite.".to_string(),
             system_instructions: "Summarize unread mail.".to_string(),

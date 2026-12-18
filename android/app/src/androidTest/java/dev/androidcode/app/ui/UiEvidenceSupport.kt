@@ -1,63 +1,37 @@
 package dev.androidcode.app.ui
 
 import android.Manifest
-import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
-import androidx.compose.ui.test.SemanticsNodeInteraction
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.androidcode.app.MainActivity
 import dev.androidcode.app.R
-import org.junit.rules.ExternalResource
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
-/** Forces the native Compose shell (so Settings screens are reachable via semantics) and restores the user's value. */
-class NativeShellPrefsRule : ExternalResource() {
-    private var hadValue = false
-    private var previous: String? = null
-
-    private fun prefs() = InstrumentationRegistry.getInstrumentation().targetContext
-        .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    override fun before() {
-        val p = prefs()
-        hadValue = p.contains(KEY_UI_SHELL_MODE)
-        previous = p.getString(KEY_UI_SHELL_MODE, null)
-        p.edit().putString(KEY_UI_SHELL_MODE, "native_compose").commit()
-    }
-
-    override fun after() {
-        val e = prefs().edit()
-        if (hadValue) e.putString(KEY_UI_SHELL_MODE, previous) else e.remove(KEY_UI_SHELL_MODE)
-        e.commit()
-    }
-
-    private companion object {
-        const val PREFS_NAME = "androidcode_ui_prefs"
-        const val KEY_UI_SHELL_MODE = "ui_shell_mode"
-    }
-}
-
-fun uiRuleChain(compose: TestRule): TestRule {
-    val chain = RuleChain.outerRule(NativeShellPrefsRule())
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+/** Grants POST_NOTIFICATIONS on API 33+ and wraps the Compose rule (ZCode WebView is the sole UI shell). */
+fun uiRuleChain(compose: TestRule): TestRule =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         RuleChain.outerRule(GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS))
-            .around(NativeShellPrefsRule())
             .around(compose)
     } else {
-        chain.around(compose)
+        compose
     }
-}
 
 /** Marks a frame the host watcher captures with `adb exec-out screencap -p`, then waits for it. */
 fun requestHostScreenshot(name: String, settleMs: Long = 3_500L) {
@@ -71,15 +45,85 @@ fun SemanticsNodeInteraction.mergedText(): String {
     return list.joinToString("|") { it.text }
 }
 
+private fun findFirstWebView(view: View): WebView? {
+    if (view is WebView) return view
+    if (view is ViewGroup) {
+        for (i in 0 until view.childCount) findFirstWebView(view.getChildAt(i))?.let { return it }
+    }
+    return null
+}
+
+private fun evalWebJs(webView: WebView, script: String): String? {
+    val latch = CountDownLatch(1)
+    val out = AtomicReference<String?>(null)
+    InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        webView.evaluateJavascript(script) { value ->
+            out.set(value)
+            latch.countDown()
+        }
+    }
+    latch.await(5, TimeUnit.SECONDS)
+    return out.get()
+}
+
+private fun evalWebString(webView: WebView, expr: String): String {
+    val raw = evalWebJs(webView, "String($expr)") ?: return ""
+    val t = raw.trim()
+    return if (t.startsWith("\"") && t.endsWith("\"")) JSONObject("{\"v\":$t}").getString("v") else t
+}
+
+private fun waitForWebCondition(webView: WebView, what: String, timeoutMs: Long, expr: String) {
+    val deadline = SystemClock.elapsedRealtime() + timeoutMs
+    while (SystemClock.elapsedRealtime() < deadline) {
+        if (evalWebString(webView, "Boolean($expr)") == "true") return
+        SystemClock.sleep(200)
+    }
+    throw AssertionError("Timed out after ${timeoutMs}ms waiting for: $what")
+}
+
+/**
+ * Opens Settings -> Runtime Environments from the live modern ZCode WebView shell
+ * (`androidcode:open-extensions` -> `Native Tools` -> `Runtime Environments`).
+ */
 fun AndroidComposeTestRule<*, MainActivity>.openRuntimeEnvironments() {
     val ctx = activity
-    waitUntil(timeoutMillis = 20_000) {
-        onAllNodesWithContentDescription(ctx.getString(R.string.nav_drawer_open)).fetchSemanticsNodes().isNotEmpty()
+    val webViewRef = AtomicReference<WebView?>(null)
+    val deadline = SystemClock.elapsedRealtime() + 30_000L
+    while (SystemClock.elapsedRealtime() < deadline && webViewRef.get() == null) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            activity.window?.decorView?.let { webViewRef.set(findFirstWebView(it)) }
+        }
+        if (webViewRef.get() == null) SystemClock.sleep(200)
     }
-    onAllNodesWithContentDescription(ctx.getString(R.string.nav_drawer_open)).onFirst().performClick()
-    val tile = ctx.getString(R.string.settings_runtime_environments)
-    waitUntil(timeoutMillis = 10_000) { onAllNodesWithText(tile).fetchSemanticsNodes().isNotEmpty() }
-    onAllNodesWithText(tile).onFirst().performScrollTo().performClick()
+    val wv = webViewRef.get() ?: throw AssertionError("No WebView found in MainActivity within 30000ms")
+
+    waitForWebCondition(
+        wv,
+        "WebView connected to :core",
+        60_000L,
+        "typeof window.__AC_RUN_LIVE_PREVIEW__ === 'function'",
+    )
+
+    evalWebJs(wv, "window.dispatchEvent(new Event('androidcode:open-extensions')); 1")
+    waitForWebCondition(
+        wv,
+        "extensions drawer",
+        20_000L,
+        "document.querySelector('[data-androidcode-extensions-drawer]') !== null",
+    )
+
+    val tabClick =
+        "(function(){var t=Array.prototype.slice.call(document.querySelectorAll('[role=tab]')).filter(function(x){return (x.textContent||'').indexOf('Native Tools')>=0;})[0];if(!t){return 'missing';}t.click();return 'ok';})()"
+    assertEquals("ok", evalWebString(wv, tabClick))
+
+    val hasButton =
+        "Array.prototype.slice.call(document.querySelectorAll('button')).some(function(x){return (x.textContent||'').indexOf('Runtime Environments')>=0;})"
+    waitForWebCondition(wv, "Runtime Environments button", 10_000L, hasButton)
+
+    val btnClick =
+        "(function(){var b=Array.prototype.slice.call(document.querySelectorAll('button')).filter(function(x){return (x.textContent||'').indexOf('Runtime Environments')>=0;})[0];if(!b){return 'missing';}b.click();return 'ok';})()"
+    assertEquals("ok", evalWebString(wv, btnClick))
+
     waitUntil(timeoutMillis = 20_000) {
         onAllNodesWithText(ctx.getString(R.string.runtime_kind_instant)).fetchSemanticsNodes().isNotEmpty()
     }

@@ -86,6 +86,22 @@ fun RuntimeEnvironmentsScreen(
             color = colors.textSecondary,
             fontSize = 13.sp,
         )
+        if (FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS) {
+            val androidUserId = dev.androidcode.app.core.AndroidUserId.fromUid(android.os.Process.myUid())
+            if (dev.androidcode.app.core.AndroidUserId.isSecondary(androidUserId)) {
+                HairlineCard(
+                    modifier = Modifier.fillMaxWidth().semantics { testTag = "runtime_secondary_user_warning" },
+                ) {
+                    Text(
+                        text = stringResource(R.string.packs_secondary_user_warning, androidUserId),
+                        color = colors.dangerText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+        }
         banners.forEach { banner -> BannerCard(banner, onSelectBackend) }
         state.statusError?.let {
             Text(stringResource(R.string.runtime_settings_status_unavailable, it), color = colors.dangerText)

@@ -403,7 +403,6 @@
     <string name="hub_tab_plugins">Plugins &amp; Hooks</string>
     <string name="hub_tab_subagents">Subagents</string>
     <string name="hub_tab_memory">Memory</string>
-    <string name="hub_tab_runtime">Runtime / Kiri</string>
 
     <string name="hub_files_search_placeholder">Filter workspace files…</string>
     <string name="hub_files_empty">No files found in this workspace yet.</string>
@@ -544,13 +543,10 @@
     <string name="web_shell_unavailable_title">ZCode Web Shell Unavailable</string>
     <string name="web_shell_missing_assets_body">Bundled offline Web UI assets were not found in this build.</string>
     <string name="web_shell_waiting_bridge_body">Waiting for the local loopback WebSocket bridge from :core.</string>
-    <string name="web_shell_switch_classic">Switch to Classic UI</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Live Preview</string>
     <string name="shell_mode_title">Workspace Interface</string>
     <string name="shell_mode_zcode_web">ZCode Web (Default)</string>
-    <string name="shell_mode_classic">Classic Compose</string>
-    <string name="shell_mode_classic_short">Classic UI</string>
     <string name="share_file_chooser_title">Share workspace file</string>
     <string name="share_file_unavailable">Unable to share selected file</string>
     <string name="open_browser_unavailable">Unable to open file in browser</string>

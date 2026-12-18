@@ -403,7 +403,6 @@
     <string name="hub_tab_plugins">Plugin &amp; Hook</string>
     <string name="hub_tab_subagents">Agent phụ</string>
     <string name="hub_tab_memory">Bộ nhớ</string>
-    <string name="hub_tab_runtime">Runtime / Kiri</string>
 
     <string name="hub_files_search_placeholder">Lọc tệp trong dự án…</string>
     <string name="hub_files_empty">Chưa có tệp nào trong dự án này.</string>
@@ -544,13 +543,10 @@
     <string name="web_shell_unavailable_title">Giao diện Web ZCode chưa sẵn sàng</string>
     <string name="web_shell_missing_assets_body">Không tìm thấy gói giao diện Web ngoại tuyến trong bản dựng này.</string>
     <string name="web_shell_waiting_bridge_body">Đang chờ cầu nối WebSocket cục bộ từ tiến trình :core.</string>
-    <string name="web_shell_switch_classic">Chuyển sang giao diện cổ điển</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Xem trước trực tiếp</string>
     <string name="shell_mode_title">Chế độ giao diện</string>
     <string name="shell_mode_zcode_web">ZCode Web (Mặc định)</string>
-    <string name="shell_mode_classic">Compose cổ điển</string>
-    <string name="shell_mode_classic_short">Cổ điển</string>
     <string name="share_file_chooser_title">Chia sẻ tệp dự án</string>
     <string name="share_file_unavailable">Không thể chia sẻ tệp đã chọn</string>
     <string name="open_browser_unavailable">Không thể mở tệp trong trình duyệt</string>

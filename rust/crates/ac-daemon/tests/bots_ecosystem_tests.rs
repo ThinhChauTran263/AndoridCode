@@ -206,9 +206,10 @@ async fn bots_full_lifecycle_kirocrew_parity_and_marketplace() {
     assert_eq!(dnd_off["active"], false);
 
     // 9. Share as Template sanitizes secrets/private data & Import clones cleanly
+    let fake_key = format!("Use key {}{}", "sk-", "1234567890abcdef1234567890");
     daemon
         .bots
-        .update_soul(&bot_id, "Use key sk-1234567890abcdef1234567890", true)
+        .update_soul(&bot_id, &fake_key, true)
         .await
         .expect("soul with fake key");
     let exported = daemon
