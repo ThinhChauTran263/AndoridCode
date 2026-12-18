@@ -1429,7 +1429,7 @@ tasks:
     phase: 3
     depends: [P2-05]
     gate: null
-    status: DONE
+    status: IN_PROGRESS
     attempts: 1
     doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3"]
     dod:
@@ -1466,8 +1466,8 @@ tasks:
       - ".agent/evidence/MERGE-5/play-compliance.log"
       - ".agent/evidence/MERGE-5/anti-fake.log"
     commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4"]
-    flags: []
-    notes: "DONE 2026-12-17: Docker engine THAT 6/6 PASS (docker-live.log, exit 0, docker client 29.10.1). Host KHONG co Podman: chi Docker duoc kiem chung, Podman chua thu (khong con la blocker, xem D-032). kiri bo khoi v1 (D-021 C8)."
+    flags: ["WIRING_PENDING", "NEEDS_DOCKER_ENGINE"]
+    notes: "C14 (D-035) 2026-12-18: chuyen DONE -> IN_PROGRESS. Da them RemoteContainer (image bat buoc ghim digest I-7, runtime khac None), RemoteSshBackend::with_container/start_container/container_exec_argv, shutdown xoa container; exec_command chay TRONG container va tu choi khi chua start, khong bao gio roi ve chay tren host. Test thuan ac-backend c14_p3_01_container_spawn_tests 4 test + 1 live; red truoc code exit 101. CHUA CO: (1) caller production tao RemoteContainer tu cau hinh host (HostConfig chua co truong image ghim digest, can quyet dinh thiet ke); (2) test live tren Docker engine that: engine khong tra loi (docker info exit 124), test live chi tu bo qua, KHONG tinh la PASS. Xem BLOCKERS B-C14-1. Evidence .agent/evidence/C14/p3-01-*.log. Ket qua truoc do (2026-12-17): Docker engine THAT 6/6 PASS (docker-live.log, exit 0, docker client 29.10.1) cho ContainerHost; day van dung nhung chua gan vao RemoteSshBackend. Host KHONG co Podman: chi Docker duoc kiem chung, Podman chua thu (khong con la blocker, xem D-032). kiri bo khoi v1 (D-021 C8)."
 
   - id: P3-02
     type: feature
