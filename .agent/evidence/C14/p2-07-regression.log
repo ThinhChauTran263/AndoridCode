@@ -1,0 +1,41 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
+     Running tests\p2_06_proot_linux_tests.rs (target\debug\build\ac-backend/87b7f1a772d0bfab\out\p2_06_proot_linux_tests-87b7f1a772d0bfab.exe)
+
+running 14 tests
+test ac_install_has_every_design_tool_with_checksum_discipline ... ok
+test setup_script_has_design_c2_steps ... ok
+test verify_sha256_accepts_match_and_rejects_mismatch_with_integrity_failed ... ok
+test capabilities_are_glibc_apt_node_python_local_fs_without_play ... ok
+test launch_env_points_loader_tmp_and_ld_library_path_at_native_lib_dir ... ok
+test launch_argv_matches_design_c1_flags_and_binds ... ok
+test no_seccomp_fallback_sets_env_and_secrets_never_forwarded ... ok
+test router_resolves_proot_only_after_it_is_configured ... ok
+test play_flavor_fails_closed_and_is_never_play_allowed ... ok
+test exec_without_setup_reports_setup_required_and_never_runs_on_host ... ok
+test sideload_jnilibs_present_for_both_abis_and_16kb_aligned ... ok
+test status_needs_setup_until_libproot_and_rootfs_exist ... ok
+test fake_proc_writes_all_five_files ... ok
+test play_and_main_never_contain_proot_or_talloc_libs ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests\p2_07_oci_puller_tests.rs (target\debug\build\ac-backend/9a2256b926e55386\out\p2_07_oci_puller_tests-9a2256b926e55386.exe)
+
+running 12 tests
+test pull_rejects_malformed_digest_in_manifest ... ok
+test devices_and_fifos_are_skipped ... ok
+test whiteout_removes_lower_file_and_directory ... ok
+test opaque_whiteout_clears_lower_directory_contents ... ok
+test pull_by_digest_verifies_manifest_bytes ... ok
+test hard_link_is_materialized_as_independent_copy ... ok
+test layers_may_be_plain_gzip_or_zstd ... ok
+test pull_rejects_tampered_layer_with_digest_mismatch_and_leaves_no_trace ... ok
+test pull_resumes_partial_blob_with_range_offset ... ok
+test pull_selects_arm64_applies_layers_in_order_and_shares_base_blob ... ok
+test gc_removes_only_blobs_no_image_references ... ok
+test path_traversal_entries_are_rejected ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+EXIT_CODE=0

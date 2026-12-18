@@ -284,3 +284,9 @@
 - Redact: chuoi mau AWS trong tai lieu (AKIA...EXAMPLE) trong 5 file JSON clippy BUG-S3 (clippy sao chep tu fixture test production_features_tests.rs/security_tests.rs) doi thanh AKIA-AWS-DOC-EXAMPLE-REDACTED; JSON van hop le; quet secret evidence = 0. Khong sua fixture ma nguon.
 - Release: playRelease 0 libproot*/libtalloc*; sideloadRelease mang libproot/libtalloc/libandroid-shmem theo quyet dinh da chap nhan (DECISIONS D-031, muc sideloadRelease mang libproot CHON a); check-play-compliance (play release + -SideloadReleaseApkPath) exit 0; verify-16kb 20/20.
 - Luu y: lan chay check-play-compliance dau (exit 1) do truyen sai tham so (APK sideload vao -ApkPath), da chay lai dung.
+
+## 2026-12-18 (C14: P2-05 + P2-07 noi day)
+- Da xong: P2-05 phia Kotlin (SshMasterSecret) va P2-07 phia Rust/JNI. Xem LOG.md cung ngay va .agent/evidence/C14/.
+- Viec tiep theo (D-035 C14): P3-01 noi ContainerHost vao RemoteSshBackend::spawn khi bat container; P4-04 noi propose_escalation vao BackendRouter; P4-01 android_user_id that + canh bao user phu tren UI. Moi muc can caller trong luong that + test that; khong lam duoc thi IN_PROGRESS + BLOCKERS.
+- Can chay tren emulator: HostsSettingsUiTest (P2-05) de go WIRING_PENDING. Lenh: ./gradlew.bat :app:connectedSideloadDebugAndroidTest voi -s emulator-5554.
+- Cho ro: OciPuller chi chon linux/arm64/v8, nen tren emulator x86_64 provision se bao khong co manifest phu hop; day la han che da biet, chua sua.

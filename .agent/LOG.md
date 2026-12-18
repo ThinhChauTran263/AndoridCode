@@ -399,3 +399,9 @@
 - Redact: chuoi mau AWS trong tai lieu (AKIA...EXAMPLE) trong 5 file JSON clippy BUG-S3 (clippy sao chep tu fixture test production_features_tests.rs/security_tests.rs) doi thanh AKIA-AWS-DOC-EXAMPLE-REDACTED; JSON van hop le; quet secret evidence = 0. Khong sua fixture ma nguon.
 - Release: playRelease 0 libproot*/libtalloc*; sideloadRelease mang libproot/libtalloc/libandroid-shmem theo quyet dinh da chap nhan (DECISIONS D-031, muc sideloadRelease mang libproot CHON a); check-play-compliance (play release + -SideloadReleaseApkPath) exit 0; verify-16kb 20/20.
 - Luu y: lan chay check-play-compliance dau (exit 1) do truyen sai tham so (APK sideload vao -ApkPath), da chay lai dung.
+
+## 2026-12-18 (C14: P2-05 + P2-07 noi day)
+- P2-05 (Kotlin): SshMasterSecret (ref ssh:master) + KeystoreSecretStore.ensureSshMasterAndPush() trong pushAllSecretsToNative(). Loi that: sanitizeRef doi ssh:master thanh ssh_master nen cold-boot day sai ten vao daemon, va khong co code production nao sinh master secret. SshMasterSecretTest 6/6 (red exit 1 -> green exit 0), compile androidTest exit 0. Giu WIRING_PENDING vi androidTest chua chay tren emulator.
+- P2-07 (Rust): ProotLinuxBackend::provision (caller production cua OciPuller), BackendRouter::enable_proot_linux/proot_linux, BackendError::code, CoreDaemon::provision_proot[_for_flavor] (khoa tuan tu), RPC proot.provision, JNI set_device_bridge bat PRoot theo is_sideload_build. Test: ac-backend 5/5, ac-daemon 3/3, ac-android-jni 2/2; red truoc code (exit 101). cargo test -p ac-backend -p ac-daemon exit 0; clippy -D warnings (lib + test moi) exit 0; check-anti-fake 0, check-invariants 0.
+- Luu y: clippy --all-targets cua ac-android-jni co 12 loi expect() o unit test cu trong lib.rs; baseline HEAD cung 12 (kiem bang git stash) nen khong phai hoi quy do C14.
+- Evidence: .agent/evidence/C14/.

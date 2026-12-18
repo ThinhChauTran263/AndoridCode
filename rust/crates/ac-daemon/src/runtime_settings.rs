@@ -130,6 +130,45 @@ pub async fn handle_runtime_status(
     }
 }
 
+/// Official Debian image the PRoot rootfs is built from (Design 3.1); `OciPuller` selects linux/arm64/v8.
+const PROOT_IMAGE_REPOSITORY: &str = "library/debian";
+const PROOT_IMAGE_TAG: &str = "trixie-slim";
+
+/// C14 / P2-07: `proot.provision { flavor }` (extensions channel). Sideload only (I-1): any other flavor is
+/// refused before the network or the disk is touched. Reports the real backend state afterwards, which
+/// stays `needs_setup` until `ac-setup-debian` has run inside the guest.
+pub async fn proot_provision(
+    daemon: &CoreDaemon,
+    param: &serde_json::Value,
+) -> Result<serde_json::Value, ac_zcode_bridge::RpcError> {
+    let flavor = param
+        .get("flavor")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    if !flavor.trim().eq_ignore_ascii_case("sideload") {
+        return Err(ac_zcode_bridge::RpcError::with_code(
+            "RuntimeError",
+            "PRoot Linux is only available in the sideload flavor (I-1)",
+            "NOT_AVAILABLE_ON_PLAY",
+        ));
+    }
+    daemon
+        .provision_proot(
+            std::sync::Arc::new(ac_backend::oci::HttpRegistry::docker_hub()),
+            PROOT_IMAGE_REPOSITORY,
+            PROOT_IMAGE_TAG,
+        )
+        .await
+        .map_err(crate::hosts_rpc::map_err)?;
+    let state = match daemon.backend_router.resolve(BackendKind::ProotLinux) {
+        Ok(backend) => {
+            entry_from_status(BackendKind::ProotLinux.as_str(), backend.status().await).state
+        }
+        Err(err) => format!("unavailable: {err}"),
+    };
+    Ok(serde_json::json!({ "provisioned": true, "state": state }))
+}
+
 /// Total size of regular files under `root` (symlinks are not followed). Returns `(bytes, exists)`.
 fn dir_size(root: &Path) -> (u64, bool) {
     let Ok(meta) = std::fs::symlink_metadata(root) else {

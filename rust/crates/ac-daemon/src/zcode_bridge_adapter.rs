@@ -19302,7 +19302,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let res = self.connectors.test_connector(cid).await?;
                 Ok(RpcValue::from_json(res))
             }
-            m if m.starts_with("hosts.") || matches!(m, "sync.run" | "termux.setup") => {
+            m if m.starts_with("hosts.") || matches!(m, "sync.run" | "termux.setup" | "proot.provision") => {
                 crate::hosts_rpc::call(self, m, &param).await
             }
             _ => Err(RpcError::method_not_found(method)),

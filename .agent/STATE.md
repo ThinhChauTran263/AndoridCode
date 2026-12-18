@@ -155,3 +155,8 @@
 - Redact: chuoi mau AWS trong tai lieu (AKIA...EXAMPLE) trong 5 file JSON clippy BUG-S3 (clippy sao chep tu fixture test production_features_tests.rs/security_tests.rs) doi thanh AKIA-AWS-DOC-EXAMPLE-REDACTED; JSON van hop le; quet secret evidence = 0. Khong sua fixture ma nguon.
 - Release: playRelease 0 libproot*/libtalloc*; sideloadRelease mang libproot/libtalloc/libandroid-shmem theo quyet dinh da chap nhan (DECISIONS D-031, muc sideloadRelease mang libproot CHON a); check-play-compliance (play release + -SideloadReleaseApkPath) exit 0; verify-16kb 20/20.
 - Luu y: lan chay check-play-compliance dau (exit 1) do truyen sai tham so (APK sideload vao -ApkPath), da chay lai dung.
+
+## Cap nhat 2026-12-18 (C14 dang lam)
+- P2-05: them cap phat ssh:master (Kotlin), unit test xanh; con WIRING_PENDING den khi androidTest chay tren emulator-5554.
+- P2-07: OciPuller da co caller production (ProotLinuxBackend::provision <- CoreDaemon::provision_proot <- RPC proot.provision). Status giu NeedsSetup den khi ac-setup-debian chay that trong guest. Chua co UI nut Provision, chua pull that tu Docker Hub.
+- Con lai C14: P3-01 (ContainerHost vao RemoteSshBackend::spawn), P4-04 (leo thang T1->T2A vao router), P4-01 (android_user_id that + canh bao user phu tren UI). Sau do P3-05, P2-10, G-FULL cuoi.

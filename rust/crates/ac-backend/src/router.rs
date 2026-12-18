@@ -687,6 +687,31 @@ impl BackendRouter {
         }
     }
 
+    /// C14 / P2-07: installs the PRoot backend for the sideload flavor (keeps an existing instance so its
+    /// `no_seccomp` setting survives). The `play` flavor is refused and the slot is cleared (I-1).
+    pub fn enable_proot_linux(
+        &self,
+        paths: AndroidRuntimePaths,
+        flavor: crate::DistributionFlavor,
+    ) -> Result<(), BackendError> {
+        if flavor == crate::DistributionFlavor::Play {
+            self.set_proot_linux(None);
+            return Err(BackendError::coded(
+                crate::BackendErrorCode::NotAllowedInFlavor,
+                "PRoot Linux backend is sideload-only",
+            ));
+        }
+        if self.proot_linux().is_none() {
+            self.set_proot_linux(Some(crate::proot::ProotLinuxBackend::new(paths, flavor)));
+        }
+        Ok(())
+    }
+
+    /// The concrete PRoot backend when it was enabled (needed to run `provision`).
+    pub fn proot_linux(&self) -> Option<Arc<crate::proot::ProotLinuxBackend>> {
+        self.proot_linux.read().ok().and_then(|g| g.clone())
+    }
+
     /// Installs (or clears) the sideload-only PRoot Debian backend (P2-06).
     pub fn set_proot_linux(&self, backend: Option<crate::proot::ProotLinuxBackend>) {
         if let Ok(mut guard) = self.proot_linux.write() {

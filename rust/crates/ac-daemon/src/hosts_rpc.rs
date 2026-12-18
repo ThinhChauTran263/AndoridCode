@@ -216,6 +216,7 @@ pub async fn call(daemon: &CoreDaemon, method: &str, param: &Value) -> Result<Rp
         "hosts.disconnect" => crate::remote_hosts::disconnect(daemon, param).await?,
         "sync.run" => crate::sync_termux_rpc::sync_run(daemon, param).await?,
         "termux.setup" => crate::sync_termux_rpc::termux_setup(daemon, param).await?,
+        "proot.provision" => crate::runtime_settings::proot_provision(daemon, param).await?,
         _ => return Err(RpcError::method_not_found(method)),
     };
     Ok(RpcValue::from_json(value))

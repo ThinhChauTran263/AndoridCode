@@ -1,0 +1,79 @@
+//! C14 / P2-07 (RED first): the JNI layer enables the PRoot backend only when the host app reports a
+//! sideload build (`DeviceBridge::is_sideload_build`). A `play` build never gets it (I-1), so Settings ->
+//! Runtime Environments shows a real `needs_setup` for sideload instead of a permanent `unavailable`.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use ac_backend::BackendKind;
+use ac_tools::{DeviceBridge, DeviceBridgeError};
+use androidcode::CoreRuntimeHandle;
+use tempfile::TempDir;
+
+struct FlavorBridge {
+    sideload: bool,
+}
+
+impl DeviceBridge for FlavorBridge {
+    fn invoke_device_tool(&self, _tool: &str, _args: &str) -> Result<String, DeviceBridgeError> {
+        Err(DeviceBridgeError::Failed {
+            message: "not used in this test".into(),
+        })
+    }
+
+    fn check_permissions(&self, _permissions: &[String]) -> BTreeMap<String, bool> {
+        BTreeMap::new()
+    }
+
+    fn is_sideload_build(&self) -> bool {
+        self.sideload
+    }
+}
+
+fn started_handle(tmp: &TempDir) -> CoreRuntimeHandle {
+    let handle = CoreRuntimeHandle::new();
+    handle
+        .start_core(
+            tmp.path().join("files"),
+            tmp.path().join("cache"),
+            tmp.path().join("lib"),
+            tmp.path().join("files").join("run").join("core.sock"),
+            "dev.androidcode.app.sideload".into(),
+        )
+        .expect("start_core");
+    handle
+}
+
+#[test]
+fn sideload_bridge_enables_the_proot_backend() {
+    let tmp = TempDir::new().unwrap();
+    let handle = started_handle(&tmp);
+    let daemon = handle.daemon().unwrap();
+    assert!(daemon
+        .backend_router
+        .resolve(BackendKind::ProotLinux)
+        .is_err());
+
+    assert!(handle.set_device_bridge(Arc::new(FlavorBridge { sideload: true })));
+
+    let backend = daemon
+        .backend_router
+        .resolve(BackendKind::ProotLinux)
+        .unwrap();
+    assert_eq!(backend.kind(), BackendKind::ProotLinux);
+}
+
+#[test]
+fn play_bridge_never_enables_the_proot_backend() {
+    let tmp = TempDir::new().unwrap();
+    let handle = started_handle(&tmp);
+
+    assert!(handle.set_device_bridge(Arc::new(FlavorBridge { sideload: false })));
+
+    let daemon = handle.daemon().unwrap();
+    assert!(daemon
+        .backend_router
+        .resolve(BackendKind::ProotLinux)
+        .is_err());
+}

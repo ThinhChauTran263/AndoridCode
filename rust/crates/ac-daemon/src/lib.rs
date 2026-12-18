@@ -98,6 +98,8 @@ pub struct CoreDaemon {
     pub pack_install_lock: tokio::sync::Mutex<()>,
     /// P2-10: live SSH/Termux host sessions (`hosts.connect`) with port detection + forwards.
     pub remote_hosts: remote_hosts::RemoteHostRegistry,
+    /// C14 / P2-07: one PRoot rootfs provisioning at a time (it replaces the rootfs directory).
+    pub proot_provision_lock: tokio::sync::Mutex<()>,
 }
 
 impl CoreDaemon {
@@ -226,6 +228,7 @@ impl CoreDaemon {
             ws_bridge_handle,
             pack_install_lock: tokio::sync::Mutex::new(()),
             remote_hosts: remote_hosts::RemoteHostRegistry::default(),
+            proot_provision_lock: tokio::sync::Mutex::new(()),
         }))
     }
 
@@ -298,6 +301,40 @@ impl CoreDaemon {
 
     pub fn configure_remote_ssh(&self, backend: Option<RemoteSshBackend>) {
         self.backend_router.set_remote_ssh(backend);
+    }
+
+    /// C14 / P2-07: enables the sideload PRoot backend in the router and provisions its Debian rootfs
+    /// through `OciPuller` (digest-verified, I-7). Serialized; refused in `play` before any I/O (I-1).
+    pub async fn provision_proot_for_flavor(
+        &self,
+        flavor: ac_backend::DistributionFlavor,
+        registry: Arc<dyn ac_backend::oci::OciRegistry>,
+        repository: &str,
+        reference: &str,
+    ) -> Result<(), ac_backend::BackendError> {
+        self.backend_router
+            .enable_proot_linux(self.paths.clone(), flavor)?;
+        let backend = self.backend_router.proot_linux().ok_or_else(|| {
+            ac_backend::BackendError::Unavailable("PRoot backend was not enabled".into())
+        })?;
+        let _guard = self.proot_provision_lock.lock().await;
+        backend.provision(registry, repository, reference).await
+    }
+
+    /// Sideload shorthand for [`Self::provision_proot_for_flavor`].
+    pub async fn provision_proot(
+        &self,
+        registry: Arc<dyn ac_backend::oci::OciRegistry>,
+        repository: &str,
+        reference: &str,
+    ) -> Result<(), ac_backend::BackendError> {
+        self.provision_proot_for_flavor(
+            ac_backend::DistributionFlavor::Sideload,
+            registry,
+            repository,
+            reference,
+        )
+        .await
     }
 
     /// Provisions a clean starter workspace with runnable TypeScript/Python samples and a default

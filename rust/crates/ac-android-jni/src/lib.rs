@@ -321,7 +321,16 @@ impl CoreRuntimeHandle {
         let Some(daemon) = self.daemon() else {
             return false;
         };
+        let flavor = if bridge.is_sideload_build() {
+            ac_backend::DistributionFlavor::Sideload
+        } else {
+            ac_backend::DistributionFlavor::Play
+        };
         daemon.connectors.set_device_bridge(bridge);
+        // C14 / P2-07: PRoot exists only in the sideload build (I-1); `play` clears the slot and is refused.
+        let _ = daemon
+            .backend_router
+            .enable_proot_linux(daemon.paths.clone(), flavor);
         true
     }
 

@@ -1,0 +1,12 @@
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.24s
+     Running tests\c14_p2_07_proot_wiring_tests.rs (target\debug\build\ac-daemon/82826888bf0c380e\out\c14_p2_07_proot_wiring_tests-82826888bf0c380e.exe)
+
+running 3 tests
+test provision_proot_in_play_daemon_state_is_refused_with_not_allowed_in_flavor ... ok
+test rpc_proot_provision_is_refused_for_play_without_touching_the_network_or_disk ... ok
+test provision_proot_enables_the_backend_and_places_the_rootfs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+EXIT_CODE=0

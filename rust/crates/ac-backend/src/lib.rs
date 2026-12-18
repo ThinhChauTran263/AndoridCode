@@ -508,6 +508,14 @@ pub enum BackendError {
 }
 
 impl BackendError {
+    /// The standardized [`BackendErrorCode`] when this error carries one.
+    pub fn code(&self) -> Option<BackendErrorCode> {
+        match self {
+            Self::Coded { code, .. } => Some(*code),
+            _ => None,
+        }
+    }
+
     pub fn coded(code: BackendErrorCode, message: impl Into<String>) -> Self {
         Self::Coded {
             code,

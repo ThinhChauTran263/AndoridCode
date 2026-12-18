@@ -7,12 +7,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use async_trait::async_trait;
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
+use crate::oci::{OciLayout, OciPuller, OciRegistry};
 use crate::{
     AndroidRuntimePaths, BackendError, BackendErrorCode, BackendKind, Capabilities, CommandOutput,
     CommandSpec, DistributionFlavor, ExecutionBackend, FileSlice, LineRange, RuntimeBackendStatus,
@@ -360,6 +362,42 @@ impl ProotLinuxBackend {
                 std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
             }
         }
+        Ok(())
+    }
+
+    /// C14 / P2-07: the production caller of [`OciPuller`]. Pulls `repository:reference` (digest-verified,
+    /// I-7), moves the resulting rootfs to [`ProotLayout::rootfs`] and installs the guest scripts.
+    ///
+    /// It never writes the setup marker: that is `ac-setup-debian`'s job inside the guest, so the backend
+    /// stays `NeedsSetup` until the guest really ran it. Refused in the `play` flavor before any I/O (I-1).
+    pub async fn provision(
+        &self,
+        registry: Arc<dyn OciRegistry>,
+        repository: &str,
+        reference: &str,
+    ) -> Result<(), BackendError> {
+        if self.flavor == DistributionFlavor::Play {
+            return Err(BackendError::coded(
+                BackendErrorCode::NotAllowedInFlavor,
+                "PRoot Linux backend is sideload-only",
+            ));
+        }
+        let puller = OciPuller::new(OciLayout::new(self.paths.files_dir.join("linux")), registry);
+        let image = puller.pull(repository, reference).await?;
+        let from = image.rootfs_dir;
+        let dest = self.layout().rootfs();
+        tokio::task::spawn_blocking(move || -> std::io::Result<()> {
+            if let Some(parent) = dest.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            if dest.exists() {
+                std::fs::remove_dir_all(&dest)?;
+            }
+            std::fs::rename(&from, &dest)
+        })
+        .await
+        .map_err(|e| BackendError::Exec(format!("provision task failed: {e}")))??;
+        self.install_guest_scripts()?;
         Ok(())
     }
 

@@ -1237,6 +1237,7 @@ tasks:
       - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
     commits: ["d086fff9", "c5066aab", "9c68bdc5"]
     flags: ["EMULATOR_UI_VERIFIED", "WIRING_PENDING"]
+    notes: "C14 (D-035): da them SshMasterSecret (ref ssh:master, 64 hex SecureRandom, tao 1 lan, khong bao gio tao lai) va KeystoreSecretStore.ensureSshMasterAndPush() trong pushAllSecretsToNative() luc cold-boot; sua loi that sanitizeRef doi ssh:master thanh ssh_master nen daemon khong bao gio nhan dung ten. SshMasterSecretTest 6/6 exit 0 (red truoc: exit 1). HostsSettingsUiTest.kt bo buoc cap secret thu cong trong test, compile androidTest exit 0. GIU WIRING_PENDING: androidTest chua chay tren emulator-5554 nen chua co bang chung end-to-end."
 
   - id: P2-06
     type: feature
@@ -1324,7 +1325,7 @@ tasks:
       - ".agent/evidence/P2-07/red-before-impl.log"
     commits: ["b61fb3e2", "9f4f535e"]
     flags: ["EMULATOR_ACCEPTED"]
-    notes: "DONE theo D-031 (C2, C5). p2_07 12/12 host + 14/14 emulator-5554 x86_64 exit 0. Rui ro: HttpRegistry chua co test live/loopback (chi compile + clippy); chua pull rootfs Debian that; arm64 may 16KB that chua thu; chua noi vao ProotLinuxBackend setup flow (ngoai DoD). Ghi vao FINAL_REPORT.md."
+    notes: "DONE theo D-031 (C2, C5). p2_07 12/12 host + 14/14 emulator-5554 x86_64 exit 0. Rui ro: HttpRegistry chua co test live/loopback (chi compile + clippy); chua pull rootfs Debian that; arm64 may 16KB that chua thu; chua noi vao ProotLinuxBackend setup flow (ngoai DoD). Ghi vao FINAL_REPORT.md. C14 (D-035/D-036): da noi OciPuller vao ProotLinuxBackend::provision (caller production), BackendRouter::enable_proot_linux (sideload bat, play bi tu choi NotAllowedInFlavor truoc moi I/O), CoreDaemon::provision_proot[_for_flavor] (khoa tuan tu), RPC proot.provision (sideload, HttpRegistry::docker_hub, library/debian:trixie-slim), JNI set_device_bridge bat PRoot theo is_sideload_build. Test that: ac-backend p2_07_proot_provision_tests 5/5, ac-daemon c14_p2_07_proot_wiring_tests 3/3, ac-android-jni c14_sideload_proot_tests 2/2; red truoc khi code (exit 101). Provision khong bao gio ghi setup marker nen status giu NeedsSetup cho toi khi ac-setup-debian chay that trong guest. CHUA LAM: chay ac-setup-debian that trong guest, pull Debian that tu Docker Hub (HttpRegistry chua co test live), UI nut Provision, tuy chon x86_64 (OciPuller chi chon linux/arm64/v8). Evidence .agent/evidence/C14/p2-07-*.log."
 
   - id: P2-08
     type: feature

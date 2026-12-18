@@ -1,0 +1,2 @@
+PASS: check-anti-fake.ps1 scanned 302 file(s) -- 0 violations.
+EXIT_CODE=0
