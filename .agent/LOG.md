@@ -412,3 +412,8 @@
 - Loi tu sua trong luc lam: PathBuf thieu import (lib.rs), clippy cmp_owned (PathBuf::from so sanh -> Path::new). Da chay lai clippy -D warnings exit 0.
 - Hoi quy ac-backend+ac-daemon+ac-android-jni exit 0 (47 bo ok, 0 fail); check-anti-fake 0, check-invariants 0; quet secret evidence 0.
 - Con thieu: UI xac nhan tren Android (UI_PENDING).
+
+## 2026-12-18 (C14: P3-01 mot phan)
+- P3-01: RemoteContainer (container/remote.rs), RemoteSshBackend::with_container/start_container/container_exec_argv/shutdown, exec_command chay trong container, tu choi khi chua start. Test thuan 4 + 1 live (tu bo qua). Red exit 101 -> green exit 0; clippy -D warnings lib + test exit 0; hoi quy ac-backend+ac-daemon+ac-android-jni exit 0 (48 bo ok, 0 fail).
+- TEST_CHANGED: khong. phase3_backends_tests.rs va router.rs chi them truong `container: None` vao literal RemoteSshBackend de bien dich, khong doi assertion.
+- Docker engine khong tra loi (docker info exit 124 x4, khong vmmem, WSL khong co distro). Khong khoi dong lai Docker Desktop (ngoai pham vi). Test live KHONG tinh la PASS. P3-01 IN_PROGRESS, xem BLOCKERS B-C14-1.

@@ -250,6 +250,7 @@ fn env_remote_ssh_config() -> Option<RemoteSshBackend> {
         },
         ssh_core: None,
         port_forwarder: None,
+        container: None,
     })
 }
 

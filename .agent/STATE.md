@@ -164,3 +164,7 @@
 ## Cap nhat 2026-12-18 (C14 tiep)
 - P4-04: caller + RPC escalation.* xong, WIRING_PENDING go, them co UI_PENDING (chua co man hinh xac nhan).
 - Con lai C14: P3-01 (ContainerHost vao RemoteSshBackend::spawn), P4-01 (android_user_id that + canh bao user phu tren UI). Sau do P3-05, P2-10, G-FULL cuoi.
+
+## Cap nhat 2026-12-18 (C14 tiep 2)
+- P3-01 IN_PROGRESS (WIRING_PENDING, NEEDS_DOCKER_ENGINE): backend chay trong container da co, thieu caller production (HostConfig image ghim digest) va test live tren Docker that. BLOCKERS B-C14-1.
+- Con lai C14: P4-01 (android_user_id that + canh bao user phu tren UI). Sau do P3-05, P2-10, G-FULL cuoi.

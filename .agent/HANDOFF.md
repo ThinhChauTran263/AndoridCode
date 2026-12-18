@@ -294,3 +294,7 @@
 ## 2026-12-18 (C14: P4-04 noi day)
 - Xong: de xuat leo thang T1->T2A tu lenh that bai that, RPC escalation.list/confirm/dismiss. Xem LOG.md cung ngay, evidence .agent/evidence/C14/p4-04-*.log.
 - Con thieu: UI Android goi escalation.list/confirm (UI_PENDING). Tiep theo: P3-01 roi P4-01 trong C14.
+
+## 2026-12-18 (C14: P3-01 mot phan)
+- Xong phan thuan; xem BLOCKERS B-C14-1. Neu Docker Desktop chay lai: chay scripts/p3-01-docker-gateway.ps1 -Action Up, dat ANDROIDCODE_TEST_DOCKER_REQUIRED=1 va cac bien in ra (tren Git Bash dat MSYS2_ENV_CONV_EXCL=ANDROIDCODE_TEST_DOCKER_WS_BASE), chay cargo test -p ac-backend --test c14_p3_01_container_spawn_tests; sau do -Action Down.
+- Tiep theo trong C14: P4-01.

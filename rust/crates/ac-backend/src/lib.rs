@@ -32,8 +32,8 @@ pub use backends::{
 };
 pub use container::{
     ContainerCommand, ContainerError, ContainerHost, ContainerMount, ContainerRuntime,
-    ContainerSpec, ImagePolicy, ImageRef, NetworkPolicy, PullOutcome, RuntimeAvailability,
-    RuntimeProbe,
+    ContainerSpec, ImagePolicy, ImageRef, NetworkPolicy, PullOutcome, RemoteContainer,
+    RuntimeAvailability, RuntimeProbe,
 };
 pub use detect::{DetectionReport, ProjectDetector, ProjectKind, SubprojectDetection};
 pub use fs::{

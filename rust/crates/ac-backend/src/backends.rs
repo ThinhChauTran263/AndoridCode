@@ -10,7 +10,7 @@
 //!   not configured or reachable (never silently falls back to `LocalPackBackend`).
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,6 +21,7 @@ use tokio::net::TcpStream;
 use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
+use crate::container::{ContainerHost, ContainerSpec, RemoteContainer};
 use crate::local_pack::{is_safe_extra_env_key, read_local_file_slice, write_local_file_atomic};
 use crate::router::detect_kiri_binary;
 use crate::ssh::{
@@ -518,9 +519,95 @@ pub struct RemoteSshBackend {
     /// P2-10: daemon-owned forwards shared with the port detector (`expose_port` reuses them).
     #[serde(skip)]
     pub port_forwarder: Option<Arc<crate::ssh::PortForwarder>>,
+    /// C14 / P3-01: when set, every command runs INSIDE this digest-pinned container on the host
+    /// (never on the bare host). Shared by all clones, so `started` is one state.
+    #[serde(skip)]
+    pub container: Option<Arc<RemoteContainer>>,
 }
 
 impl RemoteSshBackend {
+    /// C14 / P3-01: run this host's commands inside `container` (create it with [`Self::start_container`]).
+    pub fn with_container(mut self, container: RemoteContainer) -> Self {
+        self.container = Some(Arc::new(container));
+        self
+    }
+
+    /// Pulls the digest-pinned image (verified, I-7) and creates the container with the workspace mounted at
+    /// `/workspace`. Idempotent once started. A stale container of the same name is removed first.
+    pub async fn start_container(&self) -> Result<(), BackendError> {
+        let Some(c) = self.container.as_deref() else {
+            return Err(BackendError::Unavailable(
+                "no container is configured for this host".into(),
+            ));
+        };
+        if c.is_started() {
+            return Ok(());
+        }
+        let host = ContainerHost::new(Arc::new(self.resolve_ssh_core()?));
+        host.pull(c.runtime(), c.image()).await?;
+        let _ = host.remove(c.runtime(), c.name()).await;
+        let spec =
+            ContainerSpec::for_workspace(c.name(), c.image().clone(), &self.remote_workspace_root);
+        host.create(c.runtime(), &spec).await?;
+        c.set_started(true);
+        Ok(())
+    }
+
+    /// `sh -c` argv run inside the container: `cd /workspace[/rel] && env K=V... program args...`.
+    /// Only the safe env allowlist is forwarded (I-4) and no host path appears in the script.
+    pub fn container_exec_argv(&self, spec: &CommandSpec) -> Result<Vec<String>, BackendError> {
+        if self.container.is_none() {
+            return Err(BackendError::Unavailable(
+                "no container is configured for this host".into(),
+            ));
+        }
+        let cwd = container_cwd(&self.remote_workspace_root, &spec.cwd);
+        let mut words = vec!["env".to_string()];
+        for (k, v) in self.build_child_env(&spec.extra_env) {
+            words.push(shell_escape(&format!("{k}={v}")));
+        }
+        words.push(shell_escape(&spec.program));
+        words.extend(spec.args.iter().map(|a| shell_escape(a)));
+        Ok(vec![
+            "sh".into(),
+            "-c".into(),
+            format!("cd {} && {}", shell_escape(&cwd), words.join(" ")),
+        ])
+    }
+
+    async fn exec_in_container(
+        &self,
+        container: &RemoteContainer,
+        spec: CommandSpec,
+        cancel: CancellationToken,
+    ) -> Result<CommandOutput, BackendError> {
+        if !container.is_started() {
+            return Err(BackendError::coded(
+                BackendErrorCode::SetupRequired,
+                format!(
+                    "container `{}` is configured but not started; call start_container first (commands never fall back to the bare host)",
+                    container.name()
+                ),
+            ));
+        }
+        let argv = self.container_exec_argv(&spec)?;
+        let host = ContainerHost::new(Arc::new(self.resolve_ssh_core()?));
+        let refs: Vec<&str> = argv.iter().map(String::as_str).collect();
+        tokio::select! {
+            _ = cancel.cancelled() => Ok(CommandOutput {
+                exit_code: 130,
+                stdout: String::new(),
+                stderr: "cancelled by user".to_string(),
+                timed_out: false,
+                cancelled: true,
+                suspected_phantom_kill: false,
+            }),
+            res = host.exec(container.runtime(), container.name(), &refs, spec.timeout) => {
+                res.map_err(BackendError::from)
+            }
+        }
+    }
+
     pub fn with_ssh_core(core: SshCore, remote_workspace_root: impl Into<String>) -> Self {
         let cfg = core.config();
         Self {
@@ -532,6 +619,7 @@ impl RemoteSshBackend {
             kiri: KiriContainerConfig::default(),
             ssh_core: Some(core),
             port_forwarder: None,
+            container: None,
         }
     }
 
@@ -668,10 +756,25 @@ impl ExecutionBackend for RemoteSshBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
+        if let Some(container) = self.container.as_deref() {
+            return self.exec_in_container(container, spec, cancel).await;
+        }
         let core = self.resolve_ssh_core()?;
         let remote_cmd = self.build_remote_command(&spec);
         let env = self.build_child_env(&spec.extra_env);
         core.exec(&remote_cmd, &env, spec.timeout, cancel).await
+    }
+
+    /// C14 / P3-01: removes the container this backend started (nothing to do without one).
+    async fn shutdown(&self, _ws: &WorkspaceRef) -> Result<(), BackendError> {
+        if let Some(c) = self.container.as_deref() {
+            if c.is_started() {
+                let host = ContainerHost::new(Arc::new(self.resolve_ssh_core()?));
+                host.remove(c.runtime(), c.name()).await?;
+                c.set_started(false);
+            }
+        }
+        Ok(())
     }
 
     /// P2-02: remote workspace files go through SFTP rooted at `remote_workspace_root`.
@@ -716,6 +819,28 @@ impl ExecutionBackend for RemoteSshBackend {
     /// BUG-3 (I-5): see [`Self::read_file`]; never writes the local disk.
     async fn write_file(&self, canonical_path: &Path, _content: &[u8]) -> Result<(), BackendError> {
         Err(remote_legacy_io_error("write_file", canonical_path))
+    }
+}
+
+/// Container-side working directory for `cwd`: `/workspace` plus the part of `cwd` under the remote
+/// workspace root. Anything outside the root (e.g. a device-local path) maps to `/workspace`; `..` and
+/// absolute components are dropped so the result can never leave `/workspace`.
+fn container_cwd(remote_root: &str, cwd: &Path) -> String {
+    let root = Path::new(remote_root.trim_end_matches('/'));
+    let Ok(rel) = cwd.strip_prefix(root) else {
+        return "/workspace".to_string();
+    };
+    let parts: Vec<&str> = rel
+        .components()
+        .filter_map(|c| match c {
+            Component::Normal(s) => s.to_str(),
+            _ => None,
+        })
+        .collect();
+    if parts.is_empty() {
+        "/workspace".to_string()
+    } else {
+        format!("/workspace/{}", parts.join("/"))
     }
 }
 

@@ -17,8 +17,11 @@ mod host;
 mod podman;
 mod spec;
 
+mod remote;
+
 pub use command::ContainerCommand;
 pub use host::{ContainerHost, PullOutcome};
+pub use remote::RemoteContainer;
 pub use spec::{ContainerMount, ContainerSpec, ImagePolicy, ImageRef, NetworkPolicy};
 
 use serde::{Deserialize, Serialize};

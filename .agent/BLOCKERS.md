@@ -9,3 +9,10 @@
 - **Trang thai:** baseline B-03 DA duoc con nguoi duyet (D-021 C11, ghi D-031, BUG-10 ACCEPTED_BASELINE). Chi chan neu co loi clippy/fmt MOI so voi baseline.
 - **Can nguoi quyet:** khong con (da duyet baseline). Xem BUG-10.
 - **Evidence:** .agent/evidence/G-FULL-FINAL/clippy-workspace.log, clippy-workspace.exit, REPORT.md
+
+## B-C14-1 (C14, P3-01) - ContainerHost chua co caller production va chua co bang chung tren Docker that
+- **Hien tuong:** RemoteSshBackend da chay lenh TRONG container khi co RemoteContainer (test thuan xanh), nhung (1) khong co code production nao tao RemoteContainer: HostConfig.container chi nhan auto|none|docker|podman, chua co image ghim digest nen khong the bat container ma van giu I-7; (2) Docker Desktop khong tra loi (`docker info` exit 124 ba lan, khong co vmmem, WSL khong co distro) nen test live live_exec_runs_inside_the_container_not_on_the_ssh_host chi tu bo qua.
+- **Da lam:** RemoteContainer, with_container, start_container, container_exec_argv, shutdown; tu choi khi container chua start; red/green + clippy + hoi quy exit 0. Evidence .agent/evidence/C14/p3-01-*.log.
+- **Can lam tiep:** them truong image ghim digest vao HostConfig (hoac quyet dinh khac), noi remote_hosts::connect goi with_container + start_container khi container != none, roi chay test live voi gateway scripts/p3-01-docker-gateway.ps1 khi Docker engine chay duoc.
+- **Can nguoi quyet:** (a) dinh dang cau hinh image (them truong container_image vao hosts.toml?), (b) khoi dong lai Docker Desktop (toi khong tu y khoi dong lai vi ngoai pham vi).
+- **Trang thai:** P3-01 IN_PROGRESS.
