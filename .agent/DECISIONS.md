@@ -405,3 +405,12 @@ Sau cùng: chạy G-FULL đầy đủ, rồi Kiểm toán cuối (mục 8). Báo
 - C16: chay lai G-FULL day du tren HEAD cuoi + smoke emulator REAL_CRASH_LINES=0 that. Ghi 14/14 ELF thay vi 15 PASS.
 - C17: dong bo tai lieu v1.2 (dong 151 Dang lam, muc chap nhan offline = cache hit 11/11 vi chua test che do may bay that, don khoi dieu phoi cu o STATE.md).
 - P4-02/P4-05: giu NEEDS_CI_RUN; khong dung khoa tam de danh DONE. P0-06: NEEDS_DEVICE (S10).
+
+## D-036 (2026-12-18T08:32:24.0261583+07:00) - Quyet dinh con nguoi sau kiem toan HEAD 4e1e2e2fc: chon HUONG A (hoan tat C14 + P3-05 + P2-10 + so sach + cong cuoi)
+- Chap nhan sideloadRelease mang 6 file libproot*/libtalloc* (+ libandroid-shmem), play = 0 (khop D-033).
+- Chap nhan viec redact chuoi mau AWS trong 5 file clippy JSON o commit e4d16459d (khop ngoai le D-032).
+- C14 thuc thi (noi day that, khong giu DONE neu 0 caller production; moi muc toi da 3 lan thu, qua thi ha IN_PROGRESS + BLOCKERS.md roi lam muc ke): P2-05 (Kotlin Keystore -> SecretStore daemon, go WIRING_PENDING), P2-07 (OciPuller vao ProotLinuxBackend, chi Sideload, Play tra NotAllowedInFlavor + test phu dinh), P3-01 (ContainerHost vao RemoteSshBackend::spawn, test Docker that qua spawn), P4-04 (leo thang T1->T2A vao BackendRouter, chi Sideload + test phu dinh), P4-01 (android_user_id that qua JNI/env + canh bao user phu tren UI + test).
+- P3-05: dieu huong dung man Onboarding va Settings -> Runtime Environments cua play va sideload, chup anh that, smoke REAL_CRASH_LINES=0, go EMULATOR_BLOCKED, dong DONE (EMULATOR_ACCEPTED).
+- P2-10: thu vite dev + HMR trong Browser app tren emulator-5554; vuong thi mo BUG co chan doan cu the.
+- I-1/so sach: sau P2-07 + P4-04 chay lai check-play-compliance (debug+release), play = 0 libproot*/talloc*, khong co duong tai rootfs/pack o src/play/; ghi FINAL_REPORT.md ve viec tach Cargo feature cho libandroidcode.so ban play truoc khi phat hanh Play Store. BUG-9 -> ACCEPTED_V1 (D-033). Sua FINAL_REPORT.md dong 151, dong 179 (14/14 ELF), muc 4. Chay lai cong cuoi day du (clippy lib + all-targets setdiff new_distinct=0, test workspace, ndk, web-ui, gradle debug+release, verify-16kb, play-compliance, invariants, anti-fake) va don container Docker + app test tren emulator-5554.
+- P4-02/P4-05: giu NEEDS_CI_RUN cho con nguoi chay packs.yml tren GitHub.
