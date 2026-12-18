@@ -46,4 +46,18 @@ fn env_scrubber_strips_secrets_and_injects_termux_exec_and_esbuild() {
         .get("ESBUILD_BINARY_PATH")
         .expect("ESBUILD_BINARY_PATH")
         .contains("esbuild"));
+
+    let path_env = env.get("PATH").expect("PATH");
+    assert!(!path_env.is_empty(), "PATH must not be empty");
+    #[cfg(all(unix, not(target_os = "android")))]
+    {
+        assert!(
+            path_env.contains(&bin_dir.to_string_lossy().into_owned()),
+            "Linux/macOS host PATH must prepend prefix/bin: {path_env}"
+        );
+        assert!(
+            path_env.contains("/usr/bin") || path_env.contains("/bin"),
+            "Linux/macOS host PATH must retain host system directories: {path_env}"
+        );
+    }
 }

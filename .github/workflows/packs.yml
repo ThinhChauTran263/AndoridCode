@@ -73,7 +73,7 @@ jobs:
 
       - name: Checkout AndroidCode
         if: steps.filter.outputs.run == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Resolve pack version and release metadata
         if: steps.filter.outputs.run == 'true'
@@ -93,9 +93,16 @@ jobs:
           python3 -m pip install --upgrade pip cryptography
           python3 packs/scripts/sign-pack.py --self-test
 
+      - name: Setup JDK 21 for Android cmdline-tools
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Setup Android NDK r28 for llvm-readelf 16 KB verification
         if: steps.filter.outputs.run == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android NDK r28
         if: steps.filter.outputs.run == 'true'
@@ -240,7 +247,7 @@ jobs:
           - api-level: 35
     steps:
       - name: Checkout AndroidCode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download x86_64 pack artifacts
         uses: actions/download-artifact@v4
@@ -275,7 +282,7 @@ jobs:
     if: ${{ !cancelled() && !failure() && inputs.publish_release == true }}
     steps:
       - name: Checkout AndroidCode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download all pack artifacts
         uses: actions/download-artifact@v4

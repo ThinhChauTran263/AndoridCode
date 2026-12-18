@@ -26,10 +26,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
 
@@ -49,6 +49,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip cryptography pyyaml
           python packs\scripts\sign-pack.py --self-test
+          python packs\scripts\check-workflow.py
           python -c "import glob, yaml; [yaml.safe_load(open(p, encoding='utf-8')) for p in glob.glob('.github/workflows/*.yml')]; print('Workflow YAML OK')"
 
   rust-workspace-tests:
@@ -56,10 +57,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
-      - name: Validate pack build script syntax
-        run: bash -n packs/scripts/build-packs.sh
+      - name: Validate pack script syntax
+        run: |
+          bash -n packs/scripts/build-packs.sh
+          bash -n packs/scripts/smoke-pack.sh
 
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -80,16 +83,16 @@ jobs:
       - rust-workspace-tests
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Setup Android SDK & NDK r28
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android API 35 platform, build-tools, and NDK r28
         run: |
@@ -145,6 +148,27 @@ jobs:
           bash packs/scripts/build-packs.sh \
             --verify-only android/app/src/main/jniLibs \
             --readelf "${READELF}"
+          bash packs/scripts/build-packs.sh \
+            --verify-only android/app/src/sideload/jniLibs \
+            --readelf "${READELF}"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+          cache-dependency-path: web-ui/pnpm-lock.yaml
+
+      - name: Build offline Web UI bundle
+        working-directory: web-ui
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -157,8 +181,28 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon \
             testSideloadDebugUnitTest \
+            testPlayDebugUnitTest \
             assembleSideloadDebug \
             assemblePlayDebug
+
+      - name: Verify Play flavor excludes PRoot/talloc & assets/ui is bundled
+        run: |
+          set -euo pipefail
+          PLAY_APK="$(ls android/app/build/outputs/apk/play/debug/*.apk | head -n 1)"
+          SIDELOAD_APK="$(ls android/app/build/outputs/apk/sideload/debug/*.apk | head -n 1)"
+          if unzip -l "${PLAY_APK}" | grep -E 'libproot|libtalloc|libandroid-shmem'; then
+            echo "ERROR: Play APK must not contain PRoot/talloc/shmem native libraries (I-1)" >&2
+            exit 1
+          fi
+          if ! unzip -l "${PLAY_APK}" | grep -q 'assets/ui/index.html'; then
+            echo "ERROR: Play APK is missing bundled assets/ui/index.html" >&2
+            exit 1
+          fi
+          if ! unzip -l "${SIDELOAD_APK}" | grep -q 'assets/ui/index.html'; then
+            echo "ERROR: Sideload APK is missing bundled assets/ui/index.html" >&2
+            exit 1
+          fi
+          echo "Play & Sideload APK compliance checks passed."
 
       - name: Upload sideload & play debug APKs
         uses: actions/upload-artifact@v4
