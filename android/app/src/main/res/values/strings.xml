@@ -266,12 +266,13 @@
     <!-- Onboarding & OEM Battery Guidance -->
     <string name="onboarding_title">Ready to code in 60 seconds</string>
     <string name="onboarding_subtitle">Explore the sample workspace immediately while configuring credentials and background permissions.</string>
-    <string name="onboarding_step1_title">1. Connect an AI Model Provider</string>
+    <string name="onboarding_step_title_format">%1$d. %2$s</string>
+    <string name="onboarding_step1_title">Connect an AI Model Provider</string>
     <string name="onboarding_step1_body">Choose from 37 ZCode presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
     <string name="onboarding_step1_action">Open Provider Settings</string>
     <string name="onboarding_step2_body">Download base tools, Node.js, and Python in the background with Ed25519 signature checks.</string>
     <string name="onboarding_step2_action">Manage Runtime Packs</string>
-    <string name="onboarding_step3_title">3. Prevent Android Process Kills</string>
+    <string name="onboarding_step3_title">Prevent Android Process Kills</string>
     <string name="onboarding_step3_api33_body">On Android 13+, open Developer Options and enable \"Disable child process restrictions\".</string>
     <string name="onboarding_step3_api32_body">On Android 12 or earlier, run via ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
     <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Set Battery Saver to \"No restrictions\" and enable Autostart for AndroidCode.</string>

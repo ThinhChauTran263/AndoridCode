@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="onboarding_step2_title">2. Choose a runtime environment</string>
+    <string name="onboarding_step2_title">Choose a runtime environment</string>
     <string name="runtime_termux_desc">Not available in this edition.</string>
 </resources>

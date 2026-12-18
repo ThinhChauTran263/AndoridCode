@@ -266,12 +266,13 @@
     <!-- Onboarding & OEM Battery Guidance -->
     <string name="onboarding_title">Sẵn sàng lập trình trong 60 giây</string>
     <string name="onboarding_subtitle">Khám phá ngay dự án mẫu trong khi thiết lập khóa API và quyền chạy nền.</string>
-    <string name="onboarding_step1_title">1. Kết nối nhà cung cấp AI</string>
+    <string name="onboarding_step_title_format">%1$d. %2$s</string>
+    <string name="onboarding_step1_title">Kết nối nhà cung cấp AI</string>
     <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
     <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
     <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
     <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
-    <string name="onboarding_step3_title">3. Chống hệ điều hành tắt tiến trình con</string>
+    <string name="onboarding_step3_title">Chống hệ điều hành tắt tiến trình con</string>
     <string name="onboarding_step3_api33_body">Trên Android 13+, mở Tùy chọn nhà phát triển và bật \"Tắt giới hạn tiến trình con\".</string>
     <string name="onboarding_step3_api32_body">Trên Android 12 trở xuống, chạy qua ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
     <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Đặt Tiết kiệm pin sang \"Không hạn chế\" và bật Tự khởi chạy cho AndroidCode.</string>

@@ -149,6 +149,8 @@ import dev.androidcode.app.domain.model.SubagentStatusItem
 import dev.androidcode.app.flavor.FlavorCapabilities
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.WorkspaceHubTab
+import dev.androidcode.app.presentation.onboarding.OnboardingStep
+import dev.androidcode.app.presentation.onboarding.OnboardingSteps
 
 private data class WorkspaceHubTabSpec(
     val tab: WorkspaceHubTab,
@@ -2318,6 +2320,9 @@ fun OnboardingOverlay(
 ) {
     val colors = AdeTheme.colors
     val context = LocalContext.current
+    // BUG-15: number only the steps this flavor shows (play hides Runtime Packs), never hardcoded in strings.
+    val stepNumbers = OnboardingSteps.visible(FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS)
+        .associate { it.step to it.number }
     PanelShell(
         title = stringResource(R.string.onboarding_title),
         onClose = onDismiss,
@@ -2368,7 +2373,11 @@ fun OnboardingOverlay(
                             iconSize = 18.dp,
                         )
                         Text(
-                            text = stringResource(R.string.onboarding_step1_title),
+                            text = stringResource(
+                                R.string.onboarding_step_title_format,
+                                stepNumbers.getValue(OnboardingStep.PROVIDER),
+                                stringResource(R.string.onboarding_step1_title),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
@@ -2419,7 +2428,11 @@ fun OnboardingOverlay(
                                 iconSize = 18.dp,
                             )
                             Text(
-                                text = stringResource(R.string.onboarding_step2_title),
+                                text = stringResource(
+                                    R.string.onboarding_step_title_format,
+                                    stepNumbers.getValue(OnboardingStep.RUNTIME_PACKS),
+                                    stringResource(R.string.onboarding_step2_title),
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f),
@@ -2470,7 +2483,11 @@ fun OnboardingOverlay(
                             iconSize = 18.dp,
                         )
                         Text(
-                            text = stringResource(R.string.onboarding_step3_title),
+                            text = stringResource(
+                                R.string.onboarding_step_title_format,
+                                stepNumbers.getValue(OnboardingStep.PROCESS_KILLS),
+                                stringResource(R.string.onboarding_step3_title),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),

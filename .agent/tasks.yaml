@@ -2135,3 +2135,39 @@ tasks:
     commits: ["b528ee4ef"]
     flags: []
     notes: "Chi doi kieu, khong doi hanh vi. B-03 (baseline) duoc dong."
+
+  - id: BUG-15
+    type: bug
+    severity: S3
+    root_cause: "So buoc Onboarding ghi cung trong strings.xml (1./2./3.) trong khi ban play an buoc 2 (Local Runtime Packs) theo I-1, nen overlay play hien '1.' roi '3.'."
+    title: "Onboarding danh so buoc theo cac buoc thuc su hien thi"
+    phase: 3
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "D-036 (P3-05)"
+    dod:
+      - "OnboardingStepsTest do truoc (compile fail) roi xanh 3/3 o ca play va sideload"
+      - "Khong con tieu de buoc nao co tien to so trong res (en/vi, main/play/sideload)"
+      - "Anh that emulator-5554: play 1,2 ; sideload 1,2,3"
+      - "gradle unit test 2 flavor + assemble, verify-16kb 2 APK, check-invariants, check-play-compliance, check-anti-fake exit 0"
+    evidence:
+      - ".agent/evidence/BUG-15/REPORT.md"
+      - ".agent/evidence/BUG-15/invariant-review.md"
+      - ".agent/evidence/BUG-15/red-test.log"
+      - ".agent/evidence/BUG-15/green-test.log"
+      - ".agent/evidence/BUG-15/gradle-test-assemble.log"
+      - ".agent/evidence/BUG-15/unit-test-totals.txt"
+      - ".agent/evidence/BUG-15/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-15/check-invariants.log"
+      - ".agent/evidence/BUG-15/check-play-compliance.log"
+      - ".agent/evidence/BUG-15/check-anti-fake.log"
+      - ".agent/evidence/BUG-15/before-play-onboarding-overlay.png"
+      - ".agent/evidence/BUG-15/after-play-onboarding-overlay.png"
+      - ".agent/evidence/BUG-15/after-sideload-onboarding-overlay.png"
+    commits: []
+    flags: [EMULATOR_ACCEPTED]
+    notes: "Phat hien trong P3-05. SHA commit ghi bo sung o commit P3-05 (khong the biet SHA truoc khi commit)."
