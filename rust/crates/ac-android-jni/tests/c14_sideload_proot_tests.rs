@@ -62,6 +62,11 @@ fn sideload_bridge_enables_the_proot_backend() {
         .resolve(BackendKind::ProotLinux)
         .unwrap();
     assert_eq!(backend.kind(), BackendKind::ProotLinux);
+    // C14 / P4-04: the router uses the same flavor to decide T1 -> T2A escalation proposals.
+    assert_eq!(
+        daemon.backend_router.distribution_flavor(),
+        ac_backend::DistributionFlavor::Sideload
+    );
 }
 
 #[test]
@@ -76,4 +81,8 @@ fn play_bridge_never_enables_the_proot_backend() {
         .backend_router
         .resolve(BackendKind::ProotLinux)
         .is_err());
+    assert_eq!(
+        daemon.backend_router.distribution_flavor(),
+        ac_backend::DistributionFlavor::Play
+    );
 }

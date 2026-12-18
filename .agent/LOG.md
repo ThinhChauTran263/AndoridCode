@@ -405,3 +405,10 @@
 - P2-07 (Rust): ProotLinuxBackend::provision (caller production cua OciPuller), BackendRouter::enable_proot_linux/proot_linux, BackendError::code, CoreDaemon::provision_proot[_for_flavor] (khoa tuan tu), RPC proot.provision, JNI set_device_bridge bat PRoot theo is_sideload_build. Test: ac-backend 5/5, ac-daemon 3/3, ac-android-jni 2/2; red truoc code (exit 101). cargo test -p ac-backend -p ac-daemon exit 0; clippy -D warnings (lib + test moi) exit 0; check-anti-fake 0, check-invariants 0.
 - Luu y: clippy --all-targets cua ac-android-jni co 12 loi expect() o unit test cu trong lib.rs; baseline HEAD cung 12 (kiem bang git stash) nen khong phai hoi quy do C14.
 - Evidence: .agent/evidence/C14/.
+
+## 2026-12-18 (C14: P4-04 noi day)
+- P4-04: EscalationInbox (escalation.rs), BackendRouter::set_distribution_flavor/distribution_flavor/escalations/routed_backend_in, WorkspaceRoutedBackend::observe_for_escalation, CoreDaemon::resolve_workspace_backend dung routed_backend_in(root), RPC escalation.list/confirm/dismiss (runtime_settings.rs), JNI set_device_bridge dat flavor. Flavor mac dinh Play (fail closed).
+- Test that (khong mock): script that bai that (cmd tren Windows, sh tren Unix) di qua LocalPack. ac-backend 5/5, ac-daemon 3/3, ac-android-jni 2/2. Red truoc code: exit 101.
+- Loi tu sua trong luc lam: PathBuf thieu import (lib.rs), clippy cmp_owned (PathBuf::from so sanh -> Path::new). Da chay lai clippy -D warnings exit 0.
+- Hoi quy ac-backend+ac-daemon+ac-android-jni exit 0 (47 bo ok, 0 fail); check-anti-fake 0, check-invariants 0; quet secret evidence 0.
+- Con thieu: UI xac nhan tren Android (UI_PENDING).

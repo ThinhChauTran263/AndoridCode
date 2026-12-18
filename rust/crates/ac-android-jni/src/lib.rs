@@ -327,6 +327,8 @@ impl CoreRuntimeHandle {
             ac_backend::DistributionFlavor::Play
         };
         daemon.connectors.set_device_bridge(bridge);
+        // C14 / P4-04: same flavor decides whether failed T1 commands may propose T2A (sideload only).
+        daemon.backend_router.set_distribution_flavor(flavor);
         // C14 / P2-07: PRoot exists only in the sideload build (I-1); `play` clears the slot and is refused.
         let _ = daemon
             .backend_router

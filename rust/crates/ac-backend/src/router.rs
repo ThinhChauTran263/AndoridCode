@@ -615,6 +615,9 @@ pub struct BackendRouter {
     remote_ssh: RwLock<Option<Arc<RemoteSshBackend>>>,
     prefer_local_kiri_for_avf: AtomicBool,
     use_local_kiri_for_local_pack: AtomicBool,
+    /// C14 / P4-04: flavor used to decide escalation proposals. Defaults to `Play` (fail closed, I-1).
+    flavor: RwLock<crate::DistributionFlavor>,
+    escalations: crate::escalation::EscalationInbox,
 }
 
 impl BackendRouter {
@@ -647,7 +650,28 @@ impl BackendRouter {
             remote_ssh: RwLock::new(cfg.remote_ssh.map(Arc::new)),
             prefer_local_kiri_for_avf: AtomicBool::new(cfg.prefer_local_kiri_for_avf),
             use_local_kiri_for_local_pack: AtomicBool::new(cfg.use_local_kiri_for_local_pack),
+            flavor: RwLock::new(crate::DistributionFlavor::Play),
+            escalations: crate::escalation::EscalationInbox::default(),
         }
+    }
+
+    /// Sets the build flavor used for escalation proposals (T2A exists only in `sideload`).
+    pub fn set_distribution_flavor(&self, flavor: crate::DistributionFlavor) {
+        if let Ok(mut guard) = self.flavor.write() {
+            *guard = flavor;
+        }
+    }
+
+    pub fn distribution_flavor(&self) -> crate::DistributionFlavor {
+        self.flavor
+            .read()
+            .map(|g| *g)
+            .unwrap_or(crate::DistributionFlavor::Play)
+    }
+
+    /// Pending T1 -> T2A proposals recorded by [`Self::routed_backend_in`] backends.
+    pub fn escalations(&self) -> &crate::escalation::EscalationInbox {
+        &self.escalations
     }
 
     pub fn instant(&self) -> Arc<InstantBackend> {
@@ -815,6 +839,21 @@ impl BackendRouter {
         Arc::new(WorkspaceRoutedBackend {
             router: Arc::clone(self),
             kind,
+            workspace_root: None,
+        })
+    }
+
+    /// Like [`Self::routed_backend`], and additionally records a T1 -> T2A escalation proposal when a
+    /// `LocalPack` command run under `workspace_root` fails with a known Design 2.4 signature (C14 / P4-04).
+    pub fn routed_backend_in(
+        self: &Arc<Self>,
+        kind: BackendKind,
+        workspace_root: PathBuf,
+    ) -> Arc<dyn ExecutionBackend> {
+        Arc::new(WorkspaceRoutedBackend {
+            router: Arc::clone(self),
+            kind,
+            workspace_root: Some(workspace_root),
         })
     }
 
@@ -1052,9 +1091,36 @@ impl BackendRouter {
 pub struct WorkspaceRoutedBackend {
     router: Arc<BackendRouter>,
     kind: BackendKind,
+    workspace_root: Option<PathBuf>,
 }
 
 impl WorkspaceRoutedBackend {
+    /// Records a pending escalation proposal for a finished command (no I/O, Design 2.4).
+    fn observe_for_escalation(&self, cwd: &Path, output: &CommandOutput) {
+        let Some(root) = self.workspace_root.as_deref() else {
+            return;
+        };
+        let Ok(rel) = cwd.strip_prefix(root) else {
+            return;
+        };
+        let rel = rel
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join("/");
+        let Ok(ws_cwd) = crate::WsPath::parse(&rel) else {
+            return;
+        };
+        if let Some(proposal) = crate::escalation::propose_escalation(
+            self.router.distribution_flavor(),
+            self.kind,
+            &ws_cwd,
+            output,
+        ) {
+            self.router.escalations().record(root, proposal);
+        }
+    }
+
     fn resolve_or_unavailable(&self) -> Arc<dyn ExecutionBackend> {
         match self.router.resolve(self.kind) {
             Ok(b) => b,
@@ -1078,9 +1144,13 @@ impl ExecutionBackend for WorkspaceRoutedBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
-        self.resolve_or_unavailable()
+        let cwd = spec.cwd.clone();
+        let output = self
+            .resolve_or_unavailable()
             .exec_command(spec, cancel)
-            .await
+            .await?;
+        self.observe_for_escalation(&cwd, &output);
+        Ok(output)
     }
 
     async fn read_file(

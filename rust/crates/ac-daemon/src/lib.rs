@@ -271,7 +271,10 @@ impl CoreDaemon {
             .map_err(|e| format!("storage error: {e}"))?
             .ok_or_else(|| format!("workspace '{workspace_id}' not found"))?;
         let kind = BackendKind::parse(&ws.backend_kind);
-        let routed = self.backend_router.routed_backend(kind);
+        // C14 / P4-04: bind the workspace root so failed T1 commands become escalation proposals.
+        let routed = self
+            .backend_router
+            .routed_backend_in(kind, std::path::PathBuf::from(&ws.root_path));
         Ok((ws, routed))
     }
 

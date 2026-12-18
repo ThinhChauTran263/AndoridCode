@@ -1743,8 +1743,8 @@ tasks:
       - ".agent/evidence/P4-04/play-compliance.log"
       - ".agent/evidence/P4-04/red-before-impl.log"
     commits: ["2b8de265", "9f4f535e"]
-    flags: ["EMULATOR_ACCEPTED", "WIRING_PENDING"]
-    notes: "DONE theo D-031 (C2, C5): logic propose_escalation/confirm_escalation + compat.json, p4_04 9/9 exit 0. WIRING_PENDING: chua co caller goi propose_escalation sau lenh T1 that bai va chua co UI xac nhan (ngoai DoD ghi trong task); can task tich hop. arm64 may 16KB that chua thu."
+    flags: ["EMULATOR_ACCEPTED", "UI_PENDING"]
+    notes: "DONE theo D-031 (C2, C5): logic propose_escalation/confirm_escalation + compat.json, p4_04 9/9 exit 0. C14 (D-035/D-036): da go WIRING_PENDING cho phan caller. WorkspaceRoutedBackend::exec_command (qua BackendRouter::routed_backend_in, dung boi CoreDaemon::resolve_workspace_backend) ghi de xuat vao EscalationInbox khi lenh LocalPack THAT that bai voi chu ky Design 2.4; router mac dinh flavor Play (fail closed, I-1) va JNI set_device_bridge dat flavor theo is_sideload_build. RPC escalation.list/confirm/dismiss (kenh androidcode-extensions); chi confirm moi ghi .androidcode/compat.json. Test that: ac-backend c14_p4_04_escalation_wiring_tests 5/5 (red exit 101 truoc code), ac-daemon c14_p4_04_escalation_rpc_tests 3/3 (red: 3 fail assertion truoc code), ac-android-jni c14_sideload_proot_tests 2/2; hoi quy ac-backend+ac-daemon+ac-android-jni exit 0 (47 bo ok, 0 fail); clippy -D warnings lib + test moi exit 0; check-anti-fake 0, check-invariants 0. CHUA LAM (UI_PENDING): man hinh Android hien cau hoi 'Re-run in Debian (T2A)?' va goi escalation.confirm; chua kiem tung caller resolve_workspace_backend rieng le. arm64 may 16KB that chua thu. Evidence .agent/evidence/C14/p4-04-*.log."
 
   - id: P4-05
     type: feature

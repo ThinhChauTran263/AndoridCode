@@ -290,3 +290,7 @@
 - Viec tiep theo (D-035 C14): P3-01 noi ContainerHost vao RemoteSshBackend::spawn khi bat container; P4-04 noi propose_escalation vao BackendRouter; P4-01 android_user_id that + canh bao user phu tren UI. Moi muc can caller trong luong that + test that; khong lam duoc thi IN_PROGRESS + BLOCKERS.
 - Can chay tren emulator: HostsSettingsUiTest (P2-05) de go WIRING_PENDING. Lenh: ./gradlew.bat :app:connectedSideloadDebugAndroidTest voi -s emulator-5554.
 - Cho ro: OciPuller chi chon linux/arm64/v8, nen tren emulator x86_64 provision se bao khong co manifest phu hop; day la han che da biet, chua sua.
+
+## 2026-12-18 (C14: P4-04 noi day)
+- Xong: de xuat leo thang T1->T2A tu lenh that bai that, RPC escalation.list/confirm/dismiss. Xem LOG.md cung ngay, evidence .agent/evidence/C14/p4-04-*.log.
+- Con thieu: UI Android goi escalation.list/confirm (UI_PENDING). Tiep theo: P3-01 roi P4-01 trong C14.

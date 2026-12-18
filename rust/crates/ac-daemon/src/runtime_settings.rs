@@ -169,6 +169,81 @@ pub async fn proot_provision(
     Ok(serde_json::json!({ "provisioned": true, "state": state }))
 }
 
+fn workspace_root_of(
+    daemon: &CoreDaemon,
+    workspace_id: &str,
+) -> Result<PathBuf, ac_zcode_bridge::RpcError> {
+    let ws = daemon
+        .storage
+        .get_workspace(workspace_id)
+        .map_err(|e| ac_zcode_bridge::RpcError::internal(e.to_string()))?
+        .ok_or_else(|| {
+            ac_zcode_bridge::RpcError::invalid_params(format!("unknown workspace `{workspace_id}`"))
+        })?;
+    Ok(PathBuf::from(ws.root_path))
+}
+
+fn rpc_str<'a>(param: &'a serde_json::Value, key: &str) -> &'a str {
+    param
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("")
+}
+
+/// C14 / P4-04: `escalation.list | escalation.confirm | escalation.dismiss` (extensions channel).
+/// Proposals come from real failed T1 commands recorded by the routed backend; only `confirm` writes
+/// `.androidcode/compat.json` (Design 2.4). The play flavor never records any, so its list is empty.
+pub async fn escalation_call(
+    daemon: &CoreDaemon,
+    method: &str,
+    param: &serde_json::Value,
+) -> Result<serde_json::Value, ac_zcode_bridge::RpcError> {
+    let inbox = daemon.backend_router.escalations();
+    match method {
+        "escalation.list" => {
+            let workspaces = daemon.storage.list_workspaces().unwrap_or_default();
+            let pending: Vec<serde_json::Value> = inbox
+                .pending()
+                .into_iter()
+                .map(|p| {
+                    let workspace_id = workspaces
+                        .iter()
+                        .find(|w| Path::new(&w.root_path) == p.workspace_root)
+                        .map(|w| w.id.clone());
+                    serde_json::json!({
+                        "workspaceId": workspace_id,
+                        "cwd": p.proposal.cwd.as_str(),
+                        "from": p.proposal.from.as_str(),
+                        "to": p.proposal.to.as_str(),
+                        "signature": p.proposal.signature,
+                        "prompt": p.proposal.prompt,
+                    })
+                })
+                .collect();
+            Ok(serde_json::json!({ "pending": pending }))
+        }
+        "escalation.confirm" => {
+            let root = workspace_root_of(daemon, rpc_str(param, "workspaceId"))?;
+            let fs = ac_backend::LocalFs::new(root.clone());
+            let done = inbox
+                .confirm(&fs, &root, rpc_str(param, "cwd"))
+                .await
+                .map_err(crate::hosts_rpc::map_err)?;
+            Ok(serde_json::json!({
+                "confirmed": true,
+                "cwd": done.cwd.as_str(),
+                "to": done.to.as_str(),
+            }))
+        }
+        "escalation.dismiss" => {
+            let root = workspace_root_of(daemon, rpc_str(param, "workspaceId"))?;
+            let dismissed = inbox.dismiss(&root, rpc_str(param, "cwd"));
+            Ok(serde_json::json!({ "dismissed": dismissed }))
+        }
+        other => Err(ac_zcode_bridge::RpcError::method_not_found(other)),
+    }
+}
+
 /// Total size of regular files under `root` (symlinks are not followed). Returns `(bytes, exists)`.
 fn dir_size(root: &Path) -> (u64, bool) {
     let Ok(meta) = std::fs::symlink_metadata(root) else {

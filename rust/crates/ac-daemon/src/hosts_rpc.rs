@@ -217,6 +217,9 @@ pub async fn call(daemon: &CoreDaemon, method: &str, param: &Value) -> Result<Rp
         "sync.run" => crate::sync_termux_rpc::sync_run(daemon, param).await?,
         "termux.setup" => crate::sync_termux_rpc::termux_setup(daemon, param).await?,
         "proot.provision" => crate::runtime_settings::proot_provision(daemon, param).await?,
+        m if m.starts_with("escalation.") => {
+            crate::runtime_settings::escalation_call(daemon, m, param).await?
+        }
         _ => return Err(RpcError::method_not_found(method)),
     };
     Ok(RpcValue::from_json(value))
