@@ -2231,3 +2231,55 @@ tasks:
     commits: []
     flags: [EMULATOR_ACCEPTED, DROP_PATH_UNTESTED]
     notes: "process_group(0) + killpg(SIGKILL) khi timeout/cancel trong ProotLinuxBackend::exec_command. Do->xanh tren emulator-5554 ca proot gia va proot+rootfs Debian that (uid app). Con lai: duong drop future tu ben ngoai chi kill_on_drop (DROP_PATH_UNTESTED). SHA commit ghi o commit ke tiep."
+  - id: BUG-17
+    type: bug
+    severity: S1
+    root_cause: "check-anti-fake.ps1 chi bat outer attribute #[allow(clippy::...)], bo lot inner attribute #![allow(clippy::...)] cap file (Luat 2.3). Lo ra khi BUG-16 them #![allow(clippy::unwrap_used, clippy::expect_used)]."
+    title: "check-anti-fake phai bat #![allow(clippy::...)] cap file"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2.3"
+      - "Prompt-Trien-khai 2B"
+    dod:
+      - "Test do truoc: test-check-anti-fake.ps1 FAIL voi inner attribute clippy allow"
+      - "Sua check-anti-fake.ps1; test-check-anti-fake 8/8 PASS"
+      - "check-anti-fake tren cay sau BUG-18: 0 vi pham"
+    evidence:
+      - ".agent/evidence/BUG-17/REPORT.md"
+      - ".agent/evidence/BUG-17/red-test-check-anti-fake.log"
+      - ".agent/evidence/BUG-17/green-test-check-anti-fake.log"
+      - ".agent/evidence/BUG-17/repo-anti-fake-before-bug18.log"
+      - ".agent/evidence/BUG-18/check-anti-fake-after.log"
+      - ".agent/evidence/BUG-18/test-check-anti-fake.log"
+    commits: [7cae8a783]
+    flags: []
+    notes: "Regex cong anti-fake bat ca #![allow(clippy::...)]; khong bat nham allow(dead_code) va comment nhac toi attribute (test 8 case). Commit sau BUG-18 de moi commit deu qua cong."
+  - id: BUG-18
+    type: bug
+    severity: S2
+    root_cause: "9 file test integration dung unwrap/expect va tat lint bang #![allow(clippy::unwrap_used, clippy::expect_used)] cap file thay vi tra Result + ? (vi pham Luat 2.3), lot qua do BUG-17."
+    title: "Bo #![allow(clippy::...)] cap file khoi 9 file test"
+    phase: 2
+    depends: [BUG-17]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2.3"
+      - "Prompt-Trien-khai 2B"
+    dod:
+      - "0 clippy::/unwrap()/expect(/#[ignore] trong 9 file"
+      - "So test va so assert moi file bang HEAD; dieu kien assert khong doi"
+      - "Moi file: test truoc = sau, clippy -D warnings EXIT=0"
+    evidence:
+      - ".agent/evidence/BUG-18/REPORT.md"
+      - ".agent/evidence/BUG-18/check-anti-fake-after.log"
+      - ".agent/evidence/BUG-18/fmt-regressions.log"
+      - ".agent/evidence/BUG-18/cargo-fmt-check.log"
+    commits: [07f2c407a]
+    flags: []
+    notes: "58 test truoc = 58 sau, clippy 9/9 EXIT=0 (log *-before-test/*-after-test/*-clippy trong evidence/BUG-18). Gop don dep bug_16_proot_tree_kill_tests.rs (cfg unix: tren host Windows chi kiem bang doc diff). Log chay lai cua BUG-16 luu bug16-rerun-*.log; log goc BUG-16 da khoi phuc. Ket qua toan workspace lay tu G-FULL tiep theo."

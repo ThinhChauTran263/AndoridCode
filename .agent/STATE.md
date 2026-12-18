@@ -2,6 +2,8 @@
 
 - **Branch:** `runtime-4-tier` (worktree `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`)
 
+- CAP NHAT 2026-12-18T10:57:15+07:00: BUG-17 (S1) va BUG-18 (S2) DONE (commit 7cae8a783, 07f2c407a). Dem lai tasks.yaml: tong 65 - ACCEPTED_BASELINE 1, DONE 55, DROPPED 3, IN_PROGRESS 1, NEEDS_DEVICE 4, OPEN 1. Tiep: G-FULL (gfull6.sh).
+
 - CAP NHAT 2026-12-17T23:29:38+07:00: P3-01, P3-03, P4-03 DONE (xem D-032 va .agent/evidence/P4-03/live/LIVE-REPORT.md). P4-03 co Termux THAT tren emulator-5554 (da go sach). Con NEEDS_DEVICE: P0-06, P2-10, P3-05, P4-02, P4-05. RF8M718CK6F khong ket noi.
 - **Last Updated:** 2026-12-17T21:46:24+07:00
 - **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).

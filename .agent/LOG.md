@@ -441,3 +441,9 @@
 - Cong: fmt-regressions 0, fmt 0 diff, clippy lib + test 0, ac-backend 142/0, ac-daemon 82/0, cargo ndk release 2 ABI 0, assemble 2 flavor 0, verify-16kb 4/4 + 20/20, invariants 0, play-compliance 0, anti-fake 0.
 - Don emulator: xoa files/spike_proot, files/bug16 (app sideload), /data/local/tmp/ac_stage, /data/local/tmp/bug16_tests; 0 tien trinh sot (emulator-cleanup.log).
 - Con lai: duong drop future tu ben ngoai chi kill_on_drop (DROP_PATH_UNTESTED).
+
+## 2026-12-18 (BUG-17 + BUG-18 DONE)
+- BUG-17 (S1): check-anti-fake.ps1 bat them inner attribute #![allow(clippy::...)]; test-check-anti-fake 8/8 (do -> xanh). Commit 7cae8a783.
+- BUG-18 (S2): 9 file test bo allow clippy cap file, chuyen sang Result + ?; 58 test truoc = 58 sau, clippy 9/9 EXIT=0, dieu kien assert giu nguyen. Commit 07f2c407a.
+- Cong: check-anti-fake 0 (315 file), fmt-regressions 0, rustfmt 10/10 file da sua sach, quet secret evidence BUG-16/17/18 0.
+- Tiep: G-FULL (gfull6.sh).
