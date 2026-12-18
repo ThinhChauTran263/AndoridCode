@@ -53,8 +53,13 @@ function Scan-Line([string]$RelPath, [int]$LineNo, [string]$Line, [bool]$IsTest)
         if ($Line -match '#\[\s*ignore\b') {
             Add-Violation 'LAW-2.3-RUST-IGNORE' "${RelPath}:${LineNo}" 'New #[ignore] attribute forbidden'
         }
-        if ($Line -match '#\[\s*allow\(\s*clippy::' -and $Line -notmatch 'ALLOWLIST\(runtime-4-tier\)') {
-            Add-Violation 'LAW-2.3-CLIPPY-ALLOW' "${RelPath}:${LineNo}" 'New #[allow(clippy::...)] without ALLOWLIST(runtime-4-tier) justification'
+        # BUG-17: outer `#[...]` and inner `#![...]` attributes, `allow` or `expect`, also nested in cfg_attr.
+        $isRustComment = ($trimmed -match '^//' -or $trimmed -match '^\*' -or $trimmed -match '^/\*')
+        if (-not $isRustComment -and
+            $Line -match '#\s*!?\s*\[' -and
+            $Line -match '\b(allow|expect)\s*\(\s*clippy::' -and
+            $Line -notmatch 'ALLOWLIST\(runtime-4-tier\)') {
+            Add-Violation 'LAW-2.3-CLIPPY-ALLOW' "${RelPath}:${LineNo}" 'New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification'
         }
     }
     if ($RelPath -match '\.(kt|java)$' -and $Line -match '@Ignore\b') {
