@@ -1,0 +1,9 @@
+ok     - outer allow(clippy) is a violation
+ok     - inner allow(clippy) at file level is a violation
+ok     - inner allow(clippy) with spaces is a violation
+ok     - expect(clippy) is a violation
+ok     - cfg_attr(..., allow(clippy)) is a violation
+ok     - ALLOWLIST(runtime-4-tier) marker is accepted
+ok     - rustc lint allow(dead_code) is not a clippy allow
+ok     - comment mentioning the attribute is not an attribute
+8 case(s), 0 failure(s)

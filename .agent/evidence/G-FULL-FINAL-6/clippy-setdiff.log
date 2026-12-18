@@ -1,0 +1,20 @@
+baseline: total=385 distinct=55
+head: total=200 distinct=32
+new_distinct=0 gone_distinct=23
+--- NEW (head not in baseline):
+--- GONE (first 15):
+   ac-agent | clippy::type_complexity | crates/ac-agent/src/lib.rs | very complex type used. Consider factoring parts into `type` definitions
+   ac-agent | clippy::type_complexity | crates/ac-agent/src/tools_dispatch.rs | very complex type used. Consider factoring parts into `type` definitions
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/kiri_router_e2e_tests.rs | used `expect()` on a `Result` value
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/kiri_router_e2e_tests.rs | used `expect()` on an `Option` value
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/pack_installer_tests.rs | used `expect()` on a `Result` value
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/pack_installer_tests.rs | used `expect()` on an `Option` value
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/ssh_core_tests.rs | used `expect()` on a `Result` value
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/ssh_core_tests.rs | used `expect_err()` on a `Result` value
+   ac-backend | clippy::type_complexity | crates/ac-backend/tests/p1_03_project_detector_tests.rs | very complex type used. Consider factoring parts into `type` definitions
+   ac-mcp | clippy::expect_used | crates/ac-mcp/src/oauth.rs | used `expect()` on a `Result` value
+   ac-mcp | clippy::expect_used | crates/ac-mcp/src/oauth.rs | used `expect()` on an `Option` value
+   ac-ported-economizer | clippy::expect_used | crates/ac-ported-economizer/src/gated/accounting.rs | used `expect()` on a `Result` value
+   ac-protocol | clippy::expect_used | crates/ac-protocol/tests/framing_tests.rs | used `expect()` on a `Result` value
+   ac-protocol | clippy::expect_used | crates/ac-protocol/tests/framing_tests.rs | used `expect_err()` on a `Result` value
+   ac-sandbox | clippy::assertions_on_constants | crates/ac-sandbox/tests/wave_cd_security_tests.rs | this assertion has a constant value

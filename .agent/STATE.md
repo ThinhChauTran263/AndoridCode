@@ -2,6 +2,8 @@
 
 - **Branch:** `runtime-4-tier` (worktree `D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier`)
 
+- CAP NHAT 2026-12-18T11:12+07:00: G-FULL-FINAL-6 tren HEAD fa40859eb PASS (chi cargo-fmt-all=1 va clippy-all-targets=101 la baseline BUG-10; fmt-regressions 0, clippy new_distinct=0, 385->200). Xem .agent/evidence/G-FULL-FINAL-6/REPORT.md. Task khong doi: con P3-01 IN_PROGRESS (B-C14-1, can Docker engine), BUG-9 OPEN (can nguoi chap nhan).
+
 - CAP NHAT 2026-12-18T10:57:15+07:00: BUG-17 (S1) va BUG-18 (S2) DONE (commit 7cae8a783, 07f2c407a). Dem lai tasks.yaml: tong 65 - ACCEPTED_BASELINE 1, DONE 55, DROPPED 3, IN_PROGRESS 1, NEEDS_DEVICE 4, OPEN 1. Tiep: G-FULL (gfull6.sh).
 
 - CAP NHAT 2026-12-17T23:29:38+07:00: P3-01, P3-03, P4-03 DONE (xem D-032 va .agent/evidence/P4-03/live/LIVE-REPORT.md). P4-03 co Termux THAT tren emulator-5554 (da go sach). Con NEEDS_DEVICE: P0-06, P2-10, P3-05, P4-02, P4-05. RF8M718CK6F khong ket noi.

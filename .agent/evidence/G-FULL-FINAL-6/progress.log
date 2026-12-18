@@ -1,0 +1,55 @@
+[11:00:16] START fmt-regressions
+[11:00:30] END fmt-regressions exit=0
+[11:00:30] START cargo-fmt-all
+[11:00:34] END cargo-fmt-all exit=1
+[11:00:34] START clippy-workspace-lib
+[11:00:36] END clippy-workspace-lib exit=0
+[11:00:36] START clippy-all-targets-json
+[11:00:38] END clippy-all-targets-json exit=101
+[11:00:38] START clippy-setdiff
+[11:00:38] END clippy-setdiff exit=0
+[11:00:38] START cargo-test-workspace
+[11:02:40] END cargo-test-workspace exit=0
+[11:02:41] START ndk-jni
+[11:02:44] END ndk-jni exit=0
+[11:02:44] START ndk-pty
+[11:02:44] END ndk-pty exit=0
+[11:02:44] START pty-copy
+[11:02:44] END pty-copy exit=0
+[11:02:44] START verify-16kb-jnilibs
+[11:02:45] END verify-16kb-jnilibs exit=0
+[11:02:45] START webui-install
+[11:02:47] END webui-install exit=0
+[11:02:47] START webui-preview-typecheck
+[11:02:49] END webui-preview-typecheck exit=0
+[11:02:49] START webui-preview-test
+[11:02:51] END webui-preview-test exit=0
+[11:02:51] START webui-build
+[11:03:02] END webui-build exit=0
+[11:03:02] START gradle-test-assemble-debug
+[11:03:58] END gradle-test-assemble-debug exit=0
+[11:03:58] START gradle-assemble-release
+[11:06:53] END gradle-assemble-release exit=0
+[11:06:53] START verify-16kb-apk-debug
+[11:06:54] END verify-16kb-apk-debug exit=0
+[11:06:54] START verify-16kb-apk-release
+[11:06:55] END verify-16kb-apk-release exit=0
+[11:06:55] START proot-entries
+[11:06:56] END proot-entries exit=0
+[11:06:56] START check-play-compliance-debug
+[11:06:57] END check-play-compliance-debug exit=0
+[11:06:57] START check-play-compliance-release
+[11:06:57] END check-play-compliance-release exit=0
+[11:06:57] START check-invariants
+[11:07:05] END check-invariants exit=0
+[11:07:05] START test-check-invariants
+[11:07:10] END test-check-invariants exit=0
+[11:07:10] START test-verify-16kb
+[11:07:15] END test-verify-16kb exit=0
+[11:07:15] START test-check-anti-fake
+[11:07:17] END test-check-anti-fake exit=0
+[11:07:17] START check-anti-fake
+[11:07:24] END check-anti-fake exit=0
+[11:07:24] START secret-scan
+[11:07:26] END secret-scan exit=0
+DONE

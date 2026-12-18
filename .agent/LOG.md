@@ -447,3 +447,8 @@
 - BUG-18 (S2): 9 file test bo allow clippy cap file, chuyen sang Result + ?; 58 test truoc = 58 sau, clippy 9/9 EXIT=0, dieu kien assert giu nguyen. Commit 07f2c407a.
 - Cong: check-anti-fake 0 (315 file), fmt-regressions 0, rustfmt 10/10 file da sua sach, quet secret evidence BUG-16/17/18 0.
 - Tiep: G-FULL (gfull6.sh).
+
+## 2026-12-18T11:12+07:00 (G-FULL-FINAL-6)
+- HEAD fa40859eb, 28 buoc, 11:00:16 -> 11:07:26. Tat ca exit 0 tru cargo-fmt-all (1) va clippy-all-targets-json (101), deu la baseline BUG-10; fmt-regressions 0, clippy-setdiff new_distinct=0 (385 -> 200).
+- cargo test 127 suite ok, 0 failed, 1 ignored (live test co tu be7c09da). Gradle debug + release BUILD SUCCESSFUL; 16KB 20/20; play proot/talloc 0 entry; play-compliance 0; anti-fake 0 (315 file); secret scan 0 (rerun 0 file khop).
+- Evidence: .agent/evidence/G-FULL-FINAL-6/REPORT.md.
