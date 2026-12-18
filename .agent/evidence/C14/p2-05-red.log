@@ -1,0 +1,91 @@
+Starting a Gradle Daemon, 3 busy and 2 incompatible Daemons could not be reused, use --status for details
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preSideloadDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :app:generateSideloadDebugBuildConfig UP-TO-DATE
+> Task :app:generateSideloadDebugProtos UP-TO-DATE
+> Task :app:checkSideloadDebugAarMetadata UP-TO-DATE
+> Task :app:generateSideloadDebugResValues UP-TO-DATE
+> Task :app:mapSideloadDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateSideloadDebugResources UP-TO-DATE
+> Task :app:mergeSideloadDebugResources UP-TO-DATE
+> Task :app:packageSideloadDebugResources UP-TO-DATE
+> Task :app:parseSideloadDebugLocalResources UP-TO-DATE
+> Task :app:createSideloadDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksSideloadDebug UP-TO-DATE
+> Task :app:processSideloadDebugMainManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifestForPackage UP-TO-DATE
+> Task :app:processSideloadDebugResources UP-TO-DATE
+> Task :app:compileSideloadDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebug UP-TO-DATE
+> Task :app:compileSideloadDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundleSideloadDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundleSideloadDebugClassesToCompileJar UP-TO-DATE
+> Task :app:preSideloadDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebugUnitTest UP-TO-DATE
+> Task :app:processSideloadDebugJavaRes UP-TO-DATE
+
+> Task :app:compileSideloadDebugUnitTestKotlin
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:17:36 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:22:17 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:23:17 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:25:36 Unresolved reference 'it'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:25:54 Unresolved reference 'it'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:31:57 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:33:20 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:34:21 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:41:20 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:21 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:26 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:44 Argument type mismatch: actual type is 'kotlin.Pair<A, B>', but 'kotlin.Pair<kotlin.String, kotlin.Int>' was expected.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:48 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:48 Unresolved reference. None of the following candidates is applicable because of a receiver type mismatch:
+fun <A, B> A.to(that: B): Pair<A, B>
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:43:57 Unresolved reference 'size'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:44:22 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:55:20 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:57:21 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:57:24 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:58:22 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:68:20 Unresolved reference 'SshMasterSecret'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:70:21 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/core/SshMasterSecretTest.kt:70:24 Cannot infer type for this parameter. Please specify it explicitly.
+
+> Task :app:compileSideloadDebugUnitTestKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileSideloadDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 22s
+38 actionable tasks: 1 executed, 37 up-to-date
+EXIT_CODE=1

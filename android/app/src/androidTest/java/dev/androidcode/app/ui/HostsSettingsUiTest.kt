@@ -22,7 +22,6 @@ import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import java.io.File
-import java.security.SecureRandom
 
 /**
  * P2-05 (C7): Settings -> Hosts in the real ZCode WebView against the real `:core` daemon and a real sshd.
@@ -90,19 +89,12 @@ class HostsSettingsUiTest {
             assertTrue("new host must start untrusted", ui.evalString("window.__acT.text()").contains("Host key not trusted yet"))
             requestHostScreenshot("p2-05-hosts-added")
 
-            // 2. Without the keystore master secret the key actions fail with a clear error (known gap, see REPORT).
-            assertEquals("ok", ui.evalString("window.__acT.click('Generate key')"))
-            ui.waitUntil("SETUP_REQUIRED notice", 20_000L, "/keystore secret|not available|SETUP_REQUIRED/i.test(window.__acT.text())")
-            requestHostScreenshot("p2-05-hosts-setup-required")
-
-            // 3. Provide a throwaway master secret the same way production will: Keystore-encrypted file + push to :core.
-            val master = CharArray(64).also { arr ->
-                val hex = "0123456789abcdef"
-                val rnd = SecureRandom()
-                for (i in arr.indices) arr[i] = hex[rnd.nextInt(16)]
-            }
-            assertTrue("keystore must accept the test master secret", KeystoreSecretStore(ctx).putSecret(MASTER_REF, master))
-            CoreForegroundService.notifySecretUpdated(ctx, MASTER_REF)
+            // 2-3. C14: no test-side provisioning. CoreForegroundService.bootCoreRuntime() must already have
+            // created the Keystore-encrypted master secret and pushed it to the :core SecretStore (`ssh:master`).
+            assertTrue(
+                "production boot must provision the SSH master secret in the Keystore",
+                KeystoreSecretStore(ctx).hasSecret(MASTER_REF),
+            )
 
             // 4. Generate key until the daemon has the secret, then read the PUBLIC key.
             var publicKey = ""

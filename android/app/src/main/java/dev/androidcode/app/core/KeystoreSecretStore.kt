@@ -168,13 +168,25 @@ class KeystoreSecretStore(context: Context) {
         }
     }
 
+    /** Provisions (once) and pushes the SSH key-store master secret to the daemon as `ssh:master`. */
+    fun ensureSshMasterAndPush(): Int = SshMasterSecret.ensureAndPush(
+        has = { hasSecret(SshMasterSecret.REF) },
+        put = { ref, chars -> putSecret(ref, chars) },
+        push = { ref -> pushSecretToNative(ref) },
+    )
+
     fun pushAllSecretsToNative(): Int {
         var pushed = 0
         for (ref in listCredentialRefs()) {
+            // The master file name is sanitized (`ssh_master`); it is pushed below under its real ref.
+            if (SshMasterSecret.isMasterFileRef(ref)) continue
             val code = pushSecretToNative(ref)
             if (code == CoreNativeBridge.RESULT_OK) {
                 pushed++
             }
+        }
+        if (ensureSshMasterAndPush() == CoreNativeBridge.RESULT_OK) {
+            pushed++
         }
         return pushed
     }
