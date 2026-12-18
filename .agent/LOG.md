@@ -429,3 +429,9 @@
 - BUG-15 (S3, f326aab99): play Onboarding danh so 1 -> 3 vi so ghi cung trong strings.xml. OnboardingSteps danh so theo buoc hien thi; red (compile fail) -> green 3/3 x 2 flavor; unit test 108/0 sideload, 106/0 play; verify-16kb 20/20; invariants, play compliance, anti-fake exit 0.
 - Gioi han: DoD goc P3-05 con phu thuoc P3-01 IN_PROGRESS (B-C14-1; docker info rc=124 luc 09:55) -> co DEPENDENCY_OPEN_P3-01.
 - Su co: agent lo tao file rong D:/VibeCodeProject/AndroidCode/.agent-placeholder-never-used (repo goc) luc 09:55; da xoa ngay, git status repo goc khong con dau vet. Xem DISCREPANCIES.
+
+## 2026-12-18 (D-036: P2-10 vite dev + HMR trong Browser app)
+- Dung lai rootfs Debian amd64 + Node 22 trong sandbox app (bi xoa boi `pm clear` dau phien P3-05): SHA-256 khop tren host va may (I-7); S10 p004 OK (1 test).
+- S12ProotViteHmrSpikeTest (androidTestSideload, khong ship): vite 6.0.11 trong PRoot, TCP 127.0.0.1:5173 ok, mo qua AndroidCodeBridge.openNativePreview, sua msg.js -> HMR_V1 -> HMR_V2 khong reload (marker window giu nguyen), vite log `hmr update /main.js`. OK (1 test), FATAL/ANR=0, sau test listen_rows=0 leftover_procs=0.
+- Phat hien BUG-16 (S2, OPEN): proot ignore SIGTERM, destroyForcibly khong co tac dung, SIGKILL proot bo lai node mo coi (PPid=1). Production proot.rs chi kill_on_drop. Xem .agent/evidence/BUG-16/REPORT.md.
+- Cong: check-invariants 0 (710 file), test-check-invariants 0, check-anti-fake 0, quet secret evidence 0.

@@ -5,13 +5,13 @@
 - CAP NHAT 2026-12-17T23:29:38+07:00: P3-01, P3-03, P4-03 DONE (xem D-032 va .agent/evidence/P4-03/live/LIVE-REPORT.md). P4-03 co Termux THAT tren emulator-5554 (da go sach). Con NEEDS_DEVICE: P0-06, P2-10, P3-05, P4-02, P4-05. RF8M718CK6F khong ket noi.
 - **Last Updated:** 2026-12-17T21:46:24+07:00
 - **Quyet dinh moi nhat:** D-031 (PHAN C: DROPPED P0-05/P2-08/P3-02; T2A = GO co dieu kien EMULATOR_ACCEPTED; bo php-wasm/kiri; baseline clippy+fmt duoc duyet).
-- **Tong so task:** 62 - ACCEPTED_BASELINE 1, DONE 52, IN_PROGRESS 1 (P3-01, B-C14-1), DROPPED 3, NEEDS_DEVICE 4, OPEN 1 (BUG-9), TODO 0 (dem lai 2026-12-18 sau P3-05/BUG-15)
+- **Tong so task:** 63 - ACCEPTED_BASELINE 1, DONE 52, IN_PROGRESS 1 (P3-01, B-C14-1), DROPPED 3, NEEDS_DEVICE 4, OPEN 2 (BUG-9, BUG-16 S2), TODO 0 (dem lai 2026-12-18 sau P2-10 HMR)
 - **DROPPED:** P0-05, P2-08, P3-02
 - **TODO (da mo khoa):** khong con
 - **NEEDS_DEVICE:** P0-06, P2-10, P4-02, P4-05 (P3-05 DONE theo D-036, co DEPENDENCY_OPEN_P3-01)
 - **IN_PROGRESS / BLOCKED:** P3-01 (WIRING_PENDING, NEEDS_DOCKER_ENGINE; BLOCKERS B-C14-1) / (khong)
 - **Co WIRING_PENDING con lai (C14):** P2-05 (androidTest chua chay tren emulator), P3-01. P4-04 con UI_PENDING; P2-07 chua co UI nut Provision.
-- **BUG/FIX chua DONE:** BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)
+- **BUG/FIX chua DONE:** BUG-16 (S2, OPEN - dung PRoot bo sot cay con), BUG-9 (S3, OPEN), BUG-10 (S3, ACCEPTED_BASELINE)
 - **Co EMULATOR_ACCEPTED:** P0-04, P0-08 (rui ro: arm64 tren may 16KB that chua thu).
 
 **Viec dieu phoi can lam:**
@@ -178,3 +178,7 @@
 ## Cap nhat 2026-12-18 (D-036)
 - BUG-15 (S3) DONE @ f326aab99. P3-05 DONE (EMULATOR_ACCEPTED, DEPENDENCY_OPEN_P3-01).
 - Tiep theo: P2-10, G-FULL cuoi, FINAL_REPORT.
+
+## Cap nhat 2026-12-18 (D-036: P2-10 HMR)
+- P2-10: vite dev + HMR that trong Browser cua app tren emulator-5554 PASS (S12ProotViteHmrSpikeTest). Van NEEDS_DEVICE (React/Vue, PortDetector, S10/arm64 16KB).
+- BUG-16 (S2) OPEN: ProotLinuxBackend huy/timeout bo lai node/vite mo coi. Tiep theo: sua BUG-16, roi G-FULL cuoi + FINAL_REPORT.

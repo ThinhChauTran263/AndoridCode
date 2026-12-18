@@ -14,3 +14,12 @@ Trang thai de xuat: NEEDS_DEVICE (PARTIAL). Nguon tieu chi: Ke hoach muc 7, Dot 
 - Chay lai Vite voi kiem tra chat tren S10 (RF8M718CK6F) va may Android 16/17 neu co.
 - HMR that trong Browser cua app (preview), ban play ket noi host SSH tren thiet bi.
 - Rui ro EMULATOR_ACCEPTED: kernel OEM khac emulator; arm64 16KB that chua thu.
+
+## 2026-12-18 (D-036) - HMR that trong Browser cua app (tieu chi 1, mot phan)
+- Thiet bi: emulator-5554 (AVD androidcode_api35, x86_64, 4KB), sideloadDebug. Rootfs Debian amd64 dung lai tu .agent/tmp/proot-prep-x64 (SHA-256 4eabaef0... khop file .sha256, kiem ca tren host va tren may: P2-10-live/restage-sha256.log), Node v22.14.0 x64 (SHA-256 69b09dba... khop SHASUMS256 da ghim). Lib proot x86_64 lay tu nativeLibraryDir cua APK sideload da cai.
+- Dung lai moi truong: S10 p004 OK (1 test): proot, Debian basic, apt, node v22.14.0, pnpm exit 0 (P2-10-live/instrument-p004-run3.log, logcat-p004-run3.log).
+- Test: androidTestSideload/.../spike/S12ProotViteHmrSpikeTest.kt (khong ship). vite 6.0.11 (cung ban ghim o S10) chay `vite --host 127.0.0.1 --port 5173 --strictPort` trong PRoot tu tien trinh app; ket noi TCP 127.0.0.1:5173 thanh cong; mo URL bang `AndroidCodeBridge.openNativePreview` (dung duong cua UI) -> Browser trong app; sua msg.js -> DOM HMR_V1 -> HMR_V2, `window.__acKeep` giu nguyen (khong reload), accept callback chay 1 lan, log vite `hmr update /main.js`.
+- Ket qua: OK (1 test), FATAL/ANR=0. Evidence: P2-10-live/instrument-hmr.log, hmr-markers.txt, vite-hmr-in-app.log, logcat-hmr.log, p2-10-hmr-before.png, p2-10-hmr-after.png, hmr-after-cleanup.txt (listen_rows=0, leftover_procs=0).
+- Chua dat trong tieu chi 1: fixture la JS thuan + import.meta.hot (chua React + Vue, vi plugin can ghim them phien ban chua kiem); PortDetector cua daemon chua duoc kiem (chi kiem bang TCP connect; /proc/net/tcp khong doc duoc tu app: procNetTcpReadable=false); chua chay tren S10 / A12 4GB / A16-17 / arm64 16KB.
+- Phat hien BUG-16 (S2): dung tien trinh PRoot khong tin cay (xem .agent/evidence/BUG-16/REPORT.md).
+- Trang thai P2-10: giu NEEDS_DEVICE (PARTIAL_ACCEPTANCE).

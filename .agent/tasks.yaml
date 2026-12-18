@@ -1416,8 +1416,15 @@ tasks:
       - ".agent/evidence/P2-10-live/go-proot-app-process.log"
       - ".agent/evidence/P2-10-live/rust-proot-app-process.log"
       - ".agent/evidence/P2-10-live/logcat-p004-run2.log"
+      - ".agent/evidence/P2-10-live/instrument-p004-run3.log"
+      - ".agent/evidence/P2-10-live/instrument-hmr.log"
+      - ".agent/evidence/P2-10-live/hmr-markers.txt"
+      - ".agent/evidence/P2-10-live/vite-hmr-in-app.log"
+      - ".agent/evidence/P2-10-live/p2-10-hmr-before.png"
+      - ".agent/evidence/P2-10-live/p2-10-hmr-after.png"
+      - ".agent/evidence/P2-10-live/hmr-after-cleanup.txt"
     commits: ["e329bee4"]
-    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE"]
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "HMR_EMULATOR_PASS"]
     notes: "KHONG DONE: xem .agent/evidence/P2-10/ACCEPTANCE.md. Dat: SSH host-level (Docker sshd that, p2_10 5/5), UI Hosts/Runtime tren emulator, verify-16kb. Thieu: FastAPI + Go/Rust trong PRoot (khong co log), HMR that trong Browser app, S10 khong cam (chay lai Vite voi kiem chat), may A16/17 that. Da gop wiring swarm/p2-10 (e329bee4). CAP NHAT 2026-12-18: FastAPI + Go + Rust trong PRoot da co log that tren emulator-5554 (S11, tien trinh app; adb run-as bi SELinux runas_app chan mang). Van NEEDS_DEVICE vi thieu may that arm64 16KB, S10, HMR trong Browser app."
 
   # ==================== ĐỢT 3 ====================
@@ -2185,3 +2192,29 @@ tasks:
     commits: ["f326aab99"]
     flags: [EMULATOR_ACCEPTED]
     notes: "Phat hien trong P3-05 (D-036). SHA ghi bo sung o commit dong P3-05."
+
+  - id: BUG-16
+    type: bug
+    severity: S2
+    root_cause: "ProotLinuxBackend chi dung kill_on_drop (SIGKILL rieng proot) khi huy/timeout; proot ignore SIGTERM (SigIgn bit 15) va khi proot bi SIGKILL thi tracee node/vite bi mo coi (PPid=1), --kill-on-exit khong bao ve. Do tren emulator-5554 trong S12."
+    title: "Dung tien trinh PRoot phai giet ca cay con (khong bo lai dev server mo coi)"
+    phase: 2
+    depends: []
+    gate: null
+    status: OPEN
+    attempts: 0
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "D-036 (P2-10)"
+    dod:
+      - "Test do truoc: huy/timeout lenh dai qua ProotLinuxBackend khong de lai tien trinh con"
+      - "Sua proot.rs: process group rieng + killpg (hoac thu cay theo PPid) khi huy/timeout"
+      - "S12 tren emulator: survivors=[] khi dung qua duong production"
+    evidence:
+      - ".agent/evidence/BUG-16/REPORT.md"
+      - ".agent/evidence/BUG-16/diag-orphan-after-proot-sigkill.txt"
+      - ".agent/evidence/BUG-16/diag-instrument.log"
+      - ".agent/evidence/BUG-16/diag-logcat-s12.log"
+    commits: []
+    flags: []
+    notes: "Mo trong P2-10 (D-036). Chua sua production; spike S12 da giet ca cay va xac nhan survivors=[]."

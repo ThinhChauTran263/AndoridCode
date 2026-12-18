@@ -307,3 +307,8 @@
 - BUG-15 DONE @ f326aab99; P3-05 DONE (EMULATOR_ACCEPTED, DEPENDENCY_OPEN_P3-01) o commit nay. Evidence: .agent/evidence/BUG-15/, .agent/evidence/P3-05/{REPORT-D036.md,live/,smoke/}.
 - Cach chup lai anh: chay connected{Sideload,Play}DebugAndroidTest voi -Pandroid.testInstrumentationRunnerArguments.class=dev.androidcode.app.ui.OnboardingShotUiTest (hoac RuntimeEnvironmentsShotUiTest), song song theo doi logcat tag UI_SHOT va screencap moi dong (vong lap host, xem LOG 2026-12-18).
 - Tiep theo theo D-036: P2-10 (vite dev + HMR trong Browser app tren emulator-5554), roi G-FULL cuoi + FINAL_REPORT. P3-01 van cho con nguoi (B-C14-1) va Docker engine (rc=124).
+
+## 2026-12-18 (D-036: P2-10 HMR + BUG-16 mo)
+- P2-10: HMR that trong Browser app PASS tren emulator-5554; van NEEDS_DEVICE. Cach chay lai: stage rootfs/node/libs vao files/spike_proot (xem LOG cung ngay), am instrument S10#p004 roi S12 (dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner).
+- BUG-16 (S2) OPEN, can sua proot.rs (process group + killpg hoac thu cay theo PPid khi huy/timeout). Lam truoc G-FULL cuoi.
+- Don dep con lai tren emulator: files/spike_proot cua dev.androidcode.app.sideload va /data/local/tmp/ac_stage (xoa khi xong P2-10/BUG-16).
