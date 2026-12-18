@@ -82,20 +82,39 @@ private fun waitForWebCondition(webView: WebView, what: String, timeoutMs: Long,
 }
 
 /**
+ * Finds the mounted main [WebView] inside [MainActivity], pumping Compose's test frame clock via
+ * [AndroidComposeTestRule.waitUntil] so cold-boot `:core` endpoint publication triggers recomposition.
+ */
+fun AndroidComposeTestRule<*, MainActivity>.awaitMainWebView(timeoutMillis: Long = 30_000L): WebView {
+    val webViewRef = AtomicReference<WebView?>(null)
+    waitUntil(timeoutMillis = timeoutMillis) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            activity.window?.decorView?.let { webViewRef.set(findFirstWebView(it)) }
+        }
+        webViewRef.get() != null
+    }
+    return webViewRef.get() ?: throw AssertionError("No WebView found in MainActivity within ${timeoutMillis}ms")
+}
+
+/**
+ * Evaluates a JS boolean condition against the live main [WebView] until true or timeout.
+ */
+fun AndroidComposeTestRule<*, MainActivity>.waitForMainWebJs(
+    what: String,
+    timeoutMs: Long,
+    expr: String,
+) {
+    val wv = awaitMainWebView()
+    waitForWebCondition(wv, what, timeoutMs, expr)
+}
+
+/**
  * Opens Settings -> Runtime Environments from the live modern ZCode WebView shell
  * (`androidcode:open-extensions` -> `Native Tools` -> `Runtime Environments`).
  */
 fun AndroidComposeTestRule<*, MainActivity>.openRuntimeEnvironments() {
     val ctx = activity
-    val webViewRef = AtomicReference<WebView?>(null)
-    val deadline = SystemClock.elapsedRealtime() + 30_000L
-    while (SystemClock.elapsedRealtime() < deadline && webViewRef.get() == null) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            activity.window?.decorView?.let { webViewRef.set(findFirstWebView(it)) }
-        }
-        if (webViewRef.get() == null) SystemClock.sleep(200)
-    }
-    val wv = webViewRef.get() ?: throw AssertionError("No WebView found in MainActivity within 30000ms")
+    val wv = awaitMainWebView(timeoutMillis = 30_000L)
 
     waitForWebCondition(
         wv,

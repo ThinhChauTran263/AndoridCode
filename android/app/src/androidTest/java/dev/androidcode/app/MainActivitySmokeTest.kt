@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.ui.openRuntimeEnvironments
+import dev.androidcode.app.ui.waitForMainWebJs
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,6 +42,18 @@ class MainActivitySmokeTest {
             Thread.sleep(100)
         }
         assertTrue("Expected :core IPC socket at ${sockFile.absolutePath}", sockFile.exists())
+
+        // Wait for live WebView connected to :core and verify Bots sidebar entry is mounted
+        composeRule.waitForMainWebJs(
+            what = "WebView connected to :core",
+            timeoutMs = 60_000L,
+            expr = "typeof window.__AC_RUN_LIVE_PREVIEW__ === 'function'",
+        )
+        composeRule.waitForMainWebJs(
+            what = "Bots sidebar entry present in DOM",
+            timeoutMs = 15_000L,
+            expr = "document.querySelector('[data-testid=\"androidcode-sidebar-bots\"]') !== null || (function(){var b=document.querySelector('[aria-label=\"Toggle sidebar\"],[data-testid=\"toggle-sidebar\"]'); if(b){b.click();} return document.querySelector('[data-testid=\"androidcode-sidebar-bots\"]') !== null;})()",
+        )
 
         // Open Settings -> Runtime Environments directly from the live modern WebView shell
         composeRule.openRuntimeEnvironments()
