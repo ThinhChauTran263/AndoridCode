@@ -176,6 +176,10 @@ class CoreForegroundService : Service() {
             runCatching { Os.chmod(runDir.absolutePath, 0x1C0) } // 0700
 
             val socketPath = File(runDir, SOCKET_FILE_NAME).absolutePath
+            // C14 / P4-01: hand the real Android user id to the daemon before it starts (pack installer, I-11 safe).
+            runCatching {
+                AndroidUserId.export(android.os.Process.myUid()) { k, v -> Os.setenv(k, v, true) }
+            }
             CoreProcessManager.startCore(
                 context = this@CoreForegroundService,
                 socketPath = socketPath,

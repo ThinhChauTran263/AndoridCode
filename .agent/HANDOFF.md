@@ -298,3 +298,7 @@
 ## 2026-12-18 (C14: P3-01 mot phan)
 - Xong phan thuan; xem BLOCKERS B-C14-1. Neu Docker Desktop chay lai: chay scripts/p3-01-docker-gateway.ps1 -Action Up, dat ANDROIDCODE_TEST_DOCKER_REQUIRED=1 va cac bien in ra (tren Git Bash dat MSYS2_ENV_CONV_EXCL=ANDROIDCODE_TEST_DOCKER_WS_BASE), chay cargo test -p ac-backend --test c14_p3_01_container_spawn_tests; sau do -Action Down.
 - Tiep theo trong C14: P4-01.
+
+## 2026-12-18 (C14: P4-01)
+- Xong phan code/test don vi cua P4-01. Can kiem tren emulator voi user phu: adb -s emulator-5554 shell pm create-user test, am switch-user, mo Runtime Packs, chup banner; sau do go user (pm remove-user) va ghi log.
+- C14 het. Tiep theo theo D-036: P3-05, P2-10, G-FULL cuoi.

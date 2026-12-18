@@ -1626,8 +1626,8 @@ tasks:
       - ".agent/evidence/BUG-8/final-after-fmt.log"
       - ".agent/evidence/MERGE-6/test-daemon-backend.log"
     commits: ["a15722a7", "d45c1878", "9f470036", "da95fb56"]
-    flags: []
-    notes: "WIRING_PENDING da go (BUG-8, D-025): 9 test end-to-end bug_8_pack_wiring_tests di qua RPC PackInstall that voi AtomicPackInstaller, PackInstaller cu da xoa, grep 0 caller cu. Chua kiem tren thiet bi Android that / pack that."
+    flags: ["USER_ID_UNVERIFIED_ON_DEVICE"]
+    notes: "WIRING_PENDING da go (BUG-8, D-025): 9 test end-to-end bug_8_pack_wiring_tests di qua RPC PackInstall that voi AtomicPackInstaller, PackInstaller cu da xoa, grep 0 caller cu. Chua kiem tren thiet bi Android that / pack that. C14 (D-035) 2026-12-18: android_user_id that. AndroidUserId (uid/100000, ENV_NAME ANDROIDCODE_ANDROID_USER_ID) duoc CoreForegroundService.bootCoreRuntime dat bang Os.setenv TRUOC CoreProcessManager.startCore; RuntimePacksOverlay hien banner canh bao khi la user phu (chuoi values + values-vi). Test: AndroidUserIdTest 5/5 (red: Unresolved reference, green exit 0), testSideloadDebugUnitTest + testPlayDebugUnitTest exit 0, assembleSideloadDebug + assemblePlayDebug exit 0. CHUA KIEM: tren thiet bi/emulator co user phu that (chua tao user phu, chua chup man hinh banner); khong co test Rust moi vi SecondaryUser da duoc test o p4_01_pack_installer_tests. Evidence .agent/evidence/C14/p4-01-*.log."
 
   - id: P4-02
     type: feature

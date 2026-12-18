@@ -418,3 +418,8 @@
 - TEST_CHANGED: khong. phase3_backends_tests.rs va router.rs chi them truong `container: None` vao literal RemoteSshBackend de bien dich, khong doi assertion.
 - Docker engine khong tra loi (docker info exit 124 x4, khong vmmem, WSL khong co distro). Khong khoi dong lai Docker Desktop (ngoai pham vi). Test live KHONG tinh la PASS. P3-01 IN_PROGRESS, xem BLOCKERS B-C14-1.
 - Sua sai sot so sach (2026-12-18): lenh sed doi P3-01 sang IN_PROGRESS that bai (unterminated s) nen commit 1fde843a3 con ghi status DONE trong tasks.yaml trong khi BLOCKERS/LOG/STATE noi IN_PROGRESS. Da sua bang Edit, kiem YAML parse ra IN_PROGRESS va flags dung; STATE.md dong Tong so task/IN_PROGRESS da dong bo.
+
+## 2026-12-18 (C14: P4-01 android_user_id that)
+- P4-01: AndroidUserId (uid/100000) dat ANDROIDCODE_ANDROID_USER_ID bang Os.setenv trong CoreForegroundService.bootCoreRuntime truoc startCore; RuntimePacksOverlay hien banner canh bao user phu (values + values-vi). Truoc do bien nay khong duoc dat o dau trong code Android nen luon rơi ve 0.
+- Test: AndroidUserIdTest 5/5 (red Unresolved reference -> green exit 0); testSideloadDebugUnitTest + testPlayDebugUnitTest exit 0; assembleSideloadDebug + assemblePlayDebug exit 0; check-invariants 0, check-anti-fake 0.
+- Chua kiem: user phu that tren emulator/may (chua tao user phu, chua chup banner). Flag USER_ID_UNVERIFIED_ON_DEVICE.

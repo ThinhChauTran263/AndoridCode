@@ -233,6 +233,7 @@
     <string name="packs_reinstall">Reinstall</string>
     <string name="packs_installed">Installed</string>
     <string name="packs_not_installed">Not installed</string>
+    <string name="packs_secondary_user_warning">Runtime packs can only be installed from the primary Android user (this is user %1$d). Switch to the primary user to install them.</string>
     <string name="packs_desc_base">Core shell, bash, coreutils, Git, OpenSSH, curl, CA certificates, and termux-exec.</string>
     <string name="packs_desc_node">Node.js LTS, npm, pnpm, and ARM64 esbuild binary for Vite and TypeScript apps.</string>
     <string name="packs_desc_python">Python 3.12, pip, pytest, and ruff for API services and scripts.</string>

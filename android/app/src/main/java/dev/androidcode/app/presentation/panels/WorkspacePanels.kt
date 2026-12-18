@@ -2634,6 +2634,27 @@ fun RuntimePacksOverlay(
                 }
             }
 
+            // C14 / P4-01: packs are installed for Android user 0 only; warn on a secondary user / work profile.
+            val androidUserId = dev.androidcode.app.core.AndroidUserId.fromUid(android.os.Process.myUid())
+            if (dev.androidcode.app.core.AndroidUserId.isSecondary(androidUserId)) {
+                item(key = "secondary_user_warning") {
+                    LiquidGlassSurface(
+                        shape = AdeRadii.Card,
+                        thickness = GlassThickness.UltraThin,
+                        tone = GlassTone.Warn,
+                        refractedSheen = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.packs_secondary_user_warning, androidUserId),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.warnText,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+            }
+
             items(packs, key = { it.packName }) { pack ->
                 val desc = when (pack.packName) {
                     "base" -> stringResource(R.string.packs_desc_base)

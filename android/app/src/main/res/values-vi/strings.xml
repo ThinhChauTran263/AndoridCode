@@ -233,6 +233,7 @@
     <string name="packs_reinstall">Cài lại</string>
     <string name="packs_installed">Đã cài đặt</string>
     <string name="packs_not_installed">Chưa cài đặt</string>
+    <string name="packs_secondary_user_warning">Gói runtime chỉ cài được từ người dùng Android chính (đây là người dùng %1$d). Hãy chuyển sang người dùng chính để cài.</string>
     <string name="packs_desc_base">Công cụ lõi: bash, coreutils, Git, OpenSSH, curl, chứng chỉ CA và termux-exec.</string>
     <string name="packs_desc_node">Node.js LTS, npm, pnpm và esbuild ARM64 cho ứng dụng Vite và TypeScript.</string>
     <string name="packs_desc_python">Python 3.12, pip, pytest và ruff cho dịch vụ API và script.</string>
