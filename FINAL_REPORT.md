@@ -47,11 +47,11 @@ Cập nhật: 2026-12-18. Nhánh `runtime-4-tier`, worktree `.worktrees/runtime-
 | P2-08 | DROPPED | - | `-` |
 | P2-09 | DONE [EMULATOR_UI_VERIFIED, UI_PARTIAL] | 20e8980d, a40c0a20, 9c68bdc5 | `.agent/evidence/P2-09/screens/p2-09-play-runtime-environments.png (+29)` |
 | P2-10 | NEEDS_DEVICE [PARTIAL_ACCEPTANCE, NEEDS_DEVICE] | e329bee4, 0a5b84fa4 | `.agent/evidence/P2-10/ACCEPTANCE.md (+8)`, `.agent/evidence/P2-10-live/` |
-| P3-01 | DONE | 182a9ef7, 3ff034d3, 1d01619b, 2916f536, b77b3eb4 | `.agent/evidence/P3-01/REPORT.md (+29)` |
+| P3-01 | DONE | 182a9ef7, 3ff034d3, 1d01619b, 2916f536, b77b3eb4, 1fde843a3 | `.agent/evidence/P3-01/c14-live-daemon.log (+36)` |
 | P3-02 | DROPPED | - | `-` |
 | P3-03 | DONE | 7af9c845, 977db019, a023470b | `.agent/evidence/P3-03/final/ui-wasm-green.log (+23)` |
 | P3-04 | DONE | faa3fa91, 977db019 | `.agent/evidence/P3-04/REPORT.md (+19)` |
-| P3-05 | NEEDS_DEVICE [NEEDS_DEVICE, EMULATOR_BLOCKED] | cc6e7009, f87c5702, 21542607, f2561137 | `.agent/evidence/P3-05/EMULATOR_BLOCKED.md (+13)` |
+| P3-05 | DONE [EMULATOR_ACCEPTED] | cc6e7009, f87c5702, 21542607, f2561137, f326aab99 | `.agent/evidence/P3-05/REPORT-D036.md (+27)` |
 | P4-01 | DONE | a15722a7, d45c1878, 9f470036, da95fb56 | `.agent/evidence/P4-01/REPORT.md (+11)` |
 | P4-02 | NEEDS_DEVICE [NEEDS_CI_RUN, REPRO_ZSTD_SHIM, SMOKE_NOT_RUN] | 7e7173af | `.agent/evidence/P4-02/HUMAN_REQUEST-draft.md (+16)` |
 | P4-03 | DONE | 671957a8, 977db019 | `.agent/evidence/P4-03/live/LIVE-REPORT.md (+26)` |
@@ -64,7 +64,7 @@ Cập nhật: 2026-12-18. Nhánh `runtime-4-tier`, worktree `.worktrees/runtime-
 | FIX-3 | DONE | 0b2ffac5 | `.agent/evidence/FIX-3/REPORT.md (+11)` |
 | FIX-4 | DONE | 522b0161 | `.agent/evidence/FIX-4/REPORT.md (+12)` |
 | FIX-5 | DONE | 439c6682 | `.agent/evidence/FIX-5/REPORT.md (+9)` |
-| BUG-9 | OPEN [HUMAN_ACCEPT_REQUIRED] | - | `.agent/AUDIT-TABLES.md (+1)` |
+| BUG-9 | ACCEPTED_V1 [ACCEPTED_V1] | - | `.agent/AUDIT-TABLES.md (+1)` |
 | BUG-10 | ACCEPTED_BASELINE | - | `.agent/evidence/G-FULL-FINAL/clippy-workspace.log (+1)` |
 | BUG-11 | DONE | 997a19493 | `.agent/evidence/BUG-11-fix/coldboot-diagnostics.log (+3)` |
 | BUG-13 | DONE | 997a19493 | `.agent/evidence/BUG-13/after-fix.log (+6)` |
@@ -120,13 +120,14 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 | 4 | Termux 8022 / RUN_COMMAND | P4-03 | `.agent/evidence/P4-03/live/LIVE-REPORT.md` | PASS 3/3 trên Termux thật (SHA-256 khớp, banner SSH-2.0-OpenSSH_10.6, 8022 LISTEN), đã gỡ sạch |
 | 4 | Build/ký pack CI | P4-02 | `.agent/evidence/P4-02/` | NEEDS_CI_RUN: workflow packs.yml chưa chạy trên GitHub |
 
-## 4. Phần chưa nối dây (đã có code, chưa được gọi từ luồng chạy thật)
+## 4. Trạng thái nối dây C14 (đã hoàn tất 5/5 theo D-036 & D-037)
 
-- `OciPuller` (P2-07): chỉ có test, chưa có caller production ngoài module `oci`.
-- `ContainerHost` (P3-01): chỉ có test, chưa có caller production.
-- Leo thang ProotLinux khi khớp lỗi glibc (P4-04): hàm có, chưa nối vào router chạy thật (WIRING_PENDING).
-- Cảnh báo user phụ / work profile phía Kotlin (P4-01): chưa có `Process.myUserHandle()`/UI; `android_user_id` đọc từ env.
-- P2-05 (Hosts UI) và P4-04 mang cờ WIRING_PENDING trong `tasks.yaml`.
+- `P2-05` (`KeystoreSecretStore` + `SshMasterSecret`): đã nối cold-boot push `ssh:master` vào `SecretStore` daemon (`8ea6797db`).
+- `P2-07` (`OciPuller`): đã nối vào `ProotLinuxBackend::provision` + RPC `proot.provision` (chỉ Sideload; Play trả `NotAllowedInFlavor`, `ea13302f6`).
+- `P3-01` (`ContainerHost` + `RemoteContainer`): đã nối vào `remote_hosts::connect` / `disconnect` với `HostConfig.container_image` ghim digest `@sha256:<64hex>` (I-7) + UI `HostsTab.tsx`, và xác minh live trên Docker Engine `29.10.1` (`D-037`, đóng `B-C14-1`).
+- `P4-04` (leo thang T1 → T2A): đã nối vào `BackendRouter` + RPC `escalation.{list,confirm,dismiss}` (chỉ Sideload, `b61e60039`).
+- `P4-01` (`android_user_id` + cảnh báo user phụ): đã nối `AndroidUserId` qua `CoreForegroundService` + banner `RuntimePacksOverlay` (`bed1b7bde`).
+- Lưu ý bảo vệ biên Play trước khi phát hành Play Store: giữ `check-play-compliance` 0 vi phạm và tách Cargo feature cho `libandroidcode.so` bản `play` khi release chính thức.
 
 ## 5. Rủi ro còn lại
 
@@ -150,7 +151,7 @@ Quy tắc APK chốt theo D-033: play = 0 `libproot*`/`libtalloc*` (I-1); sidelo
 | P3-05 | theo `tasks.yaml` | Hết bị chặn bởi BUG-11. Đã có ảnh màn hình chính play/sideload và smoke REAL_CRASH_LINES=0 trong `.agent/evidence/P3-05/live/`. Trạng thái cuối do `tasks.yaml` quyết định. |
 | P2-10 | NEEDS_DEVICE | FastAPI, go build, cargo build đã có log thật. Còn thiếu: vite HMR trong Browser app, S10 (không kết nối), máy arm64 16KB, Android 16/17 thật. |
 | packs.yml | Chờ con người | `origin/main` chỉ có `build-runtime-packs.yml` và `ci-rust-android.yml`; cần đưa `packs.yml` lên `main` rồi Run workflow. |
-| Nâng tài liệu v1.2 | Đang làm | Kế hoạch và Thiết kế nâng v1.2 theo hiện trạng, kèm nhật ký thay đổi; UNVERIFIED đã xử lý ở `.agent/DISCREPANCIES.md`. |
+| Nâng tài liệu v1.2 | DONE | Kế hoạch v1.2 và Thiết kế v1.2 đã cập nhật kèm nhật ký thay đổi; UNVERIFIED đã xử lý ở `.agent/DISCREPANCIES.md`. |
 
 ## 7. Quyết định của con người đã áp dụng (D-033)
 

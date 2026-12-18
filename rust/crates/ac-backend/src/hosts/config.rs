@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::container::ImageRef;
 use crate::ssh::{
     sanitize_key_id, EncryptedSshKeyStore, KnownHostsStore, SshAuth, SshConnectConfig,
 };
@@ -63,6 +64,9 @@ pub struct HostConfig {
     pub workdir: String,
     #[serde(default = "default_container")]
     pub container: String,
+    /// Optional digest-pinned OCI image (`name@sha256:<64hex>`, I-7) run via `ContainerHost` on `hosts.connect`.
+    #[serde(default)]
+    pub container_image: String,
 }
 
 fn invalid(msg: impl Into<String>) -> BackendError {
@@ -97,6 +101,7 @@ impl HostConfig {
             ("jump", &self.jump),
             ("workdir", &self.workdir),
             ("container", &self.container),
+            ("container_image", &self.container_image),
         ] {
             if looks_like_secret(v) {
                 return Err(invalid(format!(
@@ -137,6 +142,16 @@ impl HostConfig {
                 "container must be one of {CONTAINERS:?}, got `{}`",
                 self.container
             )));
+        }
+        let image_trimmed = self.container_image.trim();
+        if !image_trimmed.is_empty() {
+            let parsed = ImageRef::parse(image_trimmed)
+                .map_err(|e| invalid(format!("invalid container_image: {e}")))?;
+            if !parsed.is_pinned() {
+                return Err(invalid(format!(
+                    "container_image `{image_trimmed}` must be pinned by @sha256:<64hex> digest (I-7)"
+                )));
+            }
         }
         Ok(())
     }

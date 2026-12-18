@@ -16,6 +16,7 @@ export interface HostRow {
   jump: string;
   workdir: string;
   container: string;
+  container_image?: string;
   pinnedFingerprint: string | null;
 }
 
@@ -57,9 +58,19 @@ interface HostDraft {
   user: string;
   keyRef: string;
   jump: string;
+  containerImage: string;
 }
 
-const EMPTY_DRAFT: HostDraft = { id: "", label: "", address: "", port: "22", user: "", keyRef: "", jump: "" };
+const EMPTY_DRAFT: HostDraft = {
+  id: "",
+  label: "",
+  address: "",
+  port: "22",
+  user: "",
+  keyRef: "",
+  jump: "",
+  containerImage: "",
+};
 
 /** Pure helper: the id used for a new host's key reference. */
 export function defaultKeyRef(prefix: string, id: string): string {
@@ -141,6 +152,7 @@ export function HostsTab({ channel }: HostsTabProps) {
           user: draft.user.trim(),
           key_ref: draft.keyRef.trim() || defaultKeyRef(prefix, draft.id),
           jump: draft.jump.trim(),
+          container_image: draft.containerImage.trim(),
         },
       },
       "save",
@@ -248,6 +260,11 @@ export function HostsTab({ channel }: HostsTabProps) {
                 <div className="truncate text-ui-xs text-foreground-subtle">
                   {h.pinnedFingerprint ? `Pinned ${h.pinnedFingerprint}` : "Host key not trusted yet"}
                 </div>
+                {h.container_image && (
+                  <div className="truncate font-mono text-[11px] text-foreground-subtle">
+                    Container ({h.container}): {h.container_image}
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -343,6 +360,7 @@ export function HostsTab({ channel }: HostsTabProps) {
           {field("Jump host id", "jump")}
         </div>
         {field("Key ref", "keyRef", `${prefix}<id>`)}
+        {field("Container image (optional, @sha256:...)", "containerImage", "alpine@sha256:...")}
         <button
           type="button"
           disabled={busy === "save" || !draft.id.trim() || !draft.address.trim() || !draft.user.trim()}

@@ -1436,9 +1436,9 @@ tasks:
     phase: 3
     depends: [P2-05]
     gate: null
-    status: IN_PROGRESS
-    attempts: 1
-    doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3"]
+    status: DONE
+    attempts: 2
+    doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3", "D-037"]
     dod:
       - "ContainerRuntime (None/Docker/Podman/Kiri) với ContainerSpec; chỉ viết adapter kiri sau khi xác minh CLI + license"
     evidence:
@@ -1472,9 +1472,17 @@ tasks:
       - ".agent/evidence/MERGE-5/check-invariants.log"
       - ".agent/evidence/MERGE-5/play-compliance.log"
       - ".agent/evidence/MERGE-5/anti-fake.log"
-    commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4"]
-    flags: ["WIRING_PENDING", "NEEDS_DOCKER_ENGINE"]
-    notes: "C14 (D-035) 2026-12-18: chuyen DONE -> IN_PROGRESS. Da them RemoteContainer (image bat buoc ghim digest I-7, runtime khac None), RemoteSshBackend::with_container/start_container/container_exec_argv, shutdown xoa container; exec_command chay TRONG container va tu choi khi chua start, khong bao gio roi ve chay tren host. Test thuan ac-backend c14_p3_01_container_spawn_tests 4 test + 1 live; red truoc code exit 101. CHUA CO: (1) caller production tao RemoteContainer tu cau hinh host (HostConfig chua co truong image ghim digest, can quyet dinh thiet ke); (2) test live tren Docker engine that: engine khong tra loi (docker info exit 124), test live chi tu bo qua, KHONG tinh la PASS. Xem BLOCKERS B-C14-1. Evidence .agent/evidence/C14/p3-01-*.log. Ket qua truoc do (2026-12-17): Docker engine THAT 6/6 PASS (docker-live.log, exit 0, docker client 29.10.1) cho ContainerHost; day van dung nhung chua gan vao RemoteSshBackend. Host KHONG co Podman: chi Docker duoc kiem chung, Podman chua thu (khong con la blocker, xem D-032). kiri bo khoi v1 (D-021 C8)."
+      - ".agent/evidence/P3-01/c14-live-backend.log"
+      - ".agent/evidence/P3-01/c14-live-backend.exit"
+      - ".agent/evidence/P3-01/c14-live-daemon.log"
+      - ".agent/evidence/P3-01/c14-live-daemon.exit"
+      - ".agent/evidence/P3-01/c14-gateway-up.log"
+      - ".agent/evidence/P3-01/c14-gateway-down.log"
+      - ".agent/evidence/P3-01/c14-docker-ps-before.log"
+      - ".agent/evidence/P3-01/c14-docker-ps-after.log"
+    commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4", "1fde843a3"]
+    flags: []
+    notes: "DONE (D-037) 2026-12-18: Da bo sung container_image ghim digest @sha256:<64hex> (I-7) vao HostConfig/hosts.toml va HostsTab.tsx; noi production caller trong remote_hosts::connect goi RemoteSshBackend::with_container + start_container (fail-closed SETUP_REQUIRED neu chon docker/podman ma khong co container_image) va shutdown khi disconnect. Chay live tren Docker Engine 29.10.1 THAT: c14_p3_01_container_spawn_tests 5/5 PASS (live_exec_runs_inside_the_container_not_on_the_ssh_host), p3_01_docker_engine_tests 6/6 PASS, p3_01_daemon_container_wiring_tests 2/2 PASS (hosts.connect -> BackendRouter::resolve(RemoteSsh) -> exec trong container -> hosts.disconnect xoa container sach). Dong B-C14-1. Podman chua co tren host (khong chan DONE theo D-032); kiri bo khoi v1 (D-021 C8)."
 
   - id: P3-02
     type: feature
@@ -1616,8 +1624,8 @@ tasks:
       - ".agent/evidence/P3-05/smoke/sideload-logcat.log"
       - ".agent/evidence/P3-05/smoke/play-logcat.log"
     commits: ["cc6e7009", "f87c5702", "21542607", "f2561137", "f326aab99"]
-    flags: ["EMULATOR_ACCEPTED", "DEPENDENCY_OPEN_P3-01"]
-    notes: "DONE theo D-036 (cong con nguoi): anh that Onboarding + Settings -> Runtime Environments cho play va sideload tren emulator-5554, smoke REAL_CRASH_LINES=0 ca 2 flavor, EMULATOR_BLOCKED go (C13 cold-boot). Phat hien va sua BUG-15 (f326aab99). Gioi han: DoD goc 'du tieu chi nghiem thu Dot 3' con phu thuoc P3-01 IN_PROGRESS (B-C14-1, Docker rc=124) -> co DEPENDENCY_OPEN_P3-01. Lich su cu: phan Android (an Cloud, AVF Unavailable, string Termux sang flavor res) gop o cc6e7009..f2561137; TEST_CHANGED.md theo D-021."
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-036/D-037: anh that Onboarding + Settings -> Runtime Environments cho play va sideload tren emulator-5554, smoke REAL_CRASH_LINES=0 ca 2 flavor, EMULATOR_BLOCKED go (C13 cold-boot), P3-01 da DONE (D-037) nen go co DEPENDENCY_OPEN_P3-01. Phat hien va sua BUG-15 (f326aab99)."
 
   # ==================== ĐỢT 4 ====================
   - id: P4-01
@@ -2040,20 +2048,20 @@ tasks:
     phase: 2
     depends: []
     gate: null
-    status: OPEN
+    status: ACCEPTED_V1
     attempts: 0
     doc_refs:
-      - "DECISIONS.md D-029 (diem 3 con mo), D-030, D-031"
+      - "DECISIONS.md D-029, D-030, D-031, D-033, D-036, D-037"
       - ".agent/AUDIT-TABLES.md diem 3"
     dod:
       - "CHUA SUA. Giu nguyen ToolDispatcher::new cho v1."
-      - "Con nguoi chap nhan S3 ton tai trong v1, hoac giao FIX rieng chuyen spill/economizer/crew sang thu muc du lieu cua app (nhom b)."
+      - "Con nguoi da chap nhan S3 ton tai trong v1 (D-033, D-036, D-037)."
     evidence:
       - ".agent/AUDIT-TABLES.md"
       - ".agent/DECISIONS.md"
     commits: []
-    flags: [HUMAN_ACCEPT_REQUIRED]
-    notes: "OPEN, CHUA SUA (D-031). Can con nguoi chap nhan S3 (xem HUMAN_REQUEST.md muc 2)."
+    flags: [ACCEPTED_V1]
+    notes: "ACCEPTED_V1 (D-033/D-036/D-037). Giu nguyen ToolDispatcher::new cho v1; ghi backlog v2."
 
   - id: BUG-10
     type: bug

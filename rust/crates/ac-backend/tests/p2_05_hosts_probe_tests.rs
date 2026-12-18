@@ -34,6 +34,7 @@ fn host(id: &str, address: &str, port: u16, user: &str, key_ref: &str, jump: &st
         jump: jump.into(),
         workdir: "~/androidcode/projects".into(),
         container: "auto".into(),
+        container_image: String::new(),
     }
 }
 
@@ -51,6 +52,29 @@ fn stores(
     ));
     let kh = Arc::new(KnownHostsStore::open(paths.known_hosts.clone())?);
     Ok((ks, kh))
+}
+
+#[test]
+fn host_config_container_image_requires_sha256_digest_pin() -> TestResult {
+    let mut h = host("cbox", "127.0.0.1", 22, "acdev", "keystore:ssh/cbox", "");
+    h.container = "docker".into();
+    h.container_image = "alpine:3.20".into();
+    assert!(
+        h.validate().is_err(),
+        "I-7: mutable tag must be rejected in hosts.toml container_image"
+    );
+
+    h.container_image = format!("alpine@sha256:{}", "a".repeat(64));
+    h.validate()?;
+
+    let dir = TempDir::new()?;
+    let store = HostsConfigStore::new(HostsPaths::from_files_dir(dir.path()).hosts_toml);
+    let mut file = HostsFile::default();
+    file.upsert(h.clone())?;
+    store.save(&file)?;
+    let loaded = store.load()?;
+    assert_eq!(loaded.get("cbox"), Some(&h));
+    Ok(())
 }
 
 #[test]

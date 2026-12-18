@@ -15,9 +15,10 @@ use std::time::Duration;
 
 use ac_backend::ssh::shell_escape;
 use ac_backend::{
-    build_connect_config, BackendKind, ExternalTermuxBackend, LocalFs, PortDelta, PortForwarder,
-    RemotePortDetector, RemoteSshBackend, RuntimeConfig, RuntimePreviewConfig, SshCore,
-    DETECT_INTERVAL,
+    build_connect_config, BackendKind, ContainerHost, ContainerRuntime, ExecutionBackend,
+    ExternalTermuxBackend, HostConfig, ImageRef, LocalFs, PortDelta, PortForwarder,
+    RemoteContainer, RemotePortDetector, RemoteSshBackend, RuntimeConfig, RuntimePreviewConfig,
+    SshCore, WorkspaceRef, DETECT_INTERVAL,
 };
 use ac_zcode_bridge::RpcError;
 use serde_json::{json, Value};
@@ -73,6 +74,7 @@ struct ConnectedHost {
     core: SshCore,
     root: String,
     forwarder: Arc<PortForwarder>,
+    container_backend: Option<RemoteSshBackend>,
     cancel: CancellationToken,
     detector: JoinHandle<()>,
     consumer: JoinHandle<()>,
@@ -84,6 +86,12 @@ impl ConnectedHost {
         let _ = self.detector.await;
         let _ = self.consumer.await;
         self.forwarder.shutdown().await;
+        if let Some(backend) = &self.container_backend {
+            let ws = WorkspaceRef::new(&self.workspace_id, PathBuf::from(&self.root));
+            if let Err(e) = backend.shutdown(&ws).await {
+                tracing::warn!(host_id = %self.host_id, error = %e, "container shutdown on disconnect failed");
+            }
+        }
         self.core.disconnect().await;
         match self.kind {
             BackendKind::RemoteSsh => daemon.backend_router.set_remote_ssh(None),
@@ -91,6 +99,96 @@ impl ConnectedHost {
             _ => {}
         }
     }
+}
+
+fn container_name_for(host_id: &str, workspace_id: &str) -> String {
+    let clean = |s: &str| -> String {
+        s.chars()
+            .map(|c| {
+                let lc = c.to_ascii_lowercase();
+                if lc.is_ascii_alphanumeric() || matches!(lc, '.' | '_' | '-') {
+                    lc
+                } else {
+                    '-'
+                }
+            })
+            .collect()
+    };
+    let raw = format!("ac-{}-{}", clean(host_id), clean(workspace_id));
+    let mut name: String = raw.chars().take(63).collect();
+    while name.ends_with(['-', '.', '_']) {
+        name.pop();
+    }
+    if name.len() < 4 {
+        "ac-remote".to_string()
+    } else {
+        name
+    }
+}
+
+async fn resolve_host_container(
+    host: &HostConfig,
+    core: &SshCore,
+    workspace_id: &str,
+) -> Result<Option<RemoteContainer>, RpcError> {
+    let mode = host.container.trim();
+    if mode.eq_ignore_ascii_case("none") {
+        return Ok(None);
+    }
+    let image_str = host.container_image.trim();
+    if image_str.is_empty() {
+        if mode.eq_ignore_ascii_case("docker") || mode.eq_ignore_ascii_case("podman") {
+            return Err(RpcError::with_code(
+                "HostsError",
+                format!(
+                    "host `{}` sets container=`{mode}` without a digest-pinned `container_image` (I-7); set `container_image = <image>@sha256:<64hex>` or `container = none`",
+                    host.id
+                ),
+                "SETUP_REQUIRED",
+            ));
+        }
+        return Ok(None);
+    }
+    let image = ImageRef::parse(image_str).map_err(|e| {
+        RpcError::invalid_params(format!("invalid container_image `{image_str}`: {e}"))
+    })?;
+    if !image.is_pinned() {
+        return Err(RpcError::invalid_params(format!(
+            "container_image `{image_str}` must be pinned by @sha256:<64hex> digest (I-7)"
+        )));
+    }
+    let runtime = match mode {
+        "docker" => ContainerRuntime::Docker,
+        "podman" => ContainerRuntime::Podman,
+        "auto" => {
+            let probe = ContainerHost::new(Arc::new(core.clone()))
+                .probe()
+                .await
+                .map_err(|e| RpcError::with_code("HostsError", e.to_string(), "BACKEND_ERROR"))?;
+            match probe.preferred() {
+                ContainerRuntime::None => {
+                    return Err(RpcError::with_code(
+                        "HostsError",
+                        format!(
+                            "host `{}` has container_image configured, but neither Docker nor Podman is available on the host",
+                            host.id
+                        ),
+                        "SETUP_REQUIRED",
+                    ));
+                }
+                rt => rt,
+            }
+        }
+        other => {
+            return Err(RpcError::invalid_params(format!(
+                "unsupported host container mode `{other}`"
+            )));
+        }
+    };
+    let name = container_name_for(&host.id, workspace_id);
+    let container = RemoteContainer::new(runtime, &name, image)
+        .map_err(|e| RpcError::with_code("HostsError", e.to_string(), "BACKEND_ERROR"))?;
+    Ok(Some(container))
 }
 
 /// Live host sessions keyed by `hosts.toml` id.
@@ -312,6 +410,8 @@ pub async fn connect(daemon: &CoreDaemon, param: &Value) -> Result<Value, RpcErr
     }
 
     let forwarder = Arc::new(PortForwarder::new(Arc::new(core.clone())));
+    let mut container_backend: Option<RemoteSshBackend> = None;
+    let mut container_meta: Value = Value::Null;
     match kind {
         BackendKind::ExternalTermux => {
             daemon
@@ -321,10 +421,32 @@ pub async fn connect(daemon: &CoreDaemon, param: &Value) -> Result<Value, RpcErr
                     root.clone(),
                 )))
         }
-        _ => daemon.backend_router.set_remote_ssh(Some(
-            RemoteSshBackend::with_ssh_core(core.clone(), root.clone())
-                .with_port_forwarder(Arc::clone(&forwarder)),
-        )),
+        _ => {
+            let mut backend = RemoteSshBackend::with_ssh_core(core.clone(), root.clone())
+                .with_port_forwarder(Arc::clone(&forwarder));
+            let resolved = match resolve_host_container(&host, &core, &workspace_id).await {
+                Ok(c) => c,
+                Err(e) => {
+                    core.disconnect().await;
+                    return Err(e);
+                }
+            };
+            if let Some(rc) = resolved {
+                let meta = json!({
+                    "runtime": rc.runtime().as_str(),
+                    "name": rc.name(),
+                    "image": rc.image().as_str(),
+                });
+                backend = backend.with_container(rc);
+                if let Err(e) = backend.start_container().await {
+                    core.disconnect().await;
+                    return Err(map_err(e));
+                }
+                container_backend = Some(backend.clone());
+                container_meta = meta;
+            }
+            daemon.backend_router.set_remote_ssh(Some(backend));
+        }
     }
 
     let preview = preview_config(daemon, &workspace_id).await;
@@ -356,6 +478,7 @@ pub async fn connect(daemon: &CoreDaemon, param: &Value) -> Result<Value, RpcErr
             core,
             root: root.clone(),
             forwarder,
+            container_backend,
             cancel,
             detector,
             consumer,
@@ -367,6 +490,7 @@ pub async fn connect(daemon: &CoreDaemon, param: &Value) -> Result<Value, RpcErr
         "workspaceId": workspace_id,
         "backend": kind.as_str(),
         "root": root,
+        "container": container_meta,
         "pollIntervalMs": u64::try_from(interval.as_millis()).unwrap_or(u64::MAX),
     }))
 }
