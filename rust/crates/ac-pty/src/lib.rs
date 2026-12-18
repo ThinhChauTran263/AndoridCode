@@ -381,79 +381,143 @@ impl PtyManager {
             };
             let _ = libc::ioctl(master_fd_raw, libc::TIOCSWINSZ as _, &ws);
 
-            let helper_c = CString::new(spec.helper_binary.as_os_str().as_bytes())
-                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
-            let slave_str = CString::new(slave_fd.to_string())
-                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
-            let cwd_c = CString::new(spec.cwd.as_os_str().as_bytes())
-                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
-            let prog_c = CString::new(spec.program.as_bytes())
-                .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
-
-            let mut argv_storage: Vec<CString> = vec![helper_c.clone(), slave_str, cwd_c, prog_c];
-            for a in &spec.args {
-                argv_storage.push(
-                    CString::new(a.as_bytes()).map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
-                );
-            }
-            let mut argv_ptrs: Vec<*mut libc::c_char> = argv_storage
-                .iter()
-                .map(|s| s.as_ptr() as *mut libc::c_char)
-                .collect();
-            argv_ptrs.push(std::ptr::null_mut());
-
-            let mut env_storage: Vec<CString> = Vec::with_capacity(spec.env.len());
-            for (k, v) in &spec.env {
-                env_storage.push(
-                    CString::new(format!("{k}={v}"))
-                        .map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
-                );
-            }
-            let mut env_ptrs: Vec<*mut libc::c_char> = env_storage
-                .iter()
-                .map(|s| s.as_ptr() as *mut libc::c_char)
-                .collect();
-            env_ptrs.push(std::ptr::null_mut());
-
             let mut child_pid: libc::pid_t = 0;
+
+            #[cfg(not(target_os = "android"))]
+            let use_host_pty_fallback = !spec.helper_binary.is_file();
             #[cfg(target_os = "android")]
-            let rc = {
-                extern "C" {
-                    fn posix_spawn(
-                        pid: *mut libc::pid_t,
-                        path: *const libc::c_char,
-                        file_actions: *const libc::c_void,
-                        attrp: *const libc::c_void,
-                        argv: *const *mut libc::c_char,
-                        envp: *const *mut libc::c_char,
-                    ) -> libc::c_int;
+            let use_host_pty_fallback = false;
+
+            if use_host_pty_fallback {
+                #[cfg(not(target_os = "android"))]
+                {
+                    use std::os::unix::io::FromRawFd;
+                    use std::os::unix::process::CommandExt;
+                    use std::process::{Command, Stdio};
+
+                    // Ensure the parent's slave_fd is not leaked into the child across exec.
+                    let _ = libc::fcntl(slave_fd, libc::F_SETFD, libc::FD_CLOEXEC);
+                    let in_fd = libc::dup(slave_fd);
+                    let out_fd = libc::dup(slave_fd);
+                    let err_fd = libc::dup(slave_fd);
+                    if in_fd < 0 || out_fd < 0 || err_fd < 0 {
+                        let err = std::io::Error::last_os_error();
+                        if in_fd >= 0 {
+                            libc::close(in_fd);
+                        }
+                        if out_fd >= 0 {
+                            libc::close(out_fd);
+                        }
+                        if err_fd >= 0 {
+                            libc::close(err_fd);
+                        }
+                        libc::close(slave_fd);
+                        libc::close(master_fd_raw);
+                        return Err(PtyError::Io(err));
+                    }
+
+                    let mut cmd = Command::new(&spec.program);
+                    cmd.args(&spec.args)
+                        .current_dir(&spec.cwd)
+                        .env_clear()
+                        .envs(&spec.env)
+                        .stdin(Stdio::from_raw_fd(in_fd))
+                        .stdout(Stdio::from_raw_fd(out_fd))
+                        .stderr(Stdio::from_raw_fd(err_fd));
+                    cmd.pre_exec(|| {
+                        libc::setsid();
+                        let _ = libc::ioctl(0, libc::TIOCSCTTY as _, 0);
+                        Ok(())
+                    });
+
+                    let spawn_res = cmd.spawn();
+                    libc::close(slave_fd);
+                    match spawn_res {
+                        Ok(child) => {
+                            child_pid = child.id() as libc::pid_t;
+                        }
+                        Err(err) => {
+                            libc::close(master_fd_raw);
+                            return Err(PtyError::SpawnFailed(err.to_string()));
+                        }
+                    }
                 }
-                posix_spawn(
+            } else {
+                let helper_c = CString::new(spec.helper_binary.as_os_str().as_bytes())
+                    .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+                let slave_str = CString::new(slave_fd.to_string())
+                    .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+                let cwd_c = CString::new(spec.cwd.as_os_str().as_bytes())
+                    .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+                let prog_c = CString::new(spec.program.as_bytes())
+                    .map_err(|e| PtyError::SpawnFailed(e.to_string()))?;
+
+                let mut argv_storage: Vec<CString> =
+                    vec![helper_c.clone(), slave_str, cwd_c, prog_c];
+                for a in &spec.args {
+                    argv_storage.push(
+                        CString::new(a.as_bytes())
+                            .map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
+                    );
+                }
+                let mut argv_ptrs: Vec<*mut libc::c_char> = argv_storage
+                    .iter()
+                    .map(|s| s.as_ptr() as *mut libc::c_char)
+                    .collect();
+                argv_ptrs.push(std::ptr::null_mut());
+
+                let mut env_storage: Vec<CString> = Vec::with_capacity(spec.env.len());
+                for (k, v) in &spec.env {
+                    env_storage.push(
+                        CString::new(format!("{k}={v}"))
+                            .map_err(|e| PtyError::SpawnFailed(e.to_string()))?,
+                    );
+                }
+                let mut env_ptrs: Vec<*mut libc::c_char> = env_storage
+                    .iter()
+                    .map(|s| s.as_ptr() as *mut libc::c_char)
+                    .collect();
+                env_ptrs.push(std::ptr::null_mut());
+
+                #[cfg(target_os = "android")]
+                let rc = {
+                    extern "C" {
+                        fn posix_spawn(
+                            pid: *mut libc::pid_t,
+                            path: *const libc::c_char,
+                            file_actions: *const libc::c_void,
+                            attrp: *const libc::c_void,
+                            argv: *const *mut libc::c_char,
+                            envp: *const *mut libc::c_char,
+                        ) -> libc::c_int;
+                    }
+                    posix_spawn(
+                        &mut child_pid,
+                        helper_c.as_ptr(),
+                        std::ptr::null(),
+                        std::ptr::null(),
+                        argv_ptrs.as_ptr(),
+                        env_ptrs.as_ptr(),
+                    )
+                };
+                #[cfg(not(target_os = "android"))]
+                let rc = libc::posix_spawn(
                     &mut child_pid,
                     helper_c.as_ptr(),
                     std::ptr::null(),
                     std::ptr::null(),
                     argv_ptrs.as_ptr(),
                     env_ptrs.as_ptr(),
-                )
-            };
-            #[cfg(not(target_os = "android"))]
-            let rc = libc::posix_spawn(
-                &mut child_pid,
-                helper_c.as_ptr(),
-                std::ptr::null(),
-                std::ptr::null(),
-                argv_ptrs.as_ptr(),
-                env_ptrs.as_ptr(),
-            );
-            // Close slave in parent regardless of spawn result
-            libc::close(slave_fd);
+                );
+                // Close slave in parent regardless of spawn result
+                libc::close(slave_fd);
 
-            if rc != 0 {
-                libc::close(master_fd_raw);
-                return Err(PtyError::SpawnFailed(format!(
-                    "posix_spawn failed with errno {rc}"
-                )));
+                if rc != 0 {
+                    libc::close(master_fd_raw);
+                    return Err(PtyError::SpawnFailed(format!(
+                        "posix_spawn failed with errno {rc}"
+                    )));
+                }
             }
 
             // Set master FD non-blocking so poll + read never stalls shutdown

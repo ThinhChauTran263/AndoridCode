@@ -73,7 +73,22 @@ jobs:
           workspaces: rust
 
       - name: Run cargo test --workspace
-        run: cargo test --manifest-path rust/Cargo.toml --workspace
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --manifest-path rust/Cargo.toml --workspace --no-fail-fast 2>&1 | tee /tmp/cargo-test.log
+          rc=${PIPESTATUS[0]}
+          {
+            echo "### Rust Workspace Test Summary (exit=${rc})"
+            echo '```text'
+            grep -E '^(Running |test result:|test .* FAILED|error(\[E[0-9]+\])?:|failures:|---- .* stdout ----)' /tmp/cargo-test.log | tail -n 120 || true
+            if [ "${rc}" -ne 0 ]; then
+              echo "--- failure details ---"
+              awk '/^failures:/{flag=1} /^test result:/{if(flag){print; flag=0}} flag' /tmp/cargo-test.log | head -n 120 || true
+            fi
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          exit "${rc}"
 
   android-ndk-and-gradle:
     name: Android NDK (16 KB) & Dual-Flavor Gradle Build
