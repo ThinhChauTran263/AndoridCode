@@ -75,17 +75,22 @@ jobs:
       - name: Run cargo test --workspace
         shell: bash
         run: |
+          set +e
           set -o pipefail
           cargo test --manifest-path rust/Cargo.toml --workspace --no-fail-fast 2>&1 | tee /tmp/cargo-test.log
           rc=${PIPESTATUS[0]}
+          if [ "${rc}" -ne 0 ]; then
+            grep -E '^test .* FAILED$|^error(\[E[0-9]+\])?:' /tmp/cargo-test.log | head -n 30 | while IFS= read -r line; do
+              echo "::error title=Rust test failure::${line}"
+            done
+            awk '/^---- .* stdout ----$/{cap=1; n=0} cap{print; n++; if(n>=25){cap=0}}' /tmp/cargo-test.log | head -n 60 | while IFS= read -r line; do
+              echo "::warning title=Failure detail::${line}"
+            done
+          fi
           {
             echo "### Rust Workspace Test Summary (exit=${rc})"
             echo '```text'
             grep -E '^(Running |test result:|test .* FAILED|error(\[E[0-9]+\])?:|failures:|---- .* stdout ----)' /tmp/cargo-test.log | tail -n 120 || true
-            if [ "${rc}" -ne 0 ]; then
-              echo "--- failure details ---"
-              awk '/^failures:/{flag=1} /^test result:/{if(flag){print; flag=0}} flag' /tmp/cargo-test.log | head -n 120 || true
-            fi
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
           exit "${rc}"
