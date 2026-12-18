@@ -1,0 +1,118 @@
+{
+  "architecture": "AndroidCode Avatars v3 — Artisan Seal & Aperture",
+  "anti_grok_bot_checks": {
+    "round_head_blob": false,
+    "two_oval_eyes_formula": false,
+    "generic_pill_visor": false
+  },
+  "flagship_sets_rendered": 15,
+  "state_diff_16": {
+    "len-soi/cuu-bong/thinking": 0.3866,
+    "len-soi/cuu-bong/working": 0.3214,
+    "len-soi/cuu-bong/success": 0.4836,
+    "len-soi/cuu-bong/error": 0.3023,
+    "len-soi/cuu-bong/sleeping": 0.3923,
+    "len-soi/cuu-bong/disabled": 0.6604,
+    "doi-hinh/du-bi/thinking": 0.3462,
+    "doi-hinh/du-bi/working": 0.5243,
+    "doi-hinh/du-bi/success": 0.3056,
+    "doi-hinh/du-bi/error": 0.4634,
+    "doi-hinh/du-bi/sleeping": 0.2937,
+    "doi-hinh/du-bi/disabled": 0.8842,
+    "gom-lam/am-tra/thinking": 0.2621,
+    "gom-lam/am-tra/working": 0.4681,
+    "gom-lam/am-tra/success": 0.4245,
+    "gom-lam/am-tra/error": 0.4237,
+    "gom-lam/am-tra/sleeping": 0.2951,
+    "gom-lam/am-tra/disabled": 0.5176
+  },
+  "state_diff_24": {
+    "len-soi/cuu-bong/thinking": 0.5312,
+    "len-soi/cuu-bong/working": 0.4897,
+    "len-soi/cuu-bong/success": 0.5249,
+    "len-soi/cuu-bong/error": 0.4093,
+    "len-soi/cuu-bong/sleeping": 0.4792,
+    "len-soi/cuu-bong/disabled": 0.8053,
+    "doi-hinh/du-bi/thinking": 0.4115,
+    "doi-hinh/du-bi/working": 0.5388,
+    "doi-hinh/du-bi/success": 0.4,
+    "doi-hinh/du-bi/error": 0.4496,
+    "doi-hinh/du-bi/sleeping": 0.3544,
+    "doi-hinh/du-bi/disabled": 0.9104,
+    "gom-lam/am-tra/thinking": 0.4273,
+    "gom-lam/am-tra/working": 0.5075,
+    "gom-lam/am-tra/success": 0.5374,
+    "gom-lam/am-tra/error": 0.4697,
+    "gom-lam/am-tra/sleeping": 0.4022,
+    "gom-lam/am-tra/disabled": 0.8
+  },
+  "member_distinctness": {
+    "len-soi": {
+      "pairs": 45,
+      "mono_16_min": 0.0778,
+      "mono_16_mean": 0.1945,
+      "mono_24_min": 0.0852,
+      "mono_24_mean": 0.1861,
+      "color_16_min": 0.0392,
+      "color_16_mean": 0.1319,
+      "color_24_min": 0.0794,
+      "color_24_mean": 0.1917
+    },
+    "doi-hinh": {
+      "pairs": 45,
+      "mono_16_min": 0.0745,
+      "mono_16_mean": 0.2037,
+      "mono_24_min": 0.0865,
+      "mono_24_mean": 0.2185,
+      "color_16_min": 0.125,
+      "color_16_mean": 0.2705,
+      "color_24_min": 0.1256,
+      "color_24_mean": 0.317
+    },
+    "gom-lam": {
+      "pairs": 45,
+      "mono_16_min": 0.0789,
+      "mono_16_mean": 0.209,
+      "mono_24_min": 0.0714,
+      "mono_24_mean": 0.215,
+      "color_16_min": 0.0568,
+      "color_16_mean": 0.158,
+      "color_24_min": 0.0829,
+      "color_24_mean": 0.1776
+    }
+  },
+  "full_set_state_qa": {
+    "len-soi": {
+      "checks": 60,
+      "state_16_min": 0.2673,
+      "state_16_min_case": "len-soi/nhim-gai/working",
+      "state_16_mean": 0.4174,
+      "state_24_min": 0.3308,
+      "state_24_min_case": "len-soi/nam-sprite/error",
+      "state_24_mean": 0.5061
+    },
+    "doi-hinh": {
+      "checks": 60,
+      "state_16_min": 0.2778,
+      "state_16_min_case": "doi-hinh/tien-dao/sleeping",
+      "state_16_mean": 0.4997,
+      "state_24_min": 0.3544,
+      "state_24_min_case": "doi-hinh/du-bi/sleeping",
+      "state_24_mean": 0.56
+    },
+    "gom-lam": {
+      "checks": 60,
+      "state_16_min": 0.2222,
+      "state_16_min_case": "gom-lam/chen-doi/thinking",
+      "state_16_mean": 0.4016,
+      "state_24_min": 0.3566,
+      "state_24_min_case": "gom-lam/chuong/sleeping",
+      "state_24_mean": 0.512
+    }
+  },
+  "g3_crop_512_outside_px": 0,
+  "g7_disabled_check": {
+    "max_chroma": 0,
+    "max_alpha": 133
+  }
+}
