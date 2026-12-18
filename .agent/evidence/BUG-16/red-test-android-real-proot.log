@@ -1,0 +1,17 @@
+
+running 1 test
+test real_proot_timeout_leaves_no_guest_process_behind ... real_proot: guest child pid 13416
+
+thread 'real_proot_timeout_leaves_no_guest_process_behind' (13410) panicked at crates\ac-backend\tests\bug_16_proot_tree_kill_tests.rs:110:5:
+real proot timeout: child pid 13416 of the PRoot command survived (orphaned process tree)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    real_proot_timeout_leaves_no_guest_process_behind
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 8.05s
+
+EXIT=101

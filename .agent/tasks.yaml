@@ -2201,8 +2201,8 @@ tasks:
     phase: 2
     depends: []
     gate: null
-    status: OPEN
-    attempts: 0
+    status: DONE
+    attempts: 1
     doc_refs:
       - "Prompt-Trien-khai 2B"
       - "D-036 (P2-10)"
@@ -2215,6 +2215,19 @@ tasks:
       - ".agent/evidence/BUG-16/diag-orphan-after-proot-sigkill.txt"
       - ".agent/evidence/BUG-16/diag-instrument.log"
       - ".agent/evidence/BUG-16/diag-logcat-s12.log"
+      - ".agent/evidence/BUG-16/invariant-review.md"
+      - ".agent/evidence/BUG-16/fix.diff"
+      - ".agent/evidence/BUG-16/red-test-android.log"
+      - ".agent/evidence/BUG-16/red-test-android-real-proot.log"
+      - ".agent/evidence/BUG-16/green-test-android.log"
+      - ".agent/evidence/BUG-16/green-test-android-real-proot.log"
+      - ".agent/evidence/BUG-16/test-ac-backend.log"
+      - ".agent/evidence/BUG-16/test-ac-daemon.log"
+      - ".agent/evidence/BUG-16/clippy-lib.log"
+      - ".agent/evidence/BUG-16/cargo-ndk-release.log"
+      - ".agent/evidence/BUG-16/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-16/check-play-compliance.log"
+      - ".agent/evidence/BUG-16/emulator-cleanup.log"
     commits: []
-    flags: []
-    notes: "Mo trong P2-10 (D-036). Chua sua production; spike S12 da giet ca cay va xac nhan survivors=[]."
+    flags: [EMULATOR_ACCEPTED, DROP_PATH_UNTESTED]
+    notes: "process_group(0) + killpg(SIGKILL) khi timeout/cancel trong ProotLinuxBackend::exec_command. Do->xanh tren emulator-5554 ca proot gia va proot+rootfs Debian that (uid app). Con lai: duong drop future tu ben ngoai chi kill_on_drop (DROP_PATH_UNTESTED). SHA commit ghi o commit ke tiep."

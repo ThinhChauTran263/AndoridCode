@@ -15,5 +15,30 @@ Trong P2-10 (D-036), S12ProotViteHmrSpikeTest chay `vite dev` trong PRoot tren e
 ## Bang chung spike da sua
 Spike thu cay con truoc (theo PPid trong /proc), SIGKILL ca cay + proot: `survivors=[]`, listen_rows=0, leftover_procs=0 (.agent/evidence/P2-10-live/hmr-markers.txt, hmr-after-cleanup.txt). Day la cach dung trong test, CHUA phai ban sua production.
 
-## Trang thai: OPEN
-Can sua production (proot.rs): chay proot trong process group rieng va giet ca nhom (killpg) hoac thu cay theo PPid khi huy/timeout; test do truoc tren Linux host (proot that neu co, hoac sh + con de tai hien mo coi) va test tren emulator.
+
+## Sua (production)
+- `rust/crates/ac-backend/src/proot.rs` `exec_command`: tren Unix `cmd.process_group(0)` (proot la leader nhom rieng); khi timeout hoac cancel goi `kill_process_group(child.id())` = `libc::killpg(pgid, SIGKILL)` TRUOC khi child bi drop/reap (pgid chua the bi dung lai). `kill_on_drop(true)` giu nguyen. API xac minh: tokio 1.54.1 `Command::process_group` (src/process/mod.rs:790), libc 0.2.191 (Cargo.lock).
+- Diff: `fix.diff`.
+
+## Kiem chung (exit code / log tho)
+| Buoc | Ket qua | Log |
+| --- | --- | --- |
+| Test do, proot gia (emulator-5554, kernel Linux that) | 2 FAILED "orphaned process tree", EXIT=101 | `red-test-android.log` |
+| Test do, proot + rootfs Debian THAT, uid app (run-as), code chua sua (git stash rieng proot.rs) | FAILED, guest child 13416 song, EXIT=101 | `red-test-android-real-proot.log` |
+| Test xanh, proot gia | 3/3 (ca real_proot SKIP vi thieu env, khong tinh) | `green-test-android.log` |
+| Test xanh, proot THAT qua exec_command production | 1/1, guest child 13385 chet, leftover_sleep=0 | `green-test-android-real-proot.log` |
+| Ban sua khoi phuc sau stash giong het | cmp rc=0 | (lenh trong LOG) |
+| fmt-regressions, cargo fmt -p ac-backend --check | EXIT=0 / 0 diff | `fmt-regressions.log`, `fmt-ac-backend.log` |
+| clippy -D warnings lib + test BUG-16 | EXIT=0 / EXIT=0 | `clippy-lib.log`, `clippy-bug16-test.log` |
+| cargo test ac-backend / ac-daemon (host Windows) | 142/0, 82/0 | `test-ac-backend.log`, `test-ac-daemon.log`, `host-test-totals.txt` |
+| cargo ndk release arm64-v8a + x86_64 16KB | EXIT=0 | `cargo-ndk-release.log` |
+| assembleSideloadDebug + assemblePlayDebug | EXIT=0 | `gradle-assemble.log` |
+| verify-16kb jniLibs / 2 APK | 4/4, 20/20 | `verify-16kb-jnilibs.log`, `verify-16kb-apk.log` |
+| check-invariants / play-compliance / anti-fake | 0 / 0 / 0 | `check-invariants.log`, `check-play-compliance.log`, `check-anti-fake.log` |
+| Don emulator | spike_proot, bug16, ac_stage, bug16_tests da xoa; 0 tien trinh sot | `emulator-cleanup.log` |
+
+## Gioi han con lai (khong an)
+- Test BUG-16 la `#![cfg(unix)]`: tren host Windows khong bien dich; chi chay tren emulator (x86_64 API 35). Chua chay tren arm64 / may that.
+- Duong drop future `exec_command` tu ben ngoai (abort task) chi con `kill_on_drop` (SIGKILL rieng proot) -> co the con mo coi. Duong `spawn()`/`ProcessHandle::kill_tree` di qua cancel nen da duoc bao. Chua co test cho ca drop; ghi rui ro, chua sua.
+
+## Trang thai: DONE (EMULATOR_ACCEPTED)

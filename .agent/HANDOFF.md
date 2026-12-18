@@ -312,3 +312,7 @@
 - P2-10: HMR that trong Browser app PASS tren emulator-5554; van NEEDS_DEVICE. Cach chay lai: stage rootfs/node/libs vao files/spike_proot (xem LOG cung ngay), am instrument S10#p004 roi S12 (dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner).
 - BUG-16 (S2) OPEN, can sua proot.rs (process group + killpg hoac thu cay theo PPid khi huy/timeout). Lam truoc G-FULL cuoi.
 - Don dep con lai tren emulator: files/spike_proot cua dev.androidcode.app.sideload va /data/local/tmp/ac_stage (xoa khi xong P2-10/BUG-16).
+
+## 2026-12-18 (BUG-16 DONE)
+- Sua o proot.rs (process group + killpg). Cach chay lai test tren emulator: cargo ndk --platform 28 -t x86_64 test --no-run -p ac-backend --test bug_16_proot_tree_kill_tests; file chay o rust/target/x86_64-linux-android/debug/build/ac-backend/<hash>/out/ (khong phai deps/); push /data/local/tmp va chay. Ca real_proot can env ANDROIDCODE_TEST_REAL_PROOT_LIBS/_ROOTFS va chay qua run-as voi rootfs da dung (S10 p004).
+- Emulator da don sach artefact cua P2-10/BUG-16. Tiep theo: G-FULL cuoi + FINAL_REPORT theo D-036.

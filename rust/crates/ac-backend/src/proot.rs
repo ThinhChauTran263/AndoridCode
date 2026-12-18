@@ -321,6 +321,22 @@ fn cancelled_output() -> CommandOutput {
     }
 }
 
+/// BUG-16: SIGKILL the whole process group led by proot (`pgid` = proot's pid, set via `process_group(0)`).
+/// Called before the child is dropped/reaped, so the group id cannot have been reused yet.
+fn kill_process_group(pgid: Option<u32>) {
+    #[cfg(unix)]
+    if let Some(pgid) = pgid.and_then(|p| libc::pid_t::try_from(p).ok()) {
+        if pgid > 0 {
+            // SAFETY: killpg only delivers a signal to the group this backend created; no memory is touched.
+            unsafe {
+                libc::killpg(pgid, libc::SIGKILL);
+            }
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = pgid;
+}
+
 /// Tier 2A backend: Debian trixie under PRoot (sideload only).
 pub struct ProotLinuxBackend {
     paths: AndroidRuntimePaths,
@@ -509,19 +525,30 @@ impl ExecutionBackend for ProotLinuxBackend {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
+        // BUG-16: proot ignores SIGTERM and a SIGKILL to proot alone orphans its tracees, so it runs as the
+        // leader of its own process group and the whole group is killed on timeout / cancel.
+        #[cfg(unix)]
+        cmd.process_group(0);
         let child = cmd.spawn()?;
+        let pgid = child.id();
         let wait_fut = child.wait_with_output();
         tokio::select! {
-            _ = cancel.cancelled() => Ok(cancelled_output()),
+            _ = cancel.cancelled() => {
+                kill_process_group(pgid);
+                Ok(cancelled_output())
+            }
             res = tokio::time::timeout(spec.timeout, wait_fut) => match res {
-                Err(_) => Ok(CommandOutput {
-                    exit_code: 124,
-                    stdout: String::new(),
-                    stderr: format!("command timed out after {}s", spec.timeout.as_secs()),
-                    timed_out: true,
-                    cancelled: false,
-                    suspected_phantom_kill: false,
-                }),
+                Err(_) => {
+                    kill_process_group(pgid);
+                    Ok(CommandOutput {
+                        exit_code: 124,
+                        stdout: String::new(),
+                        stderr: format!("command timed out after {}s", spec.timeout.as_secs()),
+                        timed_out: true,
+                        cancelled: false,
+                        suspected_phantom_kill: false,
+                    })
+                }
                 Ok(Err(e)) => Err(BackendError::Io(e)),
                 Ok(Ok(out)) => {
                     #[cfg(unix)]

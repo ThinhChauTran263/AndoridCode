@@ -435,3 +435,9 @@
 - S12ProotViteHmrSpikeTest (androidTestSideload, khong ship): vite 6.0.11 trong PRoot, TCP 127.0.0.1:5173 ok, mo qua AndroidCodeBridge.openNativePreview, sua msg.js -> HMR_V1 -> HMR_V2 khong reload (marker window giu nguyen), vite log `hmr update /main.js`. OK (1 test), FATAL/ANR=0, sau test listen_rows=0 leftover_procs=0.
 - Phat hien BUG-16 (S2, OPEN): proot ignore SIGTERM, destroyForcibly khong co tac dung, SIGKILL proot bo lai node mo coi (PPid=1). Production proot.rs chi kill_on_drop. Xem .agent/evidence/BUG-16/REPORT.md.
 - Cong: check-invariants 0 (710 file), test-check-invariants 0, check-anti-fake 0, quet secret evidence 0.
+
+## 2026-12-18 (BUG-16 DONE)
+- proot.rs exec_command: process_group(0) + killpg(SIGKILL) khi timeout/cancel. Test bug_16_proot_tree_kill_tests.rs (cfg unix) cross-compile x86_64-android, chay tren emulator-5554: do (proot gia 2 FAIL; proot+Debian that uid app FAIL, child song) -> xanh (3/3; that 1/1, child chet). Ban sua khoi phuc sau git stash rieng proot.rs giong het (cmp 0).
+- Cong: fmt-regressions 0, fmt 0 diff, clippy lib + test 0, ac-backend 142/0, ac-daemon 82/0, cargo ndk release 2 ABI 0, assemble 2 flavor 0, verify-16kb 4/4 + 20/20, invariants 0, play-compliance 0, anti-fake 0.
+- Don emulator: xoa files/spike_proot, files/bug16 (app sideload), /data/local/tmp/ac_stage, /data/local/tmp/bug16_tests; 0 tien trinh sot (emulator-cleanup.log).
+- Con lai: duong drop future tu ben ngoai chi kill_on_drop (DROP_PATH_UNTESTED).
