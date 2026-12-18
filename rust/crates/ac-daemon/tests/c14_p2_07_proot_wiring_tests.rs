@@ -2,13 +2,12 @@
 //! `ProotLinuxBackend::provision` -> `OciPuller`, reachable through the `proot.provision` RPC of the
 //! `androidcode-extensions` channel. The registry is injected so the test needs no network; the RPC itself
 //! always uses `HttpRegistry::docker_hub()`.
-#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use ac_backend::oci::{OciError, OciRegistry};
 use ac_backend::{AndroidRuntimePaths, BackendErrorCode, BackendKind, RuntimeBackendStatus};
@@ -20,17 +19,30 @@ use sha2::{Digest, Sha256};
 use tar::{Builder, EntryType, Header};
 use tempfile::TempDir;
 
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
 const CHANNEL: &str = "androidcode-extensions";
 
-fn new_daemon() -> (TempDir, Arc<CoreDaemon>) {
-    let tmp = TempDir::new().unwrap();
+fn lock<T>(m: &Mutex<T>) -> TestResult<MutexGuard<'_, T>> {
+    m.lock()
+        .map_err(|e| -> Box<dyn std::error::Error> { format!("mutex poisoned: {e}").into() })
+}
+
+fn oci_lock<T>(m: &Mutex<T>) -> Result<MutexGuard<'_, T>, OciError> {
+    m.lock()
+        .map_err(|e| OciError::Registry(format!("mutex poisoned: {e}")))
+}
+
+fn new_daemon() -> TestResult<(TempDir, Arc<CoreDaemon>)> {
+    let tmp = TempDir::new()?;
     let paths = AndroidRuntimePaths {
         app_id: "dev.androidcode.app.sideload".into(),
         files_dir: tmp.path().join("files"),
         cache_dir: tmp.path().join("cache"),
         native_lib_dir: tmp.path().join("lib"),
     };
-    (tmp, CoreDaemon::new(paths).unwrap())
+    let daemon = CoreDaemon::new(paths)?;
+    Ok((tmp, daemon))
 }
 
 fn digest_of(bytes: &[u8]) -> String {
@@ -47,10 +59,8 @@ struct FakeRegistry {
 #[async_trait]
 impl OciRegistry for FakeRegistry {
     async fn fetch_manifest(&self, _r: &str, reference: &str) -> Result<Vec<u8>, OciError> {
-        *self.contacted.lock().unwrap() += 1;
-        self.manifests
-            .lock()
-            .unwrap()
+        *oci_lock(&self.contacted)? += 1;
+        oci_lock(&self.manifests)?
             .get(reference)
             .cloned()
             .ok_or_else(|| OciError::Registry(format!("404 manifest {reference}")))
@@ -63,10 +73,7 @@ impl OciRegistry for FakeRegistry {
         dest: &Path,
         offset: u64,
     ) -> Result<(), OciError> {
-        let bytes = self
-            .blobs
-            .lock()
-            .unwrap()
+        let bytes = oci_lock(&self.blobs)?
             .get(digest)
             .cloned()
             .ok_or_else(|| OciError::Registry(format!("404 blob {digest}")))?;
@@ -79,7 +86,7 @@ impl OciRegistry for FakeRegistry {
     }
 }
 
-fn registry_with_debian() -> Arc<FakeRegistry> {
+fn registry_with_debian() -> TestResult<Arc<FakeRegistry>> {
     let mut t: Builder<Vec<u8>> = Builder::new(Vec::new());
     let mut h = Header::new_gnu();
     h.set_entry_type(EntryType::Regular);
@@ -89,11 +96,11 @@ fn registry_with_debian() -> Arc<FakeRegistry> {
     h.set_uid(0);
     h.set_gid(0);
     h.set_mtime(0);
-    t.append_data(&mut h, "etc/os-release", &body[..]).unwrap();
-    let tar = t.into_inner().unwrap();
+    t.append_data(&mut h, "etc/os-release", &body[..])?;
+    let tar = t.into_inner()?;
     let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
-    e.write_all(&tar).unwrap();
-    let layer = e.finish().unwrap();
+    e.write_all(&tar)?;
+    let layer = e.finish()?;
     let layer_digest = digest_of(&layer);
     let config = br#"{"architecture":"arm64","os":"linux","config":{"Env":[],"WorkingDir":"/","Cmd":["bash"],"User":"root"},"rootfs":{"type":"layers"}}"#.to_vec();
     let config_digest = digest_of(&config);
@@ -104,16 +111,13 @@ fn registry_with_debian() -> Arc<FakeRegistry> {
     )
     .into_bytes();
     let reg = FakeRegistry::default();
-    reg.manifests
-        .lock()
-        .unwrap()
-        .insert("trixie-slim".into(), manifest);
+    lock(&reg.manifests)?.insert("trixie-slim".into(), manifest);
     {
-        let mut b = reg.blobs.lock().unwrap();
+        let mut b = lock(&reg.blobs)?;
         b.insert(config_digest, config);
         b.insert(layer_digest, layer);
     }
-    Arc::new(reg)
+    Ok(Arc::new(reg))
 }
 
 async fn rpc(
@@ -139,26 +143,22 @@ async fn rpc(
 }
 
 #[tokio::test]
-async fn provision_proot_enables_the_backend_and_places_the_rootfs() {
-    let (tmp, daemon) = new_daemon();
+async fn provision_proot_enables_the_backend_and_places_the_rootfs() -> TestResult {
+    let (tmp, daemon) = new_daemon()?;
     assert!(daemon
         .backend_router
         .resolve(BackendKind::ProotLinux)
         .is_err());
 
     daemon
-        .provision_proot(registry_with_debian(), "library/debian", "trixie-slim")
-        .await
-        .unwrap();
+        .provision_proot(registry_with_debian()?, "library/debian", "trixie-slim")
+        .await?;
 
     let rootfs = tmp
         .path()
         .join("files/proot/debian-trixie/rootfs/etc/os-release");
     assert!(rootfs.is_file(), "rootfs missing at {rootfs:?}");
-    let backend = daemon
-        .backend_router
-        .resolve(BackendKind::ProotLinux)
-        .unwrap();
+    let backend = daemon.backend_router.resolve(BackendKind::ProotLinux)?;
     assert!(
         matches!(
             backend.status().await,
@@ -166,15 +166,17 @@ async fn provision_proot_enables_the_backend_and_places_the_rootfs() {
         ),
         "provisioned but ac-setup-debian not run: must be NeedsSetup"
     );
+    Ok(())
 }
 
 #[tokio::test]
-async fn rpc_proot_provision_is_refused_for_play_without_touching_the_network_or_disk() {
-    let (tmp, daemon) = new_daemon();
+async fn rpc_proot_provision_is_refused_for_play_without_touching_the_network_or_disk() -> TestResult
+{
+    let (tmp, daemon) = new_daemon()?;
     let router = ChannelRouter::new(daemon.clone());
-    let err = rpc(&router, "proot.provision", json!({ "flavor": "play" }))
-        .await
-        .unwrap_err();
+    let Err(err) = rpc(&router, "proot.provision", json!({ "flavor": "play" })).await else {
+        return Err("expected proot.provision to be refused for play".into());
+    };
     assert!(
         err.1.contains("sideload"),
         "error must say sideload-only (I-1): {err:?}"
@@ -185,13 +187,15 @@ async fn rpc_proot_provision_is_refused_for_play_without_touching_the_network_or
         .is_err());
     assert!(!tmp.path().join("files/proot").exists());
     assert!(!tmp.path().join("files/linux").exists());
+    Ok(())
 }
 
 #[tokio::test]
-async fn provision_proot_in_play_daemon_state_is_refused_with_not_allowed_in_flavor() {
-    let (_tmp, daemon) = new_daemon();
-    let reg = registry_with_debian();
-    let err = daemon
+async fn provision_proot_in_play_daemon_state_is_refused_with_not_allowed_in_flavor() -> TestResult
+{
+    let (_tmp, daemon) = new_daemon()?;
+    let reg = registry_with_debian()?;
+    let Err(err) = daemon
         .provision_proot_for_flavor(
             ac_backend::DistributionFlavor::Play,
             reg.clone(),
@@ -199,11 +203,14 @@ async fn provision_proot_in_play_daemon_state_is_refused_with_not_allowed_in_fla
             "trixie-slim",
         )
         .await
-        .unwrap_err();
+    else {
+        return Err("expected provision_proot_for_flavor(Play) to be refused".into());
+    };
     assert_eq!(err.code(), Some(BackendErrorCode::NotAllowedInFlavor));
     assert_eq!(
-        *reg.contacted.lock().unwrap(),
+        *lock(&reg.contacted)?,
         0,
         "play must not contact the registry"
     );
+    Ok(())
 }

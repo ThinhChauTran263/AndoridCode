@@ -1,0 +1,12 @@
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.28s
+     Running tests\c14_p4_04_escalation_rpc_tests.rs (target\debug\build\ac-daemon/647e8aa9fa7b8499\out\c14_p4_04_escalation_rpc_tests-647e8aa9fa7b8499.exe)
+
+running 3 tests
+test play_daemon_never_lists_proposals ... ok
+test dismiss_and_unknown_confirm_never_write ... ok
+test failing_command_becomes_a_proposal_and_confirm_writes_compat_json ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+EXIT=0

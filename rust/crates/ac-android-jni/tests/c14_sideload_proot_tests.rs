@@ -1,7 +1,6 @@
 //! C14 / P2-07 (RED first): the JNI layer enables the PRoot backend only when the host app reports a
 //! sideload build (`DeviceBridge::is_sideload_build`). A `play` build never gets it (I-1), so Settings ->
 //! Runtime Environments shows a real `needs_setup` for sideload instead of a permanent `unavailable`.
-#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -10,6 +9,8 @@ use ac_backend::BackendKind;
 use ac_tools::{DeviceBridge, DeviceBridgeError};
 use androidcode::CoreRuntimeHandle;
 use tempfile::TempDir;
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
 struct FlavorBridge {
     sideload: bool,
@@ -31,7 +32,7 @@ impl DeviceBridge for FlavorBridge {
     }
 }
 
-fn started_handle(tmp: &TempDir) -> CoreRuntimeHandle {
+fn started_handle(tmp: &TempDir) -> TestResult<CoreRuntimeHandle> {
     let handle = CoreRuntimeHandle::new();
     handle
         .start_core(
@@ -41,15 +42,15 @@ fn started_handle(tmp: &TempDir) -> CoreRuntimeHandle {
             tmp.path().join("files").join("run").join("core.sock"),
             "dev.androidcode.app.sideload".into(),
         )
-        .expect("start_core");
-    handle
+        .map_err(|code| format!("start_core failed with code {code}"))?;
+    Ok(handle)
 }
 
 #[test]
-fn sideload_bridge_enables_the_proot_backend() {
-    let tmp = TempDir::new().unwrap();
-    let handle = started_handle(&tmp);
-    let daemon = handle.daemon().unwrap();
+fn sideload_bridge_enables_the_proot_backend() -> TestResult {
+    let tmp = TempDir::new()?;
+    let handle = started_handle(&tmp)?;
+    let daemon = handle.daemon().ok_or("core daemon not started")?;
     assert!(daemon
         .backend_router
         .resolve(BackendKind::ProotLinux)
@@ -57,26 +58,24 @@ fn sideload_bridge_enables_the_proot_backend() {
 
     assert!(handle.set_device_bridge(Arc::new(FlavorBridge { sideload: true })));
 
-    let backend = daemon
-        .backend_router
-        .resolve(BackendKind::ProotLinux)
-        .unwrap();
+    let backend = daemon.backend_router.resolve(BackendKind::ProotLinux)?;
     assert_eq!(backend.kind(), BackendKind::ProotLinux);
     // C14 / P4-04: the router uses the same flavor to decide T1 -> T2A escalation proposals.
     assert_eq!(
         daemon.backend_router.distribution_flavor(),
         ac_backend::DistributionFlavor::Sideload
     );
+    Ok(())
 }
 
 #[test]
-fn play_bridge_never_enables_the_proot_backend() {
-    let tmp = TempDir::new().unwrap();
-    let handle = started_handle(&tmp);
+fn play_bridge_never_enables_the_proot_backend() -> TestResult {
+    let tmp = TempDir::new()?;
+    let handle = started_handle(&tmp)?;
 
     assert!(handle.set_device_bridge(Arc::new(FlavorBridge { sideload: false })));
 
-    let daemon = handle.daemon().unwrap();
+    let daemon = handle.daemon().ok_or("core daemon not started")?;
     assert!(daemon
         .backend_router
         .resolve(BackendKind::ProotLinux)
@@ -85,4 +84,5 @@ fn play_bridge_never_enables_the_proot_backend() {
         daemon.backend_router.distribution_flavor(),
         ac_backend::DistributionFlavor::Play
     );
+    Ok(())
 }

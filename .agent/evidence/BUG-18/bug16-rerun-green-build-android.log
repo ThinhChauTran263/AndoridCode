@@ -1,0 +1,3 @@
+    Building x86_64 (x86_64-linux-android)
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.51s
