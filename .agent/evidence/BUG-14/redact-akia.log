@@ -1,0 +1,16 @@
+.agent/evidence\BUG-S3-clippy-baseline\baseline-be7c09da-clippy.json distinct= 1 all_doc_example= True
+  json lines invalid= 0
+  redacted
+.agent/evidence\BUG-S3-clippy-baseline\head-after-fix-clippy.json distinct= 1 all_doc_example= True
+  json lines invalid= 0
+  redacted
+.agent/evidence\BUG-S3-clippy-baseline\head-clippy.json distinct= 1 all_doc_example= True
+  json lines invalid= 0
+  redacted
+.agent/evidence\BUG-S3-clippy-baseline\head-final-clippy.json distinct= 1 all_doc_example= True
+  json lines invalid= 0
+  redacted
+.agent/evidence\BUG-S3-clippy-baseline\invalid-shared-target-run\baseline-be7c09da-clippy.json distinct= 1 all_doc_example= True
+  json lines invalid= 0
+  redacted
+files with match: 5

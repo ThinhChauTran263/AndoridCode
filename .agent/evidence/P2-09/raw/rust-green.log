@@ -1,0 +1,41 @@
+﻿cargo :    Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\rust\crates\ac-daemon)
+At line:1 char:165
++ ... m-ui\rust'; cargo test -p ac-daemon --test p2_09_runtime_settings_tes ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling ac...ates\ac-daemon):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: unused import: `BackendKind`
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:11:39
+   |
+11 | use ac_backend::{AndroidRuntimePaths, BackendKind, RuntimeBackendStatus};
+   |                                       ^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `state_str` is never used
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:67:4
+   |
+67 | fn state_str(status: &RuntimeBackendStatus) -> &'static str {
+   |    ^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-daemon` (test "p2_09_runtime_settings_tests") generated 2 warnings (run `cargo fix --test 
+"p2_09_runtime_settings_tests" -p ac-daemon` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.58s
+     Running tests\p2_09_runtime_settings_tests.rs (C:/Users/User/.cache/ac-target-swarm-ui\debug\build\ac-daemon/97804
+84c838c011a\out\p2_09_runtime_settings_tests-9780484c838c011a.exe)
+
+running 7 tests
+test avf_is_reported_unavailable_with_deferral_reason_in_every_flavor ... ok
+test sideload_reports_real_status_proot_unavailable_avf_matches_backend ... ok
+test play_flavor_never_lists_proot_local_pack_or_termux ... ok
+test cloud_sandbox_is_hidden_in_every_flavor ... ok
+test storage_clear_only_removes_esm_cache ... ok
+test storage_usage_measures_real_directories ... ok
+test runtime_status_exposes_supervisor_thresholds ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+EXIT_CODE=0

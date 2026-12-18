@@ -1,0 +1,11 @@
+   Compiling ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.18s
+     Running tests\c14_sideload_proot_tests.rs (target\debug\build\ac-android-jni/0606c9ba3af91e81\out\c14_sideload_proot_tests-0606c9ba3af91e81.exe)
+
+running 2 tests
+test play_bridge_never_enables_the_proot_backend ... ok
+test sideload_bridge_enables_the_proot_backend ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+EXIT_CODE=0

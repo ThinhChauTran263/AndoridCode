@@ -1,19 +1,19 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use ac_backend::{AndroidRuntimePaths, PackInstaller, PackManifest};
+use ac_backend::AndroidRuntimePaths;
 use ac_daemon::CoreDaemon;
 use ac_protocol::v1::{
     client_envelope, server_envelope, ClientEnvelope, HelloRequest, PackInstallRequest,
     PackStatusListRequest, ServerEnvelope,
 };
 use ac_protocol::{read_frame, write_frame, PROTOCOL_VERSION};
-use base64::Engine;
-use ed25519_dalek::{Signer, SigningKey};
-use sha2::{Digest, Sha256};
+use ed25519_dalek::SigningKey;
 use tempfile::TempDir;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_util::sync::CancellationToken;
+
+mod pack_wire_common;
 
 #[tokio::test]
 async fn live_pty_output_broadcasts_dev_server_ports_over_ipc() {
@@ -51,9 +51,10 @@ async fn live_pty_output_broadcasts_dev_server_ports_over_ipc() {
     let _ack: ServerEnvelope = read_frame(&mut stream).await.expect("ack");
 
     // Simulate PTY output emitting a Vite dev server banner
-    let detected = daemon
-        .pty_manager
-        .feed_output_for_ports("ws-vite", b"  VITE v6.0.0  ready in 180 ms\n  Local: http://localhost:5173/\n");
+    let detected = daemon.pty_manager.feed_output_for_ports(
+        "ws-vite",
+        b"  VITE v6.0.0  ready in 180 ms\n  Local: http://localhost:5173/\n",
+    );
     assert_eq!(detected.len(), 1);
     assert_eq!(detected[0].port, 5173);
 
@@ -110,19 +111,14 @@ async fn pack_install_rpc_verifies_ed25519_extracts_and_rejects_tampered() {
     }
 
     let archive_bytes = std::fs::read(&archive_path).expect("read zst");
-    let sha256 = hex::encode(Sha256::digest(&archive_bytes));
-
-    let mut manifest = PackManifest {
-        pack_name: "base".into(),
-        version: "1.0.0".into(),
-        abi: "arm64-v8a".into(),
-        sha256,
-        ed25519_signature_b64: String::new(),
-        download_url: archive_path.to_string_lossy().into(),
-        size_bytes: archive_bytes.len() as u64,
-    };
-    let sig = signing_key.sign(&PackInstaller::canonical_signing_payload(&manifest));
-    manifest.ed25519_signature_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+    let manifest = pack_wire_common::signed_descriptor(
+        &signing_key,
+        "base",
+        "1.0.0",
+        &archive_bytes,
+        &archive_path.to_string_lossy(),
+        25,
+    );
 
     let manifest_path = tmp.path().join("base-manifest.json");
     std::fs::write(
@@ -171,7 +167,7 @@ async fn pack_install_rpc_verifies_ed25519_extracts_and_rejects_tampered() {
 
     // 2. Tampered signature must fail cleanly and NOT overwrite
     let mut bad_manifest = manifest.clone();
-    bad_manifest.pack_name = "node".into();
+    bad_manifest["pack_name"] = serde_json::json!("node");
     let bad_path = tmp.path().join("bad-manifest.json");
     std::fs::write(
         &bad_path,

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step2_title">Cài đặt Gói Runtime cục bộ</string>
+    <string name="runtime_termux_desc">Kết nối bộ công cụ Termux ngoài để tái sử dụng các gói Linux có sẵn trên Android.</string>
+</resources>

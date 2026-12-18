@@ -1,0 +1,10 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized] target(s) in 7.87s
+     Running tests\p2_03_remote_edit_tests.rs (target\debug\build\ac-agent/5b651eb38eaba4d3\out\p2_03_remote_edit_tests-5b651eb38eaba4d3.exe)
+
+running 2 tests
+test live_remote_apply_patch_and_multi_edit_write_remote_tree ... ok
+test remote_caps_expose_edit_tools ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
+

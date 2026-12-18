@@ -1,0 +1,20 @@
+--- set-disabled
+Lock screen disabled set to true
+--- keyguard after
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+Starting: Intent { cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.androidcode.app.sideload/dev.androidcode.app.MainActivity
+TotalTime: 2408
+WaitTime: 2411
+--- focus after launch
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:44 .agent/evidence/P3-05/onboarding-sideload.png
+a2f9d4714c4802db8bbf0b78fce3048a *.agent/evidence/P3-05/onboarding-sideload.png
+--- ui texts
+text="09&#10;44"
+text="Thu, Dec 17"
+text="T-Mobile"
+EMU5_EXIT=0

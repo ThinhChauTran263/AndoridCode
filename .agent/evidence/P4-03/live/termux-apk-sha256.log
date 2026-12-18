@@ -1,0 +1,4 @@
+url=https://github.com/termux/termux-app/releases/download/v0.119.0-beta.3/termux-app_v0.119.0-beta.3+apt-android-7-github-debug_x86_64.apk
+expected=ecf7b280268ae6963876f5663ed7a00622e458c0425bb41f0ab8e1998bfbbac5
+actual=ecf7b280268ae6963876f5663ed7a00622e458c0425bb41f0ab8e1998bfbbac5
+-rw-r--r-- 1 User 197609 35866023 Dec 17 23:23 .agent/tmp/termux/termux-x86_64.apk

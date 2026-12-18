@@ -1,0 +1,5 @@
+(4/4) Installing git-init-template (2.54.1-r0)
+Executing busybox-1.37.0-r32.trigger
+OK: 36.5 MiB in 66 packages
+/usr/bin/git
+git version 2.54.1

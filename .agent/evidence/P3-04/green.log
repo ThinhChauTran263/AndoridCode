@@ -1,0 +1,19 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p3-04\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.93s
+     Running tests\p3_04_sync_tests.rs (target\debug\build\ac-backend/90d65e61f225da23\out\p3_04_sync_tests-90d65e61f225da23.exe)
+
+running 2 tests
+test live_conflict_keeps_host_and_saves_local_conflict_copy ... ok
+test live_local_first_pushes_sha256_diff_and_skips_excluded_dirs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests\p3_04_sync_unit_tests.rs (target\debug\build\ac-backend/cb734cdf47d925d0\out\p3_04_sync_unit_tests-cb734cdf47d925d0.exe)
+
+running 3 tests
+test exclusions_cover_heavy_dirs_git_objects_manifest_and_conflict_copies ... ok
+test sha256sum_output_parser_handles_text_binary_and_escaped_names ... ok
+test plan_classifies_three_way_changes_with_host_precedence ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

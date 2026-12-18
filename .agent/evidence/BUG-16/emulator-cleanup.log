@@ -1,0 +1,27 @@
+== before
+ac_stage
+bug16_tests
+dalvik-cache
+bug16
+cache
+db
+home
+profileInstalled
+run
+settings.json
+spike_proot
+tmp
+usr
+rm tmp rc=0
+rm app rc=0
+== after
+dalvik-cache
+cache
+db
+home
+profileInstalled
+run
+settings.json
+tmp
+usr
+leftover node/proot/sleep300=0

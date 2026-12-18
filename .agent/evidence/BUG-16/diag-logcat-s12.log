@@ -1,0 +1,11 @@
+12-18 10:08:51.779 I/S12_VITE_HMR(12617): P210_VITE_READY port5173_connect=true procNetTcpReadable=false
+12-18 10:08:54.529 I/S12_VITE_HMR(12617): P210_HMR_BEFORE text=HMR_V1 keep=kept-1797563334529
+12-18 10:08:58.543 I/S12_VITE_HMR(12617): P210_HMR_AFTER text=HMR_V2 keep=kept-1797563334529 hmrApplied=1
+12-18 10:09:02.890 I/S12_VITE_HMR(12617): P210_VITE_LOG_HMR lines=1 3:08:58 AM [vite] (client) hmr update /main.js
+12-18 10:09:02.892 I/S12_VITE_HMR(12617): BUG16_PS stage=before n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+12-18 10:09:12.895 I/S12_VITE_HMR(12617): BUG16_PS stage=after_sigterm_10s graceful=false n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+12-18 10:09:12.896 I/S12_VITE_HMR(12617): BUG16_SIG stage=after_sigterm pid=12680 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+12-18 10:09:17.900 I/S12_VITE_HMR(12617): BUG16_PS stage=after_destroyForcibly_5s n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+12-18 10:09:17.901 I/S12_VITE_HMR(12617): BUG16_SIG stage=after_destroyForcibly pid=12680 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+12-18 10:09:18.003 I/S12_VITE_HMR(12617): BUG16_OSKILL pid=12680 result=ok exited=true n=3 [12683/1/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+12-18 10:09:18.003 I/S12_VITE_HMR(12617): P210_VITE_STOPPED graceful=false alive=false

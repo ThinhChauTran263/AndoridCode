@@ -1,0 +1,13 @@
+ok     - allowlist: Kotlin bridge DEFAULT_PREFIX constant is accepted
+ok     - allowlist: Rust termux/mod.rs prefix/home/projects constants are accepted
+ok     - allowlist: audit report upstreamPath line is accepted
+ok     - rule: same constant in a different Kotlin file is still caught
+ok     - rule: same constant in the play flavor copy of the bridge is still caught
+ok     - rule: different com.termux path inside the allowlisted bridge file is still caught
+ok     - rule: different com.termux path inside allowlisted mod.rs is still caught
+ok     - rule: Rust constant copied into another crate is still caught
+ok     - rule: hardcoded com.termux path in app source is caught
+ok     - rule: isolation keyword in another json file is still caught (allowlist is file-bound)
+ok     - rule: isolation keyword on a different line of the report is still caught
+ok     - baseline: clean repo passes
+12 case(s), 0 failure(s).

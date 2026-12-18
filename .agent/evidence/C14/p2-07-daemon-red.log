@@ -1,0 +1,22 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error[E0599]: no method named `provision_proot` found for struct `Arc<CoreDaemon>` in the current scope
+   --> crates\ac-daemon\tests\c14_p2_07_proot_wiring_tests.rs:137:10
+    |
+136 |     daemon
+137 |         .provision_proot(registry_with_debian(), "library/debian", "trixie-slim")
+    |          ^^^^^^^^^^^^^^^ method not found in `Arc<CoreDaemon>`
+
+error[E0599]: no method named `provision_proot_for_flavor` found for struct `Arc<CoreDaemon>` in the current scope
+   --> crates\ac-daemon\tests\c14_p2_07_proot_wiring_tests.rs:173:10
+    |
+172 |     let err = daemon
+173 |         .provision_proot_for_flavor(
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^ method not found in `Arc<CoreDaemon>`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ac-daemon` (test "c14_p2_07_proot_wiring_tests") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+EXIT_CODE=101

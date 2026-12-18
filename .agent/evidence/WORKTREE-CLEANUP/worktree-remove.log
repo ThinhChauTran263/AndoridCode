@@ -1,0 +1,20 @@
+REMOVED rc=0 swarm/audit D:/VibeCodeProject/AndroidCode/.worktrees/swarm-audit
+REMOVED rc=0 swarm/bug67 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-bug67
+REMOVED rc=0 swarm/bug8 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-bug8
+REMOVED rc=0 swarm/c2 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2
+REMOVED rc=0 swarm/clippy D:/VibeCodeProject/AndroidCode/.worktrees/swarm-clippy
+REMOVED rc=0 swarm/p2-04 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-04
+REMOVED rc=0 swarm/p2-05 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-05
+REMOVED rc=0 swarm/p2-09 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09
+REMOVED rc=0 swarm/p2-10 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-10
+REMOVED rc=0 swarm/p3-01 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-01
+REMOVED rc=0 swarm/p3-03 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03
+REMOVED rc=0 swarm/p3-04 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-04
+REMOVED rc=0 swarm/p3-05 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-05
+REMOVED rc=0 swarm/p301 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p301
+REMOVED rc=0 swarm/p4-01 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p4-01
+SKIP_DIRTY(1) swarm/p4-02 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p4-02
+REMOVED rc=0 swarm/p4-03 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p4-03
+REMOVED rc=0 swarm/p4-03b D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p4-03b
+REMOVED rc=0 swarm/proot-chain D:/VibeCodeProject/AndroidCode/.worktrees/swarm-proot-chain
+SKIP_DIRTY(11) swarm/ui D:/VibeCodeProject/AndroidCode/.worktrees/swarm-ui

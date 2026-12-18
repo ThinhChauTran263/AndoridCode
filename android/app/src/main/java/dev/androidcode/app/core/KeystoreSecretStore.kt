@@ -212,20 +212,32 @@ class KeystoreSecretStore(context: Context) {
         }
     }
 
+    /** Provisions (once) and pushes the SSH key-store master secret to the daemon as `ssh:master`. */
+    fun ensureSshMasterAndPush(): Int = SshMasterSecret.ensureAndPush(
+        has = { hasSecret(SshMasterSecret.REF) },
+        put = { ref, chars -> putSecret(ref, chars) },
+        push = { ref -> pushSecretToNative(ref) },
+    )
+
     fun pushAllSecretsToNative(): Int {
         var pushed = 0
         for (ref in listCredentialRefs()) {
+            // The master file name is sanitized (`ssh_master`); it is pushed below under its real ref.
+            if (SshMasterSecret.isMasterFileRef(ref)) continue
             val code = pushSecretToNative(ref)
             if (code == CoreNativeBridge.RESULT_OK) {
                 pushed++
             }
+        }
+        if (ensureSshMasterAndPush() == CoreNativeBridge.RESULT_OK) {
+            pushed++
         }
         return pushed
     }
 
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        private const val KEY_ALIAS = "dev.androidcode.app.secrets.aes256gcm"
+        private val KEY_ALIAS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.secrets.aes256gcm"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
         private const val SECRET_DIR_NAME = "keystore_secrets"

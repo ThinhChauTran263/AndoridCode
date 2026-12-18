@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use ac_backend::{
     AndroidRuntimePaths, BackendError, BackendKind as CoreBackendKind, CommandSpec,
-    KiriContainerConfig, LocalKiriBackend, PackInstaller, PackManifest, ProcessLimits,
+    KiriContainerConfig, LocalKiriBackend, ProcessLimits,
 };
 use ac_daemon::CoreDaemon;
 use ac_protocol::v1::{
@@ -15,12 +15,12 @@ use ac_protocol::v1::{
     ServerEnvelope, SessionCreateRequest, SubscribeRequest, WorkspaceCreateRequest,
 };
 use ac_protocol::{read_frame, write_frame, PROTOCOL_VERSION};
-use base64::Engine;
-use ed25519_dalek::{Signer, SigningKey};
-use sha2::{Digest, Sha256};
+use ed25519_dalek::SigningKey;
 use tempfile::TempDir;
 use tokio::net::{TcpListener, TcpStream};
 use tokio_util::sync::CancellationToken;
+
+mod pack_wire_common;
 
 fn create_mock_kiri(dir: &Path) -> PathBuf {
     #[cfg(windows)]
@@ -138,30 +138,11 @@ async fn daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri(
         .expect("resolve local");
     assert_eq!(be_lp.kind(), CoreBackendKind::LocalPack);
 
-    // 2. Verify AvfLinux routes to real LocalKiriBackend and executes mock kiri script
-    let (rec_avf, be_avf) = daemon
+    // 2. Verify AvfLinux stays on AvfLinux and is NEVER redirected to deprecated LocalKiri (I-10)
+    let (_rec_avf, be_avf) = daemon
         .resolve_workspace_backend(&ws_avf_info.id)
         .expect("resolve avf");
-    assert_eq!(be_avf.kind(), CoreBackendKind::LocalKiri);
-    let out = be_avf
-        .exec_command(
-            CommandSpec {
-                program: "npm".into(),
-                args: vec!["test".into()],
-                cwd: PathBuf::from(&rec_avf.root_path),
-                extra_env: BTreeMap::new(),
-                timeout: Duration::from_secs(10),
-                limits: ProcessLimits::default(),
-            },
-            CancellationToken::new(),
-        )
-        .await
-        .expect("avf kiri exec");
-    assert_eq!(out.exit_code, 0);
-    assert!(out.stdout.contains("DAEMON_KIRI_RAN=run --rm -v"));
-    assert!(out.stdout.contains("--network=none"));
-    assert!(out.stdout.contains("--memory=256m"));
-    assert!(out.stdout.contains("npm test"));
+    assert_eq!(be_avf.kind(), CoreBackendKind::AvfLinux);
 
     // 3. Verify unconfigured RemoteSsh fails closed (NEVER silently executes on LocalPack)
     let (rec_ssh, be_ssh) = daemon
@@ -204,18 +185,19 @@ async fn daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri(
         other => panic!("expected GIT_ERROR for unconfigured RemoteSsh, got {other:?}"),
     }
 
-    // 4. Verify daemon exposes live backend & Kiri diagnostic info
+    // 4. Verify daemon exposes live backend diagnostics and marks LocalKiri unavailable (I-10)
     let statuses = daemon.probe_backends().await;
+    #[allow(deprecated)]
     let kiri_st = statuses
         .iter()
         .find(|s| s.kind == CoreBackendKind::LocalKiri)
         .expect("LocalKiri status");
-    assert!(kiri_st.available);
-    assert!(kiri_st.version_or_detail.contains("kiri 1.2.0-daemon-mock"));
+    assert!(!kiri_st.available);
+    assert!(kiri_st.version_or_detail.contains("Deprecated"));
 
     let diag_json = daemon.backend_diagnostics_json().await;
     assert!(diag_json.contains("local_kiri"));
-    assert!(diag_json.contains("kiri 1.2.0-daemon-mock"));
+    assert!(diag_json.contains("Deprecated"));
 }
 
 #[tokio::test]
@@ -290,9 +272,9 @@ async fn daemon_concurrent_ensure_session_handle_spawns_single_actor() {
     for _ in 0..8 {
         let d = Arc::clone(&daemon);
         let sid = sess.id.clone();
-        tasks.push(tokio::spawn(async move {
-            d.ensure_session_handle(&sid).await
-        }));
+        tasks.push(tokio::spawn(
+            async move { d.ensure_session_handle(&sid).await },
+        ));
     }
     for t in tasks {
         t.await.expect("join").expect("ensure handle");
@@ -428,7 +410,12 @@ async fn daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_heal
     let mut help_delta_count = 0usize;
     let deadline = tokio::time::Instant::now() + Duration::from_millis(600);
     while tokio::time::Instant::now() < deadline {
-        match tokio::time::timeout(Duration::from_millis(120), read_frame::<_, ServerEnvelope>(&mut stream)).await {
+        match tokio::time::timeout(
+            Duration::from_millis(120),
+            read_frame::<_, ServerEnvelope>(&mut stream),
+        )
+        .await
+        {
             Ok(Ok(env)) => {
                 if let Some(server_envelope::Payload::SessionEvent(se)) = env.payload {
                     if let Some(session_event::Detail::AssistantDelta(ad)) = se.detail {
@@ -462,7 +449,10 @@ async fn daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_heal
     .await
     .expect("hello2");
     let ack2: ServerEnvelope = read_frame(&mut stream2).await.expect("ack2");
-    assert!(matches!(ack2.payload, Some(server_envelope::Payload::HelloAck(_))));
+    assert!(matches!(
+        ack2.payload,
+        Some(server_envelope::Payload::HelloAck(_))
+    ));
 
     daemon.shutdown_sessions().await;
     shutdown.cancel();
@@ -527,17 +517,14 @@ async fn daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_
 
     let arch_path = tmp.path().join("base.tar.zst");
     std::fs::write(&arch_path, b"dummy").expect("arch");
-    let mut manifest = PackManifest {
-        pack_name: "base".into(),
-        version: "1.0.0".into(),
-        abi: "arm64-v8a".into(),
-        sha256: hex::encode(Sha256::digest(b"dummy")),
-        ed25519_signature_b64: String::new(),
-        download_url: arch_path.to_string_lossy().into_owned(),
-        size_bytes: 5,
-    };
-    let sig = signing_key.sign(&PackInstaller::canonical_signing_payload(&manifest));
-    manifest.ed25519_signature_b64 = base64::engine::general_purpose::STANDARD.encode(sig.to_bytes());
+    let manifest = pack_wire_common::signed_descriptor(
+        &signing_key,
+        "base",
+        "1.0.0",
+        b"dummy",
+        &arch_path.to_string_lossy(),
+        5,
+    );
     let manifest_path = tmp.path().join("base-manifest.json");
     std::fs::write(
         &manifest_path,

@@ -1,10 +1,10 @@
 //! Authenticated loopback-only WebSocket RPC server (`ZCodeBridgeServer`)
 //! implementing `@zcode/rpc` `SocketProtocol` + `ChannelServer` over `ws://127.0.0.1:<port>?token=<secret>`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use anyhow::Context;
@@ -67,13 +67,37 @@ impl Default for BridgeServerConfig {
 pub struct BridgeHandle {
     /// Bound loopback TCP port.
     pub port: u16,
-    /// Secret authentication token required in `?token=<secret>`.
+    /// Secret authentication token required in `?token=<secret>` or `Authorization: Bearer <secret>`.
     pub token: String,
     /// Cooperative shutdown token stopping the accept loop and all active connections.
     pub shutdown: CancellationToken,
+    /// Origins explicitly rejected by `ws_bridge` (e.g. active Tier 0 `PreviewHost` origins — P1-11).
+    blocked_origins: Arc<RwLock<HashSet<String>>>,
 }
 
 impl BridgeHandle {
+    /// Registers an origin (such as `http://127.0.0.1:<preview-port>`) to be rejected by `ws_bridge`.
+    pub fn block_preview_origin(&self, origin: impl Into<String>) {
+        let norm = origin
+            .into()
+            .trim()
+            .trim_end_matches('/')
+            .to_ascii_lowercase();
+        if !norm.is_empty() {
+            if let Ok(mut guard) = self.blocked_origins.write() {
+                guard.insert(norm);
+            }
+        }
+    }
+
+    /// Removes a previously blocked preview origin.
+    pub fn unblock_preview_origin(&self, origin: &str) {
+        let norm = origin.trim().trim_end_matches('/').to_ascii_lowercase();
+        if let Ok(mut guard) = self.blocked_origins.write() {
+            guard.remove(&norm);
+        }
+    }
+
     /// Format the authenticated loopback WebSocket URL for `@zcode/client`'s `connectViaWebSocket`.
     pub fn ws_url(&self) -> String {
         format!("ws://127.0.0.1:{}/?token={}", self.port, self.token)
@@ -138,13 +162,18 @@ impl ZCodeBridgeServer {
         };
         let shutdown = CancellationToken::new();
         let router = ChannelRouter::new(backend);
+        let blocked_origins = Arc::new(RwLock::new(HashSet::new()));
 
         let accept_token = Arc::new(token.clone());
         let accept_shutdown = shutdown.clone();
+        let accept_blocked = Arc::clone(&blocked_origins);
         let max_payload = config.max_frame_payload_bytes;
 
         tokio::spawn(async move {
-            info!(port = bound_addr.port(), "ac-zcode-bridge WS server listening on 127.0.0.1");
+            info!(
+                port = bound_addr.port(),
+                "ac-zcode-bridge WS server listening on 127.0.0.1"
+            );
             loop {
                 tokio::select! {
                     _ = accept_shutdown.cancelled() => {
@@ -161,6 +190,7 @@ impl ZCodeBridgeServer {
                                 let conn_token = Arc::clone(&accept_token);
                                 let conn_router = router.clone();
                                 let conn_shutdown = accept_shutdown.child_token();
+                                let conn_blocked = Arc::clone(&accept_blocked);
                                 tokio::spawn(async move {
                                     if let Err(err) = handle_connection(
                                         stream,
@@ -168,6 +198,7 @@ impl ZCodeBridgeServer {
                                         conn_router,
                                         conn_shutdown,
                                         max_payload,
+                                        conn_blocked,
                                     ).await {
                                         debug!(%peer_addr, error = %err, "WS bridge connection closed");
                                     }
@@ -186,6 +217,7 @@ impl ZCodeBridgeServer {
             port: bound_addr.port(),
             token,
             shutdown,
+            blocked_origins,
         })
     }
 }
@@ -264,6 +296,36 @@ fn hex_val(b: u8) -> Option<u8> {
     }
 }
 
+/// Returns true iff `origin` belongs to an untrusted preview surface (opaque `null`,
+/// loopback `http://127.0.0.1:<port>` / `http://[::1]:<port>` preview host, or an explicitly
+/// registered blocked origin — Design Doc §1.8, P1-11).
+pub fn is_blocked_preview_origin(origin: &str, blocked_origins: &HashSet<String>) -> bool {
+    let norm = origin.trim().trim_end_matches('/').to_ascii_lowercase();
+    if norm.is_empty() {
+        return false;
+    }
+    if norm == "null" || blocked_origins.contains(&norm) {
+        return true;
+    }
+    norm.starts_with("http://127.0.0.1:")
+        || norm == "http://127.0.0.1"
+        || norm.starts_with("http://[::1]:")
+        || norm == "http://[::1]"
+}
+
+fn forbidden_origin_response() -> ErrorResponse {
+    let body = "Forbidden Origin".to_string();
+    let mut resp = HttpResponse::new(Some(body));
+    *resp.status_mut() = StatusCode::FORBIDDEN;
+    if let Ok(len) = "16".parse() {
+        resp.headers_mut().insert("Content-Length", len);
+    }
+    if let Ok(close) = "close".parse() {
+        resp.headers_mut().insert("Connection", close);
+    }
+    resp
+}
+
 fn unauthorized_response() -> ErrorResponse {
     let body = "Unauthorized".to_string();
     let mut resp = HttpResponse::new(Some(body));
@@ -310,7 +372,10 @@ impl ConnectionState {
                 return false;
             }
         };
-        let msg_id = self.outgoing_msg_id.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+        let msg_id = self
+            .outgoing_msg_id
+            .fetch_add(1, Ordering::Relaxed)
+            .wrapping_add(1);
         let ack = self.incoming_ack_id.load(Ordering::Relaxed);
         let frame = ProtocolMessage::regular(msg_id, ack, payload);
         self.send_protocol_frame(&frame).await
@@ -369,13 +434,16 @@ async fn handle_connection(
     router: ChannelRouter,
     conn_cancel: CancellationToken,
     max_frame_payload_bytes: usize,
+    blocked_origins: Arc<RwLock<HashSet<String>>>,
 ) -> anyhow::Result<()> {
     let mut peek_buf = [0u8; 40];
-    if let Ok(Ok(n)) = tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.peek(&mut peek_buf)).await
+    if let Ok(Ok(n)) =
+        tokio::time::timeout(HTTP_HEADER_READ_TIMEOUT, stream.peek(&mut peek_buf)).await
     {
         let head = &peek_buf[..n];
         if head.starts_with(b"GET /local-preview/") || head.starts_with(b"HEAD /local-preview/") {
-            return handle_local_preview_http(stream, expected_token, router).await;
+            return handle_local_preview_http(stream, expected_token, router, blocked_origins)
+                .await;
         }
         if head.starts_with(b"GET /oauth/callback") {
             return handle_oauth_callback_http(stream, router).await;
@@ -386,10 +454,26 @@ async fn handle_connection(
     }
 
     let expected = Arc::clone(&expected_token);
-    let ws_stream = tokio_tungstenite::accept_hdr_async(
-        stream,
-        move |req: &Request, response: Response| {
-            let provided = extract_query_token(req.uri().query());
+    let blocked_for_ws = Arc::clone(&blocked_origins);
+    let ws_stream =
+        tokio_tungstenite::accept_hdr_async(stream, move |req: &Request, response: Response| {
+            if let Some(origin) = req.headers().get("origin").and_then(|v| v.to_str().ok()) {
+                let blocked_set = blocked_for_ws.read().map(|g| g.clone()).unwrap_or_default();
+                if is_blocked_preview_origin(origin, &blocked_set) {
+                    return Err(forbidden_origin_response());
+                }
+            }
+
+            let bearer_tok = req
+                .headers()
+                .get("authorization")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|h| {
+                    h.strip_prefix("Bearer ")
+                        .or_else(|| h.strip_prefix("bearer "))
+                })
+                .map(|s| s.trim().to_string());
+            let provided = bearer_tok.or_else(|| extract_query_token(req.uri().query()));
             match provided {
                 Some(ref candidate)
                     if constant_time_eq(candidate.as_bytes(), expected.as_bytes()) =>
@@ -398,15 +482,18 @@ async fn handle_connection(
                 }
                 _ => Err(unauthorized_response()),
             }
-        },
-    )
-    .await
-    .context("WebSocket upgrade failed or rejected")?;
+        })
+        .await
+        .context("WebSocket upgrade failed or rejected")?;
 
     let (mut ws_sink, mut ws_rx) = ws_stream.split();
     let (out_tx, mut out_rx) = mpsc::channel::<Message>(OUTGOING_QUEUE_CAPACITY);
 
-    let state = Arc::new(ConnectionState::new(router, out_tx.clone(), conn_cancel.clone()));
+    let state = Arc::new(ConnectionState::new(
+        router,
+        out_tx.clone(),
+        conn_cancel.clone(),
+    ));
 
     let writer_cancel = conn_cancel.clone();
     let writer_task = tokio::spawn(async move {
@@ -506,7 +593,9 @@ async fn handle_protocol_frame(state: &Arc<ConnectionState>, frame: ProtocolMess
         }
         ProtocolMessageType::KeepAlive => {
             let ack = state.incoming_ack_id.load(Ordering::Relaxed);
-            let _ = state.send_protocol_frame(&ProtocolMessage::keep_alive(ack)).await;
+            let _ = state
+                .send_protocol_frame(&ProtocolMessage::keep_alive(ack))
+                .await;
             true
         }
         ProtocolMessageType::Ack => true,
@@ -802,6 +891,7 @@ async fn handle_local_preview_http(
     mut stream: TcpStream,
     expected_token: Arc<String>,
     router: ChannelRouter,
+    blocked_origins: Arc<RwLock<HashSet<String>>>,
 ) -> anyhow::Result<()> {
     let mut raw = Vec::with_capacity(1024);
     let mut chunk = [0u8; 1024];
@@ -824,6 +914,20 @@ async fn handle_local_preview_http(
     };
 
     let header_text = String::from_utf8_lossy(&raw[..header_end]);
+    for line in header_text.lines().skip(1) {
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("origin") {
+                let blocked_set = blocked_origins
+                    .read()
+                    .map(|g| g.clone())
+                    .unwrap_or_default();
+                if is_blocked_preview_origin(v.trim(), &blocked_set) {
+                    write_http_error(&mut stream, 403, "Forbidden", "Forbidden Origin").await?;
+                    return Ok(());
+                }
+            }
+        }
+    }
     let request_line = header_text.lines().next().unwrap_or_default();
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or_default();
@@ -883,7 +987,11 @@ async fn handle_local_preview_http(
     }
     let clean_rel_path = clean_segments.join("/");
 
-    match router.backend().read_local_preview_file(&clean_rel_path).await {
+    match router
+        .backend()
+        .read_local_preview_file(&clean_rel_path)
+        .await
+    {
         Ok(Some(file)) => {
             let header = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n",

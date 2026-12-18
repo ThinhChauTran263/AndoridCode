@@ -1,0 +1,8 @@
+lib/arm64-v8a/libandroid-shmem.so
+lib/arm64-v8a/libproot-loader.so
+lib/arm64-v8a/libproot.so
+lib/arm64-v8a/libtalloc.so
+lib/x86_64/libandroid-shmem.so
+lib/x86_64/libproot-loader.so
+lib/x86_64/libproot.so
+lib/x86_64/libtalloc.so

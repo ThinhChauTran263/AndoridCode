@@ -1,0 +1,8 @@
+84475798e07c8174dbbfaec70a827fdb02f19ffa69a589380c13e7507fd0e731 *android/app/src/sideload/jniLibs/arm64-v8a/libandroid-shmem.so
+1da54355333cca3fb6ee10e3b82a24df24fb230c99241ce83809bf9e240609b5 *android/app/src/sideload/jniLibs/arm64-v8a/libproot-loader.so
+cc40ca2e090178eee6a5a2fa59105cf394e8c83230315abc8aa2aacc56136826 *android/app/src/sideload/jniLibs/arm64-v8a/libproot.so
+742b438c4d09e276985a61d44164c9de207b6d8cc268f3018cb3001961bcb309 *android/app/src/sideload/jniLibs/arm64-v8a/libtalloc.so
+092926060298acd3778e6239033d7aef1280dcb59aebe021a3719612e6a3465f *android/app/src/sideload/jniLibs/x86_64/libandroid-shmem.so
+a836b0569c84b1661333d16bacf6b396ff08fea816a5c936a82e08ddeeca8341 *android/app/src/sideload/jniLibs/x86_64/libproot-loader.so
+bc4c680b50eb67b304bcd0f7325b06dc236d2745da8e47b8e061eba4f2f3efd6 *android/app/src/sideload/jniLibs/x86_64/libproot.so
+7fa6722a4320495b1b85832fc7fd02de0cb367b45f116c1921b2830a6936da90 *android/app/src/sideload/jniLibs/x86_64/libtalloc.so

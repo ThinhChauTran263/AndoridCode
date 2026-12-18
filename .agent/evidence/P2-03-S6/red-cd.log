@@ -1,0 +1,38 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.06s
+     Running tests\p2_03_remote_cd_tests.rs (target\debug\build\ac-agent/13ba33b3a56b3c31\out\p2_03_remote_cd_tests-13ba33b3a56b3c31.exe)
+
+running 2 tests
+test remote_caps_expose_cd ... FAILED
+test live_remote_cd_validates_on_host_and_scopes_relative_paths ... FAILED
+
+failures:
+
+---- remote_caps_expose_cd stdout ----
+
+thread 'remote_caps_expose_cd' (34116) panicked at crates\ac-agent\tests\p2_03_remote_cd_tests.rs:165:5:
+cd must be remote_safe after P2-03 slice 6b
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- live_remote_cd_validates_on_host_and_scopes_relative_paths stdout ----
+
+thread 'live_remote_cd_validates_on_host_and_scopes_relative_paths' (32740) panicked at crates\ac-agent\tests\p2_03_remote_cd_tests.rs:199:5:
+cd sub failed: backend error [UnsupportedOnRemoteWorkspace]: UnsupportedOnRemoteWorkspace: tool 'cd' requires local workspace filesystem (Capabilities::LOCAL_FS) and is not supported on this remote workspace yet
+
+
+failures:
+    live_remote_cd_validates_on_host_and_scopes_relative_paths
+    remote_caps_expose_cd
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_cd_tests`

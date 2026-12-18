@@ -49,23 +49,22 @@ use ac_zcode_bridge::{
     CommandKey, CommandQueryItem, CommandQueryLookupResult, CommandResult, CommandsQueryResult,
     ContextWindowUsage, ConversationDelta, ConversationRow, ConversationSnapshot,
     ConversationSubscribeAck, ConversationTopicFrame, CumulativeUsage, DiffHunk,
-    EndedSubagentSummary, EventStream, FileChangeItem, FileChangesState, FileDiffEntry, FollowupMode, GoalState,
-    GoalVerification, HelloMessage, InputAcceptedDetail, InputDeliveryKind,
-    InteractionAutoResolution, LocalPreviewFile, PendingInteraction, PendingInteractionPayload,
-    PlanItem,
-    PlanItemStatus, PlanState, QueueState, ReasoningState, ResolvedByInfo, RowActions, RpcError,
-    RpcValue, RunningSubagentSummary, SessionActionAvailability, SessionConfigState,
-    SessionControl, SessionErrorInfo, SessionErrorSource, SessionMetaState, SessionPhase,
-    SessionSummary, SessionUsageState, SessionsIndexDelta, SessionsIndexSnapshot,
-    SessionsIndexTopicFrame, StatePatch, StreamablePath, SubagentProjectionState,
-    SubagentStopControl, SubscribeAck, SubscribeMode, TitleSource, ToolCallStatus, ToolOutput,
-    ToolResultDisplay, TopicFrameDeliveryKind, TopicFramePayload, TopicWireFrame,
-    TurnFileChangesSummary, TurnState, UserInputOptionPayload, UserInputQuestionPayload,
-    V4Builders, V4ConversationFileChangesResult, V4ConversationResyncResult,
-    V4ConversationRowsRangeResult, V4ConversationSubscribeResult, V4SessionsIndexSubscribeResult,
-    V4WorkspaceConfigSubscribeResult, WorkspaceAdmissionState, WorkspaceConfigOption,
-    WorkspaceConfigSelectValue, WorkspaceConfigSnapshot, WorkspaceConfigState,
-    WorkspaceConfigTopicFrame, WorkspaceSlashCommand, ZCodeBridgeBackend,
+    EndedSubagentSummary, EventStream, FileChangeItem, FileChangesState, FileDiffEntry,
+    FollowupMode, GoalState, GoalVerification, HelloMessage, InputAcceptedDetail,
+    InputDeliveryKind, InteractionAutoResolution, LocalPreviewFile, PendingInteraction,
+    PendingInteractionPayload, PlanItem, PlanItemStatus, PlanState, QueueState, ReasoningState,
+    ResolvedByInfo, RowActions, RpcError, RpcValue, RunningSubagentSummary,
+    SessionActionAvailability, SessionConfigState, SessionControl, SessionErrorInfo,
+    SessionErrorSource, SessionMetaState, SessionPhase, SessionSummary, SessionUsageState,
+    SessionsIndexDelta, SessionsIndexSnapshot, SessionsIndexTopicFrame, StatePatch, StreamablePath,
+    SubagentProjectionState, SubagentStopControl, SubscribeAck, SubscribeMode, TitleSource,
+    ToolCallStatus, ToolOutput, ToolResultDisplay, TopicFrameDeliveryKind, TopicFramePayload,
+    TopicWireFrame, TurnFileChangesSummary, TurnState, UserInputOptionPayload,
+    UserInputQuestionPayload, V4Builders, V4ConversationFileChangesResult,
+    V4ConversationResyncResult, V4ConversationRowsRangeResult, V4ConversationSubscribeResult,
+    V4SessionsIndexSubscribeResult, V4WorkspaceConfigSubscribeResult, WorkspaceAdmissionState,
+    WorkspaceConfigOption, WorkspaceConfigSelectValue, WorkspaceConfigSnapshot,
+    WorkspaceConfigState, WorkspaceConfigTopicFrame, WorkspaceSlashCommand, ZCodeBridgeBackend,
     DEFAULT_EVENT_CHANNEL_CAPACITY, PROTOCOL_V4_MAX_FRAME_BYTES, PROTOCOL_V4_ROWS_RANGE_MAX_LIMIT,
     V4_PROJECTION_PROTOCOL_VERSION,
 };
@@ -333,9 +332,8 @@ fn derive_concise_session_title(prompt: &str, now_ms: i64) -> String {
     if first_line.is_empty() {
         return ac_agent::ported_engines::normalize_session_title_with_fallback("", 72, now_ms);
     }
-    let normalized = ac_agent::ported_engines::normalize_session_title_with_fallback(
-        first_line, 72, now_ms,
-    );
+    let normalized =
+        ac_agent::ported_engines::normalize_session_title_with_fallback(first_line, 72, now_ms);
     let mut chars = normalized.chars();
     match chars.next() {
         Some(c) if c.is_ascii_lowercase() => {
@@ -560,7 +558,11 @@ fn discover_workspace_hook_declarations(
                         matcher.as_deref().unwrap_or("")
                     );
                     let decl_digest = sha256_hex(decl_key.as_bytes());
-                    let review_item_id = format!("hook-{}-{entry_idx}-{hook_idx}-{}", norm_event.to_ascii_lowercase(), &decl_digest[..12]);
+                    let review_item_id = format!(
+                        "hook-{}-{entry_idx}-{hook_idx}-{}",
+                        norm_event.to_ascii_lowercase(),
+                        &decl_digest[..12]
+                    );
                     if !seen_ids.insert(review_item_id.clone()) {
                         continue;
                     }
@@ -601,7 +603,10 @@ fn discover_workspace_hook_declarations(
                     item.insert("type".to_string(), json!("command"));
                     item.insert("displayName".to_string(), json!(display_name));
                     item.insert("displayCommand".to_string(), json!(cmd));
-                    item.insert("sourcePath".to_string(), json!(full.to_string_lossy().to_string()));
+                    item.insert(
+                        "sourcePath".to_string(),
+                        json!(full.to_string_lossy().to_string()),
+                    );
                     item.insert("resolvedTimeoutMs".to_string(), json!(timeout_ms));
                     item.insert("resolvedMaxOutputBytes".to_string(), json!(65_536u64));
                     item.insert("executionMode".to_string(), json!("foreground"));
@@ -818,7 +823,11 @@ fn scan_saved_workflows_in_dir(dir: &Path, scope: &str) -> (Vec<Value>, Vec<Valu
         })
         .collect();
     files.sort();
-    let normalized_scope = if scope == "global" { "global" } else { "project" };
+    let normalized_scope = if scope == "global" {
+        "global"
+    } else {
+        "project"
+    };
     for path in files {
         let path_str = path.to_string_lossy().to_string();
         let stem = path
@@ -830,10 +839,7 @@ fn scan_saved_workflows_in_dir(dir: &Path, scope: &str) -> (Vec<Value>, Vec<Valu
         match std::fs::read_to_string(&path) {
             Ok(raw) => {
                 let parsed = parse_skill_frontmatter(&raw);
-                let name = parsed
-                    .name
-                    .filter(|s| !s.trim().is_empty())
-                    .unwrap_or(stem);
+                let name = parsed.name.filter(|s| !s.trim().is_empty()).unwrap_or(stem);
                 if name.trim().is_empty() {
                     invalid.push(json!({ "path": path_str, "reason": "missing_name" }));
                     continue;
@@ -1002,7 +1008,10 @@ fn default_zcode_source() -> String {
 
 fn normalize_mcp_source(raw: &str) -> &str {
     let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("zcode") || trimmed.eq_ignore_ascii_case("mcp") {
+    if trimmed.is_empty()
+        || trimmed.eq_ignore_ascii_case("zcode")
+        || trimmed.eq_ignore_ascii_case("mcp")
+    {
         "zcodeagentmcp"
     } else {
         trimmed
@@ -1259,7 +1268,13 @@ impl ZCodeBridgeState {
         let checksum = format!("sha256:{digest}");
         let safe_session: String = session_id
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .take(64)
             .collect();
         let dir = self.attachments_dir().join(if safe_session.is_empty() {
@@ -1270,7 +1285,11 @@ impl ZCodeBridgeState {
         std::fs::create_dir_all(&dir)
             .map_err(|e| RpcError::internal(format!("create attachments dir: {e}")))?;
 
-        let att_ref = format!("att-{}-{}", safe_session.chars().take(16).collect::<String>(), &digest[..16]);
+        let att_ref = format!(
+            "att-{}-{}",
+            safe_session.chars().take(16).collect::<String>(),
+            &digest[..16]
+        );
         let blob_path = dir.join(format!("{att_ref}.bin"));
         let meta_path = dir.join(format!("{att_ref}.meta.json"));
         std::fs::write(&blob_path, bytes)
@@ -1294,7 +1313,11 @@ impl ZCodeBridgeState {
         Ok(meta)
     }
 
-    fn find_committed_attachment(&self, session_id: &str, att_ref: &str) -> Option<CommittedAttachmentMeta> {
+    fn find_committed_attachment(
+        &self,
+        session_id: &str,
+        att_ref: &str,
+    ) -> Option<CommittedAttachmentMeta> {
         if let Ok(map) = self.committed_attachments.lock() {
             if let Some(meta) = map.get(att_ref) {
                 return Some(meta.clone());
@@ -1302,12 +1325,22 @@ impl ZCodeBridgeState {
         }
         let safe_session: String = session_id
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .take(64)
             .collect();
         let meta_path = self
             .attachments_dir()
-            .join(if safe_session.is_empty() { "global" } else { &safe_session })
+            .join(if safe_session.is_empty() {
+                "global"
+            } else {
+                &safe_session
+            })
             .join(format!("{att_ref}.meta.json"));
         if let Ok(raw) = std::fs::read(&meta_path) {
             if let Ok(meta) = serde_json::from_slice::<CommittedAttachmentMeta>(&raw) {
@@ -1341,11 +1374,7 @@ impl ZCodeBridgeState {
     ) -> Vec<PromptAttachment> {
         let mut out = Vec::new();
         for item in refs {
-            let ref_str = item
-                .get("ref")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .trim();
+            let ref_str = item.get("ref").and_then(Value::as_str).unwrap_or("").trim();
             if ref_str.is_empty() {
                 continue;
             }
@@ -1871,9 +1900,12 @@ fn extract_model_config_overrides(cfg: &Value) -> ParsedModelOverrides {
         .pointer("/optionSpecs/reasoningLevel/values")
         .and_then(Value::as_array)
         .map(|arr| {
-            arr.iter()
-                .filter_map(Value::as_str)
-                .any(|v| !matches!(v.trim().to_ascii_lowercase().as_str(), "" | "disabled" | "off" | "none"))
+            arr.iter().filter_map(Value::as_str).any(|v| {
+                !matches!(
+                    v.trim().to_ascii_lowercase().as_str(),
+                    "" | "disabled" | "off" | "none"
+                )
+            })
         })
         .or_else(|| cfg.get("supportsReasoning").and_then(Value::as_bool))
         .or_else(|| cfg.pointer("/reasoning/enabled").and_then(Value::as_bool));
@@ -1900,7 +1932,11 @@ fn infer_mcp_transport_from_config(cfg: &Value) -> &'static str {
         Some("http" | "streamable_http" | "streamable-http") => "http",
         Some("stdio") => "stdio",
         _ => {
-            if cfg.get("url").and_then(Value::as_str).is_some_and(|u| !u.trim().is_empty()) {
+            if cfg
+                .get("url")
+                .and_then(Value::as_str)
+                .is_some_and(|u| !u.trim().is_empty())
+            {
                 "http"
             } else {
                 "stdio"
@@ -2204,9 +2240,15 @@ fn build_tool_result_display(
                 .collect();
             return Some(ToolResultDisplay::FileDiffs { files });
         }
-        let file_path = paths.into_iter().next().unwrap_or_else(|| "workspace".to_string());
+        let file_path = paths
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| "workspace".to_string());
         let mut preview_truncated = truncated;
-        if hunks.is_empty() && matches!(raw_tool_name, "write_file" | "Write") && file_path != "workspace" {
+        if hunks.is_empty()
+            && matches!(raw_tool_name, "write_file" | "Write")
+            && file_path != "workspace"
+        {
             let (disk_hunks, disk_trunc) = build_preview_hunk_from_disk(ws_root, &file_path);
             hunks = disk_hunks;
             preview_truncated = preview_truncated || disk_trunc;
@@ -2337,7 +2379,10 @@ impl CoreDaemon {
 
     /// Finds a workspace by ID or root_path; falls back to the first user project
     /// or the hidden conversation home workspace (never auto-seeding sample projects).
-    fn resolve_workspace_for_bridge(&self, hint: Option<&str>) -> Result<WorkspaceRecord, RpcError> {
+    fn resolve_workspace_for_bridge(
+        &self,
+        hint: Option<&str>,
+    ) -> Result<WorkspaceRecord, RpcError> {
         let workspaces = self
             .storage
             .list_workspaces()
@@ -2537,19 +2582,17 @@ impl CoreDaemon {
                 .map(|p| p.id.clone())
                 .or_else(|| clean_provider.map(str::to_string))
                 .unwrap_or_else(|| rec.provider_profile_id.clone());
-            let next_model_id = clean_model
-                .map(str::to_string)
-                .unwrap_or_else(|| {
-                    if next_provider_id != rec.provider_profile_id {
-                        resolved_prof
-                            .as_ref()
-                            .map(|p| p.default_model.clone())
-                            .filter(|m| !m.is_empty())
-                            .unwrap_or_else(|| rec.model_id.clone())
-                    } else {
-                        rec.model_id.clone()
-                    }
-                });
+            let next_model_id = clean_model.map(str::to_string).unwrap_or_else(|| {
+                if next_provider_id != rec.provider_profile_id {
+                    resolved_prof
+                        .as_ref()
+                        .map(|p| p.default_model.clone())
+                        .filter(|m| !m.is_empty())
+                        .unwrap_or_else(|| rec.model_id.clone())
+                } else {
+                    rec.model_id.clone()
+                }
+            });
             let next_ctx_limit = resolved_prof
                 .as_ref()
                 .map(|p| model_context_window(&p.models_json, &next_model_id))
@@ -2720,7 +2763,13 @@ impl CoreDaemon {
 
         if let Ok(Some(existing)) = self.storage.get_session(&session_id) {
             let synced = self
-                .sync_session_provider_and_model(&session_id, provider_hint, model_hint, None, false)
+                .sync_session_provider_and_model(
+                    &session_id,
+                    provider_hint,
+                    model_hint,
+                    None,
+                    false,
+                )
                 .await
                 .unwrap_or(existing);
             return Ok((synced, ws));
@@ -2768,7 +2817,10 @@ impl CoreDaemon {
 
     /// Projects stored `session_events` and `session_todos` from SQLite into a full V4
     /// `ConversationSnapshot` + `(rows, last_seq, next_row_id, pending_interactions)`.
-    fn build_conversation_snapshot(&self, session_id: &str) -> Result<(ConversationSnapshot, u64), RpcError> {
+    fn build_conversation_snapshot(
+        &self,
+        session_id: &str,
+    ) -> Result<(ConversationSnapshot, u64), RpcError> {
         let sess = self
             .storage
             .get_session(session_id)
@@ -2958,7 +3010,8 @@ impl CoreDaemon {
                     }
 
                     if let Some(&h_idx) = turn_header_idx.get(&turn_id) {
-                        if let Some(ConversationRow::TurnHeader(ref mut hdr)) = rows.get_mut(h_idx) {
+                        if let Some(ConversationRow::TurnHeader(ref mut hdr)) = rows.get_mut(h_idx)
+                        {
                             let elapsed = turn_start_ms
                                 .get(&turn_id)
                                 .map(|s| ts.saturating_sub(*s).max(0) as u64)
@@ -3087,7 +3140,8 @@ impl CoreDaemon {
                             }),
                         ));
                     }
-                    if status == ToolCallStatus::Success && is_mutating_file_tool(&tc_ev.tool_name) {
+                    if status == ToolCallStatus::Success && is_mutating_file_tool(&tc_ev.tool_name)
+                    {
                         let touched_paths = {
                             let mut p = extract_mutated_file_paths(&completed_inp, &completed_text);
                             if p.is_empty() {
@@ -3219,7 +3273,8 @@ impl CoreDaemon {
                         state: Some(FileChangesState::Active),
                     };
                     if let Some(&h_idx) = turn_header_idx.get(&turn_id) {
-                        if let Some(ConversationRow::TurnHeader(ref mut hdr)) = rows.get_mut(h_idx) {
+                        if let Some(ConversationRow::TurnHeader(ref mut hdr)) = rows.get_mut(h_idx)
+                        {
                             hdr.file_changes = Some(summary);
                             if cp.files_changed > 0 {
                                 hdr.base.actions = Some(RowActions {
@@ -3256,7 +3311,13 @@ impl CoreDaemon {
                     let title = if !sa.title.trim().is_empty() {
                         sa.title.trim().to_string()
                     } else if !sa.summary.trim().is_empty() {
-                        sa.summary.lines().next().unwrap_or(&display_type).chars().take(72).collect()
+                        sa.summary
+                            .lines()
+                            .next()
+                            .unwrap_or(&display_type)
+                            .chars()
+                            .take(72)
+                            .collect()
                     } else {
                         display_type.clone()
                     };
@@ -3455,7 +3516,10 @@ impl CoreDaemon {
                     });
                     g.status = mapped_status.to_string();
                     g.iteration = gp.iteration.max(1);
-                    if matches!(mapped_status, "paused" | "verified" | "notSatisfied" | "failed") {
+                    if matches!(
+                        mapped_status,
+                        "paused" | "verified" | "notSatisfied" | "failed"
+                    ) {
                         g.active_run_started_at_ms = None;
                     } else if g.active_run_started_at_ms.is_none() {
                         g.active_run_started_at_ms = Some(ts);
@@ -3543,13 +3607,23 @@ impl CoreDaemon {
             .as_ref()
             .map(|p| p.provider_id.clone())
             .filter(|s| !s.is_empty())
-            .or_else(|| saved_cfg.as_ref().and_then(|c| c.provider_id.clone()).filter(|s| !s.is_empty()))
+            .or_else(|| {
+                saved_cfg
+                    .as_ref()
+                    .and_then(|c| c.provider_id.clone())
+                    .filter(|s| !s.is_empty())
+            })
             .unwrap_or_else(|| sess.provider_profile_id.clone());
         let effective_model_id = live_proj
             .as_ref()
             .map(|p| p.model.clone())
             .filter(|s| !s.is_empty())
-            .or_else(|| saved_cfg.as_ref().and_then(|c| c.model_id.clone()).filter(|s| !s.is_empty()))
+            .or_else(|| {
+                saved_cfg
+                    .as_ref()
+                    .and_then(|c| c.model_id.clone())
+                    .filter(|s| !s.is_empty())
+            })
             .unwrap_or_else(|| sess.model_id.clone());
         let (thought_levels, default_thought) =
             self.resolve_session_model_reasoning(&effective_provider_id, &effective_model_id);
@@ -3570,20 +3644,22 @@ impl CoreDaemon {
             .as_ref()
             .map(|p| p.mode.clone())
             .filter(|s| !s.is_empty())
-            .or_else(|| saved_cfg.as_ref().and_then(|c| c.mode.clone()).filter(|s| !s.is_empty()))
+            .or_else(|| {
+                saved_cfg
+                    .as_ref()
+                    .and_then(|c| c.mode.clone())
+                    .filter(|s| !s.is_empty())
+            })
             .unwrap_or(active_mode);
         let effective_followup = live_proj
             .as_ref()
             .map(|p| p.followup_mode)
-            .unwrap_or_else(|| {
-                match saved_cfg
-                    .as_ref()
-                    .and_then(|c| c.followup_mode.as_deref())
-                {
+            .unwrap_or_else(
+                || match saved_cfg.as_ref().and_then(|c| c.followup_mode.as_deref()) {
                     Some("guide") => FollowupMode::Guide,
                     _ => FollowupMode::Queue,
-                }
-            });
+                },
+            );
 
         let mut snap = ConversationSnapshot::empty(
             session_id,
@@ -3704,100 +3780,98 @@ impl CoreDaemon {
     ) {
         {
             if let Ok(mut projs) = self.zcode_state.session_projections.lock() {
-                projs
-                    .entry(session_id.to_string())
-                    .or_insert_with(|| {
-                        let mut initial_subagents = HashMap::new();
-                        let mut initial_prompt_rows = Vec::new();
-                        let mut last_hdr_id: Option<u64> = None;
-                        for row in &initial_snap.rows.window {
-                            match row {
-                                ConversationRow::TurnHeader(h) => {
-                                    last_hdr_id = Some(h.base.row_id);
-                                }
-                                ConversationRow::UserInput { base, .. } => {
-                                    let hdr_id = last_hdr_id.unwrap_or(base.row_id);
-                                    initial_prompt_rows.push((hdr_id, base.row_id));
-                                }
-                                ConversationRow::Subagent {
-                                    base,
-                                    parent_tool_call_id,
-                                    subagent_type,
-                                    status,
-                                    summary_text,
-                                    child_session_id,
-                                    started_at,
-                                    ended_at,
-                                } => {
-                                    let key = child_session_id
-                                        .clone()
-                                        .unwrap_or_else(|| format!("subagent-{}", base.row_id));
-                                    let title = initial_snap
-                                        .subagents
-                                        .as_ref()
-                                        .and_then(|s| {
-                                            s.running
-                                                .iter()
-                                                .find(|r| r.child_session_id == key)
-                                                .map(|r| r.title.clone())
-                                                .or_else(|| {
-                                                    s.ended
-                                                        .iter()
-                                                        .find(|e| e.child_session_id == key)
-                                                        .map(|e| e.title.clone())
-                                                })
-                                        })
-                                        .unwrap_or_else(|| {
-                                            summary_text
-                                                .lines()
-                                                .next()
-                                                .unwrap_or(subagent_type)
-                                                .chars()
-                                                .take(72)
-                                                .collect()
-                                        });
-                                    initial_subagents.insert(
-                                        key.clone(),
-                                        LiveSubagentRecord {
-                                            row_id: base.row_id,
-                                            child_session_id: key,
-                                            parent_tool_call_id: parent_tool_call_id.clone(),
-                                            subagent_type: subagent_type.clone(),
-                                            title,
-                                            summary: summary_text.clone(),
-                                            status: status.clone(),
-                                            started_at: started_at.unwrap_or(base.created_at),
-                                            ended_at: *ended_at,
-                                        },
-                                    );
-                                }
-                                _ => {}
+                projs.entry(session_id.to_string()).or_insert_with(|| {
+                    let mut initial_subagents = HashMap::new();
+                    let mut initial_prompt_rows = Vec::new();
+                    let mut last_hdr_id: Option<u64> = None;
+                    for row in &initial_snap.rows.window {
+                        match row {
+                            ConversationRow::TurnHeader(h) => {
+                                last_hdr_id = Some(h.base.row_id);
                             }
+                            ConversationRow::UserInput { base, .. } => {
+                                let hdr_id = last_hdr_id.unwrap_or(base.row_id);
+                                initial_prompt_rows.push((hdr_id, base.row_id));
+                            }
+                            ConversationRow::Subagent {
+                                base,
+                                parent_tool_call_id,
+                                subagent_type,
+                                status,
+                                summary_text,
+                                child_session_id,
+                                started_at,
+                                ended_at,
+                            } => {
+                                let key = child_session_id
+                                    .clone()
+                                    .unwrap_or_else(|| format!("subagent-{}", base.row_id));
+                                let title = initial_snap
+                                    .subagents
+                                    .as_ref()
+                                    .and_then(|s| {
+                                        s.running
+                                            .iter()
+                                            .find(|r| r.child_session_id == key)
+                                            .map(|r| r.title.clone())
+                                            .or_else(|| {
+                                                s.ended
+                                                    .iter()
+                                                    .find(|e| e.child_session_id == key)
+                                                    .map(|e| e.title.clone())
+                                            })
+                                    })
+                                    .unwrap_or_else(|| {
+                                        summary_text
+                                            .lines()
+                                            .next()
+                                            .unwrap_or(subagent_type)
+                                            .chars()
+                                            .take(72)
+                                            .collect()
+                                    });
+                                initial_subagents.insert(
+                                    key.clone(),
+                                    LiveSubagentRecord {
+                                        row_id: base.row_id,
+                                        child_session_id: key,
+                                        parent_tool_call_id: parent_tool_call_id.clone(),
+                                        subagent_type: subagent_type.clone(),
+                                        title,
+                                        summary: summary_text.clone(),
+                                        status: status.clone(),
+                                        started_at: started_at.unwrap_or(base.created_at),
+                                        ended_at: *ended_at,
+                                    },
+                                );
+                            }
+                            _ => {}
                         }
-                        LiveSessionProjection {
-                            workspace_key: workspace_key.to_string(),
-                            last_seq: initial_snap.seq,
-                            revision: initial_snap.revision,
-                            next_row_id,
-                            active_turn: None,
-                            subagent_rows: initial_subagents,
-                            subagent_revision: initial_snap
-                                .subagents
-                                .as_ref()
-                                .map(|s| s.revision)
-                                .unwrap_or(0),
-                            user_prompt_row_ids: initial_prompt_rows,
-                            pending_interactions: initial_snap.pending_interactions.clone(),
-                            pending_source_command_ids: VecDeque::new(),
-                            goal: initial_snap.goal.clone(),
-                            hook_review_generation: 0,
-                            provider_id: initial_snap.config.provider.clone(),
-                            model: initial_snap.config.model.clone(),
-                            thought: initial_snap.config.thought.clone(),
-                            mode: initial_snap.config.mode.clone(),
-                            followup_mode: initial_snap.config.followup_mode,
-                        }
-                    });
+                    }
+                    LiveSessionProjection {
+                        workspace_key: workspace_key.to_string(),
+                        last_seq: initial_snap.seq,
+                        revision: initial_snap.revision,
+                        next_row_id,
+                        active_turn: None,
+                        subagent_rows: initial_subagents,
+                        subagent_revision: initial_snap
+                            .subagents
+                            .as_ref()
+                            .map(|s| s.revision)
+                            .unwrap_or(0),
+                        user_prompt_row_ids: initial_prompt_rows,
+                        pending_interactions: initial_snap.pending_interactions.clone(),
+                        pending_source_command_ids: VecDeque::new(),
+                        goal: initial_snap.goal.clone(),
+                        hook_review_generation: 0,
+                        provider_id: initial_snap.config.provider.clone(),
+                        model: initial_snap.config.model.clone(),
+                        thought: initial_snap.config.thought.clone(),
+                        mode: initial_snap.config.mode.clone(),
+                        followup_mode: initial_snap.config.followup_mode,
+                    }
+                });
             }
         }
 
@@ -3866,12 +3940,8 @@ impl CoreDaemon {
     ) {
         let session_id = snapshot.session_id.clone();
         let topic = conversation_topic(&session_id);
-        let frame = V4Builders::snapshot_frame(
-            &session_id,
-            subscription_id,
-            current_unix_ms(),
-            snapshot,
-        );
+        let frame =
+            V4Builders::snapshot_frame(&session_id, subscription_id, current_unix_ms(), snapshot);
         let ordinal = self.zcode_state.next_ordinal();
         if let Ok(wire_frames) = encode_topic_wire_frames(
             frame,
@@ -3984,13 +4054,23 @@ impl CoreDaemon {
             .as_ref()
             .map(|p| p.provider_id.clone())
             .filter(|v| !v.is_empty())
-            .or_else(|| saved_cfg.as_ref().and_then(|c| c.provider_id.clone()).filter(|v| !v.is_empty()))
+            .or_else(|| {
+                saved_cfg
+                    .as_ref()
+                    .and_then(|c| c.provider_id.clone())
+                    .filter(|v| !v.is_empty())
+            })
             .unwrap_or_else(|| s.provider_profile_id.clone());
         let effective_model_id = live_proj
             .as_ref()
             .map(|p| p.model.clone())
             .filter(|v| !v.is_empty())
-            .or_else(|| saved_cfg.as_ref().and_then(|c| c.model_id.clone()).filter(|v| !v.is_empty()))
+            .or_else(|| {
+                saved_cfg
+                    .as_ref()
+                    .and_then(|c| c.model_id.clone())
+                    .filter(|v| !v.is_empty())
+            })
             .unwrap_or_else(|| s.model_id.clone());
         let (thought_levels, default_thought) =
             self.resolve_session_model_reasoning(&effective_provider_id, &effective_model_id);
@@ -4174,9 +4254,7 @@ impl CoreDaemon {
                 let api_type = api_format_str_to_zcode(&p.api_format);
                 let api_type_str = api_type.as_str();
                 let matched_tpl = resolved_by_id.get(p.preset_id.as_str()).copied();
-                let matched_logo_key = matched_tpl
-                    .map(|t| t.logo_key.as_str())
-                    .unwrap_or("custom");
+                let matched_logo_key = matched_tpl.map(|t| t.logo_key.as_str()).unwrap_or("custom");
                 let extra_headers: Map<String, Value> =
                     serde_json::from_str(&p.extra_headers_json).unwrap_or_default();
 
@@ -4224,8 +4302,7 @@ impl CoreDaemon {
                             .unwrap_or(false);
                         let effective_builtin_cfg =
                             build_nested_model_config(&builtin_resolved, None);
-                        let effective_cfg =
-                            build_nested_model_config(&builtin_resolved, Some(m));
+                        let effective_cfg = build_nested_model_config(&builtin_resolved, Some(m));
                         let mut model_obj = Map::new();
                         model_obj.insert("kind".to_string(), json!("candidate"));
                         model_obj.insert("modelId".to_string(), json!(m.id));
@@ -4319,13 +4396,7 @@ impl CoreDaemon {
                 None,
             )
         };
-        let resolved = resolve_model_config(
-            tpl_id.as_deref(),
-            api_type,
-            &base_url,
-            model_id,
-            None,
-        );
+        let resolved = resolve_model_config(tpl_id.as_deref(), api_type, &base_url, model_id, None);
         let values = compute_model_reasoning_values(&resolved, stored.as_ref());
         let default_level = values
             .last()
@@ -4350,12 +4421,8 @@ impl CoreDaemon {
                     serde_json::from_str(&p.models_json).unwrap_or_default();
                 let api_type = api_format_str_to_zcode(&p.api_format);
                 let api_type_str = api_type.as_str();
-                let matched_tpl = templates
-                    .iter()
-                    .find(|t| t.template_id == p.preset_id);
-                let matched_logo_key = matched_tpl
-                    .map(|t| t.logo_key.as_str())
-                    .unwrap_or("custom");
+                let matched_tpl = templates.iter().find(|t| t.template_id == p.preset_id);
+                let matched_logo_key = matched_tpl.map(|t| t.logo_key.as_str()).unwrap_or("custom");
                 let has_secret = self
                     .secrets
                     .get(&p.credential_ref)
@@ -4501,10 +4568,8 @@ impl CoreDaemon {
                                 .get(&(pid.to_string(), mid.to_string()))
                                 .map(Vec::as_slice)
                                 .unwrap_or(&[]);
-                            let default_level = values
-                                .last()
-                                .map(String::as_str)
-                                .unwrap_or("disabled");
+                            let default_level =
+                                values.last().map(String::as_str).unwrap_or("disabled");
                             let resolved_level = extract_selection_reasoning_level(req)
                                 .and_then(|req_lvl| {
                                     resolve_canonical_reasoning_level(req_lvl, values)
@@ -4590,9 +4655,7 @@ impl CoreDaemon {
             entry.1 += 1;
             *entry.2.entry(ev.model_id.clone()).or_insert(0) += tok;
 
-            let m = by_model
-                .entry(ev.model_id.clone())
-                .or_insert((0, 0, 0, 0));
+            let m = by_model.entry(ev.model_id.clone()).or_insert((0, 0, 0, 0));
             m.0 += tok;
             m.1 += inp + cr + cw;
             m.2 += out;
@@ -4669,23 +4732,24 @@ impl CoreDaemon {
             })
             .collect();
 
-        let favorite_model = by_model
-            .iter()
-            .max_by_key(|(_, v)| v.0)
-            .map(|(model_id, &(tot, _, _, _))| {
-                let share = if total_tokens > 0 {
-                    (tot as f64) / (total_tokens as f64)
-                } else {
-                    0.0
-                };
-                json!({
-                    "modelId": model_id,
-                    "totalTokens": tot,
-                    "totalEstimatedTokens": tot,
-                    "totalCharacters": tot * 3,
-                    "share": share,
-                })
-            });
+        let favorite_model =
+            by_model
+                .iter()
+                .max_by_key(|(_, v)| v.0)
+                .map(|(model_id, &(tot, _, _, _))| {
+                    let share = if total_tokens > 0 {
+                        (tot as f64) / (total_tokens as f64)
+                    } else {
+                        0.0
+                    };
+                    json!({
+                        "modelId": model_id,
+                        "totalTokens": tot,
+                        "totalEstimatedTokens": tot,
+                        "totalCharacters": tot * 3,
+                        "share": share,
+                    })
+                });
 
         let peak_day_tokens = by_day.values().map(|v| v.0).max().unwrap_or(0);
         let active_days = by_day.len() as u64;
@@ -4857,7 +4921,11 @@ impl CoreDaemon {
             .unwrap_or_default()
     }
 
-    fn save_economizer_disk(&self, ws_root: &Path, disk: &PersistedEconomizerDisk) -> Result<(), RpcError> {
+    fn save_economizer_disk(
+        &self,
+        ws_root: &Path,
+        disk: &PersistedEconomizerDisk,
+    ) -> Result<(), RpcError> {
         let val = serde_json::to_value(disk)
             .map_err(|e| RpcError::internal(format!("serialize economizer disk: {e}")))?;
         ZCodeBridgeState::save_json_file(&self.economizer_disk_path(ws_root), &val)
@@ -4956,15 +5024,17 @@ impl CoreDaemon {
         }
 
         // SEL real hash-chain verification + recent entries
-        let (sel_report, sel_recent): (Option<ac_sandbox::SelVerificationReport>, Vec<SecurityEventEntry>) =
-            if let Ok(sel_guard) = self.sel.lock() {
-                (
-                    sel_guard.verify_chain_report().ok(),
-                    sel_guard.query(25, None).unwrap_or_default(),
-                )
-            } else {
-                (None, Vec::new())
-            };
+        let (sel_report, sel_recent): (
+            Option<ac_sandbox::SelVerificationReport>,
+            Vec<SecurityEventEntry>,
+        ) = if let Ok(sel_guard) = self.sel.lock() {
+            (
+                sel_guard.verify_chain_report().ok(),
+                sel_guard.query(25, None).unwrap_or_default(),
+            )
+        } else {
+            (None, Vec::new())
+        };
 
         let sel_chain_valid = sel_report.as_ref().map(|r| r.valid).unwrap_or(true);
         let sel_total_entries = sel_report
@@ -5024,13 +5094,24 @@ impl CoreDaemon {
                 .iter()
                 .rev()
                 .take(8)
-                .map(|u| ((u.effective_tokens / max_eff) * 7.0).round().clamp(0.0, 7.0) as u8)
+                .map(|u| {
+                    ((u.effective_tokens / max_eff) * 7.0)
+                        .round()
+                        .clamp(0.0, 7.0) as u8
+                })
                 .collect();
             while spark.len() < 8 {
                 spark.insert(0, 1);
             }
-            let first = recent_usage.last().map(|u| u.effective_tokens).unwrap_or(1.0).max(1.0);
-            let latest = recent_usage.first().map(|u| u.effective_tokens).unwrap_or(first);
+            let first = recent_usage
+                .last()
+                .map(|u| u.effective_tokens)
+                .unwrap_or(1.0)
+                .max(1.0);
+            let latest = recent_usage
+                .first()
+                .map(|u| u.effective_tokens)
+                .unwrap_or(first);
             let delta_pct = (((latest - first) / first) * 100.0).round() as i64;
             let band = if delta_pct > 80 {
                 "storm"
@@ -5045,14 +5126,15 @@ impl CoreDaemon {
                 band,
                 delta_pct,
                 spark,
-                format!("Live burn across {} recent requests ({delta_pct:+}% trend)", recent_usage.len()),
+                format!(
+                    "Live burn across {} recent requests ({delta_pct:+}% trend)",
+                    recent_usage.len()
+                ),
             )
         };
 
-        let mut combined_protected: Vec<String> = PROTECTED_TOOLS
-            .iter()
-            .map(|s| (*s).to_string())
-            .collect();
+        let mut combined_protected: Vec<String> =
+            PROTECTED_TOOLS.iter().map(|s| (*s).to_string()).collect();
         for extra in &ext_state.protected_tools {
             if !combined_protected.contains(extra) {
                 combined_protected.push(extra.clone());
@@ -5240,10 +5322,7 @@ impl CoreDaemon {
         let mut unstaged_changes = Vec::new();
         let mut staged_changes = Vec::new();
         for c in &raw_changes {
-            let abs_path = ws_root
-                .join(&c.relative_path)
-                .to_string_lossy()
-                .to_string();
+            let abs_path = ws_root.join(&c.relative_path).to_string_lossy().to_string();
             let is_untracked = c.index_status == "?" || c.worktree_status == "?";
             let is_conflicted = c.index_status == "U" || c.worktree_status == "U";
             let is_staged = !is_untracked && c.index_status != "." && !c.index_status.is_empty();
@@ -5353,7 +5432,11 @@ impl CoreDaemon {
                 .map(|o| o.stdout.trim().to_string())
                 .filter(|s| !s.is_empty());
             let email = self
-                .run_git_cmd(backend, &ws_root, vec!["config".into(), "user.email".into()])
+                .run_git_cmd(
+                    backend,
+                    &ws_root,
+                    vec!["config".into(), "user.email".into()],
+                )
                 .await
                 .ok()
                 .filter(|o| o.exit_code == 0)
@@ -5390,7 +5473,11 @@ impl CoreDaemon {
         )
     }
 
-    pub(crate) fn prune_pending_interaction_and_emit(&self, session_id: &str, interaction_id: &str) {
+    pub(crate) fn prune_pending_interaction_and_emit(
+        &self,
+        session_id: &str,
+        interaction_id: &str,
+    ) {
         let patch_info = self
             .zcode_state
             .session_projections
@@ -5796,7 +5883,12 @@ fn project_live_session_event(
                 if let Some(ref mut turn) = proj.active_turn {
                     turn.tool_rows.insert(
                         ts_ev.call_id.clone(),
-                        (row_id, ts_ev.tool_name.clone(), String::new(), parsed_input.clone()),
+                        (
+                            row_id,
+                            ts_ev.tool_name.clone(),
+                            String::new(),
+                            parsed_input.clone(),
+                        ),
                     );
                 }
                 deltas.push(ConversationDelta::RowAppended {
@@ -6272,8 +6364,7 @@ fn project_live_session_event(
                     subagent_type: display_type,
                     status: norm_status,
                     summary_text: sa.summary,
-                    child_session_id: (!sa.subagent_id.trim().is_empty())
-                        .then_some(sa.subagent_id),
+                    child_session_id: (!sa.subagent_id.trim().is_empty()).then_some(sa.subagent_id),
                     started_at: Some(started_at),
                     ended_at,
                 });
@@ -6367,7 +6458,10 @@ fn project_live_session_event(
                 });
                 g.status = mapped_status.to_string();
                 g.iteration = gp.iteration.max(1);
-                if matches!(mapped_status, "paused" | "verified" | "notSatisfied" | "failed") {
+                if matches!(
+                    mapped_status,
+                    "paused" | "verified" | "notSatisfied" | "failed"
+                ) {
                     g.active_run_started_at_ms = None;
                 } else if g.active_run_started_at_ms.is_none() {
                     g.active_run_started_at_ms = Some(ts);
@@ -6659,7 +6753,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             .to_string();
         let cmd_type = arg_str(envelope, &["type", "commandType"])
             .ok_or_else(|| RpcError::invalid_params("envelope.type is required"))?;
-        let payload = envelope.get("payload").cloned().unwrap_or_else(|| json!({}));
+        let payload = envelope
+            .get("payload")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
         let session_id_opt = arg_str(envelope, &["sessionId"])
             .or_else(|| arg_str(&params, &["sessionId", "taskId"]))
             .map(str::to_string);
@@ -6699,12 +6796,22 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let model_hint = model_sel
                     .and_then(|m| arg_str(m, &["modelId", "model"]))
                     .or_else(|| arg_str(&payload, &["model", "modelId"]))
-                    .or_else(|| payload.get("config").and_then(|c| arg_str(c, &["model", "modelId"])));
+                    .or_else(|| {
+                        payload
+                            .get("config")
+                            .and_then(|c| arg_str(c, &["model", "modelId"]))
+                    });
                 let thought_hint = model_sel
                     .and_then(extract_selection_reasoning_level)
-                    .or_else(|| first_input.and_then(|fi| arg_str(fi, &["thought", "reasoningLevel"])))
+                    .or_else(|| {
+                        first_input.and_then(|fi| arg_str(fi, &["thought", "reasoningLevel"]))
+                    })
                     .or_else(|| arg_str(&payload, &["thought", "reasoningLevel"]))
-                    .or_else(|| payload.get("config").and_then(|c| arg_str(c, &["thought", "reasoningLevel"])));
+                    .or_else(|| {
+                        payload
+                            .get("config")
+                            .and_then(|c| arg_str(c, &["thought", "reasoningLevel"]))
+                    });
                 let mode_hint = first_input
                     .and_then(|fi| arg_str(fi, &["mode"]))
                     .or_else(|| arg_str(&payload, &["mode"]))
@@ -6733,7 +6840,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let (thought_levels, default_thought) =
                     self.resolve_session_model_reasoning(&rec.provider_profile_id, &rec.model_id);
                 let resolved_thought = thought_hint
-                    .and_then(|t| resolve_canonical_reasoning_level(t, &thought_levels).map(str::to_string))
+                    .and_then(|t| {
+                        resolve_canonical_reasoning_level(t, &thought_levels).map(str::to_string)
+                    })
                     .unwrap_or(default_thought);
                 self.zcode_state.update_session_config(&rec.id, |cfg| {
                     cfg.provider_id = Some(rec.provider_profile_id.clone());
@@ -6756,9 +6865,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     )
                     .await;
 
-                let (first_att_refs, first_att_jsons) = parse_attachment_refs_payload(
-                    first_input.and_then(|fi| fi.get("attachments")),
-                );
+                let (first_att_refs, first_att_jsons) =
+                    parse_attachment_refs_payload(first_input.and_then(|fi| fi.get("attachments")));
                 let input_detail = if first_text.is_some() || !first_att_refs.is_empty() {
                     let raw_first = first_text.unwrap_or("");
                     let effective_text = if raw_first.trim().is_empty() {
@@ -6802,7 +6910,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             Some(client_id.clone()),
                             Some("mobile".to_string()),
                             model_sel.cloned(),
-                            first_input.and_then(|fi| fi.get("planEnabled").and_then(Value::as_bool)),
+                            first_input
+                                .and_then(|fi| fi.get("planEnabled").and_then(Value::as_bool)),
                         )
                         .await
                         .map_err(RpcError::internal)?;
@@ -6875,14 +6984,15 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let _ = self
                     .storage
                     .mark_session_as_side_chat(&child_rec.id, &parent_sid);
-                self.zcode_state.update_session_config(&child_rec.id, |cfg| {
-                    cfg.provider_id = Some(child_rec.provider_profile_id.clone());
-                    cfg.model_id = Some(child_rec.model_id.clone());
-                    if let Some(ref th) = thought_hint {
-                        cfg.thought = Some(th.clone());
-                    }
-                    cfg.mode = Some("ask".to_string());
-                });
+                self.zcode_state
+                    .update_session_config(&child_rec.id, |cfg| {
+                        cfg.provider_id = Some(child_rec.provider_profile_id.clone());
+                        cfg.model_id = Some(child_rec.model_id.clone());
+                        if let Some(ref th) = thought_hint {
+                            cfg.thought = Some(th.clone());
+                        }
+                        cfg.mode = Some("ask".to_string());
+                    });
                 let _ = self
                     .sync_session_provider_and_model(
                         &child_rec.id,
@@ -6898,7 +7008,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .ensure_session_handle(&child_rec.id)
                         .await
                         .map_err(RpcError::internal)?;
-                    if let Ok((snap, next_row_id)) = self.build_conversation_snapshot(&child_rec.id) {
+                    if let Ok((snap, next_row_id)) = self.build_conversation_snapshot(&child_rec.id)
+                    {
                         self.ensure_live_projector_for_session(
                             &child_rec.id,
                             &normalize_workspace_key(&ws.root_path),
@@ -6946,15 +7057,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 )
             }
             "sendText" | "sendMessage" => {
-                let sid = session_id_opt
-                    .ok_or_else(|| RpcError::invalid_params("sessionId is required for sendText"))?;
+                let sid = session_id_opt.ok_or_else(|| {
+                    RpcError::invalid_params("sessionId is required for sendText")
+                })?;
                 let raw_text = payload
                     .get("text")
                     .or_else(|| payload.get("content"))
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_string();
-                let (att_refs, att_jsons) = parse_attachment_refs_payload(payload.get("attachments"));
+                let (att_refs, att_jsons) =
+                    parse_attachment_refs_payload(payload.get("attachments"));
                 if raw_text.trim().is_empty() && att_refs.is_empty() {
                     return Ok(CommandAck::rejected(
                         command_id,
@@ -7026,8 +7139,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             && self.storage.rename_session(&sid, &concise_title).is_ok()
                         {
                             if let Ok(Some(updated_rec)) = self.storage.get_session(&sid) {
-                                if let Ok(ws) =
-                                    self.resolve_workspace_for_bridge(Some(&updated_rec.workspace_id))
+                                if let Ok(ws) = self
+                                    .resolve_workspace_for_bridge(Some(&updated_rec.workspace_id))
                                 {
                                     self.emit_sessions_index_upsert(&ws, &updated_rec);
                                 }
@@ -7092,12 +7205,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             self.resolve_session_model_reasoning(&target_provider, &target_model);
                         let target_thought = thought_override
                             .as_deref()
-                            .and_then(|t| resolve_canonical_reasoning_level(t, &levels).map(str::to_string))
+                            .and_then(|t| {
+                                resolve_canonical_reasoning_level(t, &levels).map(str::to_string)
+                            })
                             .or_else(|| {
                                 existing_cfg
                                     .as_ref()
                                     .and_then(|c| c.thought.as_deref())
-                                    .and_then(|t| resolve_canonical_reasoning_level(t, &levels).map(str::to_string))
+                                    .and_then(|t| {
+                                        resolve_canonical_reasoning_level(t, &levels)
+                                            .map(str::to_string)
+                                    })
                             })
                             .unwrap_or(default_thought);
                         self.zcode_state.update_session_config(&sid, |cfg| {
@@ -7186,7 +7304,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 .get_session(&sid)
                                 .ok()
                                 .flatten()
-                                .and_then(|s| self.storage.get_workspace(&s.workspace_id).ok().flatten())
+                                .and_then(|s| {
+                                    self.storage.get_workspace(&s.workspace_id).ok().flatten()
+                                })
                                 .map(|w| normalize_workspace_key(&w.root_path))
                         })
                         .unwrap_or_else(|| "*".to_string());
@@ -7240,14 +7360,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
                 let queue_snapshot = build_v4_queue_state(handle.inbox());
                 if !queue_snapshot.items.is_empty() || !queue_snapshot.auto_drain {
-                    let q_patch = self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
-                        g.get_mut(&sid).map(|p| {
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            (p.workspace_key.clone(), prev, p.last_seq, p.revision)
-                        })
-                    });
+                    let q_patch =
+                        self.zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| {
+                                g.get_mut(&sid).map(|p| {
+                                    let prev = p.last_seq;
+                                    p.last_seq = prev + 1;
+                                    p.revision += 1;
+                                    (p.workspace_key.clone(), prev, p.last_seq, p.revision)
+                                })
+                            });
                     if let Some((patch_ws, from_seq, to_seq, next_rev)) = q_patch {
                         emit_deltas_for_session(
                             &self.zcode_state,
@@ -7296,28 +7421,29 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             let _ = handle.cancel_turn().await;
                         }
                     }
-                    let mut goal_patch: Option<(Option<GoalState>, SessionActionAvailability)> = None;
-                    let patch_info = self
-                        .zcode_state
-                        .session_projections
-                        .lock()
-                        .ok()
-                        .and_then(|mut projs| {
-                            projs.get_mut(&sid).map(|p| {
-                                if let Some(ref mut g) = p.goal {
-                                    if matches!(g.status.as_str(), "active" | "verifying") {
-                                        g.status = "paused".to_string();
-                                        g.active_run_started_at_ms = None;
-                                        let avail = availability_for_goal(Some(g));
-                                        goal_patch = Some((Some(g.clone()), avail));
+                    let mut goal_patch: Option<(Option<GoalState>, SessionActionAvailability)> =
+                        None;
+                    let patch_info =
+                        self.zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut projs| {
+                                projs.get_mut(&sid).map(|p| {
+                                    if let Some(ref mut g) = p.goal {
+                                        if matches!(g.status.as_str(), "active" | "verifying") {
+                                            g.status = "paused".to_string();
+                                            g.active_run_started_at_ms = None;
+                                            let avail = availability_for_goal(Some(g));
+                                            goal_patch = Some((Some(g.clone()), avail));
+                                        }
                                     }
-                                }
-                                let prev = p.last_seq;
-                                p.last_seq = prev + 1;
-                                p.revision += 1;
-                                (p.workspace_key.clone(), prev, p.last_seq, p.revision)
-                            })
-                        });
+                                    let prev = p.last_seq;
+                                    p.last_seq = prev + 1;
+                                    p.revision += 1;
+                                    (p.workspace_key.clone(), prev, p.last_seq, p.revision)
+                                })
+                            });
                     if let Some((patch_ws, from_seq, to_seq, next_rev)) = patch_info {
                         if updated_queue.is_some() || goal_patch.is_some() {
                             let (goal_opt, avail_opt) = match goal_patch {
@@ -7383,20 +7509,20 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     iterations: Vec::new(),
                 };
                 let avail = availability_for_goal(Some(&new_goal));
-                let patch_info = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|mut projs| {
-                        projs.get_mut(&sid).map(|p| {
-                            p.goal = Some(new_goal.clone());
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            (p.workspace_key.clone(), prev, p.last_seq, p.revision)
-                        })
-                    });
+                let patch_info =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|mut projs| {
+                            projs.get_mut(&sid).map(|p| {
+                                p.goal = Some(new_goal.clone());
+                                let prev = p.last_seq;
+                                p.last_seq = prev + 1;
+                                p.revision += 1;
+                                (p.workspace_key.clone(), prev, p.last_seq, p.revision)
+                            })
+                        });
                 if let Some((patch_ws, from_seq, to_seq, next_rev)) = patch_info {
                     emit_deltas_for_session(
                         &self.zcode_state,
@@ -7433,27 +7559,29 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let _ = handle.pause_goal();
                 }
                 let mut paused_goal: Option<GoalState> = None;
-                let patch_info = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|mut projs| {
-                        projs.get_mut(&sid).and_then(|p| {
-                            let g = p.goal.as_mut()?;
-                            if let Some(started) = g.active_run_started_at_ms.take() {
-                                let delta_s =
-                                    (current_unix_ms().saturating_sub(started).max(0) / 1000) as u64;
-                                g.time_used_seconds = g.time_used_seconds.saturating_add(delta_s);
-                            }
-                            g.status = "paused".to_string();
-                            paused_goal = Some(g.clone());
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            Some((p.workspace_key.clone(), prev, p.last_seq, p.revision))
-                        })
-                    });
+                let patch_info =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|mut projs| {
+                            projs.get_mut(&sid).and_then(|p| {
+                                let g = p.goal.as_mut()?;
+                                if let Some(started) = g.active_run_started_at_ms.take() {
+                                    let delta_s = (current_unix_ms().saturating_sub(started).max(0)
+                                        / 1000)
+                                        as u64;
+                                    g.time_used_seconds =
+                                        g.time_used_seconds.saturating_add(delta_s);
+                                }
+                                g.status = "paused".to_string();
+                                paused_goal = Some(g.clone());
+                                let prev = p.last_seq;
+                                p.last_seq = prev + 1;
+                                p.revision += 1;
+                                Some((p.workspace_key.clone(), prev, p.last_seq, p.revision))
+                            })
+                        });
                 if let (Some((patch_ws, from_seq, to_seq, next_rev)), Some(g)) =
                     (patch_info, paused_goal)
                 {
@@ -7489,23 +7617,23 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })?;
                 let now = current_unix_ms();
                 let mut resumed_goal: Option<GoalState> = None;
-                let patch_info = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|mut projs| {
-                        projs.get_mut(&sid).and_then(|p| {
-                            let g = p.goal.as_mut()?;
-                            g.status = "active".to_string();
-                            g.active_run_started_at_ms = Some(now);
-                            resumed_goal = Some(g.clone());
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            Some((p.workspace_key.clone(), prev, p.last_seq, p.revision))
-                        })
-                    });
+                let patch_info =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|mut projs| {
+                            projs.get_mut(&sid).and_then(|p| {
+                                let g = p.goal.as_mut()?;
+                                g.status = "active".to_string();
+                                g.active_run_started_at_ms = Some(now);
+                                resumed_goal = Some(g.clone());
+                                let prev = p.last_seq;
+                                p.last_seq = prev + 1;
+                                p.revision += 1;
+                                Some((p.workspace_key.clone(), prev, p.last_seq, p.revision))
+                            })
+                        });
                 if let (Some((patch_ws, from_seq, to_seq, next_rev)), Some(g)) =
                     (patch_info, resumed_goal)
                 {
@@ -7555,32 +7683,37 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     arg_str(&payload, &["interactionId", "requestId"]),
                 ) {
                     let now = current_unix_ms();
-                    let patch_info = self
-                        .zcode_state
-                        .session_projections
-                        .lock()
-                        .ok()
-                        .and_then(|mut projs| {
-                            projs.get_mut(sid).and_then(|p| {
-                                let target = p
-                                    .pending_interactions
-                                    .iter_mut()
-                                    .find(|pi| pi.interaction_id == iid)?;
-                                if target.kind != "workspaceHookReview" {
-                                    target.auto_resolution = Some(
-                                        InteractionAutoResolution::Snoozed {
-                                            started_at: target.created_at,
-                                            snoozed_at: now,
-                                        },
-                                    );
-                                }
-                                let updated = p.pending_interactions.clone();
-                                let prev = p.last_seq;
-                                p.last_seq = prev + 1;
-                                p.revision += 1;
-                                Some((p.workspace_key.clone(), prev, p.last_seq, p.revision, updated))
-                            })
-                        });
+                    let patch_info =
+                        self.zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut projs| {
+                                projs.get_mut(sid).and_then(|p| {
+                                    let target = p
+                                        .pending_interactions
+                                        .iter_mut()
+                                        .find(|pi| pi.interaction_id == iid)?;
+                                    if target.kind != "workspaceHookReview" {
+                                        target.auto_resolution =
+                                            Some(InteractionAutoResolution::Snoozed {
+                                                started_at: target.created_at,
+                                                snoozed_at: now,
+                                            });
+                                    }
+                                    let updated = p.pending_interactions.clone();
+                                    let prev = p.last_seq;
+                                    p.last_seq = prev + 1;
+                                    p.revision += 1;
+                                    Some((
+                                        p.workspace_key.clone(),
+                                        prev,
+                                        p.last_seq,
+                                        p.revision,
+                                        updated,
+                                    ))
+                                })
+                            });
                     if let Some((patch_ws, from_seq, to_seq, next_rev, updated)) = patch_info {
                         emit_deltas_for_session(
                             &self.zcode_state,
@@ -7695,21 +7828,21 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 }
                 // Match against live projection prompt row IDs first (live row_ids can diverge
                 // from freshly rebuilt snapshot row_ids mid-session), then fall back to snapshot.
-                let live_match = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|projs| {
-                        projs.get(&sid).map(|p| {
-                            let count = p.user_prompt_row_ids.len();
-                            let found = p
-                                .user_prompt_row_ids
-                                .iter()
-                                .position(|(_, user_rid)| *user_rid == target_row_id);
-                            (count, found)
-                        })
-                    });
+                let live_match =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|projs| {
+                            projs.get(&sid).map(|p| {
+                                let count = p.user_prompt_row_ids.len();
+                                let found = p
+                                    .user_prompt_row_ids
+                                    .iter()
+                                    .position(|(_, user_rid)| *user_rid == target_row_id);
+                                (count, found)
+                            })
+                        });
                 let prompt_count = live_match
                     .map(|(c, _)| c)
                     .unwrap_or(0)
@@ -7790,8 +7923,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 )
             }
             "retryTurn" => {
-                let sid = session_id_opt
-                    .ok_or_else(|| RpcError::invalid_params("sessionId is required for retryTurn"))?;
+                let sid = session_id_opt.ok_or_else(|| {
+                    RpcError::invalid_params("sessionId is required for retryTurn")
+                })?;
                 let target_row_id = payload
                     .get("target")
                     .and_then(|t| t.get("rowId"))
@@ -7818,7 +7952,13 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .await
                         .map_err(RpcError::internal)?;
                     let _ = handle
-                        .submit_prompt(retry_text, None, snap.config.mode, Vec::new(), InboxMode::Queue)
+                        .submit_prompt(
+                            retry_text,
+                            None,
+                            snap.config.mode,
+                            Vec::new(),
+                            InboxMode::Queue,
+                        )
                         .await;
                 }
                 CommandAck::accepted(command_id, snap.revision, None)
@@ -7837,7 +7977,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .and_then(|(snap, _)| {
                             snap.rows.window.into_iter().find_map(|r| {
                                 let (r_id, t_id) = match r {
-                                    ConversationRow::TurnHeader(h) => (h.base.row_id, h.base.turn_id),
+                                    ConversationRow::TurnHeader(h) => {
+                                        (h.base.row_id, h.base.turn_id)
+                                    }
                                     ConversationRow::UserInput { base, .. }
                                     | ConversationRow::AssistantText { base, .. }
                                     | ConversationRow::Reasoning { base, .. }
@@ -7847,7 +7989,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                     | ConversationRow::TimelineMarker { base, .. } => {
                                         (base.row_id, base.turn_id)
                                     }
-                                    ConversationRow::ToolCall(tc) => (tc.base.row_id, tc.base.turn_id),
+                                    ConversationRow::ToolCall(tc) => {
+                                        (tc.base.row_id, tc.base.turn_id)
+                                    }
                                 };
                                 (r_id == rid).then_some(t_id)
                             })
@@ -7901,12 +8045,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "deleteSession" => {
                 if let Some(sid) = session_id_opt {
-                    let ws_opt = self
-                        .storage
-                        .get_session(&sid)
-                        .ok()
-                        .flatten()
-                        .and_then(|s| self.resolve_workspace_for_bridge(Some(&s.workspace_id)).ok());
+                    let ws_opt = self.storage.get_session(&sid).ok().flatten().and_then(|s| {
+                        self.resolve_workspace_for_bridge(Some(&s.workspace_id))
+                            .ok()
+                    });
                     if let Some(h) = self.sessions.write().await.remove(&sid) {
                         h.shutdown().await;
                     }
@@ -7924,8 +8066,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "switchModelConfig" => {
                 if let Some(sid) = session_id_opt {
                     let model_sel = payload.get("modelSelection");
-                    let req_provider = arg_str(&payload, &["provider", "providerId"])
-                        .or_else(|| model_sel.and_then(|m| arg_str(m, &["providerId", "provider"])));
+                    let req_provider =
+                        arg_str(&payload, &["provider", "providerId"]).or_else(|| {
+                            model_sel.and_then(|m| arg_str(m, &["providerId", "provider"]))
+                        });
                     let req_model = arg_str(&payload, &["model", "modelId"])
                         .or_else(|| model_sel.and_then(|m| arg_str(m, &["modelId", "model"])));
                     let req_thought = arg_str(&payload, &["thought", "reasoningLevel"])
@@ -7936,7 +8080,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let current_provider = existing_cfg
                         .as_ref()
                         .and_then(|c| c.provider_id.clone())
-                        .or_else(|| existing_sess.as_ref().map(|s| s.provider_profile_id.clone()))
+                        .or_else(|| {
+                            existing_sess
+                                .as_ref()
+                                .map(|s| s.provider_profile_id.clone())
+                        })
                         .unwrap_or_default();
                     let current_model = existing_cfg
                         .as_ref()
@@ -7944,12 +8092,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .or_else(|| existing_sess.as_ref().map(|s| s.model_id.clone()))
                         .unwrap_or_default();
 
-                    let target_provider = req_provider
-                        .map(str::to_string)
-                        .unwrap_or(current_provider);
-                    let target_model = req_model
-                        .map(str::to_string)
-                        .unwrap_or(current_model);
+                    let target_provider =
+                        req_provider.map(str::to_string).unwrap_or(current_provider);
+                    let target_model = req_model.map(str::to_string).unwrap_or(current_model);
 
                     let (thought_levels, default_thought) =
                         self.resolve_session_model_reasoning(&target_provider, &target_model);
@@ -8033,10 +8178,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                     .and_then(|s| self.resolve_workspace_root(&s.workspace_id).ok())
                                     .map(|p| normalize_workspace_key(&p.to_string_lossy()))
                                     .unwrap_or_else(|| "*".to_string());
-                                let fallback_seq = existing_sess
-                                    .as_ref()
-                                    .map(|s| s.last_seq_id)
-                                    .unwrap_or(0);
+                                let fallback_seq =
+                                    existing_sess.as_ref().map(|s| s.last_seq_id).unwrap_or(0);
                                 let mode = existing_cfg
                                     .as_ref()
                                     .and_then(|c| c.mode.clone())
@@ -8104,7 +8247,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let mut target_provider = existing_cfg
                         .as_ref()
                         .and_then(|c| c.provider_id.clone())
-                        .or_else(|| existing_sess.as_ref().map(|s| s.provider_profile_id.clone()))
+                        .or_else(|| {
+                            existing_sess
+                                .as_ref()
+                                .map(|s| s.provider_profile_id.clone())
+                        })
                         .unwrap_or_default();
                     let mut target_model = existing_cfg
                         .as_ref()
@@ -8405,14 +8552,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 CommandAck::accepted(command_id, ack_rev, None)
             }
             "deleteQueueItem" => {
-                if let (Some(sid), Some(qid)) = (session_id_opt, arg_str(&payload, &["queueItemId"]))
+                if let (Some(sid), Some(qid)) =
+                    (session_id_opt, arg_str(&payload, &["queueItemId"]))
                 {
                     if let Some(handle) = self.sessions.read().await.get(&sid).cloned() {
                         match handle.inbox().remove_item_checked(qid) {
                             Ok(_) => {
                                 let q = build_v4_queue_state(handle.inbox());
-                                if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                                    self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                                if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                                    .zcode_state
+                                    .session_projections
+                                    .lock()
+                                    .ok()
+                                    .and_then(|mut g| {
                                         g.get_mut(&sid).map(|p| {
                                             let prev = p.last_seq;
                                             p.last_seq = prev + 1;
@@ -8454,9 +8606,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt.ok_or_else(|| {
                     RpcError::invalid_params("sessionId is required for lockQueueItemEdit")
                 })?;
-                let qid = arg_str(&payload, &["queueItemId"]).ok_or_else(|| {
-                    RpcError::invalid_params("queueItemId is required")
-                })?;
+                let qid = arg_str(&payload, &["queueItemId"])
+                    .ok_or_else(|| RpcError::invalid_params("queueItemId is required"))?;
                 let editor_id = arg_str(&payload, &["editorId"])
                     .unwrap_or("mobile-editor")
                     .to_string();
@@ -8473,8 +8624,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     Ok(()) => {
                         let q = build_v4_queue_state(handle.inbox());
                         let mut ack_rev = 0;
-                        if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                            self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                        if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                            .zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| {
                                 g.get_mut(&sid).map(|p| {
                                     let prev = p.last_seq;
                                     p.last_seq = prev + 1;
@@ -8510,13 +8665,18 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 }
             }
             "releaseQueueItemEdit" => {
-                if let (Some(sid), Some(qid)) = (session_id_opt, arg_str(&payload, &["queueItemId"]))
+                if let (Some(sid), Some(qid)) =
+                    (session_id_opt, arg_str(&payload, &["queueItemId"]))
                 {
                     if let Some(handle) = self.sessions.read().await.get(&sid).cloned() {
                         let _ = handle.inbox().release_item_edit(qid);
                         let q = build_v4_queue_state(handle.inbox());
-                        if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                            self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                        if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                            .zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| {
                                 g.get_mut(&sid).map(|p| {
                                     let prev = p.last_seq;
                                     p.last_seq = prev + 1;
@@ -8567,7 +8727,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 .get_session(&sid)
                                 .ok()
                                 .flatten()
-                                .and_then(|s| self.storage.get_workspace(&s.workspace_id).ok().flatten())
+                                .and_then(|s| {
+                                    self.storage.get_workspace(&s.workspace_id).ok().flatten()
+                                })
                                 .map(|w| PathBuf::from(w.root_path));
                             let resolved = self.zcode_state.resolve_attachments_to_prompt_payloads(
                                 &sid,
@@ -8591,8 +8753,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         ) {
                             Ok(()) => {
                                 let q = build_v4_queue_state(handle.inbox());
-                                if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                                    self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                                if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                                    .zcode_state
+                                    .session_projections
+                                    .lock()
+                                    .ok()
+                                    .and_then(|mut g| {
                                         g.get_mut(&sid).map(|p| {
                                             let prev = p.last_seq;
                                             p.last_seq = prev + 1;
@@ -8658,14 +8824,16 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         if applied > 0 {
                             let q = build_v4_queue_state(handle.inbox());
                             if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                                self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
-                                    g.get_mut(&sid).map(|p| {
-                                        let prev = p.last_seq;
-                                        p.last_seq = prev + 1;
-                                        p.revision += 1;
-                                        (p.workspace_key.clone(), prev, p.last_seq, p.revision)
-                                    })
-                                })
+                                self.zcode_state.session_projections.lock().ok().and_then(
+                                    |mut g| {
+                                        g.get_mut(&sid).map(|p| {
+                                            let prev = p.last_seq;
+                                            p.last_seq = prev + 1;
+                                            p.revision += 1;
+                                            (p.workspace_key.clone(), prev, p.last_seq, p.revision)
+                                        })
+                                    },
+                                )
                             {
                                 emit_deltas_for_session(
                                     &self.zcode_state,
@@ -8688,7 +8856,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 CommandAck::accepted(command_id, 0, None)
             }
             "reorderQueueItem" => {
-                if let (Some(sid), Some(qid)) = (session_id_opt, arg_str(&payload, &["queueItemId"]))
+                if let (Some(sid), Some(qid)) =
+                    (session_id_opt, arg_str(&payload, &["queueItemId"]))
                 {
                     let before_id = payload
                         .get("beforeQueueItemId")
@@ -8698,8 +8867,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         match handle.inbox().reorder_before(qid, before_id) {
                             Ok(()) => {
                                 let q = build_v4_queue_state(handle.inbox());
-                                if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                                    self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                                if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                                    .zcode_state
+                                    .session_projections
+                                    .lock()
+                                    .ok()
+                                    .and_then(|mut g| {
                                         g.get_mut(&sid).map(|p| {
                                             let prev = p.last_seq;
                                             p.last_seq = prev + 1;
@@ -8749,8 +8922,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             (!auto_drain).then(|| "manual".to_string()),
                         );
                         let q = build_v4_queue_state(handle.inbox());
-                        if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                            self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                        if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                            .zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| {
                                 g.get_mut(&sid).map(|p| {
                                     let prev = p.last_seq;
                                     p.last_seq = prev + 1;
@@ -8782,9 +8959,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt.ok_or_else(|| {
                     RpcError::invalid_params("sessionId is required for sendQueuedNow")
                 })?;
-                let qid = arg_str(&payload, &["queueItemId"]).ok_or_else(|| {
-                    RpcError::invalid_params("queueItemId is required")
-                })?;
+                let qid = arg_str(&payload, &["queueItemId"])
+                    .ok_or_else(|| RpcError::invalid_params("queueItemId is required"))?;
                 let model_sel = payload.get("modelSelection").cloned();
                 let model_override = model_sel
                     .as_ref()
@@ -8794,13 +8970,20 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .ensure_session_handle(&sid)
                     .await
                     .map_err(RpcError::internal)?;
-                match handle.inbox().promote_item_now(qid, model_override, model_sel) {
+                match handle
+                    .inbox()
+                    .promote_item_now(qid, model_override, model_sel)
+                {
                     Ok(item) => {
                         let _ = handle.cancel_active_turn_keep_queue(None).await;
                         let q = build_v4_queue_state(handle.inbox());
                         let mut ack_rev = 0;
-                        if let Some((patch_ws, from_seq, to_seq, next_rev)) =
-                            self.zcode_state.session_projections.lock().ok().and_then(|mut g| {
+                        if let Some((patch_ws, from_seq, to_seq, next_rev)) = self
+                            .zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut g| {
                                 g.get_mut(&sid).map(|p| {
                                     if let Some(ref scid) = item.source_command_id {
                                         p.pending_source_command_ids.push_back(scid.clone());
@@ -8855,7 +9038,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt
                     .or_else(|| arg_str(&payload, &["sessionId"]).map(str::to_string))
                     .ok_or_else(|| {
-                        RpcError::invalid_params("sessionId is required for requestWorkspaceHookReview")
+                        RpcError::invalid_params(
+                            "sessionId is required for requestWorkspaceHookReview",
+                        )
                     })?;
                 let ws_rec = self
                     .storage
@@ -8878,42 +9063,42 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .unwrap_or("workspace")
                         .to_string();
                     let now = current_unix_ms();
-                    let patch_info = self
-                        .zcode_state
-                        .session_projections
-                        .lock()
-                        .ok()
-                        .and_then(|mut projs| {
-                            projs.get_mut(&sid).map(|p| {
-                                p.hook_review_generation += 1;
-                                let gen = p.hook_review_generation;
-                                p.pending_interactions
-                                    .retain(|pi| pi.kind != "workspaceHookReview");
-                                if !items.is_empty() {
-                                    let interaction = build_workspace_hook_review_interaction(
-                                        &sid,
-                                        &ws_identity,
-                                        &ws_label,
-                                        gen,
-                                        &bundle_digest,
-                                        source_files.clone(),
-                                        items.clone(),
-                                        now,
-                                    );
-                                    p.pending_interactions.push(interaction);
-                                }
-                                let prev = p.last_seq;
-                                p.last_seq = prev + 1;
-                                p.revision += 1;
-                                (
-                                    p.workspace_key.clone(),
-                                    prev,
-                                    p.last_seq,
-                                    p.revision,
-                                    p.pending_interactions.clone(),
-                                )
-                            })
-                        });
+                    let patch_info =
+                        self.zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut projs| {
+                                projs.get_mut(&sid).map(|p| {
+                                    p.hook_review_generation += 1;
+                                    let gen = p.hook_review_generation;
+                                    p.pending_interactions
+                                        .retain(|pi| pi.kind != "workspaceHookReview");
+                                    if !items.is_empty() {
+                                        let interaction = build_workspace_hook_review_interaction(
+                                            &sid,
+                                            &ws_identity,
+                                            &ws_label,
+                                            gen,
+                                            &bundle_digest,
+                                            source_files.clone(),
+                                            items.clone(),
+                                            now,
+                                        );
+                                        p.pending_interactions.push(interaction);
+                                    }
+                                    let prev = p.last_seq;
+                                    p.last_seq = prev + 1;
+                                    p.revision += 1;
+                                    (
+                                        p.workspace_key.clone(),
+                                        prev,
+                                        p.last_seq,
+                                        p.revision,
+                                        p.pending_interactions.clone(),
+                                    )
+                                })
+                            });
                     if let Some((patch_ws, from_seq, to_seq, next_rev, updated_interactions)) =
                         patch_info
                     {
@@ -8945,7 +9130,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt
                     .or_else(|| arg_str(&payload, &["sessionId"]).map(str::to_string))
                     .ok_or_else(|| {
-                        RpcError::invalid_params("sessionId is required for toggleWorkspaceHookReviewItem")
+                        RpcError::invalid_params(
+                            "sessionId is required for toggleWorkspaceHookReviewItem",
+                        )
                     })?;
                 let review_item_id = arg_str(&payload, &["reviewItemId"]).unwrap_or("");
                 let enabled = payload
@@ -8953,12 +9140,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .and_then(Value::as_bool)
                     .unwrap_or(true);
                 if !review_item_id.is_empty() {
-                    if let Some(ws) = self
-                        .storage
-                        .get_session(&sid)
-                        .ok()
-                        .flatten()
-                        .and_then(|s| self.storage.get_workspace(&s.workspace_id).ok().flatten())
+                    if let Some(ws) =
+                        self.storage.get_session(&sid).ok().flatten().and_then(|s| {
+                            self.storage.get_workspace(&s.workspace_id).ok().flatten()
+                        })
                     {
                         let ws_root = PathBuf::from(&ws.root_path);
                         let mut trust = self.zcode_state.load_hook_trust(&ws_root);
@@ -8975,47 +9160,50 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         entry.updated_at_ms = current_unix_ms();
                         self.zcode_state.save_hook_trust(&ws_root, &trust);
                     }
-                    let patch_info = self
-                        .zcode_state
-                        .session_projections
-                        .lock()
-                        .ok()
-                        .and_then(|mut projs| {
-                            projs.get_mut(&sid).map(|p| {
-                                for pi in &mut p.pending_interactions {
-                                    if let PendingInteractionPayload::WorkspaceHookReview(ref mut body) =
-                                        pi.payload
-                                    {
-                                        if let Some(items) =
-                                            body.get_mut("items").and_then(Value::as_array_mut)
+                    let patch_info =
+                        self.zcode_state
+                            .session_projections
+                            .lock()
+                            .ok()
+                            .and_then(|mut projs| {
+                                projs.get_mut(&sid).map(|p| {
+                                    for pi in &mut p.pending_interactions {
+                                        if let PendingInteractionPayload::WorkspaceHookReview(
+                                            ref mut body,
+                                        ) = pi.payload
                                         {
-                                            for it in items {
-                                                if it.get("reviewItemId").and_then(Value::as_str)
-                                                    == Some(review_item_id)
-                                                {
-                                                    if let Some(obj) = it.as_object_mut() {
-                                                        obj.insert(
-                                                            "configuredEnabled".to_string(),
-                                                            json!(enabled),
-                                                        );
+                                            if let Some(items) =
+                                                body.get_mut("items").and_then(Value::as_array_mut)
+                                            {
+                                                for it in items {
+                                                    if it
+                                                        .get("reviewItemId")
+                                                        .and_then(Value::as_str)
+                                                        == Some(review_item_id)
+                                                    {
+                                                        if let Some(obj) = it.as_object_mut() {
+                                                            obj.insert(
+                                                                "configuredEnabled".to_string(),
+                                                                json!(enabled),
+                                                            );
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                }
-                                let prev = p.last_seq;
-                                p.last_seq = prev + 1;
-                                p.revision += 1;
-                                (
-                                    p.workspace_key.clone(),
-                                    prev,
-                                    p.last_seq,
-                                    p.revision,
-                                    p.pending_interactions.clone(),
-                                )
-                            })
-                        });
+                                    let prev = p.last_seq;
+                                    p.last_seq = prev + 1;
+                                    p.revision += 1;
+                                    (
+                                        p.workspace_key.clone(),
+                                        prev,
+                                        p.last_seq,
+                                        p.revision,
+                                        p.pending_interactions.clone(),
+                                    )
+                                })
+                            });
                     if let Some((patch_ws, from_seq, to_seq, next_rev, updated_interactions)) =
                         patch_info
                     {
@@ -9041,7 +9229,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt
                     .or_else(|| arg_str(&payload, &["sessionId"]).map(str::to_string))
                     .ok_or_else(|| {
-                        RpcError::invalid_params("sessionId is required for respondWorkspaceHookReview")
+                        RpcError::invalid_params(
+                            "sessionId is required for respondWorkspaceHookReview",
+                        )
                     })?;
                 let interaction_id = arg_str(&payload, &["interactionId"]).unwrap_or("");
                 let selected_ids: BTreeSet<String> = payload
@@ -9090,32 +9280,32 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         });
                     }
                 }
-                let patch_info = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|mut projs| {
-                        projs.get_mut(&sid).map(|p| {
-                            p.pending_interactions.retain(|pi| {
-                                if !interaction_id.is_empty() {
-                                    pi.interaction_id != interaction_id
-                                } else {
-                                    pi.kind != "workspaceHookReview"
-                                }
-                            });
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            (
-                                p.workspace_key.clone(),
-                                prev,
-                                p.last_seq,
-                                p.revision,
-                                p.pending_interactions.clone(),
-                            )
-                        })
-                    });
+                let patch_info =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|mut projs| {
+                            projs.get_mut(&sid).map(|p| {
+                                p.pending_interactions.retain(|pi| {
+                                    if !interaction_id.is_empty() {
+                                        pi.interaction_id != interaction_id
+                                    } else {
+                                        pi.kind != "workspaceHookReview"
+                                    }
+                                });
+                                let prev = p.last_seq;
+                                p.last_seq = prev + 1;
+                                p.revision += 1;
+                                (
+                                    p.workspace_key.clone(),
+                                    prev,
+                                    p.last_seq,
+                                    p.revision,
+                                    p.pending_interactions.clone(),
+                                )
+                            })
+                        });
                 if let Some((patch_ws, from_seq, to_seq, next_rev, updated_interactions)) =
                     patch_info
                 {
@@ -9141,7 +9331,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let sid = session_id_opt
                     .or_else(|| arg_str(&payload, &["sessionId"]).map(str::to_string))
                     .ok_or_else(|| {
-                        RpcError::invalid_params("sessionId is required for revokeWorkspaceHookTrust")
+                        RpcError::invalid_params(
+                            "sessionId is required for revokeWorkspaceHookTrust",
+                        )
                     })?;
                 let mut target_keys: Vec<String> = Vec::new();
                 for key_field in ["reviewItemIds", "hookDeclarationDigests"] {
@@ -9187,49 +9379,50 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         });
                     }
                 }
-                let patch_info = self
-                    .zcode_state
-                    .session_projections
-                    .lock()
-                    .ok()
-                    .and_then(|mut projs| {
-                        projs.get_mut(&sid).map(|p| {
-                            for pi in &mut p.pending_interactions {
-                                if let PendingInteractionPayload::WorkspaceHookReview(ref mut body) =
-                                    pi.payload
-                                {
-                                    if let Some(items) =
-                                        body.get_mut("items").and_then(Value::as_array_mut)
+                let patch_info =
+                    self.zcode_state
+                        .session_projections
+                        .lock()
+                        .ok()
+                        .and_then(|mut projs| {
+                            projs.get_mut(&sid).map(|p| {
+                                for pi in &mut p.pending_interactions {
+                                    if let PendingInteractionPayload::WorkspaceHookReview(
+                                        ref mut body,
+                                    ) = pi.payload
                                     {
-                                        for it in items {
-                                            if let Some(rid) =
-                                                it.get("reviewItemId").and_then(Value::as_str)
-                                            {
-                                                if target_keys.iter().any(|tk| tk == rid) {
-                                                    if let Some(obj) = it.as_object_mut() {
-                                                        obj.insert(
-                                                            "trustState".to_string(),
-                                                            json!("revoked"),
-                                                        );
+                                        if let Some(items) =
+                                            body.get_mut("items").and_then(Value::as_array_mut)
+                                        {
+                                            for it in items {
+                                                if let Some(rid) =
+                                                    it.get("reviewItemId").and_then(Value::as_str)
+                                                {
+                                                    if target_keys.iter().any(|tk| tk == rid) {
+                                                        if let Some(obj) = it.as_object_mut() {
+                                                            obj.insert(
+                                                                "trustState".to_string(),
+                                                                json!("revoked"),
+                                                            );
+                                                        }
                                                     }
                                                 }
                                             }
                                         }
                                     }
                                 }
-                            }
-                            let prev = p.last_seq;
-                            p.last_seq = prev + 1;
-                            p.revision += 1;
-                            (
-                                p.workspace_key.clone(),
-                                prev,
-                                p.last_seq,
-                                p.revision,
-                                p.pending_interactions.clone(),
-                            )
-                        })
-                    });
+                                let prev = p.last_seq;
+                                p.last_seq = prev + 1;
+                                p.revision += 1;
+                                (
+                                    p.workspace_key.clone(),
+                                    prev,
+                                    p.last_seq,
+                                    p.revision,
+                                    p.pending_interactions.clone(),
+                                )
+                            })
+                        });
                 if let Some((patch_ws, from_seq, to_seq, next_rev, updated_interactions)) =
                     patch_info
                 {
@@ -9263,7 +9456,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         }
                     }
                     if !stopped {
-                        let handles: Vec<_> = self.sessions.read().await.values().cloned().collect();
+                        let handles: Vec<_> =
+                            self.sessions.read().await.values().cloned().collect();
                         for handle in handles {
                             if handle.stop_subagent(exec_id) {
                                 stopped = true;
@@ -9282,18 +9476,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         let reg = handle.job_registry();
                         let _ = reg.kill_job(work_id);
                         let updated_works = background_jobs_to_v4(&reg.list_jobs());
-                        let patch_info = if let Ok(mut projs) =
-                            self.zcode_state.session_projections.lock()
-                        {
-                            projs.get_mut(sid).map(|p| {
-                                let prev_seq = p.last_seq;
-                                p.last_seq = prev_seq + 1;
-                                p.revision += 1;
-                                (p.workspace_key.clone(), prev_seq, p.last_seq, p.revision)
-                            })
-                        } else {
-                            None
-                        };
+                        let patch_info =
+                            if let Ok(mut projs) = self.zcode_state.session_projections.lock() {
+                                projs.get_mut(sid).map(|p| {
+                                    let prev_seq = p.last_seq;
+                                    p.last_seq = prev_seq + 1;
+                                    p.revision += 1;
+                                    (p.workspace_key.clone(), prev_seq, p.last_seq, p.revision)
+                                })
+                            } else {
+                                None
+                            };
                         if let Some((patch_ws, from_seq, to_seq, next_rev)) = patch_info {
                             emit_deltas_for_session(
                                 &self.zcode_state,
@@ -9337,7 +9530,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 CommandAck::accepted(command_id, 0, None)
             }
             "startSavedWorkflow" => {
-                let wf_name = arg_str(&payload, &["name"]).unwrap_or("").trim().to_string();
+                let wf_name = arg_str(&payload, &["name"])
+                    .unwrap_or("")
+                    .trim()
+                    .to_string();
                 let scope = arg_str(&payload, &["scope"]).unwrap_or("project");
                 let dir = if scope == "global" {
                     self.paths.files_dir.join("workflows")
@@ -9565,7 +9761,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             trimmed.to_string()
         };
-        let events = self.storage.replay_events(session_id, 0).unwrap_or_default();
+        let events = self
+            .storage
+            .replay_events(session_id, 0)
+            .unwrap_or_default();
         let mut latest_cp: Option<ac_protocol::v1::CheckpointCreated> = None;
         let mut tool_inputs: HashMap<String, Value> = HashMap::new();
         let mut fallback_files: BTreeMap<String, (u64, u64, u32, Vec<String>, Vec<DiffHunk>)> =
@@ -9593,9 +9792,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .to_string();
                         let (adds, dels) = count_diff_add_del(&tc_ev.output_summary);
                         let mut hunks = parse_unified_diff_hunks(&tc_ev.output_summary);
-                        let entry = fallback_files.entry(file_path).or_insert_with(|| {
-                            (0, 0, 0, Vec::new(), Vec::new())
-                        });
+                        let entry = fallback_files
+                            .entry(file_path)
+                            .or_insert_with(|| (0, 0, 0, Vec::new(), Vec::new()));
                         entry.0 = entry.0.saturating_add(adds);
                         entry.1 = entry.1.saturating_add(dels);
                         entry.2 = entry.2.saturating_add(1);
@@ -9704,7 +9903,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
         &self,
         params: Value,
     ) -> Result<V4SessionsIndexSubscribeResult, RpcError> {
-        let ws = self.resolve_workspace_for_bridge(arg_str(&params, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&params, &["workspacePath", "workspaceId"]))?;
         self.prune_stale_empty_draft_sessions(&ws.id);
         let subscription_id = format!("idx-{}", Uuid::new_v4());
         let sessions = self.storage.list_sessions(&ws.id).unwrap_or_default();
@@ -9773,7 +9973,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
         &self,
         params: Value,
     ) -> Result<V4WorkspaceConfigSubscribeResult, RpcError> {
-        let ws = self.resolve_workspace_for_bridge(arg_str(&params, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&params, &["workspacePath", "workspaceId"]))?;
         let subscription_id = format!("cfg-{}", Uuid::new_v4());
         let ws_root = PathBuf::from(&ws.root_path);
 
@@ -10009,7 +10210,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
             .lock()
             .map(|g| {
                 g.values()
-                    .filter(|s| filter_key == "*" || s.workspace_key == "*" || s.workspace_key == filter_key)
+                    .filter(|s| {
+                        filter_key == "*" || s.workspace_key == "*" || s.workspace_key == filter_key
+                    })
                     .cloned()
                     .collect()
             })
@@ -10161,8 +10364,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .ok_or_else(|| RpcError::invalid_params("sessionId is required"))?;
                 let text = arg_str(&param, &["text", "content", "prompt"])
                     .ok_or_else(|| RpcError::invalid_params("text/content is required"))?;
-                let delivery = arg_str(&param, &["requestedDelivery", "delivery"])
-                    .unwrap_or("startNow");
+                let delivery =
+                    arg_str(&param, &["requestedDelivery", "delivery"]).unwrap_or("startNow");
                 let env_param = json!({
                     "workspacePath": param.get("workspacePath").cloned().unwrap_or(Value::Null),
                     "envelope": {
@@ -10346,7 +10549,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .await
                     .map_err(RpcError::internal)?;
                 handle.compact(false).await.map_err(RpcError::internal)?;
-                Ok(RpcValue::from_json(json!({ "ok": true, "compacted": true })))
+                Ok(RpcValue::from_json(
+                    json!({ "ok": true, "compacted": true }),
+                ))
             }
             "goalSession" => {
                 let sid = arg_str(&param, &["sessionId", "taskId"])
@@ -10390,7 +10595,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "listMcpServerStatuses" | "listWorkspaceMcpServerStatuses" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let ws_root = PathBuf::from(&ws.root_path);
                 self.sync_persisted_mcp_servers(Some(&ws.id)).await;
 
@@ -10491,7 +10699,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
                 for entry in mcp_state.servers.values() {
                     let norm_name = entry.name.trim().to_ascii_lowercase();
-                    if mcp_state.deleted_names.contains(&norm_name) || !seen_names.insert(norm_name) {
+                    if mcp_state.deleted_names.contains(&norm_name) || !seen_names.insert(norm_name)
+                    {
                         continue;
                     }
                     let transport = infer_mcp_transport_from_config(&entry.config);
@@ -10551,7 +10760,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 // Include runtime statuses for any enabled installed plugin MCP servers.
                 for summary in self.mcp_manager.server_summaries().await {
                     let norm_name = summary.name.trim().to_ascii_lowercase();
-                    if mcp_state.deleted_names.contains(&norm_name) || !seen_names.insert(norm_name) {
+                    if mcp_state.deleted_names.contains(&norm_name) || !seen_names.insert(norm_name)
+                    {
                         continue;
                     }
                     let status = if !summary.enabled {
@@ -10578,7 +10788,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 }
 
                 if method == "listWorkspaceMcpServerStatuses" {
-                    Ok(RpcValue::from_json(json!({ "statuses": Value::Object(statuses) })))
+                    Ok(RpcValue::from_json(
+                        json!({ "statuses": Value::Object(statuses) }),
+                    ))
                 } else {
                     Ok(RpcValue::from_json(json!({
                         "statuses": Value::Object(statuses),
@@ -10587,26 +10799,37 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 }
             }
             "loadMcpFromUserDirectory" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]));
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ));
                 let mcp_state = self.zcode_state.load_mcp_state();
                 let mut records_out: Vec<Value> = Vec::new();
                 let mut seen: BTreeSet<String> = BTreeSet::new();
 
                 for entry in mcp_state.servers.values() {
                     let key = entry.name.trim().to_ascii_lowercase();
-                    if key.is_empty() || mcp_state.deleted_names.contains(&key) || !seen.insert(key) {
+                    if key.is_empty() || mcp_state.deleted_names.contains(&key) || !seen.insert(key)
+                    {
                         continue;
                     }
                     let scope = entry
                         .scope
                         .as_deref()
                         .filter(|s| !s.trim().is_empty())
-                        .unwrap_or(if entry.project_path.is_some() { "workspace" } else { "user" });
+                        .unwrap_or(if entry.project_path.is_some() {
+                            "workspace"
+                        } else {
+                            "user"
+                        });
                     let mut obj = Map::new();
                     obj.insert("name".to_string(), json!(entry.name));
                     obj.insert("config".to_string(), entry.config.clone());
                     obj.insert("enabled".to_string(), json!(entry.enabled));
-                    obj.insert("source".to_string(), json!(normalize_mcp_source(&entry.source)));
+                    obj.insert(
+                        "source".to_string(),
+                        json!(normalize_mcp_source(&entry.source)),
+                    );
                     obj.insert("scope".to_string(), json!(scope));
                     if let Some(ref p) = entry.project_path {
                         if !p.trim().is_empty() {
@@ -10619,7 +10842,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 if let Ok(ws) = ws {
                     for r in self.storage.list_mcp_servers(&ws.id).unwrap_or_default() {
                         let key = r.name.trim().to_ascii_lowercase();
-                        if key.is_empty() || mcp_state.deleted_names.contains(&key) || !seen.insert(key) {
+                        if key.is_empty()
+                            || mcp_state.deleted_names.contains(&key)
+                            || !seen.insert(key)
+                        {
                             continue;
                         }
                         let args_vec: Vec<String> =
@@ -10647,7 +10873,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
                 let existing_names: Vec<String> = records_out
                     .iter()
-                    .filter_map(|v| v.get("name").and_then(Value::as_str).map(ToString::to_string))
+                    .filter_map(|v| {
+                        v.get("name")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string)
+                    })
                     .collect();
                 Ok(RpcValue::from_json(json!({
                     "servers": records_out,
@@ -10659,29 +10889,54 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let action = arg_str(&param, &["action"]).unwrap_or("");
                 let name_arg = arg_str(&param, &["name", "serverName"]).unwrap_or("");
                 let old_name = arg_str(&param, &["oldName", "previousName"]);
-                let source = normalize_mcp_source(arg_str(&param, &["source"]).unwrap_or("zcodeagentmcp")).to_string();
+                let source =
+                    normalize_mcp_source(arg_str(&param, &["source"]).unwrap_or("zcodeagentmcp"))
+                        .to_string();
                 let project_path_arg = arg_str(&param, &["projectPath"]).map(ToString::to_string);
                 let scope_arg = arg_str(&param, &["scope"])
                     .map(ToString::to_string)
-                    .or_else(|| Some(if project_path_arg.is_some() { "workspace".to_string() } else { "user".to_string() }));
-                let ws_res = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId", "projectPath"]));
-                let ws_id = ws_res.as_ref().map(|w| w.id.clone()).unwrap_or_else(|_| "*".to_string());
+                    .or_else(|| {
+                        Some(if project_path_arg.is_some() {
+                            "workspace".to_string()
+                        } else {
+                            "user".to_string()
+                        })
+                    });
+                let ws_res = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId", "projectPath"],
+                ));
+                let ws_id = ws_res
+                    .as_ref()
+                    .map(|w| w.id.clone())
+                    .unwrap_or_else(|_| "*".to_string());
                 let ws_root = ws_res
                     .as_ref()
                     .map(|w| PathBuf::from(&w.root_path))
                     .unwrap_or_else(|_| self.paths.projects_dir());
 
                 if action == "delete" {
-                    let target = if !name_arg.is_empty() { name_arg } else { old_name.unwrap_or("") };
+                    let target = if !name_arg.is_empty() {
+                        name_arg
+                    } else {
+                        old_name.unwrap_or("")
+                    };
                     if !target.is_empty() {
                         mcp_state.servers.remove(target);
-                        mcp_state.servers.retain(|k, _| !k.eq_ignore_ascii_case(target));
-                        mcp_state.deleted_names.insert(target.trim().to_ascii_lowercase());
+                        mcp_state
+                            .servers
+                            .retain(|k, _| !k.eq_ignore_ascii_case(target));
+                        mcp_state
+                            .deleted_names
+                            .insert(target.trim().to_ascii_lowercase());
                         let _ = self.storage.delete_mcp_server(target);
                         let _ = self.mcp_manager.unregister_server(target).await;
                     }
                 } else if action == "set-enabled" {
-                    let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                    let enabled = param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     if !name_arg.is_empty() {
                         if let Some(entry) = mcp_state.servers.get_mut(name_arg) {
                             entry.enabled = enabled;
@@ -10696,7 +10951,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 name_arg.to_string(),
                                 PersistedMcpServerEntry {
                                     name: name_arg.to_string(),
-                                    config: param.get("config").cloned().unwrap_or_else(|| json!({})),
+                                    config: param
+                                        .get("config")
+                                        .cloned()
+                                        .unwrap_or_else(|| json!({})),
                                     enabled,
                                     source,
                                     scope: scope_arg,
@@ -10704,16 +10962,22 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 },
                             );
                         }
-                        mcp_state.deleted_names.remove(&name_arg.trim().to_ascii_lowercase());
+                        mcp_state
+                            .deleted_names
+                            .remove(&name_arg.trim().to_ascii_lowercase());
                         self.zcode_state.save_mcp_state(&mcp_state)?;
-                        let _ = self
-                            .storage
-                            .set_mcp_server_enabled(name_arg, enabled, Utc::now().timestamp_millis());
+                        let _ = self.storage.set_mcp_server_enabled(
+                            name_arg,
+                            enabled,
+                            Utc::now().timestamp_millis(),
+                        );
                         if !self.mcp_manager.set_server_enabled(name_arg, enabled).await {
                             self.sync_persisted_mcp_servers(Some(&ws_id)).await;
                         }
                         if enabled {
-                            if let Some(sid) = self.mcp_manager.find_server_id_by_name(name_arg).await {
+                            if let Some(sid) =
+                                self.mcp_manager.find_server_id_by_name(name_arg).await
+                            {
                                 let _ = tokio::time::timeout(
                                     Duration::from_secs(4),
                                     self.mcp_manager.list_tools_with_fallback(&sid, &ws_root),
@@ -10727,11 +10991,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     for item in servers_arr {
                         if let Some(n) = arg_str(item, &["name"]) {
                             let cfg = item.get("config").cloned().unwrap_or_else(|| json!({}));
-                            let enabled = item.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-                            let item_project_path = arg_str(item, &["projectPath"]).map(ToString::to_string);
+                            let enabled =
+                                item.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                            let item_project_path =
+                                arg_str(item, &["projectPath"]).map(ToString::to_string);
                             let item_scope = arg_str(item, &["scope"])
                                 .map(ToString::to_string)
-                                .or_else(|| Some(if item_project_path.is_some() { "workspace".to_string() } else { "user".to_string() }));
+                                .or_else(|| {
+                                    Some(if item_project_path.is_some() {
+                                        "workspace".to_string()
+                                    } else {
+                                        "user".to_string()
+                                    })
+                                });
                             mcp_state.deleted_names.remove(&n.to_ascii_lowercase());
                             mcp_state.servers.insert(
                                 n.to_string(),
@@ -10739,12 +11011,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                     name: n.to_string(),
                                     config: cfg.clone(),
                                     enabled,
-                                    source: normalize_mcp_source(arg_str(item, &["source"]).unwrap_or("zcodeagentmcp")).to_string(),
+                                    source: normalize_mcp_source(
+                                        arg_str(item, &["source"]).unwrap_or("zcodeagentmcp"),
+                                    )
+                                    .to_string(),
                                     scope: item_scope,
                                     project_path: item_project_path,
                                 },
                             );
-                            if let Some(spec) = crate::handlers::mcp_spec_from_json_entry(n, &cfg, enabled) {
+                            if let Some(spec) =
+                                crate::handlers::mcp_spec_from_json_entry(n, &cfg, enabled)
+                            {
                                 let _ = self
                                     .upsert_mcp_server_with_env_headers(
                                         &ws_id,
@@ -10764,14 +11041,23 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 } else if !name_arg.is_empty() {
                     if let Some(prev) = old_name.filter(|p| !p.eq_ignore_ascii_case(name_arg)) {
                         mcp_state.servers.remove(prev);
-                        mcp_state.servers.retain(|k, _| !k.eq_ignore_ascii_case(prev));
-                        mcp_state.deleted_names.insert(prev.trim().to_ascii_lowercase());
+                        mcp_state
+                            .servers
+                            .retain(|k, _| !k.eq_ignore_ascii_case(prev));
+                        mcp_state
+                            .deleted_names
+                            .insert(prev.trim().to_ascii_lowercase());
                         let _ = self.storage.delete_mcp_server(prev);
                         let _ = self.mcp_manager.unregister_server(prev).await;
                     }
                     let cfg = param.get("config").cloned().unwrap_or_else(|| json!({}));
-                    let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-                    mcp_state.deleted_names.remove(&name_arg.trim().to_ascii_lowercase());
+                    let enabled = param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
+                    mcp_state
+                        .deleted_names
+                        .remove(&name_arg.trim().to_ascii_lowercase());
                     mcp_state.servers.insert(
                         name_arg.to_string(),
                         PersistedMcpServerEntry {
@@ -10783,7 +11069,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             project_path: project_path_arg,
                         },
                     );
-                    if let Some(spec) = crate::handlers::mcp_spec_from_json_entry(name_arg, &cfg, enabled) {
+                    if let Some(spec) =
+                        crate::handlers::mcp_spec_from_json_entry(name_arg, &cfg, enabled)
+                    {
                         if let Ok(saved_id) = self
                             .upsert_mcp_server_with_env_headers(
                                 &ws_id,
@@ -10801,7 +11089,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             if enabled {
                                 let _ = tokio::time::timeout(
                                     Duration::from_secs(4),
-                                    self.mcp_manager.list_tools_with_fallback(&saved_id, &ws_root),
+                                    self.mcp_manager
+                                        .list_tools_with_fallback(&saved_id, &ws_root),
                                 )
                                 .await;
                             }
@@ -10814,8 +11103,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "deleteMcpServer" => {
                 let mut mcp_state = self.zcode_state.load_mcp_state();
                 if let Some(target) = arg_str(&param, &["name", "serverName", "id"]) {
-                    mcp_state.servers.retain(|k, _| !k.eq_ignore_ascii_case(target));
-                    mcp_state.deleted_names.insert(target.trim().to_ascii_lowercase());
+                    mcp_state
+                        .servers
+                        .retain(|k, _| !k.eq_ignore_ascii_case(target));
+                    mcp_state
+                        .deleted_names
+                        .insert(target.trim().to_ascii_lowercase());
                     let _ = self.storage.delete_mcp_server(target);
                     let _ = self.mcp_manager.unregister_server(target).await;
                     self.zcode_state.save_mcp_state(&mcp_state)?;
@@ -10825,14 +11118,20 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "setWorkspaceMcpTrust" => {
                 let mut mcp_state = self.zcode_state.load_mcp_state();
                 if let Some(name) = arg_str(&param, &["serverName", "name"]) {
-                    let trusted = param.get("trusted").and_then(Value::as_bool).unwrap_or(true);
+                    let trusted = param
+                        .get("trusted")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     mcp_state.workspace_trust.insert(name.to_string(), trusted);
                     let _ = self.zcode_state.save_mcp_state(&mcp_state);
                 }
                 Ok(RpcValue::from_json(json!({ "accepted": true })))
             }
             "upsertMcpServer" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let name = arg_str(&param, &["name"])
                     .ok_or_else(|| RpcError::invalid_params("name is required"))?
                     .to_string();
@@ -10852,18 +11151,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .collect()
                     })
                     .unwrap_or_default();
-                let env_override: Option<BTreeMap<String, String>> = param
-                    .get("env")
-                    .and_then(Value::as_object)
-                    .map(|m| {
+                let env_override: Option<BTreeMap<String, String>> =
+                    param.get("env").and_then(Value::as_object).map(|m| {
                         m.iter()
                             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
                             .collect()
                     });
-                let headers_override: Option<BTreeMap<String, String>> = param
-                    .get("headers")
-                    .and_then(Value::as_object)
-                    .map(|m| {
+                let headers_override: Option<BTreeMap<String, String>> =
+                    param.get("headers").and_then(Value::as_object).map(|m| {
                         m.iter()
                             .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_string())))
                             .collect()
@@ -10887,7 +11182,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .await
                     .map_err(RpcError::internal)?;
                 let mut mcp_state = self.zcode_state.load_mcp_state();
-                mcp_state.deleted_names.remove(&name.trim().to_ascii_lowercase());
+                mcp_state
+                    .deleted_names
+                    .remove(&name.trim().to_ascii_lowercase());
                 let mut cfg = match transport_raw {
                     "sse" => json!({ "type": "sse", "url": command_or_url }),
                     "http" | "streamable_http" | "streamable-http" => {
@@ -10923,16 +11220,27 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "listAutomations" | "listAllAutomations" => {
                 let mut out: Vec<Value> = Vec::new();
                 if method == "listAutomations" {
-                    if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                    if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                        &param,
+                        &["workspacePath", "workspaceId"],
+                    )) {
                         for rec in self.storage.list_automations(&ws.id).unwrap_or_default() {
-                            let rc = self.storage.list_automation_runs(&rec.id, 500).map(|r| r.len()).unwrap_or(0);
+                            let rc = self
+                                .storage
+                                .list_automation_runs(&rec.id, 500)
+                                .map(|r| r.len())
+                                .unwrap_or(0);
                             out.push(automation_record_to_zcode_json(&rec, &ws, rc));
                         }
                     }
                 } else if let Ok(workspaces) = self.storage.list_workspaces() {
                     for ws in workspaces {
                         for rec in self.storage.list_automations(&ws.id).unwrap_or_default() {
-                            let rc = self.storage.list_automation_runs(&rec.id, 500).map(|r| r.len()).unwrap_or(0);
+                            let rc = self
+                                .storage
+                                .list_automation_runs(&rec.id, 500)
+                                .map(|r| r.len())
+                                .unwrap_or(0);
                             out.push(automation_record_to_zcode_json(&rec, &ws, rc));
                         }
                     }
@@ -10941,8 +11249,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "createAutomation" | "updateAutomation" => {
                 let existing_id = arg_str(&param, &["automationId", "id"]);
-                let existing_rec = existing_id
-                    .and_then(|id| self.storage.get_automation(id).ok().flatten());
+                let existing_rec =
+                    existing_id.and_then(|id| self.storage.get_automation(id).ok().flatten());
                 let ws_hint = arg_str(&param, &["workspacePath", "workspaceId", "projectId"])
                     .or_else(|| existing_rec.as_ref().map(|r| r.workspace_id.as_str()));
                 let ws = self.resolve_workspace_for_bridge(ws_hint)?;
@@ -10980,26 +11288,47 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .unwrap_or("")
                         .to_string(),
                     provider_profile_id: arg_str(updates, &["providerProfileId"])
-                        .or_else(|| updates.pointer("/modelSelection/providerId").and_then(Value::as_str))
-                        .or_else(|| existing_rec.as_ref().map(|r| r.provider_profile_id.as_str()))
+                        .or_else(|| {
+                            updates
+                                .pointer("/modelSelection/providerId")
+                                .and_then(Value::as_str)
+                        })
+                        .or_else(|| {
+                            existing_rec
+                                .as_ref()
+                                .map(|r| r.provider_profile_id.as_str())
+                        })
                         .unwrap_or("")
                         .to_string(),
                     model_id: arg_str(updates, &["modelId"])
-                        .or_else(|| updates.pointer("/modelSelection/modelId").and_then(Value::as_str))
+                        .or_else(|| {
+                            updates
+                                .pointer("/modelSelection/modelId")
+                                .and_then(Value::as_str)
+                        })
                         .or_else(|| existing_rec.as_ref().map(|r| r.model_id.as_str()))
                         .unwrap_or("")
                         .to_string(),
                     enabled,
                     last_run_at_ms: existing_rec.as_ref().and_then(|r| r.last_run_at_ms),
                     next_run_at_ms,
-                    created_at_ms: existing_rec.as_ref().map(|r| r.created_at_ms).unwrap_or(now),
+                    created_at_ms: existing_rec
+                        .as_ref()
+                        .map(|r| r.created_at_ms)
+                        .unwrap_or(now),
                     updated_at_ms: now,
                 };
                 self.storage
                     .upsert_automation(&rec)
                     .map_err(|e| RpcError::internal(e.to_string()))?;
-                let rc = self.storage.list_automation_runs(&rec.id, 500).map(|r| r.len()).unwrap_or(0);
-                Ok(RpcValue::from_json(automation_record_to_zcode_json(&rec, &ws, rc)))
+                let rc = self
+                    .storage
+                    .list_automation_runs(&rec.id, 500)
+                    .map(|r| r.len())
+                    .unwrap_or(0);
+                Ok(RpcValue::from_json(automation_record_to_zcode_json(
+                    &rec, &ws, rc,
+                )))
             }
             "setAutomationEnabled" | "restartAutomation" => {
                 if let Some(id) = arg_str(&param, &["automationId", "id"]) {
@@ -11007,7 +11336,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         rec.enabled = if method == "restartAutomation" {
                             true
                         } else {
-                            param.get("enabled").and_then(Value::as_bool).unwrap_or(true)
+                            param
+                                .get("enabled")
+                                .and_then(Value::as_bool)
+                                .unwrap_or(true)
                         };
                         let now = current_unix_ms();
                         rec.next_run_at_ms = if rec.enabled {
@@ -11018,8 +11350,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         rec.updated_at_ms = now;
                         let _ = self.storage.upsert_automation(&rec);
                         if let Ok(ws) = self.resolve_workspace_for_bridge(Some(&rec.workspace_id)) {
-                            let rc = self.storage.list_automation_runs(&rec.id, 500).map(|r| r.len()).unwrap_or(0);
-                            return Ok(RpcValue::from_json(automation_record_to_zcode_json(&rec, &ws, rc)));
+                            let rc = self
+                                .storage
+                                .list_automation_runs(&rec.id, 500)
+                                .map(|r| r.len())
+                                .unwrap_or(0);
+                            return Ok(RpcValue::from_json(automation_record_to_zcode_json(
+                                &rec, &ws, rc,
+                            )));
                         }
                     }
                 }
@@ -11047,7 +11385,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map_err(|e| RpcError::internal(e.to_string()))?;
                 let profile = profiles
                     .iter()
-                    .find(|p| !rec.provider_profile_id.is_empty() && p.id == rec.provider_profile_id)
+                    .find(|p| {
+                        !rec.provider_profile_id.is_empty() && p.id == rec.provider_profile_id
+                    })
                     .or_else(|| {
                         profiles.iter().find(|p| {
                             p.is_default && p.enabled && self.has_secret(&p.credential_ref)
@@ -11167,8 +11507,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 let mut final_status = "completed";
                                 let mut error_msg: Option<String> = None;
                                 let mut saw_active = false;
-                                let deadline = tokio::time::Instant::now()
-                                    + Duration::from_secs(180);
+                                let deadline =
+                                    tokio::time::Instant::now() + Duration::from_secs(180);
                                 loop {
                                     let recv_res =
                                         tokio::time::timeout_at(deadline, rx.recv()).await;
@@ -11223,11 +11563,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                         }
                                     }
                                 }
-                                let summary: String = assistant_buf
-                                    .trim()
-                                    .chars()
-                                    .take(2000)
-                                    .collect();
+                                let summary: String =
+                                    assistant_buf.trim().chars().take(2000).collect();
                                 let _ = storage_bg.update_automation_run(
                                     &run_id_bg,
                                     final_status,
@@ -11346,11 +11683,15 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .await
             }
             "getSkillReferenceCatalog" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let ws_root = PathBuf::from(&ws.root_path);
                 let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
                 let has_session = arg_str(&param, &["sessionId"]).is_some();
-                let mut extra = PluginRegistry::discover(&ws_root, user_root.as_deref()).plugin_skill_dirs();
+                let mut extra =
+                    PluginRegistry::discover(&ws_root, user_root.as_deref()).plugin_skill_dirs();
                 let user_skills_dir = self.zcode_state.user_skills_dir();
                 let (effective_extra, disabled_skills) = self.effective_skill_overrides(&ws_root);
                 for dir in effective_extra {
@@ -11365,7 +11706,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map(PathBuf::from)
                     .unwrap_or_else(|| self.paths.files_dir.clone());
                 let store = crate::plugin_marketplace::PluginMarketplaceStore::new(&files_dir);
-                let installed_plugin_dirs = store.enabled_installed_plugins_with_skill_dirs(&plugin_overrides);
+                let installed_plugin_dirs =
+                    store.enabled_installed_plugins_with_skill_dirs(&plugin_overrides);
 
                 let skills: Vec<Value> = scan_skills_with_extra_dirs(&ws_root, &extra)
                     .into_iter()
@@ -11375,7 +11717,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .iter()
                             .find(|(_, dirs)| dirs.iter().any(|d| s.path.starts_with(d)))
                             .map(|(rec, _)| rec);
-                        let scope = if s.relative_path.starts_with("builtin:") || matched_installed.is_some() {
+                        let scope = if s.relative_path.starts_with("builtin:")
+                            || matched_installed.is_some()
+                        {
                             "plugin"
                         } else if s.path.starts_with(&user_skills_dir) {
                             "user"
@@ -11393,7 +11737,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             obj.insert("pluginName".to_string(), json!(rec.name));
                             obj.insert("pluginId".to_string(), json!(rec.id));
                         } else if let Some(rest) = s.relative_path.strip_prefix("builtin:") {
-                            if let Some(plugin_name) = rest.split('/').next().filter(|n| !n.is_empty()) {
+                            if let Some(plugin_name) =
+                                rest.split('/').next().filter(|n| !n.is_empty())
+                            {
                                 obj.insert("pluginName".to_string(), json!(plugin_name));
                                 obj.insert(
                                     "pluginId".to_string(),
@@ -11413,7 +11759,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "getPluginReferenceCatalog" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let ws_root = PathBuf::from(&ws.root_path);
                 let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
                 let has_session = arg_str(&param, &["sessionId"]).is_some();
@@ -11432,7 +11781,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 )))
             }
             "initialize" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 Ok(RpcValue::from_json(json!({
                     "available": true,
                     "workspaceKey": ws.root_path,
@@ -11442,7 +11794,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "getWorkspaceRuntimeIdentity" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 Ok(RpcValue::from_json(json!({
                     "generation": 1,
                     "identity": "androidcode-local-daemon",
@@ -11512,7 +11867,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::from_json(json!({ "kind": "not_found" })))
             }
             "reconcileSessionsIndexV4" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 self.prune_stale_empty_draft_sessions(&ws.id);
                 let sessions: Vec<Value> = self
                     .storage
@@ -11543,7 +11901,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let scope = arg_str(&param, &["scope"]).unwrap_or("project");
                 let dir = if scope == "global" {
                     self.paths.files_dir.join("workflows")
-                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
                     Path::new(&ws.root_path).join(".zcode").join("workflows")
                 } else {
                     self.paths.files_dir.join("workflows")
@@ -11560,7 +11921,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let name = arg_str(&param, &["name"]).unwrap_or("").trim();
                 let dir = if scope == "global" {
                     self.paths.files_dir.join("workflows")
-                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
                     Path::new(&ws.root_path).join(".zcode").join("workflows")
                 } else {
                     self.paths.files_dir.join("workflows")
@@ -11603,7 +11967,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let name = arg_str(&param, &["name"]).unwrap_or("").trim();
                 let dir = if scope == "global" {
                     self.paths.files_dir.join("workflows")
-                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
                     Path::new(&ws.root_path).join(".zcode").join("workflows")
                 } else {
                     self.paths.files_dir.join("workflows")
@@ -11623,7 +11990,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .get("description")
                             .and_then(Value::as_str)
                             .unwrap_or("");
-                        let mut fm = format!("---\nname: {name}\ndescription: {}\n", desc.replace('\n', " "));
+                        let mut fm = format!(
+                            "---\nname: {name}\ndescription: {}\n",
+                            desc.replace('\n', " ")
+                        );
                         if let Some(wtu) = meta_obj.get("whenToUse").and_then(Value::as_str) {
                             if !wtu.trim().is_empty() {
                                 fm.push_str(&format!("whenToUse: {}\n", wtu.replace('\n', " ")));
@@ -11636,14 +12006,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         return Ok(RpcValue::from_json(json!({ "ok": true, "path": p })));
                     }
                 }
-                Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })))
+                Ok(RpcValue::from_json(
+                    json!({ "ok": false, "reason": "not_found" }),
+                ))
             }
             "deleteSavedWorkflow" => {
                 let scope = arg_str(&param, &["scope"]).unwrap_or("project");
                 let name = arg_str(&param, &["name"]).unwrap_or("").trim();
                 let dir = if scope == "global" {
                     self.paths.files_dir.join("workflows")
-                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
                     Path::new(&ws.root_path).join(".zcode").join("workflows")
                 } else {
                     self.paths.files_dir.join("workflows")
@@ -11655,18 +12030,28 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 {
                     if let Some(p) = entry.get("path").and_then(Value::as_str) {
                         let path = PathBuf::from(p);
-                        if path.starts_with(&dir) && path.is_file() && std::fs::remove_file(&path).is_ok() {
+                        if path.starts_with(&dir)
+                            && path.is_file()
+                            && std::fs::remove_file(&path).is_ok()
+                        {
                             return Ok(RpcValue::from_json(json!({ "ok": true, "path": p })));
                         }
                     }
                 }
-                Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })))
+                Ok(RpcValue::from_json(
+                    json!({ "ok": false, "reason": "not_found" }),
+                ))
             }
             "moveSavedWorkflow" => {
                 let name = arg_str(&param, &["name"]).unwrap_or("").trim();
                 let src_dir = self.paths.files_dir.join("workflows");
-                let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) else {
-                    return Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })));
+                let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) else {
+                    return Ok(RpcValue::from_json(
+                        json!({ "ok": false, "reason": "not_found" }),
+                    ));
                 };
                 let dst_dir = Path::new(&ws.root_path).join(".zcode").join("workflows");
                 let (global_wfs, _) = scan_saved_workflows_in_dir(&src_dir, "global");
@@ -11674,10 +12059,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .into_iter()
                     .find(|w| w.get("name").and_then(Value::as_str) == Some(name))
                 else {
-                    return Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })));
+                    return Ok(RpcValue::from_json(
+                        json!({ "ok": false, "reason": "not_found" }),
+                    ));
                 };
                 let Some(from_str) = entry.get("path").and_then(Value::as_str) else {
-                    return Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })));
+                    return Ok(RpcValue::from_json(
+                        json!({ "ok": false, "reason": "not_found" }),
+                    ));
                 };
                 let from_path = PathBuf::from(from_str);
                 let file_name = from_path
@@ -11718,18 +12107,18 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 "found": false,
             }))),
             "conversationWorkflowRunsV4" => Ok(RpcValue::from_json(json!({ "runs": [] }))),
-            "conversationWorkflowRunEventsV4" => {
-                Ok(RpcValue::from_json(json!({ "events": [], "hasMore": false })))
-            }
+            "conversationWorkflowRunEventsV4" => Ok(RpcValue::from_json(
+                json!({ "events": [], "hasMore": false }),
+            )),
             "conversationWorkflowRunArtifactsV4" => {
                 Ok(RpcValue::from_json(json!({ "artifacts": [] })))
             }
             "conversationWorkflowRunArtifactDataV4" | "conversationWorkflowRunArtifactReadV4" => {
-                Ok(RpcValue::from_json(json!({ "ok": false, "reason": "not_found" })))
+                Ok(RpcValue::from_json(
+                    json!({ "ok": false, "reason": "not_found" }),
+                ))
             }
-            "conversationWorkflowRunWorkspaceV4" => {
-                Ok(RpcValue::from_json(json!({ "files": [] })))
-            }
+            "conversationWorkflowRunWorkspaceV4" => Ok(RpcValue::from_json(json!({ "files": [] }))),
             "conversationWorkflowRunNodeResultV4" => {
                 Ok(RpcValue::from_json(json!({ "result": Value::Null })))
             }
@@ -11769,15 +12158,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let upload_id = arg_str(&param, &["uploadId"])
                     .ok_or_else(|| RpcError::invalid_params("uploadId is required"))?
                     .to_string();
-                let sid = arg_str(&param, &["sessionId"]).unwrap_or("global").to_string();
-                let file_name = arg_str(&param, &["fileName"]).unwrap_or("attachment").to_string();
+                let sid = arg_str(&param, &["sessionId"])
+                    .unwrap_or("global")
+                    .to_string();
+                let file_name = arg_str(&param, &["fileName"])
+                    .unwrap_or("attachment")
+                    .to_string();
                 let mime = arg_str(&param, &["mime"])
                     .unwrap_or("application/octet-stream")
                     .to_string();
-                let total_bytes = param
-                    .get("totalBytes")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0) as usize;
+                let total_bytes =
+                    param.get("totalBytes").and_then(Value::as_u64).unwrap_or(0) as usize;
                 let total_chunks = param
                     .get("totalChunks")
                     .and_then(Value::as_u64)
@@ -11785,16 +12176,16 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let checksum = arg_str(&param, &["checksum"]).unwrap_or("").to_string();
 
                 if !checksum.is_empty() {
-                    let existing_ref = self
-                        .zcode_state
-                        .committed_attachments
-                        .lock()
-                        .ok()
-                        .and_then(|map| {
-                            map.values()
-                                .find(|m| m.session_id == sid && m.checksum == checksum)
-                                .map(|m| m.attachment_ref.clone())
-                        });
+                    let existing_ref =
+                        self.zcode_state
+                            .committed_attachments
+                            .lock()
+                            .ok()
+                            .and_then(|map| {
+                                map.values()
+                                    .find(|m| m.session_id == sid && m.checksum == checksum)
+                                    .map(|m| m.attachment_ref.clone())
+                            });
                     if let Some(att_ref) = existing_ref {
                         return Ok(RpcValue::from_json(json!({
                             "uploadId": upload_id,
@@ -11830,10 +12221,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let upload_id = arg_str(&param, &["uploadId"])
                     .ok_or_else(|| RpcError::invalid_params("uploadId is required"))?
                     .to_string();
-                let chunk_index = param
-                    .get("chunkIndex")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0) as usize;
+                let chunk_index =
+                    param.get("chunkIndex").and_then(Value::as_u64).unwrap_or(0) as usize;
                 let data_b64 = arg_str(&param, &["dataBase64"]).unwrap_or("");
                 let decoded = BASE64_STANDARD
                     .decode(data_b64.as_bytes())
@@ -11871,7 +12260,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .ok_or_else(|| {
                         RpcError::invalid_params(format!("upload '{upload_id}' not found"))
                     })?;
-                if upload.bytes.len() != upload.total_bytes || upload.next_chunk_index < upload.total_chunks {
+                if upload.bytes.len() != upload.total_bytes
+                    || upload.next_chunk_index < upload.total_chunks
+                {
                     return Err(RpcError::invalid_params("attachment upload incomplete"));
                 }
                 if !upload.checksum.is_empty() {
@@ -11959,9 +12350,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     Err(RpcError::invalid_params("attachment not found"))
                 }
             }
-            "attachmentPreviewSourceV4" => {
-                Ok(RpcValue::from_json(json!({ "kind": "chunked" })))
-            }
+            "attachmentPreviewSourceV4" => Ok(RpcValue::from_json(json!({ "kind": "chunked" }))),
             "supportsWorktreeCwd" | "supportsConversationQuoteComment" => {
                 Ok(RpcValue::from_json(json!(true)))
             }
@@ -12075,7 +12464,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "resyncSessionsIndexV4" => {
                 let res = self.agent_subscribe_sessions_index_v4(param).await?;
-                Ok(RpcValue::from_json(serde_json::to_value(&res).unwrap_or_else(|_| json!({}))))
+                Ok(RpcValue::from_json(
+                    serde_json::to_value(&res).unwrap_or_else(|_| json!({})),
+                ))
             }
             "readSessionDebug" => {
                 let sid = arg_str(&param, &["sessionId", "taskId"]).unwrap_or("");
@@ -12128,9 +12519,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
             | "validatePlugin"
             | "describePlugin"
             | "setWorkspacePluginTrust"
-            | "resolveSuggestedPluginReference" => {
-                self.call_plugin_management(method, args).await
-            }
+            | "resolveSuggestedPluginReference" => self.call_plugin_management(method, args).await,
             _ => Err(RpcError::method_not_found(method)),
         }
     }
@@ -12139,11 +12528,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
     // 2. Projects, Sessions, Tasks & Task Groups
     // ------------------------------------------------------------------------
 
-    async fn call_project(
-        &self,
-        method: &str,
-        args: Vec<RpcValue>,
-    ) -> Result<RpcValue, RpcError> {
+    async fn call_project(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
         let build_project_json = |w: &WorkspaceRecord, pos: usize, meta: &PersistedProjectMeta| {
             let exists = Path::new(&w.root_path).is_dir();
@@ -12172,23 +12557,24 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 "updatedAt": w.last_opened_at_ms,
             })
         };
-        let ordered_workspaces = |meta: &PersistedProjectMeta| -> Result<Vec<WorkspaceRecord>, RpcError> {
-            let mut list = self
-                .storage
-                .list_workspaces()
-                .map_err(|e| RpcError::internal(e.to_string()))?;
-            if meta.order.is_empty() {
-                return Ok(list);
-            }
-            let mut out = Vec::with_capacity(list.len());
-            for id in &meta.order {
-                if let Some(pos) = list.iter().position(|w| &w.id == id) {
-                    out.push(list.remove(pos));
+        let ordered_workspaces =
+            |meta: &PersistedProjectMeta| -> Result<Vec<WorkspaceRecord>, RpcError> {
+                let mut list = self
+                    .storage
+                    .list_workspaces()
+                    .map_err(|e| RpcError::internal(e.to_string()))?;
+                if meta.order.is_empty() {
+                    return Ok(list);
                 }
-            }
-            out.extend(list);
-            Ok(out)
-        };
+                let mut out = Vec::with_capacity(list.len());
+                for id in &meta.order {
+                    if let Some(pos) = list.iter().position(|w| &w.id == id) {
+                        out.push(list.remove(pos));
+                    }
+                }
+                out.extend(list);
+                Ok(out)
+            };
 
         match method {
             "list" | "listProjects" | "getProjects" | "readProjects" => {
@@ -12467,8 +12853,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "prepareSession" | "resolveSessionDirectories" => {
-                let hint = arg_str(&param, &["projectId", "workspacePath", "workspaceId"])
-                    .or_else(|| {
+                let hint =
+                    arg_str(&param, &["projectId", "workspacePath", "workspaceId"]).or_else(|| {
                         param
                             .get("task")
                             .and_then(|t| arg_str(t, &["workspacePath", "workspaceId"]))
@@ -12488,10 +12874,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     projects_root
                 } else {
                     let home_jail =
-                        WorkspaceJail::new(self.paths.home_dir(), self.forbidden_roots())
-                            .map_err(|e| {
-                                RpcError::with_code("SandboxError", e.to_string(), "SANDBOX_ERROR")
-                            })?;
+                        WorkspaceJail::new(self.paths.home_dir(), self.forbidden_roots()).map_err(
+                            |e| RpcError::with_code("SandboxError", e.to_string(), "SANDBOX_ERROR"),
+                        )?;
                     match home_jail.resolve_in_workspace(Path::new(target_path)) {
                         Ok(p) => p,
                         Err(_) => self.resolve_jailed_path(target_path, None)?.1,
@@ -12567,7 +12952,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             }
                             let item = self.build_session_meta_json(ws, &s);
                             if !include_archived
-                                && item.get("archived").and_then(Value::as_bool).unwrap_or(false)
+                                && item
+                                    .get("archived")
+                                    .and_then(Value::as_bool)
+                                    .unwrap_or(false)
                             {
                                 continue;
                             }
@@ -12608,7 +12996,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let (thought_levels, default_thought) =
                     self.resolve_session_model_reasoning(&rec.provider_profile_id, &rec.model_id);
                 let resolved_thought = thought_hint
-                    .and_then(|t| resolve_canonical_reasoning_level(t, &thought_levels).map(str::to_string))
+                    .and_then(|t| {
+                        resolve_canonical_reasoning_level(t, &thought_levels).map(str::to_string)
+                    })
                     .unwrap_or(default_thought);
                 self.zcode_state.update_session_config(&rec.id, |cfg| {
                     cfg.provider_id = Some(rec.provider_profile_id.clone());
@@ -12627,7 +13017,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .rename_session(sid, title)
                     .map_err(|e| RpcError::invalid_params(e.to_string()))?;
                 if !updated {
-                    return Err(RpcError::invalid_params(format!("session '{sid}' not found")));
+                    return Err(RpcError::invalid_params(format!(
+                        "session '{sid}' not found"
+                    )));
                 }
                 let rec = self
                     .storage
@@ -12647,7 +13039,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .pin_session(sid, pinned)
                     .map_err(|e| RpcError::internal(e.to_string()))?;
                 if !ok {
-                    return Err(RpcError::invalid_params(format!("session '{sid}' not found")));
+                    return Err(RpcError::invalid_params(format!(
+                        "session '{sid}' not found"
+                    )));
                 }
                 let rec = self
                     .storage
@@ -12673,7 +13067,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .archive_session(sid, archived)
                     .map_err(|e| RpcError::internal(e.to_string()))?;
                 if !ok {
-                    return Err(RpcError::invalid_params(format!("session '{sid}' not found")));
+                    return Err(RpcError::invalid_params(format!(
+                        "session '{sid}' not found"
+                    )));
                 }
                 let rec = self
                     .storage
@@ -12693,7 +13089,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .storage
                     .delete_session(sid)
                     .map_err(|e| RpcError::internal(e.to_string()))?;
-                Ok(RpcValue::from_json(json!({ "deleted": deleted, "id": sid })))
+                Ok(RpcValue::from_json(
+                    json!({ "deleted": deleted, "id": sid }),
+                ))
             }
             "forkSession" | "fork" => {
                 let sid = arg_str(&param, &["sessionId", "parentSessionId", "taskId", "id"])
@@ -12753,7 +13151,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 ))
             }
             "initializeWorkspace" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 Ok(RpcValue::from_json(json!({
                     "available": true,
                     "workspaceKey": ws.root_path,
@@ -12763,7 +13164,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "getWorkspaceRuntimeIdentity" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 Ok(RpcValue::from_json(json!({
                     "generation": 1,
                     "identity": "androidcode-local-daemon",
@@ -12793,7 +13197,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         // creation via `createSelectionSideSession` instead of shadowing them.
                         !(c.source == "builtin"
                             && matches!(
-                                c.name.trim().trim_start_matches('/').to_ascii_lowercase().as_str(),
+                                c.name
+                                    .trim()
+                                    .trim_start_matches('/')
+                                    .to_ascii_lowercase()
+                                    .as_str(),
                                 "side" | "btw"
                             ))
                     })
@@ -12935,14 +13343,22 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "listTaskList" => {
                 let query = arg_str(&param, &["query", "search"]);
                 if let Some(q) = query {
-                    let hits = self.call_zcode_session("searchSessions", vec![RpcValue::from_json(json!({ "query": q }))]).await?;
+                    let hits = self
+                        .call_zcode_session(
+                            "searchSessions",
+                            vec![RpcValue::from_json(json!({ "query": q }))],
+                        )
+                        .await?;
                     return Ok(RpcValue::from_json(json!({
                         "items": hits.into_json(),
                         "total": 0,
                         "hasMore": false,
                     })));
                 }
-                let list = self.call_zcode_session("listSessions", args).await?.into_json();
+                let list = self
+                    .call_zcode_session("listSessions", args)
+                    .await?
+                    .into_json();
                 let total = list.as_array().map(|a| a.len()).unwrap_or(0);
                 Ok(RpcValue::from_json(json!({
                     "items": list,
@@ -13015,7 +13431,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "getTaskSnapshot" => self.call_zcode_session("readSession", args).await,
             "getTaskSnapshotWithEtag" => {
-                let snap = self.call_zcode_session("readSession", args).await?.into_json();
+                let snap = self
+                    .call_zcode_session("readSession", args)
+                    .await?
+                    .into_json();
                 Ok(RpcValue::from_json(json!({
                     "snapshot": snap,
                     "etag": format!("etag-{}", current_unix_ms()),
@@ -13172,7 +13591,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 if !tid.is_empty() {
                     if let Ok(events) = self.storage.replay_events(tid, 0) {
                         for ev in events {
-                            if let Ok(decoded) = ac_protocol::v1::SessionEvent::decode(ev.payload_proto.as_slice()) {
+                            if let Ok(decoded) =
+                                ac_protocol::v1::SessionEvent::decode(ev.payload_proto.as_slice())
+                            {
                                 match decoded.detail {
                                     Some(ac_protocol::v1::session_event::Detail::UserPrompt(u)) => {
                                         records.push(json!({
@@ -13181,9 +13602,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                             "timestamp": decoded.timestamp_ms,
                                         }));
                                     }
-                                    Some(ac_protocol::v1::session_event::Detail::AssistantDelta(a))
-                                        if !a.text_chunk.is_empty() =>
-                                    {
+                                    Some(
+                                        ac_protocol::v1::session_event::Detail::AssistantDelta(a),
+                                    ) if !a.text_chunk.is_empty() => {
                                         records.push(json!({
                                             "role": "assistant",
                                             "content": a.text_chunk,
@@ -13266,7 +13687,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "save" | "create" | "upsert" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let now = current_unix_ms();
                 let id = arg_str(&param, &["id", "groupId"])
                     .map(str::to_string)
@@ -13350,7 +13774,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
         match method {
             "stat" => {
                 let raw = arg_str(&param, &["path"]).unwrap_or(".");
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 let meta = std::fs::metadata(&resolved)
                     .map_err(|e| RpcError::with_code("NotFound", e.to_string(), "ENOENT"))?;
                 let mtime_ms = meta
@@ -13379,7 +13804,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .get("includeHidden")
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 let mut entries = Vec::new();
                 let rd = std::fs::read_dir(&resolved)
                     .map_err(|e| RpcError::internal(format!("readdir: {e}")))?;
@@ -13414,8 +13840,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     }));
                 }
                 entries.sort_by(|a, b| {
-                    let ad = a.get("isDirectory").and_then(Value::as_bool).unwrap_or(false);
-                    let bd = b.get("isDirectory").and_then(Value::as_bool).unwrap_or(false);
+                    let ad = a
+                        .get("isDirectory")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
+                    let bd = b
+                        .get("isDirectory")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false);
                     bd.cmp(&ad).then_with(|| {
                         a.get("name")
                             .and_then(Value::as_str)
@@ -13427,7 +13859,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "readTextFile" | "readFile" | "read" | "readDesignSourceFile" => {
                 let raw = arg_str(&param, &["path"])
                     .ok_or_else(|| RpcError::invalid_params("path is required"))?;
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 let bytes = std::fs::read(&resolved)
                     .map_err(|e| RpcError::internal(format!("read file: {e}")))?;
                 let total_size = bytes.len();
@@ -13464,7 +13897,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .get("content")
                     .and_then(Value::as_str)
                     .ok_or_else(|| RpcError::invalid_params("content is required"))?;
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 if method == "writeDesignSourceFile" {
                     if let Some(expected) = param.get("expectedContent").and_then(Value::as_str) {
                         if let Ok(cur) = std::fs::read_to_string(&resolved) {
@@ -13489,7 +13923,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "readFileRange" => {
                 let raw = arg_str(&param, &["path"])
                     .ok_or_else(|| RpcError::invalid_params("path is required"))?;
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 let bytes = std::fs::read(&resolved)
                     .map_err(|e| RpcError::internal(format!("read range: {e}")))?;
                 let offset = param.get("offset").and_then(Value::as_u64).unwrap_or(0) as usize;
@@ -13504,7 +13939,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "readMediaPreview" | "readBinaryPreview" => {
                 let raw = arg_str(&param, &["path"])
                     .ok_or_else(|| RpcError::invalid_params("path is required"))?;
-                let (_, resolved) = self.resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let (_, resolved) = self
+                    .resolve_jailed_path(raw, arg_str(&param, &["workspacePath", "workspaceId"]))?;
                 let max_bytes = param
                     .get("maxBytes")
                     .and_then(Value::as_u64)
@@ -13558,7 +13994,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::String(resolved.to_string_lossy().to_string()))
             }
             "searchWorkspaceFiles" | "search" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["rootPath", "workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["rootPath", "workspacePath", "workspaceId"],
+                ))?;
                 let query = arg_str(&param, &["query"]).unwrap_or("");
                 let limit = param.get("limit").and_then(Value::as_u64).unwrap_or(50) as usize;
                 let entries = list_workspace_tree(Path::new(&ws.root_path), 8, 2000)
@@ -13584,14 +14023,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .collect();
                     return Ok(RpcValue::from_json(Value::Array(out)));
                 }
-                let ranked = gated_rank_workspace_files(&rel_paths, query, limit)
-                    .unwrap_or_default();
+                let ranked =
+                    gated_rank_workspace_files(&rel_paths, query, limit).unwrap_or_default();
                 Ok(RpcValue::from_json(Value::Array(ranked)))
             }
             "listWorkspaceFilesLength" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["rootPath", "workspacePath"]))?;
-                let entries = list_workspace_tree(Path::new(&ws.root_path), 8, 2000)
-                    .unwrap_or_default();
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["rootPath", "workspacePath"],
+                ))?;
+                let entries =
+                    list_workspace_tree(Path::new(&ws.root_path), 8, 2000).unwrap_or_default();
                 let packed: String = entries
                     .iter()
                     .map(|e| e.relative_path.as_str())
@@ -13600,9 +14042,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::Int(packed.len() as i32))
             }
             "listWorkspaceFilesRange" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["rootPath", "workspacePath"]))?;
-                let entries = list_workspace_tree(Path::new(&ws.root_path), 8, 2000)
-                    .unwrap_or_default();
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["rootPath", "workspacePath"],
+                ))?;
+                let entries =
+                    list_workspace_tree(Path::new(&ws.root_path), 8, 2000).unwrap_or_default();
                 let packed: String = entries
                     .iter()
                     .map(|e| e.relative_path.as_str())
@@ -13666,8 +14111,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let transform = arg_str(&param, &["transform"]).unwrap_or("reset-defaults");
                 let default_rules = "node_modules/\ntarget/\n.git/\nbuild/\ndist/\n";
                 let content = if transform == "sync-gitignore" {
-                    let gitignore = std::fs::read_to_string(Path::new(&ws.root_path).join(".gitignore"))
-                        .unwrap_or_default();
+                    let gitignore =
+                        std::fs::read_to_string(Path::new(&ws.root_path).join(".gitignore"))
+                            .unwrap_or_default();
                     if gitignore.trim().is_empty() {
                         default_rules.to_string()
                     } else {
@@ -13699,7 +14145,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
     async fn call_git(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
-        let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "path", "rootPath", "workspaceId"]))?;
+        let ws = self.resolve_workspace_for_bridge(arg_str(
+            &param,
+            &["workspacePath", "path", "rootPath", "workspaceId"],
+        ))?;
         let (_, backend) = self
             .resolve_workspace_backend(&ws.id)
             .map_err(RpcError::internal)?;
@@ -13747,7 +14196,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "getDiff" => {
                 let rel = arg_str(&param, &["path", "relativePath"]);
-                let staged = param.get("staged").and_then(Value::as_bool).unwrap_or(false);
+                let staged = param
+                    .get("staged")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 match git_diff(backend.as_ref(), &ws_root, rel, staged).await {
                     Ok(unified) => Ok(RpcValue::from_json(json!({
                         "path": rel.unwrap_or(""),
@@ -13979,16 +14431,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 }
                 let mut cmd = vec!["check-ignore".to_string(), "--".to_string()];
                 cmd.extend(req_paths);
-                let ignored: Vec<String> = match self.run_git_cmd(backend.as_ref(), &ws_root, cmd).await {
-                    Ok(out) => out
-                        .stdout
-                        .lines()
-                        .map(str::trim)
-                        .filter(|l| !l.is_empty())
-                        .map(ToString::to_string)
-                        .collect(),
-                    Err(_) => Vec::new(),
-                };
+                let ignored: Vec<String> =
+                    match self.run_git_cmd(backend.as_ref(), &ws_root, cmd).await {
+                        Ok(out) => out
+                            .stdout
+                            .lines()
+                            .map(str::trim)
+                            .filter(|l| !l.is_empty())
+                            .map(ToString::to_string)
+                            .collect(),
+                        Err(_) => Vec::new(),
+                    };
                 Ok(RpcValue::from_json(json!(ignored)))
             }
             "getIdentity" => {
@@ -14120,11 +14573,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let preview: Vec<&str> = paths
                         .iter()
                         .take(3)
-                        .map(|p| Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or(p.as_str()))
+                        .map(|p| {
+                            Path::new(p)
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or(p.as_str())
+                        })
                         .collect();
                     let extra = paths.len().saturating_sub(preview.len());
                     if extra > 0 {
-                        format!("chore: update {} and {extra} more files", preview.join(", "))
+                        format!(
+                            "chore: update {} and {extra} more files",
+                            preview.join(", ")
+                        )
                     } else {
                         format!("chore: update {}", preview.join(", "))
                     }
@@ -14208,7 +14669,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let param = first_json(&args);
         match method {
             "createCheckpoint" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "path", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "path", "workspaceId"],
+                ))?;
                 let turn_id = arg_str(&param, &["turnId"])
                     .map(str::to_string)
                     .unwrap_or_else(|| format!("cp-{}", Uuid::new_v4()));
@@ -14240,7 +14704,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "diffCheckpoints" | "diff" => {
                 let cp_id = arg_str(&param, &["checkpointId", "fromCheckpointId", "id"])
                     .ok_or_else(|| RpcError::invalid_params("checkpointId is required"))?;
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "path", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "path", "workspaceId"],
+                ))?;
                 let report = self
                     .checkpoint_store
                     .diff_against_workspace(cp_id, Path::new(&ws.root_path))
@@ -14256,7 +14723,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "restoreBetweenCheckpoints" | "rollback" | "restore" => {
                 let cp_id = arg_str(&param, &["checkpointId", "fromCheckpointId", "id"])
                     .ok_or_else(|| RpcError::invalid_params("checkpointId is required"))?;
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "path", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "path", "workspaceId"],
+                ))?;
                 let restored = self
                     .checkpoint_store
                     .rollback(cp_id, Path::new(&ws.root_path))
@@ -14295,7 +14765,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::from_json(Value::Array(creations)))
             }
             "listStartRefs" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["projectId", "workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["projectId", "workspacePath", "workspaceId"],
+                ))?;
                 let (_, backend) = self
                     .resolve_workspace_backend(&ws.id)
                     .map_err(RpcError::internal)?;
@@ -14390,10 +14863,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .unwrap_or("HEAD")
                     .to_string();
                 let creation_id = format!("wt-create-{}", Uuid::new_v4());
-                let branch = format!(
-                    "worktree-{}",
-                    &creation_id.replace("wt-create-", "")[..8]
-                );
+                let branch = format!("worktree-{}", &creation_id.replace("wt-create-", "")[..8]);
                 let worktrees_root = self.paths.projects_dir().join("worktrees");
                 let _ = std::fs::create_dir_all(&worktrees_root);
                 let wt_dir = worktrees_root.join(format!("{}-{}", slugify(&ws.name), branch));
@@ -14447,7 +14917,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
                 let mut session_id_opt: Option<String> = None;
                 if let Some(mut envelope) = param.get("envelope").cloned() {
-                    if let Some(payload) = envelope.get_mut("payload").and_then(Value::as_object_mut)
+                    if let Some(payload) =
+                        envelope.get_mut("payload").and_then(Value::as_object_mut)
                     {
                         payload.insert(
                             "cwd".to_string(),
@@ -14466,9 +14937,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .await
                     {
                         session_id_opt = ack.result.as_ref().and_then(|r| {
-                            serde_json::to_value(r).ok().and_then(|v| {
-                                arg_str(&v, &["sessionId", "id"]).map(str::to_string)
-                            })
+                            serde_json::to_value(r)
+                                .ok()
+                                .and_then(|v| arg_str(&v, &["sessionId", "id"]).map(str::to_string))
                         });
                     }
                 }
@@ -14520,7 +14991,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::Undefined)
             }
             "createWorktree" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId", "projectId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId", "projectId"],
+                ))?;
                 let branch = arg_str(&param, &["branchName", "branch"])
                     .unwrap_or("worktree-task")
                     .to_string();
@@ -14529,8 +15003,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .to_string();
                 let worktrees_root = self.paths.projects_dir().join("worktrees");
                 let _ = std::fs::create_dir_all(&worktrees_root);
-                let wt_dir = worktrees_root
-                    .join(format!("{}-{}", slugify(&branch), &Storage::new_id()[..8]));
+                let wt_dir = worktrees_root.join(format!(
+                    "{}-{}",
+                    slugify(&branch),
+                    &Storage::new_id()[..8]
+                ));
                 let (_, backend) = self
                     .resolve_workspace_backend(&ws.id)
                     .map_err(RpcError::internal)?;
@@ -14652,54 +15129,62 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         if is_hidden_scratch_workspace(&ws) {
                             continue;
                         }
-                        let backend_opt = self.resolve_workspace_backend(&ws.id).ok().map(|(_, b)| b);
+                        let backend_opt =
+                            self.resolve_workspace_backend(&ws.id).ok().map(|(_, b)| b);
                         if let Ok(wts) = self.storage.list_worktrees(&ws.id) {
                             for w in wts {
                                 let wt_path = Path::new(&w.worktree_path);
                                 let exists = wt_path.is_dir();
-                                let (head_sha, commit_subject, dirty) =
-                                    if exists {
-                                        if let Some(ref backend) = backend_opt {
-                                            let sha = self
-                                                .run_git_cmd(
-                                                    backend.as_ref(),
-                                                    wt_path,
-                                                    vec!["rev-parse".into(), "--short".into(), "HEAD".into()],
-                                                )
-                                                .await
-                                                .ok()
-                                                .filter(|o| o.exit_code == 0)
-                                                .map(|o| o.stdout.trim().to_string())
-                                                .filter(|s| !s.is_empty());
-                                            let subj = self
-                                                .run_git_cmd(
-                                                    backend.as_ref(),
-                                                    wt_path,
-                                                    vec!["log".into(), "-1".into(), "--pretty=%s".into()],
-                                                )
-                                                .await
-                                                .ok()
-                                                .filter(|o| o.exit_code == 0)
-                                                .map(|o| o.stdout.trim().to_string())
-                                                .filter(|s| !s.is_empty());
-                                            let is_dirty = self
-                                                .run_git_cmd(
-                                                    backend.as_ref(),
-                                                    wt_path,
-                                                    vec!["status".into(), "--porcelain".into()],
-                                                )
-                                                .await
-                                                .ok()
-                                                .filter(|o| o.exit_code == 0)
-                                                .map(|o| !o.stdout.trim().is_empty())
-                                                .unwrap_or(false);
-                                            (sha, subj, is_dirty)
-                                        } else {
-                                            (None, None, false)
-                                        }
+                                let (head_sha, commit_subject, dirty) = if exists {
+                                    if let Some(ref backend) = backend_opt {
+                                        let sha = self
+                                            .run_git_cmd(
+                                                backend.as_ref(),
+                                                wt_path,
+                                                vec![
+                                                    "rev-parse".into(),
+                                                    "--short".into(),
+                                                    "HEAD".into(),
+                                                ],
+                                            )
+                                            .await
+                                            .ok()
+                                            .filter(|o| o.exit_code == 0)
+                                            .map(|o| o.stdout.trim().to_string())
+                                            .filter(|s| !s.is_empty());
+                                        let subj = self
+                                            .run_git_cmd(
+                                                backend.as_ref(),
+                                                wt_path,
+                                                vec![
+                                                    "log".into(),
+                                                    "-1".into(),
+                                                    "--pretty=%s".into(),
+                                                ],
+                                            )
+                                            .await
+                                            .ok()
+                                            .filter(|o| o.exit_code == 0)
+                                            .map(|o| o.stdout.trim().to_string())
+                                            .filter(|s| !s.is_empty());
+                                        let is_dirty = self
+                                            .run_git_cmd(
+                                                backend.as_ref(),
+                                                wt_path,
+                                                vec!["status".into(), "--porcelain".into()],
+                                            )
+                                            .await
+                                            .ok()
+                                            .filter(|o| o.exit_code == 0)
+                                            .map(|o| !o.stdout.trim().is_empty())
+                                            .unwrap_or(false);
+                                        (sha, subj, is_dirty)
                                     } else {
                                         (None, None, false)
-                                    };
+                                    }
+                                } else {
+                                    (None, None, false)
+                                };
                                 let name = wt_path
                                     .file_name()
                                     .and_then(|n| n.to_str())
@@ -14710,7 +15195,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 let mut tasks = Vec::new();
                                 if let Some(sid) = w.session_id.as_deref() {
                                     if let Ok(Some(sess)) = self.storage.get_session(sid) {
-                                        let meta = self.storage.get_session_metadata(sid).ok().flatten();
+                                        let meta =
+                                            self.storage.get_session_metadata(sid).ok().flatten();
                                         tasks.push(json!({
                                             "taskId": sess.id,
                                             "workspacePath": ws.root_path,
@@ -14780,8 +15266,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                     && normalize_workspace_key(&w.worktree_path)
                                         == normalize_workspace_key(target_path);
                                 if matches_id || matches_path {
-                                    if let Ok((_, backend)) =
-                                        self.resolve_workspace_backend(&ws.id)
+                                    if let Ok((_, backend)) = self.resolve_workspace_backend(&ws.id)
                                     {
                                         let _ = self
                                             .run_git_cmd(
@@ -14881,11 +15366,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
         Ok(stream)
     }
 
-    async fn call_terminal(
-        &self,
-        method: &str,
-        args: Vec<RpcValue>,
-    ) -> Result<RpcValue, RpcError> {
+    async fn call_terminal(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
         match method {
             "create" | "spawn" => {
@@ -14920,7 +15401,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let cmd_override = arg_str(&param, &["command"]);
                 let (program, shell_args) = if let Some(cmd_str) = cmd_override {
                     if cfg!(windows) {
-                        ("cmd".to_string(), vec!["/C".to_string(), cmd_str.to_string()])
+                        (
+                            "cmd".to_string(),
+                            vec!["/C".to_string(), cmd_str.to_string()],
+                        )
                     } else {
                         let bash = self.paths.prefix_dir().join("bin").join("bash");
                         let sh = if bash.exists() {
@@ -14999,9 +15483,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::Undefined)
             }
             "dispose" | "close" | "kill" => {
-                let id = param
-                    .as_str()
-                    .or_else(|| arg_str(&param, &["id", "ptyId"]));
+                let id = param.as_str().or_else(|| arg_str(&param, &["id", "ptyId"]));
                 if let Some(id) = id {
                     let _ = self.pty_manager.close(id);
                 }
@@ -15043,11 +15525,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
         }
     }
 
-    async fn listen_terminal(
-        &self,
-        event: &str,
-        arg: RpcValue,
-    ) -> Result<EventStream, RpcError> {
+    async fn listen_terminal(&self, event: &str, arg: RpcValue) -> Result<EventStream, RpcError> {
         let pty_id = match arg {
             RpcValue::String(s) => s,
             other => {
@@ -15100,11 +15578,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         if let Ok(final_hist) =
                             pty_mgr.read_history(&pty_id, ac_pty::DEFAULT_RING_BUFFER_BYTES)
                         {
-                            let final_delta = extract_new_pty_bytes(
-                                &final_hist,
-                                &mut last_len,
-                                &mut last_anchor,
-                            );
+                            let final_delta =
+                                extract_new_pty_bytes(&final_hist, &mut last_len, &mut last_anchor);
                             if !final_delta.is_empty() {
                                 let chunk = String::from_utf8_lossy(&final_delta).into_owned();
                                 let _ = tx.emit(RpcValue::String(chunk)).await;
@@ -15151,11 +15626,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
     // 4. Settings, Provider Settings (37 BYOK templates + CRUD), Model Selection, Credentials
     // ------------------------------------------------------------------------
 
-    async fn call_setting(
-        &self,
-        method: &str,
-        args: Vec<RpcValue>,
-    ) -> Result<RpcValue, RpcError> {
+    async fn call_setting(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
         match method {
             "get" | "getSettings" | "read" => {
@@ -15207,11 +15678,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
         }
     }
 
-    async fn listen_setting(
-        &self,
-        _event: &str,
-        _arg: RpcValue,
-    ) -> Result<EventStream, RpcError> {
+    async fn listen_setting(&self, _event: &str, _arg: RpcValue) -> Result<EventStream, RpcError> {
         let (tx, stream) = event_channel(32);
         let mut rx = self.zcode_state.settings_tx.subscribe();
         tokio::spawn(async move {
@@ -15375,7 +15842,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         .unwrap_or_else(|_| "[]".to_string()),
                     extra_headers_json,
                     extra_config_json: "{}".to_string(),
-                    enabled: param.get("enabled").and_then(Value::as_bool).unwrap_or(true),
+                    enabled: param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true),
                     is_default: param
                         .get("isDefault")
                         .and_then(Value::as_bool)
@@ -15423,7 +15893,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let mut rec = profiles
                     .into_iter()
                     .find(|p| p.id == provider_id)
-                    .ok_or_else(|| RpcError::invalid_params(format!("provider '{provider_id}' not found")))?;
+                    .ok_or_else(|| {
+                        RpcError::invalid_params(format!("provider '{provider_id}' not found"))
+                    })?;
 
                 if let Some(name) = arg_str(&meta_val, &["providerName", "displayName"]) {
                     rec.display_name = name.chars().take(80).collect();
@@ -15512,7 +15984,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let provider_id = param
                     .as_str()
                     .map(str::to_string)
-                    .or_else(|| arg_str(&param, &["providerId", "id", "profileId"]).map(str::to_string))
+                    .or_else(|| {
+                        arg_str(&param, &["providerId", "id", "profileId"]).map(str::to_string)
+                    })
                     .ok_or_else(|| RpcError::invalid_params("providerId is required"))?;
                 let existing_cred_ref = self
                     .storage
@@ -15591,9 +16065,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             supports_reasoning: overrides
                                 .supports_reasoning
                                 .unwrap_or(!resolved.reasoning_levels.is_empty()),
-                            supports_prompt_cache: overrides
-                                .supports_prompt_cache
-                                .unwrap_or(true),
+                            supports_prompt_cache: overrides.supports_prompt_cache.unwrap_or(true),
                             enabled: overrides.enabled.unwrap_or(true),
                             use_recommended_config,
                             personal_config: non_empty_object(&model_cfg),
@@ -15634,7 +16106,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         serde_json::from_str(&rec.models_json).unwrap_or_default();
                     models.retain(|m| m.id != model_id);
                     if rec.default_model == model_id {
-                        rec.default_model = models.first().map(|m| m.id.clone()).unwrap_or_default();
+                        rec.default_model =
+                            models.first().map(|m| m.id.clone()).unwrap_or_default();
                     }
                     rec.models_json =
                         serde_json::to_string(&models).unwrap_or_else(|_| "[]".to_string());
@@ -15803,10 +16276,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let next_id = arg_str(&param, &["nextModelId"])
                     .unwrap_or(&orig_id)
                     .to_string();
-                let cfg = param.get("personalConfig").cloned().unwrap_or_else(|| json!({}));
-                let use_recommended_config = param
-                    .get("useRecommendedConfig")
-                    .and_then(Value::as_bool);
+                let cfg = param
+                    .get("personalConfig")
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
+                let use_recommended_config =
+                    param.get("useRecommendedConfig").and_then(Value::as_bool);
                 let ov = extract_model_config_overrides(&cfg);
                 let saved_personal_cfg = non_empty_object(&cfg);
                 let profiles = self.storage.list_provider_profiles().unwrap_or_default();
@@ -15855,7 +16330,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                                 .max_output_tokens
                                 .unwrap_or(resolved.max_output_tokens),
                             supports_vision: ov.supports_vision.unwrap_or(resolved.supports_image),
-                            supports_tools: ov.supports_tools.unwrap_or(resolved.supports_tool_call),
+                            supports_tools: ov
+                                .supports_tools
+                                .unwrap_or(resolved.supports_tool_call),
                             supports_reasoning: ov
                                 .supports_reasoning
                                 .unwrap_or(!resolved.reasoning_levels.is_empty()),
@@ -16037,10 +16514,13 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let param = first_json(&args);
         match method {
             "getView" => {
-                let selection_arg = param
-                    .as_object()
-                    .and_then(|o| o.get("selection"))
-                    .map(|v| if v.is_null() { None } else { Some(v) });
+                let selection_arg = param.as_object().and_then(|o| o.get("selection")).map(|v| {
+                    if v.is_null() {
+                        None
+                    } else {
+                        Some(v)
+                    }
+                });
                 Ok(RpcValue::from_json(
                     self.build_model_selection_view(selection_arg),
                 ))
@@ -16258,7 +16738,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let param = first_json(&args);
         match method {
             "list" | "listSkills" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let ws_root = PathBuf::from(&ws.root_path);
                 let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
                 let mut extra =
@@ -16277,7 +16760,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map(PathBuf::from)
                     .unwrap_or_else(|| self.paths.files_dir.clone());
                 let store = crate::plugin_marketplace::PluginMarketplaceStore::new(&files_dir);
-                let installed_plugin_dirs = store.enabled_installed_plugins_with_skill_dirs(&plugin_overrides);
+                let installed_plugin_dirs =
+                    store.enabled_installed_plugins_with_skill_dirs(&plugin_overrides);
 
                 let overrides =
                     ZCodeBridgeState::load_bool_map(&self.zcode_state.skills_state_path());
@@ -16326,7 +16810,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             obj.insert("pluginName".to_string(), json!(rec.name));
                             obj.insert("pluginId".to_string(), json!(rec.id));
                         } else if let Some(rest) = s.relative_path.strip_prefix("builtin:") {
-                            if let Some(plugin_slug) = rest.split('/').next().filter(|n| !n.is_empty()) {
+                            if let Some(plugin_slug) =
+                                rest.split('/').next().filter(|n| !n.is_empty())
+                            {
                                 obj.insert("pluginName".to_string(), json!(plugin_slug));
                                 obj.insert(
                                     "pluginId".to_string(),
@@ -16348,7 +16834,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "setEnabled" => {
                 if let Some(skill_id) = arg_str(&param, &["skillId", "name", "id"]) {
-                    let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                    let enabled = param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     let mut map =
                         ZCodeBridgeState::load_bool_map(&self.zcode_state.skills_state_path());
                     map.insert(skill_id.to_string(), enabled);
@@ -16358,7 +16847,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::Undefined)
             }
             "deleteSkill" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let ws_root = PathBuf::from(&ws.root_path);
                 let user_skills_dir = self.zcode_state.user_skills_dir();
                 if let Some(skill_id) = arg_str(&param, &["skillId", "name", "id"]) {
@@ -16367,19 +16859,23 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         extra.push(user_skills_dir.clone());
                     }
                     let discovered = scan_skills_with_extra_dirs(&ws_root, &extra);
-                    if let Some(target) = discovered.into_iter().find(|s| {
-                        !s.relative_path.starts_with("builtin:") && s.name == skill_id
-                    }) {
+                    if let Some(target) = discovered
+                        .into_iter()
+                        .find(|s| !s.relative_path.starts_with("builtin:") && s.name == skill_id)
+                    {
                         let allowed_roots = [
                             user_skills_dir.clone(),
                             ws_root.join(".androidcode").join("skills"),
                             ws_root.join(".zcode").join("skills"),
                         ];
-                        if allowed_roots.iter().any(|root| target.path.starts_with(root)) {
+                        if allowed_roots
+                            .iter()
+                            .any(|root| target.path.starts_with(root))
+                        {
                             let removed_dir = target.path.parent().is_some_and(|parent| {
-                                allowed_roots
-                                    .iter()
-                                    .any(|root| parent != root.as_path() && parent.starts_with(root))
+                                allowed_roots.iter().any(|root| {
+                                    parent != root.as_path() && parent.starts_with(root)
+                                })
                             });
                             if removed_dir {
                                 if let Some(parent) = target.path.parent() {
@@ -16393,7 +16889,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let mut map =
                         ZCodeBridgeState::load_bool_map(&self.zcode_state.skills_state_path());
                     map.remove(skill_id);
-                    let _ = ZCodeBridgeState::save_bool_map(&self.zcode_state.skills_state_path(), &map);
+                    let _ = ZCodeBridgeState::save_bool_map(
+                        &self.zcode_state.skills_state_path(),
+                        &map,
+                    );
                     self.evict_all_session_handles().await;
                 }
                 Ok(RpcValue::Undefined)
@@ -16419,7 +16918,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
         args: Vec<RpcValue>,
     ) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
-        let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
         let ws_root = PathBuf::from(&ws.root_path);
         let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
         let registry = PluginRegistry::discover(&ws_root, user_root.as_deref());
@@ -16520,10 +17020,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .uninstall_plugin(plugin_id)
                     .map_err(RpcError::internal)?;
                 if let Some(ref r) = removed {
-                    let prefix = format!(
-                        "plugin_{}_",
-                        crate::plugin_marketplace::builtin_slug(&r.id)
-                    );
+                    let prefix =
+                        format!("plugin_{}_", crate::plugin_marketplace::builtin_slug(&r.id));
                     for sid in self.mcp_manager.server_ids().await {
                         if sid.starts_with(&prefix) {
                             let _ = self.mcp_manager.unregister_server(&sid).await;
@@ -16545,9 +17043,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "updatePlugin" => {
                 let plugin_id = arg_str(&param, &["pluginId", "id", "pluginName"])
                     .ok_or_else(|| RpcError::invalid_params("pluginId is required"))?;
-                let (name, mk) = plugin_id
-                    .split_once('@')
-                    .unwrap_or((plugin_id, crate::plugin_marketplace::OFFICIAL_MARKETPLACE_ID));
+                let (name, mk) = plugin_id.split_once('@').unwrap_or((
+                    plugin_id,
+                    crate::plugin_marketplace::OFFICIAL_MARKETPLACE_ID,
+                ));
                 let installed = store
                     .install_plugin(name, mk, "user")
                     .await
@@ -16570,7 +17069,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "setPluginEnabled" => {
                 let plugin_id = arg_str(&param, &["pluginId", "pluginName", "id"])
                     .ok_or_else(|| RpcError::invalid_params("pluginId is required"))?;
-                let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                let enabled = param
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
                 let slug = crate::plugin_marketplace::builtin_slug(plugin_id);
                 let effective = if slug == "safety-core" { true } else { enabled };
                 let mut overrides = ZCodeBridgeState::load_bool_map(&state_path);
@@ -16625,7 +17127,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 ))
             }
             "getPluginReferenceCatalog" => {
-                self.call_zcode_agent("getPluginReferenceCatalog", args).await
+                self.call_zcode_agent("getPluginReferenceCatalog", args)
+                    .await
             }
             "validatePlugin" => {
                 let source = arg_str(&param, &["source", "pluginId", "path", "name"]).unwrap_or("");
@@ -16688,9 +17191,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     "diagnostics": [],
                 })))
             }
-            "setWorkspacePluginTrust" => {
-                Ok(RpcValue::from_json(json!({ "accepted": true })))
-            }
+            "setWorkspacePluginTrust" => Ok(RpcValue::from_json(json!({ "accepted": true }))),
             "cancelPluginOperation" => Ok(RpcValue::from_json(json!({
                 "operationId": arg_str(&param, &["operationId"]).unwrap_or(""),
                 "cancelled": true,
@@ -16729,10 +17230,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     (stable_id.to_string(), "zcode-plugins-official".to_string())
                 };
                 let (status, is_official) = if let Some(inst) = matching_installed {
-                    let enabled = inst
-                        .get("enabled")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(true);
+                    let enabled = inst.get("enabled").and_then(Value::as_bool).unwrap_or(true);
                     (if enabled { "ready" } else { "disabled" }, true)
                 } else if matching_available.is_some() {
                     ("missing", true)
@@ -16779,7 +17277,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
         args: Vec<RpcValue>,
     ) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
-        let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
         let ws_root = PathBuf::from(&ws.root_path);
         let user_agents_dir = self.zcode_state.user_agents_dir();
         let state_path = self.zcode_state.subagents_state_path();
@@ -16805,9 +17304,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .collect()
                     })
                     .unwrap_or_default();
-                let plugin_overrides = state
-                    .get("pluginModelOverrides")
-                    .and_then(Value::as_object);
+                let plugin_overrides = state.get("pluginModelOverrides").and_then(Value::as_object);
 
                 let mut agents: Vec<Value> = Vec::new();
                 let mut user_agents: Vec<Value> = Vec::new();
@@ -16817,15 +17314,14 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let user_agents_roots = [user_agents_dir.clone()];
                 for a in discover_subagent_profiles(&ws_root, &extra) {
                     let (scope, source, path_str) = match a.source.as_str() {
-                        "builtin" | "built-in" => (
-                            "built-in",
-                            "built-in",
-                            format!("builtin:agent/{}", a.name),
-                        ),
+                        "builtin" | "built-in" => {
+                            ("built-in", "built-in", format!("builtin:agent/{}", a.name))
+                        }
                         "plugin" => ("user", "plugin", format!("plugin:agent/{}", a.name)),
                         other
                             if path_is_under_any(Path::new(other), &user_agents_roots)
-                                || other.starts_with(user_agents_dir.to_string_lossy().as_ref()) =>
+                                || other
+                                    .starts_with(user_agents_dir.to_string_lossy().as_ref()) =>
                         {
                             ("user", "user", other.to_string())
                         }
@@ -16879,8 +17375,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     if source == "built-in" {
                         if builtin_inherit.contains(&a.name) {
                             obj.insert("inheritParentModel".to_string(), json!(true));
-                        } else if let Some(sel) =
-                            builtin_overrides.and_then(|m| m.get(&a.name)).filter(|v| v.is_object())
+                        } else if let Some(sel) = builtin_overrides
+                            .and_then(|m| m.get(&a.name))
+                            .filter(|v| v.is_object())
                         {
                             obj.insert("modelSelectionOverride".to_string(), sel.clone());
                         }
@@ -16955,7 +17452,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "setEnabled" => {
                 if let Some(agent_id) = arg_str(&param, &["agentId", "id", "name"]) {
-                    let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                    let enabled = param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     let mut state = ZCodeBridgeState::load_json_file(&state_path);
                     if let Some(root) = state.as_object_mut() {
                         let map = root.entry("enabled").or_insert_with(|| json!({}));
@@ -17124,13 +17624,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
         }
     }
 
-    async fn call_commands(
-        &self,
-        method: &str,
-        args: Vec<RpcValue>,
-    ) -> Result<RpcValue, RpcError> {
+    async fn call_commands(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
-        let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
         let ws_root = PathBuf::from(&ws.root_path);
         let user_commands_dir = self.zcode_state.user_commands_dir();
         let state_path = self.zcode_state.commands_state_path();
@@ -17165,7 +17662,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             continue;
                         }
                         let path_str = p.to_string_lossy().to_string();
-                        let enabled = enabled_overrides.get(&id).or_else(|| enabled_overrides.get(&name)).copied().unwrap_or(true);
+                        let enabled = enabled_overrides
+                            .get(&id)
+                            .or_else(|| enabled_overrides.get(&name))
+                            .copied()
+                            .unwrap_or(true);
                         let item = json!({
                             "id": id,
                             "name": name,
@@ -17356,7 +17857,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "setCommandEnabled" => {
                 if let Some(cmd_id) = arg_str(&param, &["commandId", "id", "name"]) {
-                    let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(true);
+                    let enabled = param
+                        .get("enabled")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(true);
                     let mut map = ZCodeBridgeState::load_bool_map(&state_path);
                     map.insert(cmd_id.to_string(), enabled);
                     ZCodeBridgeState::save_bool_map(&state_path, &map)?;
@@ -17376,7 +17880,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
 
     async fn call_hooks(&self, method: &str, args: Vec<RpcValue>) -> Result<RpcValue, RpcError> {
         let param = first_json(&args);
-        let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+        let ws =
+            self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
         let ws_root = PathBuf::from(&ws.root_path);
         let user_root = std::env::var_os("ANDROIDCODE_HOME").map(PathBuf::from);
         let engine = PluginRegistry::discover(&ws_root, user_root.as_deref());
@@ -17458,7 +17963,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let param = first_json(&args);
         match method {
             "list" | "query" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let q = arg_str(&param, &["query"]).unwrap_or("");
                 let limit = param.get("limit").and_then(Value::as_u64).unwrap_or(100) as u32;
                 let rows = self
@@ -17514,14 +18022,15 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::from_json(Value::Array(summaries)))
             }
             "upsert" | "saveMemory" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let cfg = param.get("config").unwrap_or(&param);
                 let title = arg_str(cfg, &["title", "name"])
                     .unwrap_or("Workspace Memory")
                     .to_string();
-                let content = arg_str(cfg, &["content", "text"])
-                    .unwrap_or("")
-                    .to_string();
+                let content = arg_str(cfg, &["content", "text"]).unwrap_or("").to_string();
                 let category = arg_str(cfg, &["category"]).unwrap_or("fact").to_string();
                 let id = arg_str(cfg, &["id"]).map(str::to_string);
                 let outcome = self
@@ -17541,7 +18050,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::from_json(json!({ "deleted": deleted })))
             }
             "clearMemory" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 if let Ok(rows) = self.storage.query_memory(&ws.id, "", 500) {
                     for r in rows {
                         self.memory_store.delete_memory(&r.id);
@@ -17571,11 +18083,16 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         "updatedAt": r.updated_at_ms,
                     })))
                 } else {
-                    Ok(RpcValue::from_json(json!({ "content": "", "updatedAt": 0 })))
+                    Ok(RpcValue::from_json(
+                        json!({ "content": "", "updatedAt": 0 }),
+                    ))
                 }
             }
             "loadMemory" => {
-                let ws = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"]))?;
+                let ws = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                ))?;
                 let rows = self
                     .storage
                     .query_memory(&ws.id, "", 50)
@@ -17615,9 +18132,20 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .map(String::from)
                     .collect();
                 let mut dirs = vec![self.paths.files_dir.join("output-styles")];
-                if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
-                    dirs.push(Path::new(&ws.root_path).join(".zcode").join("output-styles"));
-                    dirs.push(Path::new(&ws.root_path).join(".androidcode").join("output-styles"));
+                if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
+                    dirs.push(
+                        Path::new(&ws.root_path)
+                            .join(".zcode")
+                            .join("output-styles"),
+                    );
+                    dirs.push(
+                        Path::new(&ws.root_path)
+                            .join(".androidcode")
+                            .join("output-styles"),
+                    );
                 }
                 for dir in dirs {
                     if let Ok(entries) = std::fs::read_dir(&dir) {
@@ -17645,8 +18173,13 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             }
                             let raw = std::fs::read_to_string(&path).unwrap_or_default();
                             let parsed = parse_skill_frontmatter(&raw);
-                            let name = parsed.name.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| stem.clone());
-                            let desc = parsed.description.unwrap_or_else(|| "Custom output style".to_string());
+                            let name = parsed
+                                .name
+                                .filter(|s| !s.trim().is_empty())
+                                .unwrap_or_else(|| stem.clone());
+                            let desc = parsed
+                                .description
+                                .unwrap_or_else(|| "Custom output style".to_string());
                             styles.push(json!({
                                 "id": stem,
                                 "name": name,
@@ -17687,8 +18220,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "addStyle" | "updateStyle" => {
                 let cfg = param.get("config").unwrap_or(&param);
-                let name = arg_str(cfg, &["name", "title"]).unwrap_or("Custom Style").trim();
-                let desc = arg_str(cfg, &["description"]).unwrap_or("Custom output style").trim();
+                let name = arg_str(cfg, &["name", "title"])
+                    .unwrap_or("Custom Style")
+                    .trim();
+                let desc = arg_str(cfg, &["description"])
+                    .unwrap_or("Custom output style")
+                    .trim();
                 let body = arg_str(cfg, &["prompt", "instructions", "content", "body"])
                     .unwrap_or("")
                     .trim();
@@ -17699,11 +18236,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     .trim()
                     .to_ascii_lowercase()
                     .chars()
-                    .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' })
+                    .map(|c| {
+                        if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                            c
+                        } else {
+                            '-'
+                        }
+                    })
                     .collect::<String>()
                     .trim_matches('-')
                     .to_string();
-                if slug.is_empty() || matches!(slug.as_str(), "default" | "explanatory" | "learning") {
+                if slug.is_empty()
+                    || matches!(slug.as_str(), "default" | "explanatory" | "learning")
+                {
                     return Err(RpcError::invalid_params(
                         "Cannot overwrite built-in or empty output style id",
                     ));
@@ -17725,13 +18270,19 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "deleteStyle" => {
                 let id = arg_str(&param, &["id", "styleId"]).unwrap_or("").trim();
                 if id.is_empty() || matches!(id, "default" | "explanatory" | "learning") {
-                    return Err(RpcError::invalid_params("Cannot delete built-in output style"));
+                    return Err(RpcError::invalid_params(
+                        "Cannot delete built-in output style",
+                    ));
                 }
                 let slug: String = id
                     .chars()
                     .filter(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
                     .collect();
-                let file_path = self.paths.files_dir.join("output-styles").join(format!("{slug}.md"));
+                let file_path = self
+                    .paths
+                    .files_dir
+                    .join("output-styles")
+                    .join(format!("{slug}.md"));
                 if file_path.is_file() {
                     let _ = std::fs::remove_file(&file_path);
                 }
@@ -17740,7 +18291,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     if let Some(obj) = settings.as_object_mut() {
                         obj.insert("outputStyle".to_string(), json!("default"));
                     }
-                    let _ = ZCodeBridgeState::save_json_file(&self.zcode_state.settings_path(), &settings);
+                    let _ = ZCodeBridgeState::save_json_file(
+                        &self.zcode_state.settings_path(),
+                        &settings,
+                    );
                 }
                 self.evict_all_session_handles().await;
                 Ok(RpcValue::Undefined)
@@ -17755,12 +18309,17 @@ impl ZCodeBridgeBackend for CoreDaemon {
             "readDocument" => {
                 let raw_path = arg_str(&param, &["path", "filePath"]).unwrap_or("").trim();
                 if raw_path.is_empty() {
-                    return Err(RpcError::invalid_params("path is required for gen-ui readDocument"));
+                    return Err(RpcError::invalid_params(
+                        "path is required for gen-ui readDocument",
+                    ));
                 }
                 let candidate = PathBuf::from(raw_path);
                 let resolved = if candidate.is_absolute() && candidate.is_file() {
                     candidate
-                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(&param, &["workspacePath", "workspaceId"])) {
+                } else if let Ok(ws) = self.resolve_workspace_for_bridge(arg_str(
+                    &param,
+                    &["workspacePath", "workspaceId"],
+                )) {
                     Path::new(&ws.root_path).join(raw_path)
                 } else {
                     candidate
@@ -17967,7 +18526,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         let title = arg_str(&mut_obj, &["title"]).unwrap_or("Untitled");
                         self.call_zcode_session(
                             "renameSession",
-                            vec![RpcValue::from_json(json!({ "sessionId": tid, "title": title }))],
+                            vec![RpcValue::from_json(
+                                json!({ "sessionId": tid, "title": title }),
+                            )],
                         )
                         .await
                     }
@@ -17978,7 +18539,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .unwrap_or(true);
                         self.call_zcode_session(
                             "pinSession",
-                            vec![RpcValue::from_json(json!({ "sessionId": tid, "pinned": pinned }))],
+                            vec![RpcValue::from_json(
+                                json!({ "sessionId": tid, "pinned": pinned }),
+                            )],
                         )
                         .await
                     }
@@ -17989,7 +18552,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                             .unwrap_or(true);
                         self.call_zcode_session(
                             "archiveSession",
-                            vec![RpcValue::from_json(json!({ "sessionId": tid, "archived": archived }))],
+                            vec![RpcValue::from_json(
+                                json!({ "sessionId": tid, "archived": archived }),
+                            )],
                         )
                         .await
                     }
@@ -18112,9 +18677,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 })))
             }
             "adopt" => {
-                if let Some(op_id) = arg_str(&param, &["operationId"]).or_else(|| {
-                    args.first().and_then(|a| a.as_str())
-                }) {
+                if let Some(op_id) = arg_str(&param, &["operationId"])
+                    .or_else(|| args.first().and_then(|a| a.as_str()))
+                {
                     if let Ok(mut map) = self.zcode_state.staged_transfers.lock() {
                         map.remove(op_id);
                     }
@@ -18122,15 +18687,16 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 Ok(RpcValue::Undefined)
             }
             "cancel" | "cleanup" => {
-                if let Some(op_id) = arg_str(&param, &["operationId"]).or_else(|| {
-                    args.first().and_then(|a| a.as_str())
-                }) {
+                if let Some(op_id) = arg_str(&param, &["operationId"])
+                    .or_else(|| args.first().and_then(|a| a.as_str()))
+                {
                     if let Ok(mut map) = self.zcode_state.staged_transfers.lock() {
                         if let Some(meta) = map.remove(op_id) {
                             let _ = std::fs::remove_file(&meta.path);
-                            let _ = std::fs::remove_file(Path::new(&meta.path).with_extension("meta.json"));
-                            if let Ok(mut committed) =
-                                self.zcode_state.committed_attachments.lock()
+                            let _ = std::fs::remove_file(
+                                Path::new(&meta.path).with_extension("meta.json"),
+                            );
+                            if let Ok(mut committed) = self.zcode_state.committed_attachments.lock()
                             {
                                 committed.remove(&meta.attachment_ref);
                             }
@@ -18156,6 +18722,158 @@ impl ZCodeBridgeBackend for CoreDaemon {
         let ws_hint = arg_str(&param, &["workspacePath", "workspaceId"]);
 
         match method {
+            "runtime.status" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let ws_ref =
+                    ac_backend::WorkspaceRef::new(ws.id.clone(), PathBuf::from(&ws.root_path));
+                let fs = ac_backend::LocalFs::new(ws_ref.root_path.clone());
+                let detector = ac_backend::ProjectDetector::new();
+                let report = detector.detect(&fs).await.map_err(|e| {
+                    RpcError::new("RuntimeDetectError", format!("detect project: {e}"))
+                })?;
+                let cwd = arg_str(&param, &["cwd"]).unwrap_or("");
+                let cwd_ws =
+                    ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+                let active_kind = report.kind_for_cwd(&cwd_ws);
+                let start_preview = param
+                    .get("startPreview")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let preview_host_json = if start_preview {
+                    let host = self.ensure_preview_host(&ws.id).await.map_err(|e| {
+                        RpcError::new("PreviewHostError", format!("start PreviewHost: {e}"))
+                    })?;
+                    json!({
+                        "origin": host.origin(),
+                        "port": host.port(),
+                        "token": host.token(),
+                    })
+                } else if let Some(ref host) = *self.preview_host.lock().await {
+                    json!({
+                        "origin": host.origin(),
+                        "port": host.port(),
+                        "token": host.token(),
+                    })
+                } else {
+                    Value::Null
+                };
+                let preferred_sideload: Vec<&'static str> =
+                    ac_backend::ProjectDetector::preferred_tiers(
+                        active_kind,
+                        ac_backend::DistributionFlavor::Sideload,
+                    )
+                    .into_iter()
+                    .map(|k| k.as_str())
+                    .collect();
+                let preferred_play: Vec<&'static str> =
+                    ac_backend::ProjectDetector::preferred_tiers(
+                        active_kind,
+                        ac_backend::DistributionFlavor::Play,
+                    )
+                    .into_iter()
+                    .map(|k| k.as_str())
+                    .collect();
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "backendKind": ws.backend_kind,
+                    "activeKind": active_kind,
+                    "entries": report.projects,
+                    "preferredTiersSideload": preferred_sideload,
+                    "preferredTiersPlay": preferred_play,
+                    "previewHost": preview_host_json,
+                    "supervisor": self.supervisor.snapshot(),
+                    "esmCacheBytes": self.esm_mirror.total_cached_bytes().unwrap_or(0),
+                })))
+            }
+            "runtime.snapshotWorkspace" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let fs = ac_backend::LocalFs::new(PathBuf::from(&ws.root_path));
+                let entries = ac_backend::WorkspaceFs::list(&fs, &ac_backend::WsPath::root(), 6)
+                    .await
+                    .map_err(|e| {
+                        RpcError::new("WorkspaceListError", format!("list workspace: {e}"))
+                    })?;
+                let mut files_map = Map::new();
+                for entry in entries {
+                    if entry.is_dir || entry.size > 512 * 1024 {
+                        continue;
+                    }
+                    let rel = entry.path.as_str().to_string();
+                    if rel.starts_with(".git/")
+                        || rel.starts_with("node_modules/")
+                        || rel.starts_with("dist/")
+                        || rel.starts_with("target/")
+                    {
+                        continue;
+                    }
+                    if let Ok(bytes) = ac_backend::WorkspaceFs::read(&fs, &entry.path).await {
+                        if let Ok(text) = String::from_utf8(bytes) {
+                            files_map.insert(rel, Value::String(text));
+                        }
+                    }
+                    if files_map.len() >= 256 {
+                        break;
+                    }
+                }
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "files": files_map,
+                })))
+            }
+            "runtime.publishPreview" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let host = self.ensure_preview_host(&ws.id).await.map_err(|e| {
+                    RpcError::new("PreviewHostError", format!("start PreviewHost: {e}"))
+                })?;
+                if let Some(blocked) = param.get("networkBlocked").and_then(Value::as_bool) {
+                    host.set_network_blocked(blocked);
+                }
+                let index_html = arg_str(&param, &["indexHtml"]).unwrap_or("").to_string();
+                let bundle_js = arg_str(&param, &["bundleJs"]).unwrap_or("").to_string();
+                let sourcemap_json = arg_str(&param, &["sourcemapJson"]).map(str::to_string);
+                let extra_css = arg_str(&param, &["extraCss"]).map(str::to_string);
+                let css_only = param
+                    .get("cssOnly")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let mut assets = BTreeMap::new();
+                if let Some(arr) = param.get("assets").and_then(Value::as_array) {
+                    for item in arr {
+                        if let (Some(hash), Some(ct), Some(b64)) = (
+                            item.get("hash").and_then(Value::as_str),
+                            item.get("contentType").and_then(Value::as_str),
+                            item.get("base64").and_then(Value::as_str),
+                        ) {
+                            if let Ok(bytes) = BASE64_STANDARD.decode(b64) {
+                                assets.insert(hash.to_string(), (ct.to_string(), bytes));
+                            }
+                        }
+                    }
+                }
+                host.publish_bundle(crate::PublishedPreview {
+                    index_html,
+                    bundle_js,
+                    sourcemap_json,
+                    extra_css,
+                    assets,
+                    css_only,
+                });
+                Ok(RpcValue::from_json(json!({
+                    "ok": true,
+                    "origin": host.origin(),
+                    "port": host.port(),
+                    "url": format!("{}/", host.origin()),
+                })))
+            }
+            "runtime.getPreviewErrors" => {
+                let ws = self.resolve_workspace_for_bridge(ws_hint)?;
+                let since_ms = param.get("sinceMs").and_then(Value::as_i64);
+                let events = self.event_bus.recent_for_agent(&ws.id, since_ms);
+                Ok(RpcValue::from_json(json!({
+                    "workspaceId": ws.id,
+                    "events": events,
+                })))
+            }
             "getSnapshot" => {
                 let snap = self.build_androidcode_extensions_snapshot(ws_hint);
                 Ok(RpcValue::from_json(snap))
@@ -18284,7 +19002,8 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     arg_str(&param, &["mode", "value"]),
                 ) {
                     let mut st = self.zcode_state.load_extensions_state();
-                    st.mechanism_modes.insert(mech.to_string(), mode.to_string());
+                    st.mechanism_modes
+                        .insert(mech.to_string(), mode.to_string());
                     self.zcode_state.save_extensions_state(&st)?;
                 }
                 let snap = self.build_androidcode_extensions_snapshot(ws_hint);
@@ -18337,7 +19056,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "mods.blastRadiusRespond" => {
                 if let Some(req_id) = arg_str(&param, &["id", "requestId"]) {
-                    let proceed = param.get("proceed").and_then(Value::as_bool).unwrap_or(false)
+                    let proceed = param
+                        .get("proceed")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false)
                         || arg_str(&param, &["decision"]) == Some("proceed");
                     let decision = if proceed {
                         ApprovalDecision::AllowOnce
@@ -18355,8 +19077,7 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 if let Some(idx) = param.get("index").and_then(Value::as_u64) {
                     st.replay_step_index = idx as usize;
                 } else if let Some(delta) = param.get("delta").and_then(Value::as_i64) {
-                    st.replay_step_index =
-                        (st.replay_step_index as i64 + delta).max(0) as usize;
+                    st.replay_step_index = (st.replay_step_index as i64 + delta).max(0) as usize;
                 }
                 self.zcode_state.save_extensions_state(&st)?;
                 let snap = self.build_androidcode_extensions_snapshot(ws_hint);
@@ -18478,7 +19199,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         })
                     })
                     .collect::<Vec<_>>();
-                Ok(RpcValue::from_json(json!({ "query": query, "results": hits })))
+                Ok(RpcValue::from_json(
+                    json!({ "query": query, "results": hits }),
+                ))
             }
             "automations.runNow" => {
                 let id = arg_str(&param, &["id", "automationId"]).unwrap_or("");
@@ -18530,7 +19253,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
             }
             "connectors.toggle" => {
                 let cid = arg_str(&param, &["connectorId", "id"]).unwrap_or("");
-                let enabled = param.get("enabled").and_then(Value::as_bool).unwrap_or(false);
+                let enabled = param
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 let res = self.connectors.toggle_connector(cid, enabled).await?;
                 Ok(RpcValue::from_json(res))
             }
@@ -19376,6 +20102,12 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let res = self.bots.export_audit_log(&param).await?;
                 Ok(RpcValue::from_json(res))
             }
+            m if m.starts_with("hosts.")
+                || m.starts_with("escalation.")
+                || matches!(m, "sync.run" | "termux.setup" | "proot.provision") =>
+            {
+                crate::hosts_rpc::call(self, m, &param).await
+            }
             _ => Err(RpcError::method_not_found(method)),
         }
     }
@@ -19464,7 +20196,9 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 // reject any traversal segment and search registered workspace roots & project
                 // subdirectories (choosing the most recently modified match strictly inside allowed roots).
                 let is_safe_rel = !trimmed.contains('\\')
-                    && trimmed.split('/').all(|seg| !seg.is_empty() && seg != "." && seg != "..");
+                    && trimmed
+                        .split('/')
+                        .all(|seg| !seg.is_empty() && seg != "." && seg != "..");
                 if !is_safe_rel {
                     return Ok(None);
                 }
@@ -19487,7 +20221,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     let Ok(canon_probe) = std::fs::canonicalize(&probe) else {
                         continue;
                     };
-                    if !canonical_allowed.iter().any(|root| canon_probe.starts_with(root)) {
+                    if !canonical_allowed
+                        .iter()
+                        .any(|root| canon_probe.starts_with(root))
+                    {
                         continue;
                     }
                     let Ok(meta) = std::fs::metadata(&canon_probe) else {
@@ -19497,7 +20234,10 @@ impl ZCodeBridgeBackend for CoreDaemon {
                         continue;
                     }
                     let mtime = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
-                    if best_match.as_ref().is_none_or(|(best_t, _)| mtime > *best_t) {
+                    if best_match
+                        .as_ref()
+                        .is_none_or(|(best_t, _)| mtime > *best_t)
+                    {
                         best_match = Some((mtime, canon_probe));
                     }
                 }

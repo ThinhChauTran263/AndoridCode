@@ -1,0 +1,5 @@
+FAIL: old build-runtime-packs.yml must be renamed to packs.yml
+FAIL: missing .github/workflows/packs.yml
+FAIL: README.md still references build-runtime-packs.yml
+FAIL: packs/README.md still references build-runtime-packs.yml
+FAIL: THIRD-PARTY-NOTICES still references build-runtime-packs.yml

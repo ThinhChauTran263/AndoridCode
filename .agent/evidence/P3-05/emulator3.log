@@ -1,0 +1,20 @@
+--- wakefulness
+  mWakefulness=Awake
+--- focus before relaunch
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+--- focus after launch
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+--- pid
+20035
+--- fatal
+12-17 21:42:19.509 20024 20024 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-17 21:42:19.513 20024 20024 I AndroidRuntime: Using default boot image
+12-17 21:42:19.513 20024 20024 I AndroidRuntime: Leaving lock profiling enabled
+12-17 21:42:19.621 20024 20024 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-17 21:42:19.708 20024 20024 I AndroidRuntime: VM exiting with result code 0.
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:42 .agent/evidence/P3-05/onboarding-sideload.png
+--- ui texts
+text="09&#10;42"
+text="Thu, Dec 17"
+text="T-Mobile"
+EMU3_EXIT=0

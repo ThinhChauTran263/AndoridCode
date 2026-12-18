@@ -200,6 +200,7 @@ impl JobRegistry {
         cwd: &Path,
         extra_env: BTreeMap<String, String>,
     ) -> Result<BackgroundJobInfo, String> {
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 spawn
         let mut cmd = if cfg!(windows) {
             let mut c = Command::new("cmd");
             c.args(["/C", command]);

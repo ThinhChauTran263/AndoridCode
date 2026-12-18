@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { pdfJsCMapsPlugin } from "../../packages/ui/vite/pdfJsCMapsPlugin.js";
+import { previewAssetsPlugin } from "../../packages/preview-engine/vite/previewAssetsPlugin.js";
+import { wasmRuntimeAssetsPlugin } from "../../packages/wasm-runtime/vite/wasmAssetsPlugin.ts";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const WORKSPACE_ROOT = resolve(HERE, "../..");
@@ -12,7 +14,7 @@ export default defineConfig(({ mode }) => ({
   // Relative base ensures the static bundle loads cleanly from Android
   // WebViewAssetLoader (https://appassets.androidplatform.net/...) or any subpath.
   base: "./",
-  plugins: [pdfJsCMapsPlugin(), react(), tailwindcss()],
+  plugins: [pdfJsCMapsPlugin(), previewAssetsPlugin(), wasmRuntimeAssetsPlugin(), react(), tailwindcss()],
   resolve: {
     alias: [
       { find: "@", replacement: resolve(WORKSPACE_ROOT, "packages/ui/src") },
@@ -34,6 +36,8 @@ export default defineConfig(({ mode }) => ({
     exclude: ["pdfjs-dist"],
   },
   worker: {
+    // The Tier 0B worker dynamically imports Pyodide/PGlite/sql.js, which needs code splitting (ES module worker).
+    format: "es",
     rollupOptions: {
       // @pierre/diffs worker registers its message handler as a top-level side effect.
       treeshake: false,

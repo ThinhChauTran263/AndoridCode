@@ -1,0 +1,51 @@
+   Compiling syn v3.0.10
+   Compiling log v0.4.35
+   Compiling futures-channel v0.3.34
+   Compiling slab v0.4.12
+   Compiling smallvec v1.16.6
+   Compiling parking_lot_core v0.9.12
+   Compiling hashbrown v0.14.5
+   Compiling dashmap v6.2.1
+   Compiling globset v0.4.22
+   Compiling grep-searcher v0.1.18
+   Compiling ignore v0.4.35
+   Compiling futures-macro v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling serde v1.0.229
+   Compiling tokio v1.54.1
+   Compiling ssh-derive v0.4.2
+   Compiling ssh-encoding v0.4.2
+   Compiling thiserror-impl v2.0.21
+   Compiling thiserror v2.0.21
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling ssh-cipher v0.4.0
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling toml_edit v0.22.27
+   Compiling russh-util v0.66.0
+   Compiling tokio-util v0.7.20
+   Compiling pageant v0.2.5
+   Compiling ssh-key v0.7.0
+   Compiling russh-cryptovec v0.66.2
+   Compiling russh-sftp v4.0.0
+   Compiling russh v0.66.2
+   Compiling toml v0.8.23
+   Compiling async-trait v0.1.92
+   Compiling grep-regex v0.1.15
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 36s
+     Running tests\p3_01_docker_engine_tests.rs (C:/cargo-target-bug8\debug\build\ac-backend/a637c3099bd4fd9c\out\p3_01_docker_engine_tests-a637c3099bd4fd9c.exe)
+
+running 6 tests
+test docker_required_flag_fails_when_docker_env_is_missing ... ok
+test live_container_runs_from_spec_with_workspace_only_mounts ... ok
+test live_exec_failures_are_reported_not_hidden ... ok
+test live_probe_finds_the_real_docker_engine ... ok
+test live_pull_enforces_the_digest_policy_i7 ... ok
+test live_resource_limits_and_loopback_only_ports ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.25s
+

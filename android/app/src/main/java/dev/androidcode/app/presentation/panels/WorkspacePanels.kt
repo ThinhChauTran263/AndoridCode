@@ -149,6 +149,8 @@ import dev.androidcode.app.domain.model.SubagentStatusItem
 import dev.androidcode.app.flavor.FlavorCapabilities
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.WorkspaceHubTab
+import dev.androidcode.app.presentation.onboarding.OnboardingStep
+import dev.androidcode.app.presentation.onboarding.OnboardingSteps
 
 private data class WorkspaceHubTabSpec(
     val tab: WorkspaceHubTab,
@@ -1889,7 +1891,11 @@ private fun WorkspaceRuntimeKiriTabContent(
             tileColor = colors.tileIndigo,
             ready = true,
         ),
-    )
+    ).filter { spec ->
+        // P2-09: ban play AN HOAN TOAN muc LocalPack/Termux (khong chi disable).
+        FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS ||
+            (spec.id != "local_pack" && spec.id != "external_termux")
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -2006,7 +2012,7 @@ private fun WorkspaceRuntimeKiriTabContent(
             }
         }
 
-        if (packs.isNotEmpty()) {
+        if (packs.isNotEmpty() && FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS) {
             item {
                 Text(
                     text = stringResource(R.string.runtime_packs_section_title),
@@ -2314,6 +2320,9 @@ fun OnboardingOverlay(
 ) {
     val colors = AdeTheme.colors
     val context = LocalContext.current
+    // BUG-15: number only the steps this flavor shows (play hides Runtime Packs), never hardcoded in strings.
+    val stepNumbers = OnboardingSteps.visible(FlavorCapabilities.SUPPORTS_LOCAL_RUNTIME_PACKS)
+        .associate { it.step to it.number }
     PanelShell(
         title = stringResource(R.string.onboarding_title),
         onClose = onDismiss,
@@ -2364,7 +2373,11 @@ fun OnboardingOverlay(
                             iconSize = 18.dp,
                         )
                         Text(
-                            text = stringResource(R.string.onboarding_step1_title),
+                            text = stringResource(
+                                R.string.onboarding_step_title_format,
+                                stepNumbers.getValue(OnboardingStep.PROVIDER),
+                                stringResource(R.string.onboarding_step1_title),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
@@ -2415,7 +2428,11 @@ fun OnboardingOverlay(
                                 iconSize = 18.dp,
                             )
                             Text(
-                                text = stringResource(R.string.onboarding_step2_title),
+                                text = stringResource(
+                                    R.string.onboarding_step_title_format,
+                                    stepNumbers.getValue(OnboardingStep.RUNTIME_PACKS),
+                                    stringResource(R.string.onboarding_step2_title),
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = colors.textPrimary,
                                 modifier = Modifier.weight(1f),
@@ -2466,7 +2483,11 @@ fun OnboardingOverlay(
                             iconSize = 18.dp,
                         )
                         Text(
-                            text = stringResource(R.string.onboarding_step3_title),
+                            text = stringResource(
+                                R.string.onboarding_step_title_format,
+                                stepNumbers.getValue(OnboardingStep.PROCESS_KILLS),
+                                stringResource(R.string.onboarding_step3_title),
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
@@ -2625,6 +2646,27 @@ fun RuntimePacksOverlay(
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
+                        )
+                    }
+                }
+            }
+
+            // C14 / P4-01: packs are installed for Android user 0 only; warn on a secondary user / work profile.
+            val androidUserId = dev.androidcode.app.core.AndroidUserId.fromUid(android.os.Process.myUid())
+            if (dev.androidcode.app.core.AndroidUserId.isSecondary(androidUserId)) {
+                item(key = "secondary_user_warning") {
+                    LiquidGlassSurface(
+                        shape = AdeRadii.Card,
+                        thickness = GlassThickness.UltraThin,
+                        tone = GlassTone.Warn,
+                        refractedSheen = false,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.packs_secondary_user_warning, androidUserId),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.warnText,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                         )
                     }
                 }

@@ -1,0 +1,52 @@
+#### before (raw red runs, pre-fix, Docker sshd :22229) — red-backend.log
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.57s
+     Running tests\bug_3_remote_rw_tests.rs (target\debug\build\ac-backend/dd6ef6dd1e6c67d0\out\bug_3_remote_rw_tests-dd6ef6dd1e6c67d0.exe)
+
+running 1 test
+test live_remote_backend_legacy_read_write_never_touch_local_disk ... FAILED
+
+failures:
+
+---- live_remote_backend_legacy_read_write_never_touch_local_disk stdout ----
+
+thread 'live_remote_backend_legacy_read_write_never_touch_local_disk' (32480) panicked at crates\ac-backend\tests\bug_3_remote_rw_tests.rs:104:22:
+RemoteSshBackend::read_file read the LOCAL disk (content="LOCAL-DISK-CONTENT\n")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    live_remote_backend_legacy_read_write_never_touch_local_disk
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `-p ac-backend --test bug_3_remote_rw_tests`
+exit=101
+
+#### red-agent.log
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.56s
+     Running tests\bug_3_remote_read_write_tool_tests.rs (target\debug\build\ac-agent/3c9cf8f06da75292\out\bug_3_remote_read_write_tool_tests-3c9cf8f06da75292.exe)
+
+running 1 test
+test live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk ... FAILED
+
+failures:
+
+---- live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk stdout ----
+
+thread 'live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk' (29844) panicked at crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:153:5:
+read_file did not read the remote workspace: file: a.txt (total_lines=1, sha256=a1c43bc22920478f58ae00f1ae2328cf3108b1775fb2100d54e1526910d4d769)
+LOCAL-ONLY-CONTENT
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p ac-agent --test bug_3_remote_read_write_tool_tests`
+exit=101

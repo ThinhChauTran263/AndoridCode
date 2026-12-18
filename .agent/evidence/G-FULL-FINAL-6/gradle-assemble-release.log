@@ -1,0 +1,170 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preReleaseBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeReleaseAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateReleaseResValues UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateReleaseResources UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:packageReleaseResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksRelease UP-TO-DATE
+> Task :terminal-emulator-ext:processReleaseManifest UP-TO-DATE
+> Task :terminal-emulator-ext:parseReleaseLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateReleaseRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preSideloadReleaseBuild UP-TO-DATE
+> Task :app:generateSideloadReleaseBuildConfig UP-TO-DATE
+> Task :app:generateSideloadReleaseProtos UP-TO-DATE
+> Task :terminal-emulator-ext:compileReleaseKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileRelease UP-TO-DATE
+> Task :terminal-emulator-ext:compileReleaseJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarRelease UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarRelease UP-TO-DATE
+> Task :terminal-emulator-ext:processReleaseJavaRes UP-TO-DATE
+> Task :terminal-emulator-ext:createFullJarRelease UP-TO-DATE
+> Task :terminal-emulator-ext:extractProguardFiles UP-TO-DATE
+> Task :terminal-emulator-ext:generateReleaseLintModel UP-TO-DATE
+> Task :terminal-emulator-ext:prepareLintJarForPublish UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseJniLibFolders UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:stripReleaseDebugSymbols NO-SOURCE
+> Task :terminal-emulator-ext:copyReleaseJniLibsProjectAndLocalJars UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksForAarRelease UP-TO-DATE
+> Task :app:checkSideloadReleaseAarMetadata UP-TO-DATE
+> Task :app:generateSideloadReleaseResValues UP-TO-DATE
+> Task :terminal-emulator-ext:extractReleaseAnnotations UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseConsumerProguardFiles UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseShaders UP-TO-DATE
+> Task :terminal-emulator-ext:compileReleaseShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateReleaseAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageReleaseAssets UP-TO-DATE
+> Task :terminal-emulator-ext:prepareReleaseArtProfile UP-TO-DATE
+> Task :terminal-emulator-ext:mergeReleaseJavaResource UP-TO-DATE
+> Task :terminal-emulator-ext:syncReleaseLibJars UP-TO-DATE
+> Task :terminal-emulator-ext:bundleReleaseLocalLintAar UP-TO-DATE
+> Task :terminal-emulator-ext:lintVitalAnalyzeRelease UP-TO-DATE
+> Task :terminal-emulator-ext:writeReleaseLintModelMetadata UP-TO-DATE
+> Task :app:mapSideloadReleaseSourceSetPaths
+> Task :terminal-emulator-ext:generateReleaseLintVitalModel UP-TO-DATE
+> Task :terminal-emulator-ext:copyReleaseJniLibsProjectOnly UP-TO-DATE
+> Task :terminal-emulator-ext:exportReleaseConsumerProguardFiles UP-TO-DATE
+> Task :app:generateSideloadReleaseResources
+> Task :app:packageSideloadReleaseResources
+> Task :app:parseSideloadReleaseLocalResources FROM-CACHE
+> Task :app:createSideloadReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksSideloadRelease UP-TO-DATE
+> Task :app:processSideloadReleaseMainManifest UP-TO-DATE
+> Task :app:processSideloadReleaseManifest UP-TO-DATE
+> Task :app:processSideloadReleaseManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompileSideloadRelease UP-TO-DATE
+> Task :app:extractProguardFiles UP-TO-DATE
+> Task :app:mergeSideloadReleaseJniLibFolders
+> Task :app:mergeSideloadReleaseArtProfile UP-TO-DATE
+> Task :app:expandSideloadReleaseL8ArtProfileWildcards UP-TO-DATE
+> Task :app:checkSideloadReleaseDuplicateClasses UP-TO-DATE
+> Task :app:mergeSideloadReleaseStartupProfile UP-TO-DATE
+> Task :app:mergeSideloadReleaseShaders UP-TO-DATE
+> Task :app:compileSideloadReleaseShaders NO-SOURCE
+> Task :app:generateSideloadReleaseAssets UP-TO-DATE
+> Task :app:mergeSideloadReleaseNativeLibs
+> Task :app:mergeSideloadReleaseAssets UP-TO-DATE
+
+> Task :app:stripSideloadReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so.
+
+> Task :app:mergeSideloadReleaseResources
+> Task :app:compressSideloadReleaseAssets UP-TO-DATE
+> Task :app:extractSideloadReleaseVersionControlInfo UP-TO-DATE
+> Task :app:collectSideloadReleaseDependencies UP-TO-DATE
+> Task :app:sdkSideloadReleaseDependencyData UP-TO-DATE
+> Task :app:writeSideloadReleaseAppMetadata UP-TO-DATE
+> Task :app:writeSideloadReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:prePlayReleaseBuild UP-TO-DATE
+> Task :app:generatePlayReleaseBuildConfig UP-TO-DATE
+> Task :app:extractSideloadReleaseNativeSymbolTables
+> Task :app:generatePlayReleaseProtos UP-TO-DATE
+> Task :app:mergeSideloadReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkPlayReleaseAarMetadata UP-TO-DATE
+> Task :app:generatePlayReleaseResValues UP-TO-DATE
+> Task :app:mapPlayReleaseSourceSetPaths
+> Task :app:generatePlayReleaseResources
+> Task :app:packagePlayReleaseResources
+> Task :app:parsePlayReleaseLocalResources FROM-CACHE
+> Task :app:createPlayReleaseCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayRelease UP-TO-DATE
+> Task :app:processPlayReleaseMainManifest UP-TO-DATE
+> Task :app:processPlayReleaseManifest UP-TO-DATE
+> Task :app:processPlayReleaseManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompilePlayRelease UP-TO-DATE
+> Task :app:mergePlayReleaseJniLibFolders
+> Task :app:mergePlayReleaseArtProfile UP-TO-DATE
+> Task :app:expandPlayReleaseL8ArtProfileWildcards UP-TO-DATE
+> Task :app:checkPlayReleaseDuplicateClasses UP-TO-DATE
+> Task :app:mergePlayReleaseStartupProfile UP-TO-DATE
+> Task :app:mergePlayReleaseShaders UP-TO-DATE
+> Task :app:compilePlayReleaseShaders NO-SOURCE
+> Task :app:generatePlayReleaseAssets UP-TO-DATE
+> Task :app:mergePlayReleaseNativeLibs
+> Task :app:mergePlayReleaseAssets UP-TO-DATE
+> Task :app:processSideloadReleaseResources
+
+> Task :app:stripPlayReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so.
+
+> Task :app:mergePlayReleaseResources
+> Task :app:compressPlayReleaseAssets UP-TO-DATE
+> Task :app:extractPlayReleaseVersionControlInfo UP-TO-DATE
+> Task :app:extractPlayReleaseNativeSymbolTables
+> Task :app:collectPlayReleaseDependencies UP-TO-DATE
+> Task :app:mergePlayReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:sdkPlayReleaseDependencyData UP-TO-DATE
+> Task :app:writePlayReleaseAppMetadata UP-TO-DATE
+> Task :app:writePlayReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:convertLinkedResourcesToProtoSideloadRelease
+> Task :app:processPlayReleaseResources
+> Task :app:convertLinkedResourcesToProtoPlayRelease
+> Task :app:compilePlayReleaseKotlin
+> Task :app:compileSideloadReleaseKotlin
+> Task :app:compilePlayReleaseJavaWithJavac UP-TO-DATE
+> Task :app:compileSideloadReleaseJavaWithJavac UP-TO-DATE
+> Task :app:generateSideloadReleaseLintVitalReportModel
+> Task :app:mergeSideloadReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:processSideloadReleaseJavaRes
+> Task :app:generatePlayReleaseLintVitalReportModel
+> Task :app:mergePlayReleaseGeneratedProguardFiles UP-TO-DATE
+> Task :app:processPlayReleaseJavaRes
+> Task :app:expandPlayReleaseArtProfileWildcards
+> Task :app:expandSideloadReleaseArtProfileWildcards
+> Task :app:mergePlayReleaseJavaResource
+> Task :app:mergeSideloadReleaseJavaResource
+> Task :app:lintVitalAnalyzeSideloadRelease
+> Task :app:lintVitalAnalyzePlayRelease
+> Task :app:minifySideloadReleaseWithR8
+> Task :app:lintVitalReportPlayRelease
+> Task :app:lintVitalPlayRelease
+> Task :app:lintVitalReportSideloadRelease
+> Task :app:lintVitalSideloadRelease
+> Task :app:l8DexDesugarLibSideloadRelease
+> Task :app:compileSideloadReleaseArtProfile
+> Task :app:shrinkSideloadReleaseRes
+> Task :app:convertShrunkResourcesToBinarySideloadRelease
+> Task :app:optimizeSideloadReleaseResources
+> Task :app:packageSideloadRelease
+> Task :app:createSideloadReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleSideloadRelease
+> Task :app:minifyPlayReleaseWithR8
+> Task :app:l8DexDesugarLibPlayRelease
+> Task :app:compilePlayReleaseArtProfile
+> Task :app:shrinkPlayReleaseRes
+> Task :app:convertShrunkResourcesToBinaryPlayRelease
+> Task :app:optimizePlayReleaseResources
+> Task :app:packagePlayRelease
+> Task :app:createPlayReleaseApkListingFileRedirect UP-TO-DATE
+> Task :app:assemblePlayRelease
+
+BUILD SUCCESSFUL in 2m 54s
+139 actionable tasks: 50 executed, 2 from cache, 87 up-to-date

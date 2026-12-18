@@ -290,6 +290,9 @@ def parse_private_key_bytes(raw_text: str) -> bytes:
             pass
 
     decoded = base64.b64decode(stripped, validate=True)
+    if decoded.startswith(b"-----BEGIN "):
+        # CI secrets named *_B64 may hold the whole PKCS#8 PEM file base64-encoded.
+        return parse_private_key_bytes(decoded.decode("utf-8"))
     if len(decoded) == 32:
         return decoded
     if len(decoded) == 64:

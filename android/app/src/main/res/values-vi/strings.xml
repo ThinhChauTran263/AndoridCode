@@ -235,6 +235,7 @@
     <string name="packs_reinstall">Cài lại</string>
     <string name="packs_installed">Đã cài đặt</string>
     <string name="packs_not_installed">Chưa cài đặt</string>
+    <string name="packs_secondary_user_warning">Gói runtime chỉ cài được từ người dùng Android chính (đây là người dùng %1$d). Hãy chuyển sang người dùng chính để cài.</string>
     <string name="packs_desc_base">Công cụ lõi: bash, coreutils, Git, OpenSSH, curl, chứng chỉ CA và termux-exec.</string>
     <string name="packs_desc_node">Node.js LTS, npm, pnpm và esbuild ARM64 cho ứng dụng Vite và TypeScript.</string>
     <string name="packs_desc_python">Python 3.12, pip, pytest và ruff cho dịch vụ API và script.</string>
@@ -267,13 +268,13 @@
     <!-- Onboarding & OEM Battery Guidance -->
     <string name="onboarding_title">Sẵn sàng lập trình trong 60 giây</string>
     <string name="onboarding_subtitle">Khám phá ngay dự án mẫu trong khi thiết lập khóa API và quyền chạy nền.</string>
-    <string name="onboarding_step1_title">1. Kết nối nhà cung cấp AI</string>
+    <string name="onboarding_step_title_format">%1$d. %2$s</string>
+    <string name="onboarding_step1_title">Kết nối nhà cung cấp AI</string>
     <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
     <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
-    <string name="onboarding_step2_title">2. Cài đặt Gói Runtime cục bộ</string>
     <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
     <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
-    <string name="onboarding_step3_title">3. Chống hệ điều hành tắt tiến trình con</string>
+    <string name="onboarding_step3_title">Chống hệ điều hành tắt tiến trình con</string>
     <string name="onboarding_step3_api33_body">Trên Android 13+, mở Tùy chọn nhà phát triển và bật \"Tắt giới hạn tiến trình con\".</string>
     <string name="onboarding_step3_api32_body">Trên Android 12 trở xuống, chạy qua ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
     <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Đặt Tiết kiệm pin sang \"Không hạn chế\" và bật Tự khởi chạy cho AndroidCode.</string>
@@ -451,7 +452,6 @@
     <string name="runtime_avf_kiri_title">AVF + Kiri</string>
     <string name="runtime_avf_kiri_desc">Máy ảo Debian trên Android Virtualization Framework kèm cô lập micro-container Kiri OCI.</string>
     <string name="runtime_termux_title">Termux</string>
-    <string name="runtime_termux_desc">Kết nối bộ công cụ Termux ngoài để tái sử dụng các gói Linux có sẵn trên Android.</string>
     <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
     <string name="runtime_ssh_kiri_desc">Máy trạm Linux từ xa qua SSH chạy biên dịch cô lập bằng container Kiri.</string>
     <string name="runtime_packs_section_title">Gói công cụ cục bộ</string>

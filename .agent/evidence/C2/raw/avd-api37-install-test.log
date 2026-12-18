@@ -1,0 +1,38 @@
+--- state
+1
+13248
+running
+--- wait for pm to answer
+pm ok after ~3s
+package:dev.androidcode.app.sideload
+--- install androidTest apk (retry up to 4)
+Performing Streamed Install
+Success
+test pkg installed on attempt 1
+--- final package list
+package:dev.androidcode.app.sideload
+package:dev.androidcode.app.sideload.test
+--- instrumentation list
+instrumentation:dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner (target=dev.androidcode.app.sideload)
+--- app files in sandbox
+files/spike_proot/libs:
+total 444
+drwxrwxrwx 2 u0_a234 u0_a234   4096 2026-12-17 19:29 .
+drwxrwxrwx 4 u0_a234 u0_a234   4096 2026-12-17 19:29 ..
+-rwxr-xr-x 1 u0_a234 u0_a234  14368 2026-12-17 19:29 libandroid-shmem.so
+-rwxr-xr-x 1 u0_a234 u0_a234  18368 2026-12-17 19:29 libproot-loader.so
+-rwxr-xr-x 1 u0_a234 u0_a234 313816 2026-12-17 19:29 libproot.so
+-rwxr-xr-x 1 u0_a234 u0_a234  32536 2026-12-17 19:29 libtalloc.so
+-rwxr-xr-x 1 u0_a234 u0_a234  32536 2026-12-17 19:29 libtalloc.so.2
+
+files/spike_proot/stage:
+total 105344
+drwxrwxrwx 2 u0_a234 u0_a234     4096 2026-12-17 19:29 .
+drwxrwxrwx 4 u0_a234 u0_a234     4096 2026-12-17 19:29 ..
+-rw-rw-rw- 1 u0_a234 u0_a234       64 2026-12-17 19:29 debian-amd64-rootfs.sha256
+-rw-rw-rw- 1 u0_a234 u0_a234 77940224 2026-12-17 19:29 debian-amd64-rootfs.tar
+-rw-rw-rw- 1 u0_a234 u0_a234 29893360 2026-12-17 19:29 node-v22.14.0-linux-x64.tar.xz
+--- device df
+/dev/block/dm-6 3.8G 1.2G  2.5G  34% /data/user/0
+--- host df
+D:              932G  917G   16G  99% /d

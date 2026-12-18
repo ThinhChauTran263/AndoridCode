@@ -1,0 +1,58 @@
+    Checking tokio-rustls v0.26.6
+    Checking hyper-util v0.1.21
+   Compiling zstd-safe v7.4.2
+    Checking zstd-sys v2.2.0+zstd.1.6.0
+    Checking pageant v0.2.5
+    Checking ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-sandbox)
+    Checking libsqlite3-sys v0.30.1
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty)
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-protocol)
+   Compiling ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-economizer)
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+    Checking tracing-subscriber v0.3.23
+    Checking tungstenite v0.26.2
+    Checking rusqlite v0.32.1
+error: could not compile `ac-pty` (test "pty_soak_tests") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `ac-ported-economizer` (test "parity_tests") due to 3 previous errors
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+error: could not compile `ac-pty` (test "port_detector_tests") due to 6 previous errors
+    Checking zstd v0.13.6
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+    Checking russh v0.66.2
+    Checking ac-pty-helper v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty-helper)
+    Checking tokio-tungstenite v0.26.2
+    Checking ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-zcode-bridge)
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-storage)
+error: could not compile `ac-sandbox` (test "wave_b_sandbox_tests") due to 7 previous errors
+error: could not compile `ac-sandbox` (test "security_tests") due to 31 previous errors
+error: could not compile `ac-sandbox` (test "wave_cd_security_tests") due to 21 previous errors
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-providers)
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-mcp)
+error: could not compile `ac-storage` (test "storage_tests") due to 69 previous errors
+error: could not compile `ac-ported-economizer` (lib test) due to 5 previous errors
+error: could not compile `ac-protocol` (test "framing_tests") due to 9 previous errors
+error: could not compile `ac-providers` (test "provider_tests") due to 3 previous errors
+error: could not compile `ac-mcp` (lib test) due to 7 previous errors
+error: could not compile `ac-mcp` (test "mcp_tests") due to 36 previous errors
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error: could not compile `ac-zcode-bridge` (lib test) due to 5 previous errors
+error: could not compile `ac-zcode-bridge` (test "p1_11_security_isolation_tests") due to 15 previous errors
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+error: could not compile `ac-backend` (test "p1_03_project_detector_tests") due to 1 previous error
+error: could not compile `ac-backend` (test "kiri_router_e2e_tests") due to 30 previous errors
+error: could not compile `ac-backend` (test "ssh_core_tests") due to 40 previous errors
+error: could not compile `ac-backend` (test "pack_installer_tests") due to 8 previous errors
+error: could not compile `ac-backend` (test "phase3_backends_tests") due to 5 previous errors
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+error: could not compile `ac-tools` (test "p1_05_remote_safe_tests") due to 1 previous error
+error: could not compile `ac-tools` (test "checkpoint_tests") due to 32 previous errors
+error: could not compile `ac-tools` (test "upgrade_tests") due to 21 previous errors
+error: could not compile `ac-tools` (test "wave_b_tools_tests") due to 5 previous errors
+error: could not compile `ac-tools` (test "wave_cd_tools_tests") due to 16 previous errors
+error: could not compile `ac-agent` (lib) due to 3 previous errors
+error: could not compile `ac-agent` (lib test) due to 3 previous errors

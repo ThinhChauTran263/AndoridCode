@@ -1,0 +1,9 @@
+
+running 3 tests
+test cancel_kills_the_whole_proot_process_tree ... ok
+test real_proot_timeout_leaves_no_guest_process_behind ... ok
+test timeout_kills_the_whole_proot_process_tree ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s
+
+EXIT=0

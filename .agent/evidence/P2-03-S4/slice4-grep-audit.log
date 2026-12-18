@@ -1,0 +1,45 @@
+== dispatch revert refs
+rust/crates/ac-agent/src/tools_dispatch.rs:2111:                | "revert_stage"
+rust/crates/ac-agent/src/tools_dispatch.rs:2112:                | "revert_redo"
+rust/crates/ac-agent/src/tools_dispatch.rs:2175:                .create_snapshot_fs(fs.as_ref(), turn_id)
+rust/crates/ac-agent/src/tools_dispatch.rs:2207:    async fn checkpoint_restore_file(&self, cp_id: &str, file: &str) -> std::io::Result<bool> {
+rust/crates/ac-agent/src/tools_dispatch.rs:2211:                .restore_file_fs(cp_id, file, fs.as_ref())
+rust/crates/ac-agent/src/tools_dispatch.rs:2215:                .restore_file(cp_id, file, &self.workspace_root)
+rust/crates/ac-agent/src/tools_dispatch.rs:4238:                    .checkpoint_restore_file(snap, file)
+rust/crates/ac-agent/src/tools_dispatch.rs:4275:                "Staged reversible undo to boundary '{target_id}' ({restored} file(s) restored; tracked diff paths: {}). Run /redo or revert_redo to restore.",
+rust/crates/ac-agent/src/tools_dispatch.rs:4288:    pub async fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
+rust/crates/ac-agent/src/tools_dispatch.rs:4320:                        .checkpoint_restore_file(snap, file)
+rust/crates/ac-agent/src/tools_dispatch.rs:6596:            "revert_stage" => {
+rust/crates/ac-agent/src/tools_dispatch.rs:6604:            "revert_redo" => match self.clear_revert_redo().await {
+rust/crates/ac-agent/src/lib.rs:2939:                    let msg = match self.dispatcher.clear_revert_redo().await {
+rust/crates/ac-agent/src/workflow.rs:845:                        .create_snapshot_fs(fs.as_ref(), &cp_turn)
+== checkpoint.rs fs fns (155-460) forbidden calls
+17:            std::fs::create_dir_all(self.blobs_dir())?;
+18:            std::fs::create_dir_all(self.manifests_dir())?;
+28:                std::fs::write(&blob_path, &bytes)?;
+44:        std::fs::write(manifest_path, json)?;
+51:        let bytes = std::fs::read(path)?;
+98:                .and_then(|oid| std::fs::read(self.blobs_dir().join(oid)).ok());
+181:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+206:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+233:                    std::fs::remove_file(&p)?;
+242:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+248:                    std::fs::create_dir_all(parent)?;
+251:                std::fs::write(&p, &blob)?;
+272:            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+276:                    std::fs::create_dir_all(parent)?;
+279:                std::fs::write(&tmp, &blob)?;
+281:                    let _ = std::fs::remove_file(&target);
+283:                if std::fs::rename(&tmp, &target).is_err() {
+284:                    std::fs::write(&target, &blob)?;
+285:                    let _ = std::fs::remove_file(&tmp);
+291:            std::fs::remove_file(&target)?;
+checkpoint_fs_grep_exit=0 (1 = no match)
+== diff added lines forbidden calls
+warning: in the working copy of 'rust/crates/ac-agent/src/workflow.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+233:+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+234:+            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+258:+            #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (b) ckpt blobs
+259:+            let blob = std::fs::read(self.blobs_dir().join(oid))?;
+diff_grep_exit=0 (1 = no match)

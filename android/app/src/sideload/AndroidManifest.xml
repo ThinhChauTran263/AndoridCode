@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- P4-03 (I-2): Termux RUN_COMMAND bridge is sideload-only; never in main/play. -->
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
+
     <application>
         <service
             android:name=".connectors.AgentAccessibilityService"

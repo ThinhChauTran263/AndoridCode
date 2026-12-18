@@ -1,0 +1,4 @@
+    Checking ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.05s
+EXIT_CODE=0

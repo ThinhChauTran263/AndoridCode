@@ -1,0 +1,83 @@
+diff --git a/rust/crates/ac-agent/src/tools_dispatch.rs b/rust/crates/ac-agent/src/tools_dispatch.rs
+index 4d677824..15d6ce19 100644
+--- a/rust/crates/ac-agent/src/tools_dispatch.rs
++++ b/rust/crates/ac-agent/src/tools_dispatch.rs
+@@ -2148,10 +2148,18 @@ impl ToolDispatcher {
+             let session_approved = self
+                 .session_approved_connector_writes
+                 .contains(&connector_id);
++            // `/permission full` is stored in `full_access_mode`, not in `active_mode`;
++            // pass it through so Write-level connector/MCP actions honor it (External/Money
++            // and the taint guard still require approval inside the evaluator).
++            let connector_mode = if self.full_access_mode && !self.permission_read_only {
++                "full"
++            } else {
++                policy_mode.as_str()
++            };
+             match evaluate_connector_policy(
+                 connector_risk,
+                 turn_tainted,
+-                &policy_mode,
++                connector_mode,
+                 session_approved,
+             ) {
+                 ConnectorPolicyDecision::AutoAllow => ApprovalRequirement::AutoApprove,
+diff --git a/rust/crates/ac-tools/src/connectors.rs b/rust/crates/ac-tools/src/connectors.rs
+index 986735dc..d85b866d 100644
+--- a/rust/crates/ac-tools/src/connectors.rs
++++ b/rust/crates/ac-tools/src/connectors.rs
+@@ -308,6 +308,12 @@ pub fn classify_connector_tool_risk(tool_name: &str) -> ConnectorRisk {
+         return ConnectorRisk::Write;
+     }
+ 
++    // MCP tools act on external services and their names are chosen by the remote
++    // server, so a neutral-looking name must never auto-run as Read.
++    if lower.starts_with("mcp__") {
++        return ConnectorRisk::Write;
++    }
++
+     ConnectorRisk::Read
+ }
+ 
+@@ -3437,6 +3443,41 @@ mod tests {
+             .any(|c| c.id == "mcp.paypal" && c.default_risk == ConnectorRisk::Money));
+     }
+ 
++    #[test]
++    fn mcp_tools_are_never_classified_read_only() {
++        // MCP tool names are chosen by the remote server, so a neutral name must not
++        // auto-run: floor is Write (ask in build, auto in full, deny in plan).
++        assert_eq!(
++            classify_connector_tool_risk("mcp__math__calc_sum"),
++            ConnectorRisk::Write
++        );
++        assert_eq!(
++            classify_connector_tool_risk("mcp__github__list_issues"),
++            ConnectorRisk::Write
++        );
++        assert_eq!(
++            classify_connector_tool_risk("mcp__slack__send_message"),
++            ConnectorRisk::External
++        );
++        let risk = classify_connector_tool_risk("mcp__math__calc_sum");
++        assert!(matches!(
++            evaluate_connector_policy(risk, false, "build", false),
++            ConnectorPolicyDecision::RequireApproval { .. }
++        ));
++        assert!(matches!(
++            evaluate_connector_policy(risk, false, "build", true),
++            ConnectorPolicyDecision::AutoAllow
++        ));
++        assert!(matches!(
++            evaluate_connector_policy(risk, false, "full", false),
++            ConnectorPolicyDecision::AutoAllow
++        ));
++        assert!(matches!(
++            evaluate_connector_policy(risk, false, "plan", false),
++            ConnectorPolicyDecision::Deny { .. }
++        ));
++    }
++
+     #[test]
+     fn taint_rule_forces_approval_for_external_and_money_even_in_full_access() {
+         let ext = evaluate_connector_policy(ConnectorRisk::External, true, "full_access", true);

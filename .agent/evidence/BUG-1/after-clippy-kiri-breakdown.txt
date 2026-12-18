@@ -1,0 +1,10 @@
+kiri_router_e2e_tests.rs distinct error kinds:
+  23 used `expect()` on a `Result` value
+  7 used `expect()` on an `Option` value
+per_file_errors:
+  46 p2_02_sftp_fs_tests.rs
+  40 ssh_core_tests.rs
+  30 kiri_router_e2e_tests.rs
+  23 pack_installer_tests.rs
+  5 phase3_backends_tests.rs
+  1 p1_03_project_detector_tests.rs

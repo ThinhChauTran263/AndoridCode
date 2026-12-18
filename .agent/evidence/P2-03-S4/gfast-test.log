@@ -1,0 +1,261 @@
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 32.32s
+     Running unittests src\lib.rs (target\debug\build\ac-agent/beaa1bf419dbc3b2\out\ac_agent-beaa1bf419dbc3b2.exe)
+
+running 10 tests
+test remote_jobs::tests::exit_code_and_output_slicing ... ok
+test remote_jobs::tests::finish_is_recorded_once ... ok
+test remote_jobs::tests::job_ids_are_validated_before_use ... ok
+test remote_jobs::tests::scripts_quote_command_and_workdir_as_single_arguments ... ok
+test skills::canonical_mention_tests::renders_clean_plain_text_for_session_titles ... ok
+test skills::canonical_mention_tests::extracts_canonical_skill_plugin_file_session_and_ignores_web_links ... ok
+test tools_dispatch::ask_user_tests::answers_render_per_question_with_unanswered_gaps ... ok
+test tools_dispatch::ask_user_tests::parse_validates_and_caps_model_input ... ok
+test ported_engines::tests::all_five_ported_crates_interoperate_cleanly_in_ac_agent ... ok
+test tools_dispatch::glob_miss_tests::glob_miss_suggests_close_files_and_stays_plain_without_a_query ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\agent_loop_tests.rs (target\debug\build\ac-agent/4c9bdd1e1ffea6f7\out\agent_loop_tests-4c9bdd1e1ffea6f7.exe)
+
+running 8 tests
+test optional_live_proxy_session_actor_e2e_when_env_test_present ... ok
+test repeat_tool_reminder_triggers_at_3_5_8 ... ok
+test tool_call_recovery_repairs_unknown_and_not_started_markers ... ok
+test explore_subagent_is_strictly_read_only ... ok
+test durable_inbox_steer_queue_and_cancel ... ok
+test full_tool_execution_checkpoint_creation_and_rollback ... ok
+test goal_mode_iterates_until_verification_passes_and_respects_budget ... ok
+test shell_approval_flow_allow_once_deny_and_allow_session_with_sel_audit ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+     Running tests\bug_3_remote_read_write_tool_tests.rs (target\debug\build\ac-agent/3c9cf8f06da75292\out\bug_3_remote_read_write_tool_tests-3c9cf8f06da75292.exe)
+
+running 1 test
+test live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_background_never_runs_locally ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests\compaction_tests.rs (target\debug\build\ac-agent/52657eb1af48ac66\out\compaction_tests-52657eb1af48ac66.exe)
+
+running 3 tests
+test phase1_prunes_old_tool_results_and_protects_recent_tail ... ok
+test reserve_tokens_obey_share_and_minimum_constants ... ok
+test phase2_five_level_shrink_and_never_splits_tool_pairs ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests\p1_12_runtime_tools_tests.rs (target\debug\build\ac-agent/fdd3003e4fa714cf\out\p1_12_runtime_tools_tests-fdd3003e4fa714cf.exe)
+
+running 1 test
+test agent_tools_preview_get_preview_errors_and_runtime_status_work_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\p2_03_remote_checkpoint_tests.rs (target\debug\build\ac-agent/5812f3191d608f89\out\p2_03_remote_checkpoint_tests-5812f3191d608f89.exe)
+
+running 3 tests
+test remote_caps_expose_revert_tools ... ok
+test live_remote_restore_file_rejects_escape ... ok
+test live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/70b74a0d46c1bfe3\out\p2_03_remote_jobs_tests-70b74a0d46c1bfe3.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... ok
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.12s
+
+     Running tests\p2_03_remote_repo_map_tests.rs (target\debug\build\ac-agent/6a2000cdbbe5d7db\out\p2_03_remote_repo_map_tests-6a2000cdbbe5d7db.exe)
+
+running 3 tests
+test remote_caps_expose_repo_map ... ok
+test repo_map_from_sources_matches_local_walk ... ok
+test live_remote_repo_map_reads_remote_tree_not_local_disk ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests\p2_03_remote_search_git_tools_tests.rs (target\debug\build\ac-agent/a6d40acb950c220e\out\p2_03_remote_search_git_tools_tests-a6d40acb950c220e.exe)
+
+running 2 tests
+test remote_caps_expose_migrated_search_and_git_tools ... ok
+test live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests\production_features_tests.rs (target\debug\build\ac-agent/45dd0abbfa014ee2\out\production_features_tests-45dd0abbfa014ee2.exe)
+
+running 18 tests
+test live_anthropic_proxy_tool_call_and_compaction_on_sonnet_and_haiku ... ignored, live: needs the .env.test proxy; run with --ignored
+test workflow_dag_validator_rejects_cycles_unknown_deps_empty_and_budget_overflow ... ok
+test wired_hook_matcher_dialects_zcode_hook_trust_digest_and_skill_scan_policy ... ok
+test economizer_microskills_toolprune_persistence_and_memory_eviction_in_sqlite ... ok
+test subagents_custom_frontmatter_parallel_fanout_depth_and_cancellation ... ok
+test editing_a_sent_prompt_cuts_the_conversation_back_and_resends ... ok
+test skills_discovery_sanitization_slash_command_and_use_skill_tool ... ok
+test wired_compact_policy_circuit_breaker_context_usage_hud_and_live_steer_ack_strip ... ok
+test ask_user_tool_shows_a_question_form_and_feeds_the_answers_back ... ok
+test session_actor_delegates_custom_subagent_and_enforces_preprompt_deny_and_oncompact_hooks ... ok
+test plugins_and_lifecycle_hooks_deny_redact_inject_audit_and_slash_commands ... ok
+test builtin_12_plugins_and_all_bundled_skills_discovery_override_activation_and_guide ... ok
+test workflow_runner_executes_topological_dag_checkpoints_verification_gates_and_cancels ... ok
+test agent_modes_strict_permissions_and_unified_apply_patch_with_rollback ... ok
+test compaction_vietnamese_cjk_emoji_utf8_safety_alternating_roles_and_economizer ... ok
+test permission_full_session_ask_readonly_and_effort_extra_high_enforce_safety_hooks ... ok
+test mcp_live_discovery_schema_injection_execution_and_health_diagnostics ... ok
+test goal_mode_cancellation_stops_loop_cleanly ... ok
+
+test result: ok. 17 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.31s
+
+     Running tests\skills_commands_tests.rs (target\debug\build\ac-agent/d9f370f5f3118405\out\skills_commands_tests-d9f370f5f3118405.exe)
+
+running 4 tests
+test prompt_optimizer_enforces_word_cap_and_protected_tokens ... ok
+test slash_commands_cover_all_builtins_and_custom_positional_expansion ... ok
+test skills_scanner_respects_max_depth_6_and_neutralizes_injection ... ok
+test memory_store_enforces_200_cap_tiered_eviction_jaccard_dedup_and_redaction ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\upgrade_agent_tests.rs (target\debug\build\ac-agent/f579b7331d8be481\out\upgrade_agent_tests-f579b7331d8be481.exe)
+
+running 2 tests
+test project_rules_loader_discovers_and_sanitizes_injection_tags ... ok
+test agent_injects_rules_repo_map_mentions_and_vision_screenshot ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests\wave_a_core_tests.rs (target\debug\build\ac-agent/0fe3bbf37ece1ee0\out\wave_a_core_tests-0fe3bbf37ece1ee0.exe)
+
+running 6 tests
+test durable_inbox_crud_reorder_and_atomic_persistence ... ok
+test side_chat_btw_and_ask_side_question_never_leak_to_main_timeline ... ok
+test parallel_readonly_batch_todos_sqlite_and_memory_tools ... ok
+test repeat_guard_streaming_preview_atomic_rewind_crash_diag_optimize_and_mentions ... ok
+test mcp_resources_tools_slash_prompt_and_toolprune_mcp_folding ... ok
+test economizer_frozen_context_slash_commands_and_envelope_persistence ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\wave_b_runtime_tests.rs (target\debug\build\ac-agent/55e9fce917b93075\out\wave_b_runtime_tests-55e9fce917b93075.exe)
+
+running 4 tests
+test plan_mode_tool_search_form_engine_present_read_image_and_web_tools ... ok
+test actor_replay_theater_token_weather_action_cards_undo_redo_fork_and_session_fts ... ok
+test compaction_image_offload_auto_resume_read_aloud_action_cards_and_cron ... ok
+test tool_input_repair_fs_observation_shell_ast_blast_radius_and_jobs_cd_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests\wave_cd_runtime_tests.rs (target\debug\build\ac-agent/a40c424b82d4d3cd\out\wave_cd_runtime_tests-a40c424b82d4d3cd.exe)
+
+running 4 tests
+test recurrence_genui_usage_rollup_stats_calendar_and_chat_import_work ... ok
+test memory_decay_pins_privacy_matrix_automation_and_skills_dedupe_work ... ok
+test crew_coordinator_pause_timeline_ledger_change_cards_team_dag_timeline_tree_and_aimd ... ok
+test live_dispatcher_executes_all_16_wave_cd_tools_titles_and_session_actor_events ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running unittests src\lib.rs (target\debug\build\ac-tools/824c8b194fb2531f\out\ac_tools-824c8b194fb2531f.exe)
+
+running 12 tests
+test connectors::tests::taint_rule_forces_approval_for_external_and_money_even_in_full_access ... ok
+test jobs::tests::ring_buffer_tracks_dropped_bytes_on_wrap ... ok
+test connectors::tests::mcp_tools_are_never_classified_read_only ... ok
+test ported_integration_tests::zcode_edit_matcher_and_file_search_work_through_ac_tools ... ok
+test ported_integration_tests::opencode_artifact_path_patch_and_deepseek_language_work_through_ac_tools ... ok
+test web_fetch::tests::webfetch_guard_blocks_ssrf_and_upgrades_http ... ok
+test connectors::tests::catalog_covers_on_device_social_google_microsoft_and_remote_mcp ... ok
+test connectors::tests::redact_audit_args_masks_message_body_and_tokens ... ok
+test web_fetch::tests::web_search_reports_actionable_error_when_unconfigured ... ok
+test connectors::tests::hard_otp_blocker_catches_vietnamese_and_english_codes_without_false_positives ... ok
+test web_fetch::tests::html_to_markdown_extracts_clean_content_and_strips_scripts ... ok
+test jobs::tests::spawns_reads_incremental_cursors_lists_and_kills_jobs ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\checkpoint_tests.rs (target\debug\build\ac-tools/d8fe5e4f442741e4\out\checkpoint_tests-d8fe5e4f442741e4.exe)
+
+running 4 tests
+test fuzzy_4pass_patch_handles_trailing_whitespace_and_unicode_quotes ... ok
+test glob_grep_and_preview_console_store_work ... ok
+test spill_policy_spills_oversized_output_and_preserves_head_tail ... ok
+test checkpoint_rollback_restores_edits_deletions_and_removes_new_files_without_git ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\p1_05_remote_safe_tests.rs (target\debug\build\ac-tools/c7b9cca45d352d44\out\p1_05_remote_safe_tests-c7b9cca45d352d44.exe)
+
+running 4 tests
+test direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace ... ok
+test connector_tools_declare_remote_safe_true ... ok
+test builtin_definitions_remote_safe_field_matches_helper ... ok
+test every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\upgrade_tests.rs (target\debug\build\ac-tools/29d3c72fa74f7556\out\upgrade_tests-29d3c72fa74f7556.exe)
+
+running 5 tests
+test patcher_8stage_handles_indent_whitespace_escape_unicode_and_block_anchor ... ok
+test multi_edit_is_atomic_all_or_nothing ... ok
+test ported_matcher_recovers_search_pasted_with_read_file_line_numbers ... ok
+test ported_matcher_keeps_crlf_and_still_reports_not_found ... ok
+test repo_map_ranks_referenced_symbols_and_respects_budget ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\wave_b_tools_tests.rs (target\debug\build\ac-tools/64452a67eba0459d\out\wave_b_tools_tests-64452a67eba0459d.exe)
+
+running 3 tests
+test web_search_byok_supports_tavily_brave_exa_searxng_and_errors_cleanly_when_empty ... ok
+test web_fetch_blocks_ssrf_private_ips_schemes_and_credentials ... ok
+test job_registry_lifecycle_and_builtin_tool_definitions_complete ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests\wave_cd_tools_tests.rs (target\debug\build\ac-tools/6497040eb316a120\out\wave_cd_tools_tests-6497040eb316a120.exe)
+
+running 5 tests
+test lsp_jsonrpc_session_supports_definition_references_hover_and_diagnostics ... ok
+test office_anchor_open_document_and_search_document_work_for_docx_pdf_and_text ... ok
+test latex_mermaid_patchmark_and_all_16_wave_cd_tools_are_wired ... ok
+test git_worktree_lifecycle_respects_worktreeinclude_and_removal_policy ... ok
+test formatter_match_discovers_workspace_config_npm_bins_and_custom_layers ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.33s
+
+   Doc-tests ac_agent
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ac_tools
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

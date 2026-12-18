@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step2_title">Install Local Runtime Packs</string>
+    <string name="runtime_termux_desc">External Termux prefix toolchain bridge for existing Android Linux packages.</string>
+</resources>

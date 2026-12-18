@@ -1204,6 +1204,14 @@ class MainActivity : AppCompatActivity() {
                 activeWebOverlay = NativeWebOverlay.PREVIEW
             }
 
+            override fun onOpenRuntimeEnvironments() {
+                activeWebOverlay = NativeWebOverlay.RUNTIME_ENVIRONMENTS
+            }
+
+            override fun onOpenStorageSettings() {
+                activeWebOverlay = NativeWebOverlay.STORAGE
+            }
+
             override fun onOpenFileInBrowser(filePath: String): Boolean {
                 return openFileInBrowser(filePath)
             }
@@ -1613,6 +1621,7 @@ class MainActivity : AppCompatActivity() {
                     onPersistUiShellMode = { preferences.setUiShellMode(it) },
                     onPersistDisabledBuiltinPlugins = { preferences.setDisabledBuiltinPlugins(it) },
                     onPersistPreferredRuntimeBackend = { preferences.setPreferredRuntimeBackend(it) },
+                    runtimeFlavor = BuildConfig.DISTRIBUTION_FLAVOR,
                 ) as T
             }
         }

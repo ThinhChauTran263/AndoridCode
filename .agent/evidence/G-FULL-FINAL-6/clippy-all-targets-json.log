@@ -1,0 +1,22 @@
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty)
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-mcp)
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-economizer)
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-providers)
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-storage)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error: could not compile `ac-pty` (test "pty_soak_tests") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `ac-pty` (test "port_detector_tests") due to 6 previous errors
+error: could not compile `ac-ported-economizer` (test "parity_tests") due to 3 previous errors
+error: could not compile `ac-storage` (test "storage_tests") due to 69 previous errors
+error: could not compile `ac-providers` (test "provider_tests") due to 3 previous errors
+error: could not compile `ac-tools` (test "checkpoint_tests") due to 32 previous errors
+error: could not compile `ac-tools` (test "upgrade_tests") due to 21 previous errors
+error: could not compile `ac-backend` (test "phase3_backends_tests") due to 5 previous errors
+error: could not compile `ac-tools` (test "p1_05_remote_safe_tests") due to 1 previous error
+error: could not compile `ac-tools` (test "wave_b_tools_tests") due to 5 previous errors
+error: could not compile `ac-mcp` (test "mcp_tests") due to 36 previous errors
+error: could not compile `ac-tools` (test "wave_cd_tools_tests") due to 16 previous errors

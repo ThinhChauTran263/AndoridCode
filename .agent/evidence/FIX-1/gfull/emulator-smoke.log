@@ -1,0 +1,16 @@
+# emulator-5554 smoke, sideload debug, pkg=dev.androidcode.app.sideload
+Performing Streamed Install
+Success
+install_exit=0
+launch_activity=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity
+Starting: Intent { cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.androidcode.app.sideload/dev.androidcode.app.MainActivity
+TotalTime: 4234
+WaitTime: 4263
+Complete
+start_exit=0
+10254
+pidof_exit=0
+REAL_CRASH_LINES=0

@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
+     Running tests\p4_01_pack_installer_tests.rs (target\debug\build\ac-backend/bb4637949d707e8a\out\p4_01_pack_installer_tests-bb4637949d707e8a.exe)
+
+running 11 tests
+test secondary_user_or_work_profile_is_rejected ... ok
+test prefix_mismatch_is_rejected_even_when_signed ... ok
+test tampered_archive_fails_sha256_check ... ok
+test bad_signature_is_rejected_before_any_extraction ... ok
+test next_rotation_key_is_accepted ... ok
+test installs_pack_and_leaves_no_journal_or_staging ... ok
+test path_traversal_entries_are_rejected_and_rolled_back ... ok
+test crash_on_fresh_install_rolls_back_to_empty_prefix_and_install_auto_recovers ... ok
+test conflicting_shared_file_content_is_rejected ... ok
+test shared_files_are_refcounted_across_packs ... ok
+test crash_after_every_phase_recovers_to_exact_previous_or_committed_state ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
+

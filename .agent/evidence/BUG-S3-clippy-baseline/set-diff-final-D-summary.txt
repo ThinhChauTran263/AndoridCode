@@ -1,0 +1,4 @@
+baseline: total=402 distinct=58 by_level={'error': 402}
+head: total=385 distinct=55 by_level={'error': 385}
+new_distinct=0 gone_distinct=3
+--- NEW (head not in baseline):

@@ -1,0 +1,4 @@
+.agent/tmp/proot-prep-x64/debian-amd64-rootfs.tar: 1 file pushed, 0 skipped. 211.4 MB/s (77940224 bytes in 0.352s)
+.agent/tmp/proot-prep-x64/debian-amd64-rootfs.sha256: 1 file pushed, 0 skipped. 0.4 MB/s (65 bytes in 0.000s)
+.agent/tmp/proot-prep-x64/node-v22.14.0-linux-x64.tar.xz: 1 file pushed, 0 skipped. 38.5 MB/s (29893360 bytes in 0.740s)
+3 files pushed, 0 skipped. 93.3 MB/s (107833649 bytes in 1.103s)

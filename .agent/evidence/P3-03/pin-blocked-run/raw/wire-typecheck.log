@@ -1,0 +1,139 @@
+vite.config.ts(8,41): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/preview-engine/src/workers/sfc.worker.ts(120,41): error TS2304: Cannot find name 'DedicatedWorkerGlobalScope'.
+../../packages/rpc/src/buffer.ts(65,5): error TS2322: Type 'number | undefined' is not assignable to type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+../../packages/rpc/src/buffer.ts(74,9): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/buffer.ts(75,10): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/buffer.ts(76,10): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/buffer.ts(77,9): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/ipc.ts(21,3): error TS1484: 'IDisposable' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/ipc.ts(27,10): error TS1484: 'IMessagePassingProtocol' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/ipc.ts(29,3): error TS1484: 'IChannel' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/ipc.ts(30,3): error TS1484: 'IServerChannel' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/ipc.ts(31,3): error TS1484: 'IChannelServer' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/ipc.ts(32,3): error TS1484: 'IChannelClient' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/persistent-protocol.ts(225,48): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(12,26): error TS1484: 'IDisposable' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/protocol.ts(112,9): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(113,14): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(146,9): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(152,9): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(153,22): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(154,24): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(165,11): error TS18048: 'chunk' is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(166,20): error TS2345: Argument of type 'VSBuffer | undefined' is not assignable to parameter of type 'Uint8Array<ArrayBufferLike> | VSBuffer'.
+  Type 'undefined' is not assignable to type 'Uint8Array<ArrayBufferLike> | VSBuffer'.
+../../packages/rpc/src/protocol.ts(167,19): error TS18048: 'chunk' is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(170,20): error TS18048: 'chunk' is possibly 'undefined'.
+../../packages/rpc/src/protocol.ts(171,26): error TS18048: 'chunk' is possibly 'undefined'.
+../../packages/rpc/src/proxy-channel.ts(30,26): error TS1484: 'IDisposable' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/proxy-channel.ts(31,10): error TS1484: 'IChannel' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/proxy-channel.ts(31,20): error TS1484: 'IServerChannel' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/remote.ts(24,19): error TS1484: 'IDisposable' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/remote.ts(25,10): error TS1484: 'ISocket' is a type and must be imported using a type-only import when 'verbatimModuleSyntax' is enabled.
+../../packages/rpc/src/remote.ts(309,19): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/serialization.ts(71,15): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/serialization.ts(72,11): error TS2532: Object is possibly 'undefined'.
+../../packages/rpc/src/serialization.ts(99,7): error TS2532: Object is possibly 'undefined'.
+../../packages/services/src/conversation-share/conversationShareHttpClient.ts(358,9): error TS2353: Object literal may only specify known properties, and 'rawRows' does not exist in type '{ payload: unknown; integrity?: unknown; }'.
+../../packages/ui/src/app-shell/WorkflowRunPhasePills.tsx(35,39): error TS2503: Cannot find namespace 'JSX'.
+../../packages/ui/src/app-shell/WorkspaceShellLayout.tsx(3140,21): error TS2353: Object literal may only specify known properties, and 'defaultMessage' does not exist in type '{ id: string; }'.
+../../packages/ui/src/app-shell/WorkspaceShellLayout.tsx(3159,21): error TS2353: Object literal may only specify known properties, and 'defaultMessage' does not exist in type '{ id: string; }'.
+../../packages/ui/src/browser-use/BrowserViewportSurface.tsx(69,24): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/BrowserViewportSurface.tsx(88,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/BrowserViewportSurface.tsx(167,13): error TS2322: Type '{ key: string; ref: (node: any) => void; allowpopups: boolean; src: string; partition: string; nodeintegrationinsubframes: string; "data-browser-compositor-scale": number | undefined; "data-browser-layout-scale": number | undefined; ... 4 more ...; style: { ...; }; }' is not assignable to type 'DetailedHTMLProps<WebViewHTMLAttributes<HTMLWebViewElement>, HTMLWebViewElement>'.
+  Property 'nodeintegrationinsubframes' does not exist on type 'DetailedHTMLProps<WebViewHTMLAttributes<HTMLWebViewElement>, HTMLWebViewElement>'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(186,42): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(213,51): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(335,14): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(596,14): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(625,13): error TS18047: 'committedVisitRef.current' is possibly 'null'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(644,52): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(665,20): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(763,38): error TS2304: Cannot find name 'ElectronWebviewNavigationEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(801,40): error TS2304: Cannot find name 'ElectronWebviewTitleEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(808,13): error TS18047: 'committedVisitRef.current' is possibly 'null'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(817,39): error TS2304: Cannot find name 'ElectronWebviewDidFailLoadEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(848,45): error TS2304: Cannot find name 'ElectronWebviewRenderProcessGoneEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1285,38): error TS2304: Cannot find name 'ElectronWebviewIpcMessageEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1344,11): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1345,23): error TS2304: Cannot find name 'ElectronWebviewFaviconEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1348,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1356,34): error TS2304: Cannot find name 'ElectronWebviewFaviconEvent'.
+../../packages/ui/src/browser-use/UnifiedBrowserView.tsx(1364,17): error TS18047: 'committedVisitRef.current' is possibly 'null'.
+../../packages/ui/src/browser-use/useBrowserDesignRuntime.ts(28,3): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useBrowserDesignRuntime.ts(141,38): error TS2304: Cannot find name 'ElectronWebviewIpcMessageEvent'.
+../../packages/ui/src/browser-use/useBrowserPageExport.ts(23,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useBrowserScreenshotSurfaceReady.ts(50,42): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useBrowserScreenshotSurfaceReady.ts(55,36): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useBrowserScreenshotSurfaceReady.ts(69,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useBrowserScreenshotSurfaceReady.ts(92,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useEmbeddedBrowserWheelChain.ts(20,12): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/browser-use/useEmbeddedBrowserWheelChain.ts(25,43): error TS2304: Cannot find name 'ElectronWebviewIpcMessageEvent'.
+../../packages/ui/src/components/ui/code-viewer.tsx(807,27): error TS2314: Generic type 'FileOptions' requires 2 type argument(s).
+../../packages/ui/src/components/ui/diff-viewer.tsx(59,15): error TS2314: Generic type 'FileDiffOptions<LAnnotation, Caret>' requires 2 type argument(s).
+../../packages/ui/src/components/ui/diff-viewer.tsx(107,27): error TS2314: Generic type 'FileDiffOptions<LAnnotation, Caret>' requires 2 type argument(s).
+../../packages/ui/src/InstantPreviewButton.tsx(89,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/InstantPreviewButton.tsx(91,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/lib/patchDiffPreview.ts(381,63): error TS2554: Expected 1-2 arguments, but got 3.
+../../packages/ui/src/presentation/pptxRendererPreviewEngine.ts(96,27): error TS2345: Argument of type 'PresentationLike' is not assignable to parameter of type 'PresentationData'.
+  Type 'PresentationLike' is missing the following properties from type 'PresentationData': layouts, masters, themes, slideToLayout, and 5 more.
+../../packages/ui/src/presentation/pptxRendererPreviewEngine.ts(99,40): error TS2739: Type '{ slidePath: string; nodes: SlideNodeLike[]; }' is missing the following properties from type 'SlideData': index, layoutIndex, rels, showMasterSp
+../../packages/ui/src/presentation/pptxRendererPreviewEngine.ts(166,53): error TS2345: Argument of type 'PresentationLike' is not assignable to parameter of type 'PresentationData'.
+  Type 'PresentationLike' is missing the following properties from type 'PresentationData': layouts, masters, themes, slideToLayout, and 5 more.
+../../packages/ui/src/previewPaneContent.tsx(237,11): error TS2322: Type 'string | null' is not assignable to type 'string'.
+  Type 'null' is not assignable to type 'string'.
+../../packages/ui/src/rewards/RewardsWebview.tsx(59,23): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/rewards/RewardsWebview.tsx(166,40): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/rewards/RewardsWebview.tsx(189,28): error TS2304: Cannot find name 'ElectronWebviewDidFailLoadEvent'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(306,15): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(372,17): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(391,17): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(438,13): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(448,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(550,13): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(570,13): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(572,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(593,13): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(602,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(654,15): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(661,13): error TS2339: Property 'error' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/AppConnectorsSection.tsx(1247,23): error TS2339: Property 'success' does not exist on type '(message: string, options?: ToastOptions | undefined) => number'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(95,29): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(109,42): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(163,21): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(280,53): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(323,15): error TS2304: Cannot find name 'ElectronWebviewTag'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(344,19): error TS7006: Parameter 'error' implicitly has an 'any' type.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(373,41): error TS2304: Cannot find name 'ElectronWebviewDidFailLoadEvent'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(389,47): error TS2304: Cannot find name 'ElectronWebviewRenderProcessGoneEvent'.
+../../packages/ui/src/settings/CodingPlanEmbeddedWebviewDialog.tsx(401,40): error TS2304: Cannot find name 'ElectronWebviewIpcMessageEvent'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(558,22): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(560,37): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(565,118): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(566,30): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(570,22): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(580,116): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/ConnectorBrandIcons.tsx(581,28): error TS18048: 'style' is possibly 'undefined'.
+../../packages/ui/src/settings/FloatingPopupSettingsControl.tsx(95,9): error TS2322: Type '"settings.floatingMiniPopup"' is not assignable to type '"chat.officeSuggestions.setting" | "settings.onboarding" | "settings.interfaceMode" | "settings.themeMode" | "settings.fontSmoothing" | "settings.uiFontSize" | "settings.locale" | ... 44 more ... | undefined'.
+../../packages/ui/src/settings/FloatingPopupSettingsControl.tsx(130,11): error TS2322: Type '"settings.floatingMiniPopupOnlyWhenActive"' is not assignable to type '"chat.officeSuggestions.setting" | "settings.onboarding" | "settings.interfaceMode" | "settings.themeMode" | "settings.fontSmoothing" | "settings.uiFontSize" | "settings.locale" | ... 44 more ... | undefined'.
+../../packages/ui/src/settings/PluginStoreListView.tsx(59,47): error TS2339: Property 'isDesktop' does not exist on type 'IPlatformService'.
+../../packages/ui/src/test-actions.ts(11,5): error TS2687: All declarations of 'env' must have identical modifiers.
+../../packages/ui/src/test-actions.ts(11,5): error TS2717: Subsequent property declarations must have the same type.  Property 'env' must be of type 'ImportMetaEnv', but here has type '{ [key: string]: unknown; PROD: boolean; DEV: boolean; }'.
+../../packages/ui/src/v4/V4InteractionDialogs.tsx(457,15): error TS2322: Type 'string | undefined' is not assignable to type '"yolo" | "guarded" | undefined'.
+  Type 'string' is not assignable to type '"yolo" | "guarded" | undefined'.
+../../packages/wasm-runtime/src/host.ts(7,94): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(8,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(17,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(23,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(30,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(39,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(40,69): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(51,8): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/index.ts(52,54): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/runWasm.ts(8,57): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/runWasm.ts(9,77): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/worker/core.ts(6,81): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/src/worker/core.ts(8,35): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+../../packages/wasm-runtime/vite/wasmAssetsPlugin.ts(12,96): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+EXIT_CODE=2

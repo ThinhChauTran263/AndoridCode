@@ -1,0 +1,29 @@
+== install sideload debug app
+Performing Streamed Install
+Success
+install_rc=0
+package:dev.androidcode.app.sideload
+== declared RUN_COMMAND permission
+      com.termux.permission.RUN_COMMAND
+== pkg install openssh in Termux (via run-as, debug build)
+it is recommended to run it as a service.
+Run 'pkg i termux-services'
+to install the ('runit') service manager
+
+You can enable the ssh-agent service
+using 'sv-enable ssh-agent'
+You can also enable sshd to autostart
+using 'sv-enable sshd'
+pkg_rc=0
+ssh
+ssh-keygen
+sshd
+== allow-external-apps
+0
+191:allow-external-apps = true
+== grant RUN_COMMAND to sideload app
+grant_rc=0
+        com.termux.permission.RUN_COMMAND: granted=true
+== restart Termux to reload termux.properties
+Starting: Intent { cmp=com.termux/.app.TermuxActivity }
+23399

@@ -1,0 +1,7 @@
+serial=emulator-5560
+ro.build.version.sdk=37
+ro.build.version.release=17
+ro.product.cpu.abi=x86_64
+PAGESIZE=4096
+uname=Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+ro.build.fingerprint=google/sdk_gphone64_x86_64/emu64xa:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys

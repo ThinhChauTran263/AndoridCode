@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.androidcode.app.termux.TermuxRunCommandLiveTest" tests="3" failures="1" errors="0" skipped="0" time="0.67" timestamp="2026-12-17T16:26:07" hostname="localhost">
+  <properties>
+    <property name="device" value="androidcode_api35(AVD) - 15" />
+    <property name="flavor" value="sideload" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="runCommandExecutesInRealTermux" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.057" />
+  <testcase name="startSshdOpensPort8022WithSshBanner" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.027">
+    <failure>java.lang.AssertionError: expected:&lt;0&gt; but was:&lt;1&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:113)
+</failure>
+  </testcase>
+  <testcase name="detectsTermuxAndPermission" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.002" />
+</testsuite>

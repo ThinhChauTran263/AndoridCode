@@ -2,7 +2,7 @@
 # Reproducible Runtime Pack builder for AndroidCode (base, node, python).
 #
 # Features:
-# - Loads custom prefix (/data/data/dev.androidcode.app/files/usr) & package lists
+# - Loads custom sideload prefix (TERMUX_PREFIX from termux_prefix.conf) & package lists
 #   from packs/termux-packages-overlay/termux_prefix.conf
 # - Supports aarch64 (Android ABI arm64-v8a) and x86_64 (Android ABI x86_64)
 # - Converts symlinks into SYMLINKS.txt (target<-link_rel) matching ac-backend PackInstaller

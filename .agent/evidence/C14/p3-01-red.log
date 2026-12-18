@@ -1,0 +1,53 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error[E0432]: unresolved import `ac_backend::RemoteContainer`
+  --> crates\ac-backend\tests\c14_p3_01_container_spawn_tests.rs:19:5
+   |
+19 |     RemoteContainer, RemoteSshBackend,
+   |     ^^^^^^^^^^^^^^^ no `RemoteContainer` in the root
+
+warning: unused macro definition: `ensure`
+  --> crates\ac-backend\tests\p3_01_docker_support\mod.rs:13:14
+   |
+13 | macro_rules! ensure {
+   |              ^^^^^^
+   |
+   = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused macro definition: `ensure_eq`
+  --> crates\ac-backend\tests\p3_01_docker_support\mod.rs:31:14
+   |
+31 | macro_rules! ensure_eq {
+   |              ^^^^^^^^^
+
+error[E0560]: struct `RemoteSshBackend` has no field named `container`
+  --> crates\ac-backend\tests\c14_p3_01_container_spawn_tests.rs:37:9
+   |
+37 |         container: container.map(Arc::new),
+   |         ^^^^^^^^^ `RemoteSshBackend` does not have this field
+   |
+   = note: all struct fields are already assigned
+
+error[E0599]: no method named `container_exec_argv` found for struct `RemoteSshBackend` in the current scope
+  --> crates\ac-backend\tests\c14_p3_01_container_spawn_tests.rs:76:10
+   |
+75 |     let argv = b
+76 |         .container_exec_argv(&spec(
+   |          ^^^^^^^^^^^^^^^^^^^ method not found in `RemoteSshBackend`
+
+error[E0599]: no method named `container_exec_argv` found for struct `RemoteSshBackend` in the current scope
+  --> crates\ac-backend\tests\c14_p3_01_container_spawn_tests.rs:97:15
+   |
+97 |     assert!(b.container_exec_argv(&spec("ls", &[], &[])).is_err());
+   |               ^^^^^^^^^^^^^^^^^^^ method not found in `RemoteSshBackend`
+
+error[E0599]: no method named `with_container` found for struct `RemoteSshBackend` in the current scope
+   --> crates\ac-backend\tests\c14_p3_01_container_spawn_tests.rs:127:77
+    |
+127 |         RemoteSshBackend::with_ssh_core((*live.core).clone(), root.clone()).with_container(c);
+    |                                                                             ^^^^^^^^^^^^^^ method not found in `RemoteSshBackend`
+
+Some errors have detailed explanations: E0432, E0560, E0599.
+For more information about an error, try `rustc --explain E0432`.
+warning: `ac-backend` (test "c14_p3_01_container_spawn_tests") generated 2 warnings
+error: could not compile `ac-backend` (test "c14_p3_01_container_spawn_tests") due to 5 previous errors; 2 warnings emitted
+EXIT_CODE=101

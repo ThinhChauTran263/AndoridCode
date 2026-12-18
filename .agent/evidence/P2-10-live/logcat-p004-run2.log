@@ -1,0 +1,67 @@
+--------- beginning of main
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: |  __ \  __ \_____  _____|   |_
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: |   __/     /  _  \/  _  \    _|
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-18 00:40:08.627  5071  5089 I S10_PROOT_SPIKE: Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-18 00:40:16.642  5071  5089 I S10_PROOT_SPIKE: P004_DEBIAN_BASIC exit=0 out=Linux localhost 6.1.0-androidcode #1 SMP PREEMPT Fri Oct 18 23:59:20 UTC 2024 x86_64 GNU/Linux
+12-18 00:40:16.642  5071  5089 I S10_PROOT_SPIKE: PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+12-18 00:40:16.642  5071  5089 I S10_PROOT_SPIKE: NAME="Debian GNU/Linux"
+12-18 00:40:16.642  5071  5089 I S10_PROOT_SPIKE: uid=0(root) gid=0(root) groups=0(root),3003,9997,20209,50209
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: P004_APT exit=0 tail=4 (2:4.0.2-3) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Setting up libncursesw6:amd64 (6.4-4) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Setting up procps (2:4.0.2-3) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Setting up openssl (3.0.22-1~deb12u2) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Setting up ca-certificates (20250419~deb12u2) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Updating certificates in /etc/ssl/certs...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: 148 added, 0 removed; done.
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Processing triggers for libc-bin (2.36-9+deb12u14) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Processing triggers for ca-certificates (20250419~deb12u2) ...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Updating certificates in /etc/ssl/certs...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: 0 added, 0 removed; done.
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: Running hooks in /etc/ca-certificates/update.d...
+12-18 00:40:43.726  5071  5089 I S10_PROOT_SPIKE: done.
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: P004_NODE_PNPM exit=0 out=v22.14.0
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: added 1 package in 4s
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: npm notice
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: npm notice New major version of npm available! 10.9.2 -> 12.2.3
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: npm notice To update run: npm install -g npm@12.2.3
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: npm notice
+12-18 00:40:51.599  5071  5089 I S10_PROOT_SPIKE: 9.15.4
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: P004_PNPM_LINK2SYMLINK exit=0 ms=9193 tail=wnloaded 14, added 0
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: Packages: +14
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: ++++++++++++++
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: Progress: resolved 63, reused 0, downloaded 14, added 14, done
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: dependencies:
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: + react 19.0.0 (19.3.1 is available)
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: + react-dom 19.0.0 (19.3.1 is available)
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: devDependencies:
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: + vite 6.0.11 (8.4.4 is available)
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:00.794  5071  5089 I S10_PROOT_SPIKE: Done in 9.1s
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: P004_PNPM_COPY exit=0 ms=5736 tail=
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: Progress: resolved 14, reused 0, downloaded 11, added 10
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: Progress: resolved 14, reused 0, downloaded 13, added 13
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: Progress: resolved 14, reused 0, downloaded 14, added 14, done
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: dependencies:
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: + react 19.0.0
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: + react-dom 19.0.0
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: devDependencies:
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: + vite 6.0.11
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: 
+12-18 00:41:06.529  5071  5089 I S10_PROOT_SPIKE: Done in 5.2s
+12-18 00:41:06.531  5071  5089 I S10_PROOT_SPIKE: P0_04_RESULT={"scope":"Android_15_API35_pagesize4096_x86_64","model":"sdk_gphone64_x86_64","uid":10209,"pid":5071,"usedNoSeccomp":false,"prootVersionExit":0,"aptExit":0,"nodePnpmExit":0,"pnpmLink2SymlinkExit":0,"pnpmLink2SymlinkMs":9193,"pnpmCopyExit":0,"pnpmCopyMs":5736}

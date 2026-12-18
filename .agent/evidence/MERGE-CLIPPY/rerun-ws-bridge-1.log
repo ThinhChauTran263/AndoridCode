@@ -1,0 +1,80 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.65s
+     Running unittests src\lib.rs (target\debug\build\ac-daemon/a4aad04c3e94ca8b\out\ac_daemon-a4aad04c3e94ca8b.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\debug\build\ac-daemon/52db4e818fb6d943\out\androidcode_cored-52db4e818fb6d943.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bug_8_pack_wiring_tests.rs (target\debug\build\ac-daemon/79772122721ac1c7\out\bug_8_pack_wiring_tests-79772122721ac1c7.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+     Running tests\daemon_rpc_tests.rs (target\debug\build\ac-daemon/7a7b2050a677c3e7\out\daemon_rpc_tests-7a7b2050a677c3e7.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\kiri_and_daemon_bugs_tests.rs (target\debug\build\ac-daemon/629bf4895a923a32\out\kiri_and_daemon_bugs_tests-629bf4895a923a32.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running tests\p1_06_supervisor_events_tests.rs (target\debug\build\ac-daemon/53a408ea1b2e002d\out\p1_06_supervisor_events_tests-53a408ea1b2e002d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\p1_07_preview_host_esm_mirror_tests.rs (target\debug\build\ac-daemon/8eeeb41b2abba569\out\p1_07_preview_host_esm_mirror_tests-8eeeb41b2abba569.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\p1_11_preview_security_tests.rs (target\debug\build\ac-daemon/225bdbee9f6fcda3\out\p1_11_preview_security_tests-225bdbee9f6fcda3.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\p1_12_runtime_rpc_tests.rs (target\debug\build\ac-daemon/cc36ae43bc995fd3\out\p1_12_runtime_rpc_tests-cc36ae43bc995fd3.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests\p2_05_hosts_rpc_tests.rs (target\debug\build\ac-daemon/131d6e7f07ff09d1\out\p2_05_hosts_rpc_tests-131d6e7f07ff09d1.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\p2_09_runtime_settings_tests.rs (target\debug\build\ac-daemon/9780484c838c011a\out\p2_09_runtime_settings_tests-9780484c838c011a.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running tests\wiring_upgrade_tests.rs (target\debug\build\ac-daemon/64924d7718e3d445\out\wiring_upgrade_tests-64924d7718e3d445.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests\zcode_bridge_daemon_tests.rs (target\debug\build\ac-daemon/b7cabe7dd298fc13\out\zcode_bridge_daemon_tests-b7cabe7dd298fc13.exe)
+
+running 1 test
+test ws_bridge_terminal_spawn_write_data_and_close ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.15s
+

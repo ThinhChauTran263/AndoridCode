@@ -1,0 +1,22 @@
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+error: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates\ac-tools\src\document.rs:430:60
+    |
+430 |         extract_sections_for_file(display_rel_path, &kind, &bytes);
+    |                                                            ^^^^^^ help: change this to: `bytes`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrow
+    = note: `-D clippy::needless-borrow` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::needless_borrow)]`
+
+error: this expression creates a reference which is immediately dereferenced by the compiler
+   --> crates\ac-tools\src\document.rs:501:76
+    |
+501 |     let (_, sections) = extract_sections_for_file(display_rel_path, &kind, &bytes);
+    |                                                                            ^^^^^^ help: change this to: `bytes`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#needless_borrow
+
+error: could not compile `ac-tools` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `ac-tools` (lib test) due to 2 previous errors

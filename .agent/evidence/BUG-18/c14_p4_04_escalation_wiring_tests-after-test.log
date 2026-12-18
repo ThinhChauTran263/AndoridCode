@@ -1,0 +1,14 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.94s
+     Running tests\c14_p4_04_escalation_wiring_tests.rs (target\debug\build\ac-backend/48b75d99ca2bf5da\out\c14_p4_04_escalation_wiring_tests-48b75d99ca2bf5da.exe)
+
+running 5 tests
+test failing_t1_command_with_a_known_signature_records_one_pending_proposal ... ok
+test dismissing_removes_the_proposal_without_touching_disk ... ok
+test confirming_writes_compat_json_and_clears_the_pending_entry ... ok
+test repeating_the_same_failure_does_not_duplicate_the_proposal ... ok
+test success_unknown_error_and_play_flavor_never_propose ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+EXIT=0

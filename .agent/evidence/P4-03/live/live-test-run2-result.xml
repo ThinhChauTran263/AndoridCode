@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.androidcode.app.termux.TermuxRunCommandLiveTest" tests="3" failures="3" errors="0" skipped="0" time="0.691" timestamp="2026-12-17T16:26:56" hostname="localhost">
+  <properties>
+    <property name="device" value="androidcode_api35(AVD) - 15" />
+    <property name="flavor" value="sideload" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="runCommandExecutesInRealTermux" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.011">
+    <failure>java.lang.AssertionError: expected:&lt;Sent&gt; but was:&lt;PermissionNotGranted&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at dev.androidcode.app.termux.TermuxRunCommandLiveTest.runCommandExecutesInRealTermux(TermuxRunCommandLiveTest.kt:97)
+</failure>
+  </testcase>
+  <testcase name="startSshdOpensPort8022WithSshBanner" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.001">
+    <failure>java.lang.AssertionError: expected:&lt;Sent&gt; but was:&lt;PermissionNotGranted&gt;
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.failNotEquals(Assert.java:835)
+at org.junit.Assert.assertEquals(Assert.java:120)
+at org.junit.Assert.assertEquals(Assert.java:146)
+at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:110)
+</failure>
+  </testcase>
+  <testcase name="detectsTermuxAndPermission" classname="dev.androidcode.app.termux.TermuxRunCommandLiveTest" time="0.028">
+    <failure>java.lang.AssertionError: RUN_COMMAND permission must be granted
+at org.junit.Assert.fail(Assert.java:89)
+at org.junit.Assert.assertTrue(Assert.java:42)
+at dev.androidcode.app.termux.TermuxRunCommandLiveTest.detectsTermuxAndPermission(TermuxRunCommandLiveTest.kt:90)
+</failure>
+  </testcase>
+</testsuite>

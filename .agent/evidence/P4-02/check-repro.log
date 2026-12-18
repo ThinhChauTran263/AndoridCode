@@ -1,0 +1,19 @@
+AndroidCode Runtime Pack Builder
+  Prefix  : /data/data/dev.androidcode.app.sideload/files/usr
+  LDFLAGS : -Wl,-z,max-page-size=16384
+  Version : 0.0.1
+  Readelf : D:\Android\Sdk\ndk\28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe
+==> Packaging pack=base arch=x86_64 (x86_64)
+PASS [16KB]: Verified 0 ELF binary(ies) under /tmp/tmp.Og8AP2x6pY/stage (all LOAD segments >= 0x4000).
+BUILT: /tmp/tmp.5TRbRfS8d3/out1/pack-base-0.0.1-x86_64.tar.zst (size=192 bytes, sha256=d3e5b4ee0dd9057470e4fd1212f1be8849599c399049d75e41c8ac85bde2a21e)
+AndroidCode Runtime Pack Builder
+  Prefix  : /data/data/dev.androidcode.app.sideload/files/usr
+  LDFLAGS : -Wl,-z,max-page-size=16384
+  Version : 0.0.1
+  Readelf : D:\Android\Sdk\ndk\28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe
+==> Packaging pack=base arch=x86_64 (x86_64)
+PASS [16KB]: Verified 0 ELF binary(ies) under /tmp/tmp.7PiLqmdNY9/stage (all LOAD segments >= 0x4000).
+BUILT: /tmp/tmp.5TRbRfS8d3/out2/pack-base-0.0.1-x86_64.tar.zst (size=192 bytes, sha256=d3e5b4ee0dd9057470e4fd1212f1be8849599c399049d75e41c8ac85bde2a21e)
+sha256 build1=d3e5b4ee0dd9057470e4fd1212f1be8849599c399049d75e41c8ac85bde2a21e
+sha256 build2=d3e5b4ee0dd9057470e4fd1212f1be8849599c399049d75e41c8ac85bde2a21e
+PASS: reproducible archive (d3e5b4ee0dd9057470e4fd1212f1be8849599c399049d75e41c8ac85bde2a21e)

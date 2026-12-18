@@ -1,0 +1,10 @@
+== cause: gradle uninstalls app after test, grant lost
+== reinstall app + test apk, grant RUN_COMMAND
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+grant_rc=0
+        com.termux.permission.RUN_COMMAND: granted=true
+== instrumentation
+instrumentation:dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner (target=dev.androidcode.app.sideload)

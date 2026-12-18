@@ -1,0 +1,374 @@
+    Checking cfg-if v1.0.5
+    Checking typenum v1.20.1
+    Checking rand_core v0.10.1
+    Checking subtle v2.6.1
+    Checking memchr v2.8.4
+    Checking windows-link v0.2.1
+    Checking itoa v1.0.19
+    Checking regex-syntax v0.8.12
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking serde_core v1.0.229
+    Checking bytes v1.12.2
+    Checking cmov v0.5.4
+    Checking zeroize v1.9.2
+    Checking cpufeatures v0.2.17
+    Checking pin-project-lite v0.2.19
+    Checking getrandom v0.2.17
+    Checking windows-sys v0.61.2
+    Checking zmij v1.0.23
+    Checking num-traits v0.2.19
+    Checking getrandom v0.4.4
+    Checking rand_core v0.6.4
+    Checking foldhash v0.2.0
+    Checking once_cell v1.21.4
+    Checking thiserror v2.0.21
+    Checking ctutils v0.4.9
+    Checking const-oid v0.10.3
+    Checking futures-core v0.3.34
+    Checking cpufeatures v0.3.1
+   Compiling jobserver v0.1.35
+    Checking futures-sink v0.3.34
+    Checking cpubits v0.1.1
+    Checking futures-task v0.3.34
+    Checking slab v0.4.12
+    Checking futures-io v0.3.34
+    Checking aho-corasick v1.1.5
+    Checking hex v0.4.3
+    Checking smallvec v1.16.6
+    Checking log v0.4.35
+    Checking futures-channel v0.3.34
+    Checking base64ct v1.8.3
+    Checking zerofrom v0.1.8
+    Checking stable_deref_trait v1.2.1
+    Checking http v1.6.0
+    Checking indexmap v2.14.2
+    Checking base64 v0.22.1
+   Compiling cc v1.13.0
+    Checking yoke v0.8.4
+    Checking zerocopy v0.8.66
+    Checking tracing-core v0.1.36
+    Checking futures-util v0.3.34
+    Checking hybrid-array v0.4.16
+    Checking generic-array v0.14.7
+    Checking pem-rfc7468 v1.0.0
+    Checking httparse v1.10.1
+    Checking zerovec v0.11.9
+    Checking der v0.8.3
+    Checking utf_types v1.0.0
+    Checking litemap v0.8.3
+    Checking tracing v0.1.44
+    Checking writeable v0.6.4
+    Checking utf8_iter v1.1.0
+    Checking crypto-common v0.2.2
+    Checking crypto-common v0.1.7
+    Checking block-buffer v0.12.2
+    Checking block-buffer v0.10.4
+    Checking block-padding v0.4.2
+    Checking crypto-bigint v0.7.12
+    Checking zerotrie v0.2.5
+    Checking untrusted v0.9.0
+    Checking tinystr v0.8.5
+    Checking potential_utf v0.1.6
+    Checking digest v0.10.7
+    Checking simd-adler32 v0.3.10
+    Checking inout v0.2.6
+    Checking regex-automata v0.4.19
+    Checking adler2 v2.0.1
+    Checking icu_collections v2.4.0
+    Checking icu_locale_core v2.4.0
+    Checking percent-encoding v2.3.2
+    Checking sha2 v0.10.9
+    Checking miniz_oxide v0.9.1
+    Checking icu_normalizer_data v2.4.0
+    Checking crc32fast v1.5.6
+    Checking icu_properties_data v2.4.0
+    Checking http-body v1.1.0
+    Checking rustls-pki-types v1.16.0
+    Checking ff v0.14.0
+    Checking spki v0.8.1
+    Checking tower-service v0.3.3
+    Checking atomic-waker v1.1.2
+    Checking try-lock v0.2.5
+    Checking fnv v1.0.7
+    Checking digest v0.11.3
+    Checking cipher v0.5.2
+    Checking universal-hash v0.6.1
+    Checking serde v1.0.229
+    Checking serde_json v1.0.157
+    Checking aead v0.6.1
+    Checking bitflags v2.13.2
+    Checking want v0.3.2
+    Checking flate2 v1.1.11
+    Checking polyval v0.7.3
+    Checking form_urlencoded v1.2.3
+    Checking hmac v0.13.0
+    Checking sha2 v0.11.3
+    Checking base16ct v1.0.0
+    Checking aes v0.9.4
+    Checking ghash v0.6.0
+    Checking ctr v0.10.1
+    Checking socket2 v0.6.5
+    Checking mio v1.2.5
+    Checking salsa20 v0.11.0
+    Checking pbkdf2 v0.13.0
+    Checking icu_provider v2.4.0
+    Checking cbc v0.2.1
+    Checking compression-core v0.4.34
+    Checking signature v3.0.0
+    Checking libc v0.2.191
+    Checking scrypt v0.12.0
+    Checking group v0.14.0
+    Checking sync_wrapper v1.0.3
+    Checking compression-codecs v0.4.49
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking base64 v0.23.1
+    Checking aes-gcm v0.11.1
+    Checking ipnet v2.12.3
+   Compiling ring v0.17.14
+    Checking tower-layer v0.3.3
+    Checking tokio v1.54.1
+    Checking hkdf v0.13.0
+    Checking sec1 v0.8.1
+    Checking pkcs5 v0.8.1
+    Checking webpki-roots v1.0.12
+    Checking http-body-util v0.1.5
+    Checking ryu v1.0.23
+    Checking windows-result v0.4.1
+    Checking windows-strings v0.5.1
+    Checking data-encoding v2.11.1
+    Checking bit-vec v0.8.0
+    Checking chacha20 v0.10.2
+    Checking fastrand v2.5.0
+    Checking serde_urlencoded v0.7.1
+    Checking scopeguard v1.2.0
+    Checking futures-executor v0.3.34
+    Checking crossbeam-utils v0.8.23
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+    Checking windows-core v0.62.2
+    Checking tempfile v3.27.0
+    Checking pkcs8 v0.11.0
+    Checking bit-set v0.8.0
+    Checking futures v0.3.34
+    Checking byteorder v1.5.1
+    Checking inout v0.1.4
+    Checking windows-threading v0.2.1
+    Checking curve25519-dalek v5.1.0
+    Checking rand v0.10.4
+    Checking winapi-util v0.1.11
+    Checking cipher v0.4.4
+    Checking blake2 v0.11.0
+    Checking ed25519 v3.0.0
+    Checking blowfish v0.10.0
+    Checking poly1305 v0.9.1
+    Checking pkcs1 v0.8.0
+    Checking windows-future v0.3.2
+    Checking windows-numerics v0.3.1
+    Checking windows-collections v0.3.2
+    Checking universal-hash v0.5.1
+    Checking core_detect v1.0.0
+    Checking opaque-debug v0.3.1
+    Checking simdutf8 v0.1.5
+    Checking regex v1.13.2
+    Checking fancy-regex v0.19.2
+    Checking bstr v1.14.0
+    Checking polyval v0.6.2
+    Checking argon2 v0.6.0
+    Checking bcrypt-pbkdf v0.11.0
+    Checking crossbeam-epoch v0.9.21
+    Checking encoding_rs v0.8.44
+    Checking idna_adapter v1.2.2
+    Checking same-file v1.0.6
+    Checking parking_lot_core v0.9.12
+    Checking lock_api v0.4.14
+    Checking idna v1.1.0
+    Checking serde_spanned v0.6.9
+    Checking toml_datetime v0.6.11
+    Checking windows v0.62.2
+    Checking sha1 v0.11.0
+    Checking num-integer v0.1.47
+    Checking elliptic-curve v0.14.3
+    Checking ahash v0.8.16
+    Checking primefield v0.14.0
+    Checking rfc6979 v0.6.0
+    Checking ssh-encoding v0.4.2
+    Checking url v2.5.9
+    Checking crypto-primes v0.7.2
+    Checking grep-matcher v0.1.10
+    Checking toml_write v0.1.2
+    Checking ed25519-dalek v3.0.0
+    Checking hashbrown v0.14.5
+    Checking jiff-core v1.1.1
+    Checking wnaf v0.14.1
+    Checking winnow v0.7.15
+    Checking signature v2.2.0
+    Checking ssh-cipher v0.4.0
+    Checking russh-cryptovec v0.66.2
+    Checking num-bigint v0.5.1
+    Checking globset v0.4.22
+    Checking ed25519 v2.2.3
+    Checking primeorder v0.14.0
+    Checking ecdsa v0.17.1
+    Checking crossbeam-deque v0.8.8
+    Checking walkdir v2.5.1
+    Checking curve25519-dalek v4.1.3
+    Checking ghash v0.5.1
+    Checking filetime v0.2.30
+    Checking ctr v0.9.2
+    Checking dashmap v6.2.1
+    Checking encoding_rs_io v0.1.8
+    Checking aes v0.8.4
+   Compiling enum_dispatch v0.3.13
+    Checking serde_bytes v0.11.19
+    Checking aead v0.5.2
+    Checking hex-literal v1.1.0
+    Checking md5 v0.8.1
+    Checking memmap2 v0.9.12
+    Checking tar v0.4.46
+    Checking p256 v0.14.0
+    Checking p521 v0.14.1
+    Checking p384 v0.14.0
+    Checking jiff v1.1.1
+    Checking grep-searcher v0.1.18
+    Checking aes-gcm v0.10.3
+    Checking ed25519-dalek v2.2.0
+    Checking ignore v0.4.35
+    Checking grep-regex v0.1.15
+    Checking chrono v0.4.45
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+    Checking uuid v1.29.3
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+    Checking rsa v0.10.0
+    Checking toml_edit v0.22.27
+   Compiling anyhow v1.0.105
+   Compiling prost-derive v0.13.5
+   Compiling libsqlite3-sys v0.30.1
+    Checking tokio-util v0.7.20
+   Compiling rustls v0.23.48
+    Checking tower v0.5.3
+    Checking async-compression v0.4.54
+    Checking russh-util v0.66.0
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+    Checking h2 v0.4.21
+    Checking tower-http v0.6.11
+    Checking toml v0.8.23
+    Checking rustls-webpki v0.103.17
+    Checking russh-sftp v4.0.0
+    Checking minimal-lexical v0.2.1
+   Compiling petgraph v0.7.1
+    Checking hashlink v0.9.1
+    Checking nom v7.1.3
+   Compiling prost v0.13.5
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-economizer)
+   Compiling prost-types v0.13.5
+    Checking fallible-iterator v0.3.0
+    Checking fallible-streaming-iterator v0.1.9
+    Checking getrandom v0.3.4
+    Checking ppv-lite86 v0.2.21
+    Checking sha1 v0.10.7
+    Checking rand_core v0.9.5
+    Checking utf-8 v0.7.6
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty)
+    Checking lazy_static v1.5.1
+    Checking rand_chacha v0.9.0
+    Checking matchers v0.2.0
+    Checking hyper v1.13.1
+    Checking nu-ansi-term v0.50.3
+    Checking sharded-slab v0.1.7
+    Checking eventsource-stream v0.2.3
+    Checking tracing-log v0.2.0
+    Checking rand v0.9.5
+   Compiling prost-build v0.13.5
+    Checking thread_local v1.1.10
+   Compiling ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Checking ssh-key v0.7.0
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\pty_soak_tests.rs:30:15
+   |
+30 |     let tmp = tempdir().expect("tmp");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\pty_soak_tests.rs:64:24
+   |
+64 |             let snap = mgr.spawn(spec).expect("spawn host cycle");
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\pty_soak_tests.rs:65:13
+   |
+65 |             mgr.close(&snap.pty_id).expect("close cycle");
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-pty` (test "pty_soak_tests") due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:51:20
+   |
+51 |     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:52:16
+   |
+52 |     let port = listener.local_addr().expect("addr").port();
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:69:15
+   |
+69 |     let tmp = tempdir().expect("tmp");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:89:20
+   |
+89 |         let snap = mgr.spawn(spec).expect("spawn");
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:95:24
+   |
+95 |             let hist = mgr.read_history(&snap.pty_id, 4096).expect("hist");
+   |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-pty\tests\port_detector_tests.rs:109:22
+    |
+109 |         let latest = mgr.snapshot(&snap.pty_id).expect("snapshot");
+    |                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-pty` (test "port_detector_tests") due to 6 previous errors

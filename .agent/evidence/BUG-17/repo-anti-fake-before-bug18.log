@@ -1,0 +1,11 @@
+FAIL: check-anti-fake.ps1 found 9 violation(s):
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-android-jni/tests/c14_sideload_proot_tests.rs:4 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/c14_p3_01_container_spawn_tests.rs:6 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/c14_p4_04_escalation_wiring_tests.rs:4 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/p2_06_proot_linux_tests.rs:3 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/p2_07_oci_puller_tests.rs:3 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/p2_07_proot_provision_tests.rs:5 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-backend/tests/p4_04_escalation_tests.rs:3 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-daemon/tests/c14_p2_07_proot_wiring_tests.rs:5 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+  [LAW-2.3-CLIPPY-ALLOW] rust/crates/ac-daemon/tests/c14_p4_04_escalation_rpc_tests.rs:4 -- New #[allow/expect(clippy::...)] or #![...] without ALLOWLIST(runtime-4-tier) justification
+EXIT=1

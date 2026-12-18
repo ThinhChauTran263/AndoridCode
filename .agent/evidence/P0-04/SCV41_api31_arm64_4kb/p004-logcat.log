@@ -1,0 +1,82 @@
+--------- beginning of system
+12-17 11:33:12.776 16972 17499 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: start instr
+12-17 11:33:12.792 16972 17105 I ActivityManager: Start proc 11639:dev.androidcode.app.sideload/u0a374 for added application dev.androidcode.app.sideload
+12-17 11:33:12.843 16972 17499 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+12-17 11:33:12.856 16972 17499 I ActivityManager: Changes in 10374 19 to 4, 0 to 14
+12-17 11:33:12.997 16972 19114 I ActivityManager: Changes in 10038 15 to 5, 0 to 8
+12-17 11:33:13.545 16972 17105 I ActivityManager: Start proc 11665:dev.androidcode.app.sideload:core/u0a374 for service {dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService}
+12-17 11:33:13.602 16972 17633 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+--------- beginning of main
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: |  __ \  __ \_____  _____|   |_
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: |   __/     /  _  \/  _  \    _|
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-17 11:33:13.730 11639 11661 I S10_PROOT_SPIKE: Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-17 11:33:13.929 16972 17633 I ActivityManager: Background started FGS: Allowed [callingPackage: dev.androidcode.app.sideload; callingUid: 10374; uidState: FGS ; intent: Intent { act=dev.androidcode.app.sideload.core.ACTION_SYNC_NOTIFICATION_PREFS cmp=dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService (has extras) }; code:ACTIVITY_STARTER; tempAllowListReason:<null>; targetSdkVersion:28; callerTargetSdkVersion:28; startForegroundCount:0; bindFromPackage:null]
+12-17 11:33:13.936 11639 11661 I S10_PROOT_SPIKE: P004_DEBIAN_BASIC exit=0 out=Linux localhost 6.1.0-androidcode #2 SMP PREEMPT Tue Feb 28 10:33:45 KST 2023 aarch64 GNU/Linux
+12-17 11:33:13.936 11639 11661 I S10_PROOT_SPIKE: PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+12-17 11:33:13.936 11639 11661 I S10_PROOT_SPIKE: NAME="Debian GNU/Linux"
+12-17 11:33:13.936 11639 11661 I S10_PROOT_SPIKE: uid=0(root) gid=0(root) groups=0(root),3003,9997,20374,50374
+12-17 11:33:13.937 16972 17101 I ActivityManager: Deferring FGS notification in legacy app dev.androidcode.app.sideload/u0a374 : Notification(channel=androidcode_core_runtime shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x142 color=0x00000000 category=service groupKey=silent actions=1 vis=SECRET semFlags=0x0 semPriority=0 semMissedCount=0)
+12-17 11:33:19.008 16972 17094 I ActivityManager: Changes in 10038 5 to 15, 8 to 0
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: P004_APT exit=0 tail=n bookworm InRelease
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Hit:2 http://deb.debian.org/debian bookworm-updates InRelease
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Hit:3 http://deb.debian.org/debian-security bookworm-security InRelease
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Reading package lists...
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Reading package lists...
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Building dependency tree...
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: Reading state information...
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: ca-certificates is already the newest version (20250419~deb12u2).
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: xz-utils is already the newest version (5.4.1-1+deb12u2).
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: procps is already the newest version (2:4.0.2-3).
+12-17 11:33:19.082 11639 11661 I S10_PROOT_SPIKE: 0 upgraded, 0 newly installed, 0 to remove and 18 not upgraded.
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: P004_NODE_PNPM exit=0 out=v22.14.0
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: added 1 package in 7s
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: npm notice
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: npm notice New major version of npm available! 10.9.2 -> 12.2.3
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: npm notice To update run: npm install -g npm@12.2.3
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: npm notice
+12-17 11:33:27.499 11639 11661 I S10_PROOT_SPIKE: 9.15.4
+12-17 11:33:29.200 16972 17499 I ActivityManager: Changes in 10423 19 to 10, 8 to 0
+12-17 11:33:29.200 16972 17499 I ActivityManager: Changes in 10109 19 to 10, 8 to 0
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: P004_PNPM_LINK2SYMLINK exit=0 ms=4531 tail=ownloaded 9, added 0
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: Packages: +14
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: ++++++++++++++
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: Progress: resolved 63, reused 0, downloaded 14, added 14, done
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: dependencies:
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: + react 19.0.0 (19.3.1 is available)
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: + react-dom 19.0.0 (19.3.1 is available)
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: devDependencies:
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: + vite 6.0.11 (8.4.4 is available)
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:32.036 11639 11661 I S10_PROOT_SPIKE: Done in 4.1s
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: P004_PNPM_COPY exit=0 ms=3527 tail=eused 0, downloaded 0, added 0
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: Packages: +14
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: ++++++++++++++
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: Progress: resolved 14, reused 0, downloaded 8, added 7
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: Progress: resolved 14, reused 0, downloaded 14, added 14, done
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: dependencies:
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: + react 19.0.0
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: + react-dom 19.0.0
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: devDependencies:
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: + vite 6.0.11
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: 
+12-17 11:33:35.563 11639 11661 I S10_PROOT_SPIKE: Done in 2.4s
+12-17 11:33:35.564 11639 11661 I S10_PROOT_SPIKE: P0_04_RESULT={"scope":"Android_12_API31_4KB_ONLY_NOT_A17_16KB","model":"SCV41","uid":10374,"pid":11639,"usedNoSeccomp":false,"prootVersionExit":0,"aptExit":0,"nodePnpmExit":0,"pnpmLink2SymlinkExit":0,"pnpmLink2SymlinkMs":4531,"pnpmCopyExit":0,"pnpmCopyMs":3527}
+12-17 11:33:35.576 16972 17633 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: finished inst
+12-17 11:33:35.577 16972 17633 I ActivityManager: Killing 11639:dev.androidcode.app.sideload/u0a374 (adj 0): stop dev.androidcode.app.sideload due to finished inst
+12-17 11:33:35.579 16972 17633 I ActivityManager: Killing 11665:dev.androidcode.app.sideload:core/u0a374 (adj 200): stop dev.androidcode.app.sideload due to finished inst

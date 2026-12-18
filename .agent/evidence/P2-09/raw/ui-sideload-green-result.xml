@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.androidcode.app.ui.RuntimeSettingsSideloadUiTest" tests="1" failures="0" errors="0" skipped="0" time="8.519" timestamp="2026-12-17T13:23:06" hostname="localhost">
+  <properties>
+    <property name="device" value="androidcode_api35(AVD) - 15" />
+    <property name="flavor" value="sideload" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="sideloadShowsRealStatusForProotAndAvfAndHidesCloud" classname="dev.androidcode.app.ui.RuntimeSettingsSideloadUiTest" time="7.577" />
+</testsuite>

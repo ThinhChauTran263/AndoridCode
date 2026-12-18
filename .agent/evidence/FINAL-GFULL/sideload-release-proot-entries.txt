@@ -1,0 +1,8 @@
+    14432  1981-01-01 01:01   lib/arm64-v8a/libandroid-shmem.so
+    18136  1981-01-01 01:01   lib/arm64-v8a/libproot-loader.so
+   295928  1981-01-01 01:01   lib/arm64-v8a/libproot.so
+    33592  1981-01-01 01:01   lib/arm64-v8a/libtalloc.so
+    14368  1981-01-01 01:01   lib/x86_64/libandroid-shmem.so
+    18368  1981-01-01 01:01   lib/x86_64/libproot-loader.so
+   313816  1981-01-01 01:01   lib/x86_64/libproot.so
+    32536  1981-01-01 01:01   lib/x86_64/libtalloc.so

@@ -1,0 +1,158 @@
+LIVE TEST FILES (reference ANDROIDCODE_TEST_SSH):
+   ac-agent/tests/bug_3_remote_read_write_tool_tests.rs
+   ac-agent/tests/bug_4_remote_shell_exec_tests.rs
+   ac-agent/tests/p2_03_remote_cd_tests.rs
+   ac-agent/tests/p2_03_remote_checkpoint_tests.rs
+   ac-agent/tests/p2_03_remote_document_tests.rs
+   ac-agent/tests/p2_03_remote_edit_tests.rs
+   ac-agent/tests/p2_03_remote_jobs_tests.rs
+   ac-agent/tests/p2_03_remote_repo_map_tests.rs
+   ac-agent/tests/p2_03_remote_search_git_tools_tests.rs
+   ac-agent/tests/p2_03_remote_worktree_tests.rs
+   ac-backend/tests/bug_3_remote_rw_tests.rs
+   ac-backend/tests/p2_02_sftp_fs_tests.rs
+   ac-backend/tests/p2_04_port_forward_tests.rs
+   ac-backend/tests/p2_04_support/mod.rs
+   ac-backend/tests/p2_05_hosts_probe_tests.rs
+   ac-backend/tests/p3_01_container_runtime_tests.rs
+   ac-backend/tests/p3_04_sync_tests.rs
+   ac-backend/tests/p4_03_termux_live_tests.rs
+   ac-backend/tests/ssh_core_tests.rs
+   ac-daemon/tests/p2_05_hosts_rpc_tests.rs
+
+TOOL|remote_safe|file|live_test_fns_mentioning_tool_literal
+read_file|remote_safe=true@126|lib.rs|bug_3_remote_read_write_tool_tests.rs::live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk; p2_03_remote_cd_tests.rs::live_remote_cd_validates_on_host_and_scopes_relative_paths; p2_03_remote_edit_tests.rs::live_remote_apply_patch_and_multi_edit_write_remote_tree; p2_03_remote_worktree_tests.rs::live_remote_worktree_enter_exit_run_on_host
+write_file|remote_safe=true@140|lib.rs|bug_3_remote_read_write_tool_tests.rs::live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk; p2_03_remote_checkpoint_tests.rs::live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree
+apply_patch|remote_safe=true@156|lib.rs|p2_03_remote_edit_tests.rs::remote_caps_expose_edit_tools; p2_03_remote_edit_tests.rs::live_remote_apply_patch_and_multi_edit_write_remote_tree
+multi_edit|remote_safe=true@182|lib.rs|p2_03_remote_edit_tests.rs::remote_caps_expose_edit_tools; p2_03_remote_edit_tests.rs::live_remote_apply_patch_and_multi_edit_write_remote_tree
+list_dir|remote_safe=true@195|lib.rs|p2_03_remote_search_git_tools_tests.rs::live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+repo_map|remote_safe=true@209|lib.rs|p2_03_remote_repo_map_tests.rs::remote_caps_expose_repo_map; p2_03_remote_repo_map_tests.rs::live_remote_repo_map_reads_remote_tree_not_local_disk
+glob|remote_safe=true@223|lib.rs|p2_03_remote_search_git_tools_tests.rs::live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+grep|remote_safe=true@238|lib.rs|p2_03_remote_search_git_tools_tests.rs::live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+shell_exec|remote_safe=true@254|lib.rs|p2_03_remote_cd_tests.rs::live_remote_cd_validates_on_host_and_scopes_relative_paths; p2_03_remote_jobs_tests.rs::live_remote_background_job_runs_remotely_with_output_and_exit_code; p2_03_remote_jobs_tests.rs::live_remote_job_kill_and_cancel_terminate_remote_process_group; p2_03_remote_worktree_tests.rs::live_remote_worktree_enter_exit_run_on_host
+git_status|remote_safe=true@261|lib.rs|p2_03_remote_search_git_tools_tests.rs::live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+git_diff|remote_safe=true@274|lib.rs|p2_03_remote_search_git_tools_tests.rs::live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+preview|remote_safe=true@287|lib.rs|NONE
+get_preview_errors|remote_safe=true@300|lib.rs|NONE
+runtime_status|remote_safe=true@312|lib.rs|NONE
+preview_console_logs|remote_safe=true@324|lib.rs|NONE
+preview_screenshot|remote_safe=true@336|lib.rs|NONE
+todowrite|remote_safe=true@366|lib.rs|NONE
+todoread|remote_safe=true@373|lib.rs|NONE
+ask_user|remote_safe=true@410|lib.rs|NONE
+memory_query|remote_safe=true@424|lib.rs|NONE
+memory_save|remote_safe=true@439|lib.rs|NONE
+memory_forget|remote_safe=true@452|lib.rs|NONE
+list_mcp_resources|remote_safe=true@465|lib.rs|NONE
+read_mcp_resource|remote_safe=true@479|lib.rs|NONE
+use_skill|remote_safe=true@492|lib.rs|NONE
+delegate_subagent|remote_safe=true@508|lib.rs|NONE
+web_fetch|remote_safe=true@524|lib.rs|NONE
+web_search|remote_safe=true@539|lib.rs|NONE
+job_output|remote_safe=true@555|lib.rs|p2_03_remote_jobs_tests.rs::live_remote_background_job_runs_remotely_with_output_and_exit_code; p2_03_remote_jobs_tests.rs::live_remote_job_kill_and_cancel_terminate_remote_process_group
+job_list|remote_safe=true@562|lib.rs|p2_03_remote_jobs_tests.rs::live_remote_background_job_runs_remotely_with_output_and_exit_code
+job_kill|remote_safe=true@575|lib.rs|p2_03_remote_jobs_tests.rs::live_remote_job_kill_and_cancel_terminate_remote_process_group
+cd|remote_safe=true@589|lib.rs|p2_03_remote_cd_tests.rs::remote_caps_expose_cd; p2_03_remote_cd_tests.rs::live_remote_cd_validates_on_host_and_scopes_relative_paths
+cancel|remote_safe=true@603|lib.rs|p2_03_remote_jobs_tests.rs::live_remote_job_kill_and_cancel_terminate_remote_process_group
+enter_plan_mode|remote_safe=true@615|lib.rs|NONE
+exit_plan_mode|remote_safe=true@630|lib.rs|NONE
+tool_search|remote_safe=true@644|lib.rs|NONE
+present|remote_safe=true@669|lib.rs|NONE
+read_image|remote_safe=true@684|lib.rs|p2_03_remote_document_tests.rs::remote_caps_expose_document_tools_but_not_lsp; p2_03_remote_document_tests.rs::live_remote_document_and_image_tools_read_remote_tree
+session_search|remote_safe=true@698|lib.rs|NONE
+session_read|remote_safe=true@713|lib.rs|NONE
+revert_stage|remote_safe=true@727|lib.rs|p2_03_remote_checkpoint_tests.rs::remote_caps_expose_revert_tools; p2_03_remote_checkpoint_tests.rs::live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree
+revert_redo|remote_safe=true@735|lib.rs|p2_03_remote_checkpoint_tests.rs::remote_caps_expose_revert_tools; p2_03_remote_checkpoint_tests.rs::live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree
+lsp|remote_safe=false@753|lib.rs|p2_03_remote_document_tests.rs::remote_caps_expose_document_tools_but_not_lsp
+open_document|remote_safe=true@768|lib.rs|p2_03_remote_document_tests.rs::remote_caps_expose_document_tools_but_not_lsp; p2_03_remote_document_tests.rs::live_remote_document_and_image_tools_read_remote_tree
+search_document|remote_safe=true@784|lib.rs|p2_03_remote_document_tests.rs::remote_caps_expose_document_tools_but_not_lsp; p2_03_remote_document_tests.rs::live_remote_document_and_image_tools_read_remote_tree
+propose_change|remote_safe=true@801|lib.rs|NONE
+work_brief|remote_safe=true@823|lib.rs|NONE
+work_report|remote_safe=true@844|lib.rs|NONE
+team_task_create|remote_safe=true@860|lib.rs|NONE
+team_task_list|remote_safe=true@872|lib.rs|NONE
+team_task_update|remote_safe=true@893|lib.rs|NONE
+timeline_tasks|remote_safe=true@908|lib.rs|NONE
+cron_create|remote_safe=true@924|lib.rs|NONE
+cron_list|remote_safe=true@931|lib.rs|NONE
+cron_delete|remote_safe=true@944|lib.rs|NONE
+enter_worktree|remote_safe=true@960|lib.rs|p2_03_remote_worktree_tests.rs::remote_caps_expose_worktree_tools; p2_03_remote_worktree_tests.rs::live_remote_worktree_enter_exit_run_on_host
+exit_worktree|remote_safe=true@974|lib.rs|p2_03_remote_worktree_tests.rs::remote_caps_expose_worktree_tools; p2_03_remote_worktree_tests.rs::live_remote_worktree_enter_exit_run_on_host
+ralph|remote_safe=true@992|lib.rs|NONE
+android.calendar.list_events|remote_safe=true@2062|connectors.rs|NONE
+android.calendar.create_event|remote_safe=true@2079|connectors.rs|NONE
+android.contacts.search|remote_safe=true@2096|connectors.rs|NONE
+android.alarm.set_alarm|remote_safe=true@2114|connectors.rs|NONE
+android.alarm.set_timer|remote_safe=true@2128|connectors.rs|NONE
+android.location.get_current|remote_safe=true@2139|connectors.rs|NONE
+android.intent.open_map|remote_safe=true@2156|connectors.rs|NONE
+android.intent.share_text|remote_safe=true@2172|connectors.rs|NONE
+android.intent.compose_sms|remote_safe=true@2186|connectors.rs|NONE
+android.notifications.list_recent|remote_safe=true@2202|connectors.rs|NONE
+android.notifications.reply|remote_safe=true@2216|connectors.rs|NONE
+android.media.status|remote_safe=true@2226|connectors.rs|NONE
+android.media.control|remote_safe=true@2239|connectors.rs|NONE
+android.ui.snapshot|remote_safe=true@2249|connectors.rs|NONE
+android.ui.click|remote_safe=true@2261|connectors.rs|NONE
+android.ui.type|remote_safe=true@2275|connectors.rs|NONE
+android.ui.scroll|remote_safe=true@2289|connectors.rs|NONE
+android.ui.back|remote_safe=true@2296|connectors.rs|NONE
+microsoft.outlook.list_messages|remote_safe=true@2314|connectors.rs|NONE
+microsoft.outlook.read_message|remote_safe=true@2325|connectors.rs|NONE
+microsoft.outlook.send_mail|remote_safe=true@2340|connectors.rs|NONE
+microsoft.outlook.list_events|remote_safe=true@2350|connectors.rs|NONE
+microsoft.outlook.create_event|remote_safe=true@2367|connectors.rs|NONE
+microsoft.onedrive.search_files|remote_safe=true@2384|connectors.rs|NONE
+microsoft.onedrive.list_files|remote_safe=true@2394|connectors.rs|NONE
+microsoft.todo.list_tasks|remote_safe=true@2407|connectors.rs|NONE
+microsoft.todo.create_task|remote_safe=true@2421|connectors.rs|NONE
+microsoft.onenote.list_pages|remote_safe=true@2434|connectors.rs|NONE
+microsoft.teams.list_chats|remote_safe=true@2447|connectors.rs|NONE
+android.maps.search|remote_safe=true@2464|connectors.rs|NONE
+android.maps.directions|remote_safe=true@2478|connectors.rs|NONE
+android.youtube.search|remote_safe=true@2492|connectors.rs|NONE
+android.youtube.open|remote_safe=true@2503|connectors.rs|NONE
+android.phone.dial|remote_safe=true@2518|connectors.rs|NONE
+android.phone.sms|remote_safe=true@2534|connectors.rs|NONE
+android.clipboard.read|remote_safe=true@2544|connectors.rs|NONE
+android.clipboard.write|remote_safe=true@2558|connectors.rs|NONE
+android.clipboard.share|remote_safe=true@2572|connectors.rs|NONE
+android.device.status|remote_safe=true@2582|connectors.rs|NONE
+android.whatsapp.list_messages|remote_safe=true@2597|connectors.rs|NONE
+android.whatsapp.open_chat|remote_safe=true@2611|connectors.rs|NONE
+android.whatsapp.reply|remote_safe=true@2626|connectors.rs|NONE
+android.messenger.list_messages|remote_safe=true@2640|connectors.rs|NONE
+android.messenger.reply|remote_safe=true@2655|connectors.rs|NONE
+android.zalo.list_messages|remote_safe=true@2670|connectors.rs|NONE
+android.zalo.reply|remote_safe=true@2684|connectors.rs|NONE
+android.zalo.open_chat|remote_safe=true@2696|connectors.rs|NONE
+android.tiktok.open|remote_safe=true@2711|connectors.rs|NONE
+android.spotify.search|remote_safe=true@2726|connectors.rs|NONE
+android.spotify.control|remote_safe=true@2739|connectors.rs|NONE
+google.gmail.list_messages|remote_safe=true@2756|connectors.rs|NONE
+google.drive.list_files|remote_safe=true@2772|connectors.rs|NONE
+google.calendar.list_events|remote_safe=true@2784|connectors.rs|NONE
+google.tasks.list_tasks|remote_safe=true@2793|connectors.rs|NONE
+google.docs.get_document|remote_safe=true@2806|connectors.rs|NONE
+google.docs.create_document|remote_safe=true@2817|connectors.rs|NONE
+google.sheets.read_range|remote_safe=true@2833|connectors.rs|NONE
+google.sheets.append_row|remote_safe=true@2848|connectors.rs|NONE
+google.slides.get_presentation|remote_safe=true@2861|connectors.rs|NONE
+google.youtube.search|remote_safe=true@2877|connectors.rs|NONE
+google.analytics.run_report|remote_safe=true@2895|connectors.rs|NONE
+google.search_console.list_sites|remote_safe=true@2904|connectors.rs|NONE
+google.search_console.query|remote_safe=true@2917|connectors.rs|NONE
+social.telegram.get_me|remote_safe=true@2928|connectors.rs|NONE
+social.telegram.get_updates|remote_safe=true@2938|connectors.rs|NONE
+social.telegram.send_message|remote_safe=true@2954|connectors.rs|NONE
+social.discord.list_guilds|remote_safe=true@2963|connectors.rs|NONE
+social.discord.read_messages|remote_safe=true@2977|connectors.rs|NONE
+social.discord.send_message|remote_safe=true@2992|connectors.rs|NONE
+social.x.search_recent|remote_safe=true@3008|connectors.rs|NONE
+social.x.post_tweet|remote_safe=true@3020|connectors.rs|NONE
+social.facebook.list_posts|remote_safe=true@3032|connectors.rs|NONE
+social.facebook.publish_post|remote_safe=true@3047|connectors.rs|NONE
+social.instagram.list_media|remote_safe=true@3059|connectors.rs|NONE
+social.threads.list_posts|remote_safe=true@3068|connectors.rs|NONE
+social.reddit.search|remote_safe=true@3085|connectors.rs|NONE
+social.linkedin.get_profile|remote_safe=true@3094|connectors.rs|NONE

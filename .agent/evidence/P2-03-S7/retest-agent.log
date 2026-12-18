@@ -1,0 +1,32 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `ws` is never used
+   --> crates\ac-agent\tests\p2_03_remote_worktree_tests.rs:101:4
+    |
+101 | fn ws(p: &str) -> TestResult<WsPath> {
+    |    ^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_worktree_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+
+warning: `ac-agent` (test "p2_03_remote_worktree_tests") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.01s
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\p2_03_remote_worktree_tests.rs (target\debug\build\ac-agent/896a1676c5430bb1\out\p2_03_remote_worktree_tests-896a1676c5430bb1.exe)
+
+running 2 tests
+test live_remote_worktree_enter_exit_run_on_host ... ok
+test remote_caps_expose_worktree_tools ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s
+

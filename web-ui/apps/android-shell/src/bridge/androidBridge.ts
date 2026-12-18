@@ -53,6 +53,10 @@ export interface AndroidCodeNativeBridge {
   getVaultHardwareSecurity?(): string;
   /** Launches Android BiometricPrompt / PIN verification and resolves via `__androidCodeResolveCallback`. */
   authenticateVaultBiometric?(title: string, subtitle: string, callbackId: string): void;
+  /** P2-09: open native Settings -> Runtime Environments (state comes from the daemon, hidden kinds per flavor). */
+  openRuntimeEnvironments?(): void;
+  /** P2-09: open native Settings -> Storage (real folder sizes + cache clear with confirmation). */
+  openStorageSettings?(): void;
   /** Open a local workspace HTML/SVG/web file directly in Android's system browser via loopback preview. */
   openFileInBrowser?(filePath: string): boolean;
   /** Open a local workspace file in Android's default viewer app via ACTION_VIEW (never Share Sheet). */

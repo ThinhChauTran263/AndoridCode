@@ -1,0 +1,152 @@
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.33s
+     Running unittests src\lib.rs (target\debug\build\ac-daemon/a4aad04c3e94ca8b\out\ac_daemon-a4aad04c3e94ca8b.exe)
+
+running 7 tests
+test plugin_marketplace::tests::rejects_zip_slip_traversal ... ok
+test plugin_marketplace::tests::normalizes_listing_i18n_fields ... ok
+test plugin_marketplace::tests::builds_reference_catalog_with_plugins_array_and_icons ... ok
+test plugin_marketplace::tests::extracts_stored_and_deflated_zip_safely ... ok
+test plugin_marketplace::tests::normalizes_chinese_categories_and_filters_paid_coding_plan_plugins ... ok
+test zcode_bridge_adapter::v4_delta_schema_tests::live_subagent_and_rewind_deltas_conform_to_v4_zod_schema ... ok
+test notifications::tests::permission_and_question_events_project_dynamic_options_and_resolve ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running unittests src\main.rs (target\debug\build\ac-daemon/52db4e818fb6d943\out\androidcode_cored-52db4e818fb6d943.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bug_8_pack_wiring_tests.rs (target\debug\build\ac-daemon/79772122721ac1c7\out\bug_8_pack_wiring_tests-79772122721ac1c7.exe)
+
+running 9 tests
+test rpc_rejects_insufficient_space_before_any_download ... ok
+test rpc_rejects_unsigned_depends_tampering ... ok
+test rpc_blocks_archive_with_wrong_sha256 ... ok
+test rpc_detects_dependency_cycle_and_missing_dependency_without_downloading ... ok
+test rpc_discards_oversized_partial_file_and_downloads_fresh ... ok
+test rpc_downloads_over_http_verifies_and_installs ... ok
+test rpc_resumes_interrupted_download_with_range ... ok
+test rpc_rejects_corrupted_partial_file_and_recovers_on_retry ... ok
+test rpc_installs_dependencies_in_order_once_each ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests\daemon_rpc_tests.rs (target\debug\build\ac-daemon/7a7b2050a677c3e7\out\daemon_rpc_tests-7a7b2050a677c3e7.exe)
+
+running 3 tests
+test handshake_rejects_incompatible_protocol_version ... ok
+test subscribe_survives_provider_profile_upsert_actor_eviction ... ok
+test end_to_end_protobuf_rpc_suite_over_tcp_socket ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests\kiri_and_daemon_bugs_tests.rs (target\debug\build\ac-daemon/629bf4895a923a32\out\kiri_and_daemon_bugs_tests-629bf4895a923a32.exe)
+
+running 4 tests
+test daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_pack_name ... ok
+test daemon_concurrent_ensure_session_handle_spawns_single_actor ... ok
+test daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_healthy ... ok
+test daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running tests\p1_06_supervisor_events_tests.rs (target\debug\build\ac-daemon/53a408ea1b2e002d\out\p1_06_supervisor_events_tests-53a408ea1b2e002d.exe)
+
+running 3 tests
+test services_toml_parses_and_restart_backoff_caps_at_30s_and_5_retries ... ok
+test supervisor_counts_processes_detects_external_sigkill_and_parses_procfs_pss ... ok
+test event_bus_schema_v1_dedups_within_2s_and_caps_agent_context_with_secret_redaction ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\p1_07_preview_host_esm_mirror_tests.rs (target\debug\build\ac-daemon/8eeeb41b2abba569\out\p1_07_preview_host_esm_mirror_tests-8eeeb41b2abba569.exe)
+
+running 3 tests
+test cdn_allowlist_and_import_rewriting_work ... ok
+test esm_mirror_lru_eviction_preserves_protected_workspace_lock_blobs ... ok
+test preview_host_esm_mirror_cache_integrity_offline_allowlist_lru_and_ws_events ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+     Running tests\p1_11_preview_security_tests.rs (target\debug\build\ac-daemon/225bdbee9f6fcda3\out\p1_11_preview_security_tests-225bdbee9f6fcda3.exe)
+
+running 1 test
+test preview_host_is_port_isolated_csp_network_block_works_and_ws_bridge_rejects_preview_origin ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests\p1_12_runtime_rpc_tests.rs (target\debug\build\ac-daemon/cc36ae43bc995fd3\out\p1_12_runtime_rpc_tests-cc36ae43bc995fd3.exe)
+
+running 1 test
+test androidcode_extensions_runtime_rpc_publishes_and_serves_live_preview ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests\p2_05_hosts_rpc_tests.rs (target\debug\build\ac-daemon/131d6e7f07ff09d1\out\p2_05_hosts_rpc_tests-131d6e7f07ff09d1.exe)
+
+running 2 tests
+test hosts_rpc_full_flow_against_real_sshd ... ok
+test hosts_rpc_changed_host_key_is_hard_blocked ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\p2_09_runtime_settings_tests.rs (target\debug\build\ac-daemon/9780484c838c011a\out\p2_09_runtime_settings_tests-9780484c838c011a.exe)
+
+running 5 tests
+test storage_usage_measures_real_directories ... ok
+test storage_clear_only_removes_esm_cache ... ok
+test runtime_status_exposes_supervisor_thresholds ... ok
+test play_flavor_never_lists_proot_local_pack_or_termux ... ok
+test sideload_reports_real_status_proot_unavailable_avf_matches_backend ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+
+     Running tests\wiring_upgrade_tests.rs (target\debug\build\ac-daemon/64924d7718e3d445\out\wiring_upgrade_tests-64924d7718e3d445.exe)
+
+running 3 tests
+test starter_workspace_provisioning_is_idempotent ... ok
+test live_pty_output_broadcasts_dev_server_ports_over_ipc ... ok
+test pack_install_rpc_verifies_ed25519_extracts_and_rejects_tampered ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests\zcode_bridge_daemon_tests.rs (target\debug\build\ac-daemon/b7cabe7dd298fc13\out\zcode_bridge_daemon_tests-b7cabe7dd298fc13.exe)
+
+running 25 tests
+test ws_bridge_provider_overlay_and_reference_catalogs ... ok
+test file_service_returns_v4_entry_types_and_text_slice_contract ... ok
+test ws_bridge_auth_provider_templates_and_secret_redaction ... ok
+test local_preview_resolves_relative_workspace_paths_and_rejects_traversal ... ok
+test ws_bridge_plugins_and_user_skills_propagate_and_filter ... ok
+test local_preview_http_serves_jailed_html_and_rejects_unauthorized_or_escaped_paths ... ok
+test save_personal_model_draft_persists_all_settings_and_smart_config_flag ... ok
+test wave_a_handlers_steer_delivery_and_mcp_env_headers_preservation ... ok
+test ws_bridge_deferred_draft_subagents_file_changes_and_background_works_parity ... ok
+test fresh_install_zero_sample_projects_create_project_and_worktrees ... ok
+test ws_bridge_project_session_crud_fork_and_fts5_search ... ok
+test ws_bridge_send_text_creates_user_turn_with_source_command_id ... ok
+test ws_bridge_model_selection_reasoning_level_and_switch_model_config ... ok
+test ws_bridge_mcp_live_http_connect_toggle_delete_and_restart_reload ... ok
+test zcode_parity_file_diff_plugin_validation_workflows_and_output_styles ... ok
+test ws_bridge_terminal_spawn_write_data_and_close ... ok
+test ws_bridge_session_meta_uses_glm_runtime_provider_and_preserves_config ... ok
+test ws_bridge_v4_conversation_streaming_help_and_economizer_status ... ok
+test ws_bridge_subagents_commands_hooks_personalization_git_and_automations_e2e ... ok
+test ws_bridge_attachments_queue_goal_sidechat_and_hook_review_e2e ... ok
+test ws_bridge_user_subagent_editable_grouping_and_automation_reconcile ... ok
+test ws_bridge_switch_provider_updates_sqlite_and_rebinds_session_handle ... ok
+test zcode_v42_full_parity_contract_gate ... ok
+test ws_bridge_local_settings_sections_parity ... ok
+test ws_bridge_usage_stats_extensions_sel_plugins_and_jailed_files ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.71s
+
+   Doc-tests ac_daemon
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

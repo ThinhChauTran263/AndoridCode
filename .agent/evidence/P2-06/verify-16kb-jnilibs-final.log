@@ -1,0 +1,10 @@
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\arm64-v8a\libandroid-shmem.so
+PASS (16KB / >=0x4000, 2 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\arm64-v8a\libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\arm64-v8a\libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\arm64-v8a\libtalloc.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\x86_64\libandroid-shmem.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\x86_64\libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\x86_64\libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\src\sideload\jniLibs\x86_64\libtalloc.so
+PASS: All 8 ELF binaries are 16KB aligned.
+verify16_exit=0

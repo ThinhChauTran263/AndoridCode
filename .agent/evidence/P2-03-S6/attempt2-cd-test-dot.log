@@ -1,0 +1,45 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.65s
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_background_never_runs_locally ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\p2_03_remote_cd_tests.rs (target\debug\build\ac-agent/13ba33b3a56b3c31\out\p2_03_remote_cd_tests-13ba33b3a56b3c31.exe)
+
+running 2 tests
+test remote_caps_expose_cd ... ok
+
+thread 'live_remote_cd_validates_on_host_and_scopes_relative_paths' (10208) panicked at crates\ac-agent\tests\p2_03_remote_cd_tests.rs:230:5:
+read_file top.txt failed: read_file failed: not found: sub/deep/top.txt
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test live_remote_cd_validates_on_host_and_scopes_relative_paths ... FAILED
+
+failures:
+
+failures:
+    live_remote_cd_validates_on_host_and_scopes_relative_paths
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_cd_tests`

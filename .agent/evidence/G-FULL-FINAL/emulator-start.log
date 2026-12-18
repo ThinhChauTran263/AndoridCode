@@ -1,0 +1,3 @@
+Starting: Intent { cmp=dev.androidcode.app/.MainActivity }
+Error type 3
+Error: Activity class {dev.androidcode.app/dev.androidcode.app.MainActivity} does not exist.

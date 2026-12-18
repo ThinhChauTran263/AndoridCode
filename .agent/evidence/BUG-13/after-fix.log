@@ -1,0 +1,6 @@
+# after fix
+125-# test-only (BUG-5/D-022, BUG-13): exempt docker gateway test client from PerSourcePenalties
+126:PerSourcePenaltyExemptList 172.17.0.0/16
+/usr/bin/git
+git version 2.54.1
+2026-12-17 17:32:05.688562200  Received SIGHUP; restarting.

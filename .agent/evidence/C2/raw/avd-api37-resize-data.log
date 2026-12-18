@@ -1,0 +1,14 @@
+--- kill emulator-5560 only
+OK: killing emulator, bye bye
+OK
+List of devices attached
+emulator-5554	device
+
+--- emulator procs
+16428 D:\Android\Sdk\emulator\qemu\windows-x86_64\qemu-system-x86_64.exe -avd androidcode_api35 -no-snapshot -gpu auto
+--- config before
+disk.dataPartition.size=800M
+--- config after
+disk.dataPartition.size=4096M
+--- host df
+D:              932G  916G   17G  99% /d

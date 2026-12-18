@@ -1,0 +1,830 @@
+--------- beginning of system
+12-18 10:00:01.891 D/ActivityManager(  596): freezing 3602 com.google.android.packageinstaller
+--------- beginning of main
+12-18 10:00:01.892 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:01.892 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:01.892 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10101} in 1ms
+12-18 10:00:01.960 I/netd    (  397): tetherGetStats() -> {[]} <0.40ms>
+12-18 10:00:02.070 D/EGL_emulation( 8310): app_time_stats: avg=500.32ms min=499.82ms max=500.83ms count=2
+12-18 10:00:02.092 D/AndroidRuntime( 8667): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 10:00:02.097 I/AndroidRuntime( 8667): Using default boot image
+12-18 10:00:02.097 I/AndroidRuntime( 8667): Leaving lock profiling enabled
+12-18 10:00:02.102 I/app_process( 8667): Core platform API reporting enabled, enforcing=false
+12-18 10:00:02.103 I/app_process( 8667): Using CollectorTypeCMC GC.
+12-18 10:00:02.221 D/nativeloader( 8667): InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-18 10:00:02.243 D/nativeloader( 8667): Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-18 10:00:02.243 D/app_process( 8667): u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/8/icu") succeeded. 
+12-18 10:00:02.243 D/app_process( 8667): I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt75l.dat
+12-18 10:00:02.247 D/nativeloader( 8667): Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-18 10:00:02.251 D/nativeloader( 8667): Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+12-18 10:00:02.252 W/app_process( 8667): Unexpected CPU variant for x86: x86_64.
+12-18 10:00:02.252 W/app_process( 8667): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-18 10:00:02.282 D/nativeloader( 8667): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-18 10:00:02.284 D/AndroidRuntime( 8667): Calling main entry com.android.commands.am.Am
+12-18 10:00:02.286 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:02.287 D/UiAutomationConnection( 8667): Created on user UserHandle{0}
+12-18 10:00:02.288 I/ActivityManager(  596): Force stopping dev.androidcode.app.sideload appid=10229 user=0: start instr
+12-18 10:00:02.290 I/ActivityManager(  596): Killing 8118:dev.androidcode.app.sideload/u0a229 (adj 700): stop dev.androidcode.app.sideload due to start instr
+12-18 10:00:02.292 I/cr_ChildProcessService( 8227): Destroying ChildProcessService pid=8227
+12-18 10:00:02.292 I/ocessService0:0( 8227): System.exit called, status: 0
+12-18 10:00:02.293 W/ActivityTaskManager(  596): Force removing ActivityRecord{3caac50 u0 dev.androidcode.app.sideload/dev.androidcode.app.MainActivity t28 f}}: app died, no saved state
+12-18 10:00:02.293 W/InputManager-JNI(  596): Input channel object '3b6de93 dev.androidcode.app.sideload/dev.androidcode.app.MainActivity (client)' was disposed without first being removed with the input manager!
+12-18 10:00:02.294 I/AndroidRuntime( 8227): VM exiting with result code 0, cleanup skipped.
+12-18 10:00:02.295 W/UsageStatsService(  596): Unexpected activity event reported! (dev.androidcode.app.sideload/dev.androidcode.app.MainActivity event : 23 instanceId : 138732366)
+12-18 10:00:02.300 I/adbd    (  478): Remote process closed the socket (on MSG_PEEK)
+12-18 10:00:02.301 I/Zygote  (  398): Process 8118 exited due to signal 9 (Killed)
+12-18 10:00:02.301 D/DisplayManagerService(  596): Drop pending events for gone uid 10229
+12-18 10:00:02.301 I/TopTaskTracker( 1245): onTaskRemoved: taskId=28
+12-18 10:00:02.301 I/TopTaskTracker( 1245): onTaskRemoved: taskId=28
+12-18 10:00:02.302 D/ConnectivityService(  596): releasing NetworkRequest [ REQUEST id=178, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10229 RequestorUid: 10229 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ] (release request)
+12-18 10:00:02.304 I/ActivityManager(  596): Killing 8161:dev.androidcode.app.sideload:core/u0a229 (adj 200): stop dev.androidcode.app.sideload due to start instr
+12-18 10:00:02.305 W/ForegroundServiceTypeLoggerModule(  596): FGS stop call for: 10229 has no types!
+12-18 10:00:02.306 I/libprocessgroup(  596): Removed cgroup /sys/fs/cgroup/uid_10229/pid_8118
+12-18 10:00:02.307 I/ActivityManager(  596): Killing 8227:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a229i5 (adj 0): isolated not needed
+12-18 10:00:02.308 V/GrammaticalInflectionUtils(  596): AttributionSource: AttributionSource { uid = 10229, packageName = null, attributionTag = null, token = android.os.Binder@7ac882c, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+12-18 10:00:02.317 W/ActivityManager(  596): setHasOverlayUi called on unknown pid: 8118
+12-18 10:00:02.317 V/ActivityManager(  596): Got obituary of 8118:dev.androidcode.app.sideload
+12-18 10:00:02.324 D/Zygote  (  398): Forked child process 8706
+12-18 10:00:02.324 I/adbd    (  478): Remote process closed the socket (on MSG_PEEK)
+12-18 10:00:02.324 I/ActivityManager(  596): Start proc 8706:dev.androidcode.app.sideload/u0a229 for added application dev.androidcode.app.sideload
+12-18 10:00:02.325 D/ConnectivityService(  596): releasing NetworkRequest [ REQUEST id=176, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10229 RequestorUid: 10229 RequestorPkg: dev.androidcode.app.sideload UnderlyingNetworks: Null] ] (release request)
+12-18 10:00:02.325 I/Zygote  (  398): Process 8161 exited due to signal 9 (Killed)
+12-18 10:00:02.328 E/AppOps  (  596): Operation not started: uid=10229 pkg=dev.androidcode.app.sideload(null) op=WAKE_LOCK
+12-18 10:00:02.329 I/Zygote  (  903): Process 8227 exited cleanly (0)
+12-18 10:00:02.329 D/DisplayManagerService(  596): Drop pending events for gone uid 99005
+12-18 10:00:02.329 V/ActivityManager(  596): Got obituary of 8161:dev.androidcode.app.sideload:core
+12-18 10:00:02.345 I/libprocessgroup(  596): Removed cgroup /sys/fs/cgroup/uid_10229/pid_8161
+12-18 10:00:02.346 I/libprocessgroup(  596): Removed cgroup /sys/fs/cgroup/uid_99005/pid_8227
+12-18 10:00:02.349 I/de.app.sideload( 8706): Late-enabling -Xcheck:jni
+12-18 10:00:02.367 I/de.app.sideload( 8706): Using CollectorTypeCMC GC.
+12-18 10:00:02.368 W/de.app.sideload( 8706): Unexpected CPU variant for x86: x86_64.
+12-18 10:00:02.368 W/de.app.sideload( 8706): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-18 10:00:02.369 I/adbd    (  478): jdwp connection from 8706
+12-18 10:00:02.373 I/keystore2(  206): system/security/keystore2/watchdog/src/lib.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-18 10:00:02.377 D/nativeloader( 8706): Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+12-18 10:00:02.398 W/ActivityThread( 8706): Package uses different ABI(s) than its instrumentation: package[dev.androidcode.app.sideload]: x86_64, null instrumentation[dev.androidcode.app.sideload.test]: null, null
+12-18 10:00:02.399 D/ApplicationLoaders( 8706): Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-18 10:00:02.399 D/ActivityManager(  596): freezing 1475 com.google.android.googlequicksearchbox:search
+12-18 10:00:02.406 W/de.app.sideload( 8706): ClassLoaderContext shared library size mismatch. Expected=2, found=1 (PCL[]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]} | PCL[]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.410 W/de.app.sideload( 8706): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2496447986]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.413 W/de.app.sideload( 8706): ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*2496447986:/system/framework/android.test.mock.jar*1452759902]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.414 W/ziparchive( 8706): Unable to open '/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.dm': No such file or directory
+12-18 10:00:02.414 W/ziparchive( 8706): Unable to open '/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.dm': No such file or directory
+12-18 10:00:02.422 W/ziparchive( 8706): Unable to open '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.dm': No such file or directory
+12-18 10:00:02.422 W/ziparchive( 8706): Unable to open '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.dm': No such file or directory
+12-18 10:00:02.613 D/nativeloader( 8706): Configuring clns-7 for other apk /system/framework/android.test.runner.jar:/system/framework/android.test.mock.jar:/system/framework/android.test.base.jar:/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.apk:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk. target_sdk_version=28, uses_libraries=, library_path=/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/lib/x86_64:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/lib/x86_64:/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.apk!/lib/x86_64:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/dev.androidcode.app.sideload
+12-18 10:00:02.625 V/GraphicsEnvironment( 8706): Currently set values for:
+12-18 10:00:02.625 V/GraphicsEnvironment( 8706):   angle_gl_driver_selection_pkgs=[]
+12-18 10:00:02.625 V/GraphicsEnvironment( 8706):   angle_gl_driver_selection_values=[]
+12-18 10:00:02.625 V/GraphicsEnvironment( 8706): Global.Settings values are invalid: number of packages: 0, number of values: 0
+12-18 10:00:02.625 V/GraphicsEnvironment( 8706): Neither updatable production driver nor prerelease driver is supported.
+12-18 10:00:02.628 D/ApplicationLoaders( 8706): Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-18 10:00:02.630 D/nativeloader( 8706): Configuring clns-8 for other apk /system/framework/android.test.mock.jar. target_sdk_version=28, uses_libraries=ALL, library_path=/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/lib/x86_64:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-18 10:00:02.632 D/ApplicationLoaders( 8706): Returning zygote-cached class loader: /system/framework/android.test.base.jar
+12-18 10:00:02.635 D/nativeloader( 8706): Configuring clns-9 for other apk /system/framework/android.test.runner.jar. target_sdk_version=28, uses_libraries=ALL, library_path=/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/lib/x86_64:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/lib/x86_64, permitted_path=/data:/mnt/expand
+12-18 10:00:02.639 W/de.app.sideload( 8706): ClassLoaderContext shared library size mismatch. Expected=2, found=3 (PCL[]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]} | PCL[]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]#PCL[/system/framework/android.test.runner.jar*2496447986]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]}};PCL[/system/framework/android.test.runner.jar*2496447986:/system/framework/android.test.mock.jar*1452759902:/system/framework/android.test.base.jar*724373495:/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.apk*4202675582:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk*1682196268]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.641 W/de.app.sideload( 8706): ClassLoaderContext classpath size mismatch. expected=0, found=1 (PCL[] | PCL[/system/framework/android.test.runner.jar*2496447986]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]#PCL[/system/framework/android.test.runner.jar*2496447986]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]}};PCL[/system/framework/android.test.runner.jar*2496447986:/system/framework/android.test.mock.jar*1452759902:/system/framework/android.test.base.jar*724373495:/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.apk*4202675582:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk*1682196268]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.643 W/de.app.sideload( 8706): ClassLoaderContext classpath size mismatch. expected=0, found=2 (PCL[] | PCL[/system/framework/android.test.runner.jar*2496447986:/system/framework/android.test.mock.jar*1452759902]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]#PCL[/system/framework/android.test.runner.jar*2496447986]{PCL[/system/framework/android.test.base.jar*724373495]#PCL[/system/framework/android.test.mock.jar*1452759902]}};PCL[/system/framework/android.test.runner.jar*2496447986:/system/framework/android.test.mock.jar*1452759902:/system/framework/android.test.base.jar*724373495:/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.apk*4202675582:/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk*1682196268]{PCL[/system/framework/android.test.base.jar*724373495]})
+12-18 10:00:02.644 W/ziparchive( 8706): Unable to open '/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.dm': No such file or directory
+12-18 10:00:02.644 W/ziparchive( 8706): Unable to open '/data/app/~~e4HRkPrxx6Dw1n6ec9GMhA==/dev.androidcode.app.sideload.test-HO4eo_iaHJHjoZE5HQVMMA==/base.dm': No such file or directory
+12-18 10:00:02.651 W/ziparchive( 8706): Unable to open '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.dm': No such file or directory
+12-18 10:00:02.651 W/ziparchive( 8706): Unable to open '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.dm': No such file or directory
+12-18 10:00:02.765 I/AndroidJUnitRunner( 8706): newApplication dev.androidcode.app.AndroidCodeApplication
+12-18 10:00:02.778 D/WM-WrkMgrInitializer( 8706): Initializing WorkManager with default configuration.
+12-18 10:00:02.803 D/WM-PackageManagerHelper( 8706): Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+12-18 10:00:02.803 D/WM-Schedulers( 8706): Created SystemJobScheduler and enabled SystemJobService
+12-18 10:00:02.818 D/WM-ForceStopRunnable( 8706): The default process name was not specified.
+12-18 10:00:02.819 D/WM-ForceStopRunnable( 8706): Performing cleanup operations.
+12-18 10:00:02.830 I/AndroidJUnitRunner( 8706): onCreate Bundle[mParcelledData.dataSize=212]
+12-18 10:00:02.830 D/AndroidJUnitRunner( 8706): Use the raw file system for managing file I/O.
+12-18 10:00:02.841 D/WM-ForceStopRunnable( 8706): Application was force-stopped, rescheduling.
+12-18 10:00:02.862 D/WM-PackageManagerHelper( 8706): Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+12-18 10:00:02.947 V/TestEventClient( 8706): No service name argument was given (testDiscoveryService, testRunEventService or orchestratorService)
+12-18 10:00:02.947 D/AndroidJUnitRunner( 8706): onStart is called.
+12-18 10:00:02.961 W/ActivityManager(  596): Background start not allowed: service Intent { act=dev.androidcode.app.sideload.core.ACTION_SYNC_NOTIFICATION_PREFS cmp=dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService (has extras) } to dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService from pid=8706 uid=10229 pkg=dev.androidcode.app.sideload startFg?=false
+12-18 10:00:02.978 I/TestRunner( 8706): run started: 1 tests
+12-18 10:00:02.979 I/TestRunner( 8706): started: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-18 10:00:02.980 I/netd    (  397): tetherGetStats() -> {[]} <0.21ms>
+12-18 10:00:02.980 W/roidJUnitRunner( 8726): type=1400 audit(0.0:1009): avc:  granted  { execute } for  name="libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:02.980 W/roidJUnitRunner( 8726): type=1400 audit(0.0:1010): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:02.980 W/libproot.so( 8726): type=1400 audit(0.0:1011): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:02.992 W/libproot.so( 8726): type=1400 audit(0.0:1012): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+--------- beginning of kernel
+12-18 10:00:02.970 W/audit   (    0): audit_lost=774 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:02.970 E/audit   (    0): rate limit exceeded
+12-18 10:00:02.992 W/libproot.so( 8726): type=1400 audit(0.0:1013): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:02.992 W/libproot.so( 8726): type=1400 audit(0.0:1014): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:02.992 W/libproot.so( 8726): type=1400 audit(0.0:1015): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): |  __ \  __ \_____  _____|   |_
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): |   __/     /  _  \/  _  \    _|
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-18 10:00:03.095 I/S10_PROOT_SPIKE( 8706): Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-18 10:00:03.520 W/JobInfo (  596): Job 'com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService#1728' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10142} in 1ms
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:03.531 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={20142} in 0ms
+12-18 10:00:03.568 D/EGL_emulation( 8310): app_time_stats: avg=499.37ms min=497.70ms max=501.19ms count=3
+12-18 10:00:04.776 D/FileUtils(  596): Rounded bytes from 2592718848 to 4000000000
+12-18 10:00:05.066 D/EGL_emulation( 8310): app_time_stats: avg=499.45ms min=499.28ms max=499.71ms count=3
+12-18 10:00:05.288 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:05.303 E/TaskPersister(  596): File error accessing recents directory (directory doesn't exist?).
+12-18 10:00:06.067 D/EGL_emulation( 8310): app_time_stats: avg=500.08ms min=499.07ms max=501.09ms count=2
+12-18 10:00:07.567 D/EGL_emulation( 8310): app_time_stats: avg=500.00ms min=499.38ms max=500.33ms count=3
+12-18 10:00:08.291 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:08.537 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:08.537 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:08.537 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10140} in 1ms
+12-18 10:00:08.537 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:08.538 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:08.538 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={20140} in 0ms
+12-18 10:00:08.568 D/EGL_emulation( 8310): app_time_stats: avg=500.81ms min=499.17ms max=502.45ms count=2
+12-18 10:00:08.736 D/ProfileInstaller( 8706): Installing profile for dev.androidcode.app.sideload
+12-18 10:00:09.472 D/ActivityManager(  596): freezing 1510 com.google.android.gms
+12-18 10:00:09.568 D/EGL_emulation( 8310): app_time_stats: avg=499.98ms min=499.17ms max=500.80ms count=2
+12-18 10:00:11.069 D/EGL_emulation( 8310): app_time_stats: avg=500.01ms min=498.02ms max=501.55ms count=3
+12-18 10:00:11.293 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:11.943 D/ActivityManager(  596): freezing 1168 com.google.android.permissioncontroller
+12-18 10:00:11.944 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:11.945 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:11.945 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10194} in 0ms
+12-18 10:00:12.568 D/EGL_emulation( 8310): app_time_stats: avg=499.61ms min=499.32ms max=500.04ms count=3
+12-18 10:00:12.960 W/roidJUnitRunner( 8735): type=1400 audit(0.0:1032): avc:  granted  { execute } for  name="libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:12.960 W/roidJUnitRunner( 8735): type=1400 audit(0.0:1033): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:12.939 W/audit   (    0): audit_lost=790 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:12.941 E/audit   (    0): rate limit exceeded
+12-18 10:00:12.960 W/libproot.so( 8735): type=1400 audit(0.0:1034): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:12.960 W/libproot.so( 8735): type=1400 audit(0.0:1035): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:12.964 W/libproot.so( 8735): type=1400 audit(0.0:1036): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:13.067 I/S10_PROOT_SPIKE( 8706): P004_DEBIAN_BASIC exit=0 out=Linux localhost 6.1.0-androidcode #1 SMP PREEMPT Fri Oct 18 23:59:20 UTC 2024 x86_64 GNU/Linux
+12-18 10:00:13.067 I/S10_PROOT_SPIKE( 8706): PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+12-18 10:00:13.067 I/S10_PROOT_SPIKE( 8706): NAME="Debian GNU/Linux"
+12-18 10:00:13.067 I/S10_PROOT_SPIKE( 8706): uid=0(root) gid=0(root) groups=0(root),3003,9997,20229,50229
+12-18 10:00:13.964 W/libproot.so( 8742): type=1400 audit(0.0:1343): avc:  granted  { execute } for  name="apt-config" dev="dm-46" ino=754901 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:13.964 W/libproot.so( 8742): type=1400 audit(0.0:1344): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:13.947 W/audit   (    0): audit_lost=1111 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:13.947 E/audit   (    0): rate limit exceeded
+12-18 10:00:13.964 W/apt-key ( 8755): type=1400 audit(0.0:1345): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:13.964 W/apt-key ( 8755): type=1400 audit(0.0:1346): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:13.964 W/libproot-loader( 8755): type=1400 audit(0.0:1347): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:14.067 D/EGL_emulation( 8310): app_time_stats: avg=499.72ms min=499.09ms max=500.71ms count=3
+12-18 10:00:14.296 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:14.544 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.545 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 I/BugleRcsEngine( 1425): handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[09f86ba6-6d59]>Handler" thread_id=63 ]
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 I/ChimeraSrvcProxy( 1032): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-18 10:00:14.546 W/.gms.persistent( 1032): Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 I/BugleRcsEngine( 1425): Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=57 ]
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.546 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:14.549 I/BugleRcsEngine( 1425): No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-18 10:00:15.067 D/EGL_emulation( 8310): app_time_stats: avg=500.10ms min=499.75ms max=500.46ms count=2
+12-18 10:00:16.073 D/EGL_emulation( 8310): app_time_stats: avg=502.80ms min=501.32ms max=504.28ms count=2
+12-18 10:00:16.361 I/netd    (  397): tetherGetStats() -> {[]} <1.25ms>
+12-18 10:00:16.380 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.20ms>
+12-18 10:00:16.382 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.40ms>
+12-18 10:00:16.383 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.48ms>
+12-18 10:00:16.392 D/NetworkStatsObservers(  596): Unregistering RequestInfo from pid/uid:596/1000(android) for DataUsageRequest [ requestId=6, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3393693 ] accessLevel:3
+12-18 10:00:16.392 D/NetworkStatsObservers(  596): Registering observer for RequestInfo from pid/uid:596/1000(android) for DataUsageRequest [ requestId=7, networkTemplate=NetworkTemplate: matchRule=MOBILE, matchSubscriberIds=[310260...], matchWifiNetworkKeys=[], metered=YES, defaultNetwork=NO, thresholdInBytes=3393211 ] accessLevel:3
+12-18 10:00:16.420 I/netd    (  397): tetherGetStats() -> {[]} <0.20ms>
+12-18 10:00:16.423 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.26ms>
+12-18 10:00:16.426 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <2.18ms>
+12-18 10:00:16.541 D/ActivityManager(  596): freezing 8637 com.google.android.settings.intelligence
+12-18 10:00:16.542 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:00:16.542 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:00:16.542 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10140} in 0ms
+12-18 10:00:17.299 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:17.566 D/EGL_emulation( 8310): app_time_stats: avg=497.84ms min=491.25ms max=501.15ms count=3
+12-18 10:00:18.432 I/netd    (  397): tetherGetStats() -> {[]} <0.29ms>
+12-18 10:00:18.435 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:00:18.568 D/EGL_emulation( 8310): app_time_stats: avg=500.77ms min=500.64ms max=500.90ms count=2
+12-18 10:00:18.612 W/libproot.so( 8742): type=1400 audit(0.0:2272): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:18.612 W/libproot.so( 8742): type=1400 audit(0.0:2273): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:18.588 W/audit   (    0): audit_lost=2020 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:18.590 E/audit   (    0): rate limit exceeded
+12-18 10:00:18.612 W/libproot.so( 8742): type=1400 audit(0.0:2274): avc:  denied  { setattr } for  name="fd" dev="proc" ino=59701 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:18.612 W/libproot.so( 8742): type=1400 audit(0.0:2275): avc:  denied  { setattr } for  name="fd" dev="proc" ino=59701 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:18.612 W/libproot.so( 8742): type=1400 audit(0.0:2276): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.720 W/libproot.so( 8742): type=1400 audit(0.0:2379): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.720 W/libproot.so( 8742): type=1400 audit(0.0:2380): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.720 W/libproot.so( 8742): type=1400 audit(0.0:2381): avc:  denied  { setattr } for  name="fd" dev="proc" ino=110160 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.697 W/audit   (    0): audit_lost=2122 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:19.699 E/audit   (    0): rate limit exceeded
+12-18 10:00:19.720 W/libproot.so( 8742): type=1400 audit(0.0:2382): avc:  denied  { setattr } for  name="fd" dev="proc" ino=110160 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.720 W/libproot.so( 8742): type=1400 audit(0.0:2383): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:19.777 D/FileUtils(  596): Rounded bytes from 2592718848 to 4000000000
+12-18 10:00:20.066 D/EGL_emulation( 8310): app_time_stats: avg=499.18ms min=497.41ms max=501.68ms count=3
+12-18 10:00:20.240 D/ActivityManager(  596): freezing 8610 com.android.settings
+12-18 10:00:20.240 D/ActivityManager(  596): freezing 4097 com.android.keychain
+12-18 10:00:20.302 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:21.071 D/EGL_emulation( 8310): app_time_stats: avg=502.45ms min=500.06ms max=504.83ms count=2
+12-18 10:00:21.164 W/libproot.so( 8742): type=1400 audit(0.0:2566): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:21.164 W/libproot.so( 8742): type=1400 audit(0.0:2567): avc:  denied  { setattr } for  name="sys" dev="proc" ino=4026531856 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:21.168 W/libproot.so( 8742): type=1400 audit(0.0:2568): avc:  denied  { setattr } for  name="sys" dev="proc" ino=4026531856 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:21.168 W/libproot.so( 8742): type=1400 audit(0.0:2569): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:21.468 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:00:22.567 D/EGL_emulation( 8310): app_time_stats: avg=498.65ms min=496.64ms max=500.45ms count=3
+12-18 10:00:22.855 I/netd    (  397): tetherGetStats() -> {[]} <0.19ms>
+12-18 10:00:22.859 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:00:22.860 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.25ms>
+12-18 10:00:22.860 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.21ms>
+12-18 10:00:23.304 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2570): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:23.879 W/audit   (    0): audit_lost=2304 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:23.879 E/audit   (    0): rate limit exceeded
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2571): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2572): avc:  denied  { setattr } for  name="fd" dev="proc" ino=110641 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2573): avc:  denied  { setattr } for  name="fd" dev="proc" ino=110641 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2574): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:23.900 W/libproot.so( 8742): type=1400 audit(0.0:2575): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:24.067 D/EGL_emulation( 8310): app_time_stats: avg=499.90ms min=498.53ms max=500.88ms count=3
+12-18 10:00:24.976 W/libproot.so( 8742): type=1400 audit(0.0:3092): avc:  granted  { execute } for  name="rm" dev="dm-46" ino=755085 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:24.976 W/libproot.so( 8742): type=1400 audit(0.0:3093): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:24.956 W/audit   (    0): audit_lost=2820 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:24.957 E/audit   (    0): rate limit exceeded
+12-18 10:00:24.976 W/dpkg    ( 8898): type=1400 audit(0.0:3094): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:24.976 W/dpkg    ( 8898): type=1400 audit(0.0:3095): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:24.976 W/libproot-loader( 8898): type=1400 audit(0.0:3096): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:25.569 D/EGL_emulation( 8310): app_time_stats: avg=500.66ms min=499.59ms max=502.35ms count=3
+12-18 10:00:26.306 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:26.468 W/libproot.so( 8742): type=1400 audit(0.0:3226): avc:  granted  { execute } for  name="rm" dev="dm-46" ino=755085 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:26.468 W/libproot.so( 8742): type=1400 audit(0.0:3227): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:26.447 W/audit   (    0): audit_lost=2949 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:26.447 E/audit   (    0): rate limit exceeded
+12-18 10:00:26.468 W/dpkg    ( 8920): type=1400 audit(0.0:3228): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:26.468 W/dpkg    ( 8920): type=1400 audit(0.0:3229): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:26.468 W/libproot-loader( 8920): type=1400 audit(0.0:3230): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:27.066 D/EGL_emulation( 8310): app_time_stats: avg=499.07ms min=497.27ms max=502.45ms count=3
+12-18 10:00:27.472 W/libproot.so( 8742): type=1400 audit(0.0:3472): avc:  granted  { execute } for  name="openssl.postinst" dev="dm-46" ino=771336 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:27.472 W/libproot.so( 8742): type=1400 audit(0.0:3473): avc:  granted  { execute } for  name="dash" dev="dm-46" ino=754934 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:27.449 W/audit   (    0): audit_lost=3190 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:27.451 E/audit   (    0): rate limit exceeded
+12-18 10:00:27.472 W/libproot.so( 8742): type=1400 audit(0.0:3474): avc:  granted  { execute } for  name="dash" dev="dm-46" ino=754934 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:27.472 W/libproot.so( 8742): type=1400 audit(0.0:3475): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:27.472 W/dpkg    ( 8947): type=1400 audit(0.0:3476): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file
+12-18 10:00:28.068 D/EGL_emulation( 8310): app_time_stats: avg=500.66ms min=499.06ms max=502.27ms count=2
+12-18 10:00:28.476 W/libproot.so( 8742): type=1400 audit(0.0:4657): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:28.476 W/libproot.so( 8742): type=1400 audit(0.0:4658): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:28.476 W/libproot.so( 8742): type=1400 audit(0.0:4659): avc:  denied  { setattr } for  name="maps" dev="proc" ino=111667 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:28.457 W/audit   (    0): audit_lost=4370 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:28.458 E/audit   (    0): rate limit exceeded
+12-18 10:00:28.480 W/libproot.so( 8742): type=1400 audit(0.0:4660): avc:  denied  { setattr } for  name="maps" dev="proc" ino=111667 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:28.480 W/libproot.so( 8742): type=1400 audit(0.0:4661): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:29.068 D/EGL_emulation( 8310): app_time_stats: avg=500.23ms min=499.38ms max=501.08ms count=2
+12-18 10:00:29.308 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:29.480 W/libproot.so( 8742): type=1400 audit(0.0:5950): avc:  denied  { setattr } for  name="maps" dev="proc" ino=94034 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:29.480 W/libproot.so( 8742): type=1400 audit(0.0:5951): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:29.480 W/libproot.so( 8742): type=1400 audit(0.0:5952): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:29.484 W/libproot.so( 8742): type=1400 audit(0.0:5953): avc:  granted  { execute } for  name="grep" dev="dm-46" ino=754988 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:29.464 W/audit   (    0): audit_lost=5658 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:29.464 E/audit   (    0): rate limit exceeded
+12-18 10:00:29.484 W/libproot.so( 8742): type=1400 audit(0.0:5954): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:30.484 W/libproot.so( 8742): type=1400 audit(0.0:7237): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:30.484 W/libproot.so( 8742): type=1400 audit(0.0:7238): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:30.484 W/libproot.so( 8742): type=1400 audit(0.0:7239): avc:  denied  { setattr } for  name="maps" dev="proc" ino=112904 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:30.468 W/audit   (    0): audit_lost=6941 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:30.484 W/libproot.so( 8742): type=1400 audit(0.0:7240): avc:  denied  { setattr } for  name="maps" dev="proc" ino=112904 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:30.484 W/libproot.so( 8742): type=1400 audit(0.0:7241): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:30.469 E/audit   (    0): rate limit exceeded
+12-18 10:00:30.569 D/EGL_emulation( 8310): app_time_stats: avg=500.24ms min=498.20ms max=501.66ms count=3
+12-18 10:00:31.492 W/libproot.so( 8742): type=1400 audit(0.0:8619): avc:  granted  { execute } for  name="basename" dev="dm-46" ino=754910 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:31.472 W/audit   (    0): audit_lost=8317 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:31.473 E/audit   (    0): rate limit exceeded
+12-18 10:00:31.492 W/libproot.so( 8742): type=1400 audit(0.0:8620): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:31.492 W/update-ca-certi( 9911): type=1400 audit(0.0:8621): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:31.492 W/update-ca-certi( 9911): type=1400 audit(0.0:8622): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:31.492 W/libproot-loader( 9911): type=1400 audit(0.0:8623): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:32.067 D/EGL_emulation( 8310): app_time_stats: avg=499.18ms min=498.82ms max=499.36ms count=3
+12-18 10:00:32.310 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:32.500 W/libproot.so( 8742): type=1400 audit(0.0:10091): avc:  granted  { execute } for  name="basename" dev="dm-46" ino=754910 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:32.478 W/audit   (    0): audit_lost=9784 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:32.480 E/audit   (    0): rate limit exceeded
+12-18 10:00:32.500 W/libproot.so( 8742): type=1400 audit(0.0:10092): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:32.500 W/libproot.so( 8742): type=1400 audit(0.0:10093): avc:  granted  { execute } for  name="sed" dev="dm-46" ino=755094 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:32.500 W/libproot.so( 8742): type=1400 audit(0.0:10094): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:32.500 W/update-ca-certi(10072): type=1400 audit(0.0:10095): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:33.068 D/EGL_emulation( 8310): app_time_stats: avg=500.70ms min=499.26ms max=502.14ms count=2
+12-18 10:00:33.504 W/sed     (10232): type=1400 audit(0.0:11579): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libselinux.so.1" dev="dm-46" ino=755672 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:33.481 W/audit   (    0): audit_lost=11267 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:33.483 E/audit   (    0): rate limit exceeded
+12-18 10:00:33.504 W/sed     (10232): type=1400 audit(0.0:11580): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libc.so.6" dev="dm-46" ino=755601 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:33.504 W/sed     (10232): type=1400 audit(0.0:11581): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2" dev="dm-46" ino=755664 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:33.504 W/libproot.so( 8742): type=1400 audit(0.0:11582): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:33.504 W/libproot.so( 8742): type=1400 audit(0.0:11583): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:34.508 W/sed     (10392): type=1400 audit(0.0:13052): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libc.so.6" dev="dm-46" ino=755601 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:34.508 W/sed     (10392): type=1400 audit(0.0:13053): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libpcre2-8.so.0.11.2" dev="dm-46" ino=755664 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:34.485 W/audit   (    0): audit_lost=12735 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:34.486 E/audit   (    0): rate limit exceeded
+12-18 10:00:34.508 W/libproot.so( 8742): type=1400 audit(0.0:13054): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:34.508 W/libproot.so( 8742): type=1400 audit(0.0:13055): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:34.508 W/libproot.so( 8742): type=1400 audit(0.0:13056): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:34.568 D/EGL_emulation( 8310): app_time_stats: avg=499.87ms min=498.93ms max=500.88ms count=3
+12-18 10:00:34.780 D/FileUtils(  596): Rounded bytes from 2592718848 to 4000000000
+12-18 10:00:35.313 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:35.520 W/libproot.so( 8742): type=1400 audit(0.0:14507): avc:  granted  { execute } for  name="basename" dev="dm-46" ino=754910 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:35.499 W/audit   (    0): audit_lost=14185 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:35.520 W/libproot.so( 8742): type=1400 audit(0.0:14508): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:35.520 W/update-ca-certi(10551): type=1400 audit(0.0:14509): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:35.520 W/update-ca-certi(10551): type=1400 audit(0.0:14510): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:35.520 W/libproot-loader(10551): type=1400 audit(0.0:14511): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:35.507 E/audit   (    0): rate limit exceeded
+12-18 10:00:35.568 D/EGL_emulation( 8310): app_time_stats: avg=500.06ms min=498.23ms max=501.90ms count=2
+12-18 10:00:36.524 W/test    (10685): type=1400 audit(0.0:15682): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libc.so.6" dev="dm-46" ino=755601 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:36.528 W/libproot.so( 8742): type=1400 audit(0.0:15683): avc:  granted  { execute } for  name="test" dev="dm-46" ino=755125 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:36.528 W/libproot.so( 8742): type=1400 audit(0.0:15684): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:36.507 W/audit   (    0): audit_lost=15355 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:36.509 E/audit   (    0): rate limit exceeded
+12-18 10:00:36.528 W/find    (10686): type=1400 audit(0.0:15685): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:36.528 W/find    (10686): type=1400 audit(0.0:15686): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:37.068 D/EGL_emulation( 8310): app_time_stats: avg=499.72ms min=499.18ms max=500.66ms count=3
+12-18 10:00:37.616 W/libproot.so( 8742): type=1400 audit(0.0:16445): avc:  granted  { execute } for  name="chmod" dev="dm-46" ino=754921 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:37.593 W/audit   (    0): audit_lost=16113 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:37.594 E/audit   (    0): rate limit exceeded
+12-18 10:00:37.616 W/libproot.so( 8742): type=1400 audit(0.0:16446): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:37.616 W/update-ca-certi(10781): type=1400 audit(0.0:16447): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:37.616 W/update-ca-certi(10781): type=1400 audit(0.0:16448): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:37.616 W/libproot-loader(10781): type=1400 audit(0.0:16449): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:38.316 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:38.568 D/EGL_emulation( 8310): app_time_stats: avg=499.69ms min=497.41ms max=502.42ms count=3
+12-18 10:00:38.620 W/libproot.so( 8742): type=1400 audit(0.0:17737): avc:  granted  { execute } for  name="basename" dev="dm-46" ino=754910 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:38.599 W/audit   (    0): audit_lost=17400 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:38.601 E/audit   (    0): rate limit exceeded
+12-18 10:00:38.620 W/libproot.so( 8742): type=1400 audit(0.0:17738): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:38.620 W/update-ca-certi(10923): type=1400 audit(0.0:17739): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:38.620 W/update-ca-certi(10923): type=1400 audit(0.0:17740): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:38.620 W/libproot-loader(10923): type=1400 audit(0.0:17741): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:39.624 W/libproot.so( 8742): type=1400 audit(0.0:19163): avc:  granted  { execute } for  name="basename" dev="dm-46" ino=754910 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:39.624 W/libproot.so( 8742): type=1400 audit(0.0:19164): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:39.624 W/update-ca-certi(11078): type=1400 audit(0.0:19165): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:39.604 W/audit   (    0): audit_lost=18821 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:39.605 E/audit   (    0): rate limit exceeded
+12-18 10:00:39.624 W/update-ca-certi(11078): type=1400 audit(0.0:19166): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:39.624 W/libproot-loader(11078): type=1400 audit(0.0:19167): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:40.066 D/EGL_emulation( 8310): app_time_stats: avg=499.22ms min=498.64ms max=499.67ms count=3
+12-18 10:00:40.632 W/libproot.so( 8742): type=1400 audit(0.0:20658): avc:  granted  { execute } for  name="readlink" dev="dm-46" ino=755077 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:40.610 W/audit   (    0): audit_lost=20311 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:40.611 E/audit   (    0): rate limit exceeded
+12-18 10:00:40.632 W/libproot.so( 8742): type=1400 audit(0.0:20659): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:40.632 W/update-ca-certi(11240): type=1400 audit(0.0:20660): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:40.632 W/update-ca-certi(11240): type=1400 audit(0.0:20661): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:40.632 W/libproot-loader(11240): type=1400 audit(0.0:20662): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:41.067 D/EGL_emulation( 8310): app_time_stats: avg=500.74ms min=500.27ms max=501.21ms count=2
+12-18 10:00:41.319 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:41.640 W/libproot.so( 8742): type=1400 audit(0.0:22138): avc:  granted  { execute } for  name="sed" dev="dm-46" ino=755094 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:41.640 W/libproot.so( 8742): type=1400 audit(0.0:22139): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:41.617 W/audit   (    0): audit_lost=21786 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:41.619 E/audit   (    0): rate limit exceeded
+12-18 10:00:41.640 W/update-ca-certi(11401): type=1400 audit(0.0:22140): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:41.640 W/update-ca-certi(11401): type=1400 audit(0.0:22141): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:41.640 W/libproot-loader(11401): type=1400 audit(0.0:22142): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:42.568 D/EGL_emulation( 8310): app_time_stats: avg=500.23ms min=497.79ms max=502.04ms count=3
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): P004_APT exit=0 tail=4 (2:4.0.2-3) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Setting up libncursesw6:amd64 (6.4-4) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Setting up procps (2:4.0.2-3) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Setting up openssl (3.0.22-1~deb12u2) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Setting up ca-certificates (20250419~deb12u2) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Updating certificates in /etc/ssl/certs...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): 148 added, 0 removed; done.
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Processing triggers for libc-bin (2.36-9+deb12u14) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Processing triggers for ca-certificates (20250419~deb12u2) ...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Updating certificates in /etc/ssl/certs...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): 0 added, 0 removed; done.
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): Running hooks in /etc/ca-certificates/update.d...
+12-18 10:00:42.677 I/S10_PROOT_SPIKE( 8706): done.
+12-18 10:00:42.700 W/roidJUnitRunner(11553): type=1400 audit(0.0:23512): avc:  granted  { execute } for  name="libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:42.700 W/roidJUnitRunner(11553): type=1400 audit(0.0:23513): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:42.676 W/audit   (    0): audit_lost=23155 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:42.678 E/audit   (    0): rate limit exceeded
+12-18 10:00:42.700 W/libproot.so(11553): type=1400 audit(0.0:23514): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so" dev="dm-46" ino=754678 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:42.700 W/libproot.so(11553): type=1400 audit(0.0:23515): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:42.700 W/libproot.so(11553): type=1400 audit(0.0:23516): avc:  denied  { search } for  name="tests" dev="dm-46" ino=458756 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:shell_test_data_file:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.067 D/EGL_emulation( 8310): app_time_stats: avg=499.54ms min=498.80ms max=500.06ms count=3
+12-18 10:00:44.321 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:44.336 W/libproot.so(11553): type=1400 audit(0.0:23580): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.312 W/audit   (    0): audit_lost=23218 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:44.313 E/audit   (    0): rate limit exceeded
+12-18 10:00:44.336 W/libproot.so(11553): type=1400 audit(0.0:23581): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.336 W/libproot.so(11553): type=1400 audit(0.0:23582): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.336 W/libproot.so(11553): type=1400 audit(0.0:23583): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.336 W/libproot.so(11553): type=1400 audit(0.0:23584): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:44.528 W/CpuMonitorService(  596): Current CPU frequency (4729081) is greater than maximum CPU frequency (2) for policy ID (1). Skipping CPU frequency policy
+12-18 10:00:44.528 W/CpuMonitorService(  596): Current CPU frequency (4728127) is greater than maximum CPU frequency (2) for policy ID (3). Skipping CPU frequency policy
+12-18 10:00:45.068 D/EGL_emulation( 8310): app_time_stats: avg=500.40ms min=495.86ms max=504.94ms count=2
+12-18 10:00:45.340 W/libproot.so(11553): type=1400 audit(0.0:26820): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:45.319 W/audit   (    0): audit_lost=26453 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:45.340 W/libproot.so(11553): type=1400 audit(0.0:26821): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:45.340 W/libproot.so(11553): type=1400 audit(0.0:26822): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:45.321 E/audit   (    0): rate limit exceeded
+12-18 10:00:45.340 W/libproot.so(11553): type=1400 audit(0.0:26823): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:45.340 W/libproot.so(11553): type=1400 audit(0.0:26824): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.344 W/libproot.so(11553): type=1400 audit(0.0:28218): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.344 W/libproot.so(11553): type=1400 audit(0.0:28219): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.321 W/audit   (    0): audit_lost=27846 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:46.323 E/audit   (    0): rate limit exceeded
+12-18 10:00:46.344 W/libproot.so(11553): type=1400 audit(0.0:28220): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.344 W/libproot.so(11553): type=1400 audit(0.0:28221): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.344 W/libproot.so(11553): type=1400 audit(0.0:28222): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:46.567 D/EGL_emulation( 8310): app_time_stats: avg=499.60ms min=498.66ms max=500.82ms count=3
+12-18 10:00:47.323 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:47.348 W/libproot.so(11553): type=1400 audit(0.0:29820): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:47.348 W/libproot.so(11553): type=1400 audit(0.0:29821): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:47.324 W/audit   (    0): audit_lost=29443 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:47.326 E/audit   (    0): rate limit exceeded
+12-18 10:00:47.348 W/libproot.so(11553): type=1400 audit(0.0:29822): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:47.348 W/libproot.so(11553): type=1400 audit(0.0:29823): avc:  denied  { setattr } for  name="fd" dev="proc" ino=114220 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:47.348 W/libproot.so(11553): type=1400 audit(0.0:29824): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:47.568 D/EGL_emulation( 8310): app_time_stats: avg=500.53ms min=500.34ms max=500.73ms count=2
+12-18 10:00:48.569 D/EGL_emulation( 8310): app_time_stats: avg=500.47ms min=498.88ms max=502.06ms count=2
+12-18 10:00:49.180 W/libproot.so(11553): type=1400 audit(0.0:30376): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:49.180 W/libproot.so(11553): type=1400 audit(0.0:30377): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:49.156 W/audit   (    0): audit_lost=29994 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:49.157 E/audit   (    0): rate limit exceeded
+12-18 10:00:49.180 W/libproot.so(11553): type=1400 audit(0.0:30378): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116059 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:49.180 W/libproot.so(11553): type=1400 audit(0.0:30379): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116059 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:49.180 W/libproot.so(11553): type=1400 audit(0.0:30380): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:49.781 D/FileUtils(  596): Rounded bytes from 2592718848 to 4000000000
+12-18 10:00:50.067 D/EGL_emulation( 8310): app_time_stats: avg=499.54ms min=498.67ms max=501.16ms count=3
+12-18 10:00:50.325 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:50.720 W/libproot.so(11553): type=1400 audit(0.0:30382): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:50.720 W/libproot.so(11553): type=1400 audit(0.0:30383): avc:  denied  { setattr } for  name="online" dev="sysfs" ino=40 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:50.720 W/libproot.so(11553): type=1400 audit(0.0:30384): avc:  denied  { setattr } for  name="online" dev="sysfs" ino=40 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs_devices_system_cpu:s0 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:50.720 W/libproot.so(11553): type=1400 audit(0.0:30385): avc:  denied  { setattr } for  name="/" dev="sysfs" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:sysfs:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:51.344 I/netd    (  397): tetherGetStats() -> {[]} <4.08ms>
+12-18 10:00:51.351 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:00:51.568 D/EGL_emulation( 8310): app_time_stats: avg=500.19ms min=495.87ms max=503.92ms count=3
+12-18 10:00:51.851 I/BistoHotwordHelper( 1409): (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+12-18 10:00:52.696 W/libproot.so(11553): type=1400 audit(0.0:30386): avc:  denied  { setattr } for  name="vm" dev="proc" ino=116062 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:52.696 W/libproot.so(11553): type=1400 audit(0.0:30387): avc:  denied  { setattr } for  name="sys" dev="proc" ino=4026531856 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:52.696 W/libproot.so(11553): type=1400 audit(0.0:30388): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:52.704 W/sh      (11556): type=1400 audit(0.0:30389): avc:  granted  { execute } for  name="pnpm.cjs" dev="dm-46" ino=108336 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:52.704 W/libproot.so(11553): type=1400 audit(0.0:30390): avc:  granted  { execute } for  name="pnpm.cjs" dev="dm-46" ino=108336 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:52.680 W/audit   (    0): audit_lost=29995 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:52.682 E/audit   (    0): rate limit exceeded
+12-18 10:00:52.704 W/libproot.so(11553): type=1400 audit(0.0:30391): avc:  granted  { execute } for  name="env" dev="dm-46" ino=754968 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:00:52.860 I/netd    (  397): tetherGetStats() -> {[]} <0.20ms>
+12-18 10:00:52.865 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:00:52.866 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.27ms>
+12-18 10:00:52.866 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.23ms>
+12-18 10:00:53.066 D/EGL_emulation( 8310): app_time_stats: avg=499.16ms min=497.53ms max=501.30ms count=3
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): P004_NODE_PNPM exit=0 out=v22.14.0
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): added 1 package in 5s
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): npm notice
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): npm notice New major version of npm available! 10.9.2 -> 12.2.3
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): npm notice To update run: npm install -g npm@12.2.3
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): npm notice
+12-18 10:00:53.102 I/S10_PROOT_SPIKE( 8706): 9.15.4
+12-18 10:00:53.326 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:54.071 D/EGL_emulation( 8310): app_time_stats: avg=502.51ms min=501.53ms max=503.50ms count=2
+12-18 10:00:54.872 W/libproot.so(11597): type=1400 audit(0.0:30586): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:54.872 W/libproot.so(11597): type=1400 audit(0.0:30587): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:54.853 W/audit   (    0): audit_lost=30189 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:54.854 E/audit   (    0): rate limit exceeded
+12-18 10:00:54.876 W/libproot.so(11597): type=1400 audit(0.0:30588): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116262 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:54.876 W/libproot.so(11597): type=1400 audit(0.0:30589): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116262 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:54.876 W/libproot.so(11597): type=1400 audit(0.0:30590): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:55.535 I/netd    (  397): tetherGetStats() -> {[]} <0.19ms>
+12-18 10:00:55.539 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.04ms>
+12-18 10:00:55.566 D/EGL_emulation( 8310): app_time_stats: avg=498.25ms min=495.91ms max=500.00ms count=3
+12-18 10:00:56.330 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:56.575 D/EGL_emulation( 8310): app_time_stats: avg=504.37ms min=497.96ms max=510.77ms count=2
+12-18 10:00:57.356 W/libproot.so(11597): type=1400 audit(0.0:30638): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:57.335 W/audit   (    0): audit_lost=30236 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:00:57.346 E/audit   (    0): rate limit exceeded
+12-18 10:00:57.356 W/libproot.so(11597): type=1400 audit(0.0:30639): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:57.356 W/libproot.so(11597): type=1400 audit(0.0:30640): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116788 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:57.356 W/libproot.so(11597): type=1400 audit(0.0:30641): avc:  denied  { setattr } for  name="cgroup" dev="proc" ino=116788 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:57.356 W/libproot.so(11597): type=1400 audit(0.0:30642): avc:  denied  { setattr } for  name="/" dev="proc" ino=1 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:proc:s0 tclass=dir permissive=0 app=dev.androidcode.app.sideload
+12-18 10:00:57.731 I/netd    (  397): tetherGetStats() -> {[]} <0.43ms>
+12-18 10:00:57.737 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:00:57.740 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.27ms>
+12-18 10:00:57.741 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.38ms>
+12-18 10:00:58.072 D/EGL_emulation( 8310): app_time_stats: avg=498.83ms min=492.20ms max=505.69ms count=3
+12-18 10:00:59.172 I/netd    (  397): tetherGetStats() -> {[]} <0.70ms>
+12-18 10:00:59.178 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.04ms>
+12-18 10:00:59.332 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:00:59.568 D/EGL_emulation( 8310): app_time_stats: avg=498.73ms min=496.38ms max=500.45ms count=3
+12-18 10:01:00.003 I/AiAiEcho( 1399): Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-18 10:01:00.003 I/AiAiEcho( 1399): EchoTargets: 
+12-18 10:01:00.003 I/AiAiEcho( 1399): Filtered by AiAi flag check: 
+12-18 10:01:00.003 I/AiAiEcho( 1399): [CONTEXT ratelimit_period="10 SECONDS" ]
+12-18 10:01:00.003 I/AiAiEcho( 1399): Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-18 10:01:00.004 I/AiAiEcho( 1399): #remoteViewsTwiddler: feature disabled.
+12-18 10:01:00.004 I/AiAiEcho( 1399): Predicting[0]:  [CONTEXT sampling_count=5 ]
+12-18 10:01:00.004 I/AiAiEcho( 1399): EchoTargets: 
+12-18 10:01:00.004 I/AiAiEcho( 1399): Filtered by AiAi flag check: 
+12-18 10:01:00.004 I/AiAiEcho( 1399): [CONTEXT ratelimit_period="10 SECONDS" ]
+12-18 10:01:00.004 I/AiAiEcho( 1399): Ranked targets strategy: SORT, count: 0, ranking metadata:  [CONTEXT ratelimit_period="10 SECONDS" ]
+12-18 10:01:00.004 I/AiAiEcho( 1399): #remoteViewsTwiddler: feature disabled.
+12-18 10:01:00.004 I/AiAiEcho( 1399): #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+12-18 10:01:00.004 I/AiAiEcho( 1399): #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+12-18 10:01:00.005 D/SsBaseTemplateCard( 1245): No text view can be set up
+12-18 10:01:00.005 D/SsBaseTemplateCard( 1245): Passed-in item info is null
+12-18 10:01:00.005 D/SsBaseTemplateCard( 1245): Passed-in item info is null
+12-18 10:01:00.005 D/SsBaseTemplateCard( 1245): Passed-in item info is null
+12-18 10:01:00.005 I/SsBaseTemplateCard( 1245): Secondary card pane is null
+12-18 10:01:00.009 W/PageIndicator(  831): Total number of pages invalid: 0. Assuming 1 page.
+12-18 10:01:00.013 D/EGL_emulation(  831): app_time_stats: avg=59998.41ms min=59998.41ms max=59998.41ms count=1
+12-18 10:01:00.372 W/BatteryExternalStatsWorker(  596): error reading Bluetooth stats: 11
+12-18 10:01:01.077 D/EGL_emulation( 8310): app_time_stats: avg=503.05ms min=498.56ms max=511.37ms count=3
+12-18 10:01:01.751 I/netd    (  397): tetherGetStats() -> {[]} <0.22ms>
+12-18 10:01:01.754 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.05ms>
+12-18 10:01:01.756 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.25ms>
+12-18 10:01:01.756 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.20ms>
+12-18 10:01:02.334 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:01:02.567 D/EGL_emulation( 8310): app_time_stats: avg=496.40ms min=492.25ms max=499.80ms count=3
+12-18 10:01:02.628 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.628 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.628 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.628 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.628 I/BugleRcsEngine( 1425): Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=57 ]
+12-18 10:01:02.628 I/BugleRcsEngine( 1425): handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[09f86ba6-6d59]>Handler" thread_id=63 ]
+12-18 10:01:02.629 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.631 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.631 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:02.633 I/ChimeraSrvcProxy( 1032): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-18 10:01:02.633 W/.gms.persistent( 1032): Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-18 10:01:02.638 I/BugleRcsEngine( 1425): No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-18 10:01:03.012 W/node    (11602): type=1400 audit(0.0:30730): avc:  denied  { ioctl } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/bench_ws/node_modules/.pnpm/postcss@8.5.35/node_modules/postcss_tmp_11602/LICENSE" dev="dm-46" ino=115350 ioctlcmd=0x9409 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:01:03.020 W/node    (11602): type=1400 audit(0.0:30731): avc:  denied  { ioctl } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/bench_ws/node_modules/.pnpm/vite@6.0.11/node_modules/vite_tmp_11602/bin/openChrome.applescript" dev="dm-46" ino=115347 ioctlcmd=0x9409 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:01:03.060 W/node    (11602): type=1400 audit(0.0:30732): avc:  denied  { ioctl } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/bench_ws/node_modules/.pnpm/picocolors@1.1.1/node_modules/picocolors_tmp_11602/LICENSE" dev="dm-46" ino=115702 ioctlcmd=0x9409 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:01:03.072 W/node    (11602): type=1400 audit(0.0:30733): avc:  denied  { ioctl } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/bench_ws/node_modules/.pnpm/esbuild@0.24.2/node_modules/esbuild_tmp_11602/bin/esbuild" dev="dm-46" ino=115688 ioctlcmd=0x9409 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:01:03.156 W/libproot.so(11597): type=1400 audit(0.0:30734): avc:  granted  { execute } for  name="dash" dev="dm-46" ino=754934 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:03.133 W/audit   (    0): audit_lost=30323 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:01:03.134 E/audit   (    0): rate limit exceeded
+12-18 10:01:03.569 D/EGL_emulation( 8310): app_time_stats: avg=500.91ms min=500.67ms max=501.15ms count=2
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): P004_PNPM_LINK2SYMLINK exit=0 ms=10505 tail=nloaded 14, added 0
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): Packages: +14
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): ++++++++++++++
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): Progress: resolved 63, reused 0, downloaded 14, added 14, done
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): dependencies:
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): + react 19.0.0 (19.3.1 is available)
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): + react-dom 19.0.0 (19.3.1 is available)
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): devDependencies:
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): + vite 6.0.11 (8.4.4 is available)
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:03.608 I/S10_PROOT_SPIKE( 8706): Done in 10.3s
+12-18 10:01:04.032 W/sh      (11631): type=1400 audit(0.0:30840): avc:  granted  { execute } for  name="pnpm.cjs" dev="dm-46" ino=108336 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:04.032 W/libproot.so(11628): type=1400 audit(0.0:30841): avc:  granted  { execute } for  name="pnpm.cjs" dev="dm-46" ino=108336 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:04.032 W/libproot.so(11628): type=1400 audit(0.0:30842): avc:  granted  { execute } for  name="env" dev="dm-46" ino=754968 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:04.032 W/libproot.so(11628): type=1400 audit(0.0:30843): avc:  granted  { execute } for  name="env" dev="dm-46" ino=754968 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:04.032 W/libproot.so(11628): type=1400 audit(0.0:30844): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:04.250 W/audit   (    0): audit_lost=30485 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:01:04.250 E/audit   (    0): rate limit exceeded
+12-18 10:01:04.783 D/FileUtils(  596): Rounded bytes from 2592718848 to 4000000000
+12-18 10:01:05.040 W/node    (11633): type=1400 audit(0.0:31072): avc:  denied  { ioctl } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/bench_ws/node_modules/.pnpm/esbuild@0.24.2/node_modules/esbuild_tmp_11633/bin/esbuild" dev="dm-46" ino=114859 ioctlcmd=0x9409 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file permissive=0 app=dev.androidcode.app.sideload
+12-18 10:01:05.069 D/EGL_emulation( 8310): app_time_stats: avg=499.95ms min=499.03ms max=501.40ms count=3
+12-18 10:01:05.336 D/TrafficStats( 8310): tagSocket(210) with statsTag=0xffffffff, statsUid=-1
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:05.632 I/BugleRcsEngine( 1425): handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[09f86ba6-6d59]>Handler" thread_id=63 ]
+12-18 10:01:05.633 I/BugleRcsEngine( 1425): Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=57 ]
+12-18 10:01:05.636 I/ChimeraSrvcProxy( 1032): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-18 10:01:05.636 W/.gms.persistent( 1032): Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-18 10:01:05.636 I/BugleRcsEngine( 1425): No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-18 10:01:06.072 D/EGL_emulation( 8310): app_time_stats: avg=501.54ms min=501.21ms max=501.87ms count=2
+12-18 10:01:06.619 I/netd    (  397): tetherGetStats() -> {[]} <0.19ms>
+12-18 10:01:06.627 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.06ms>
+12-18 10:01:07.567 D/EGL_emulation( 8310): app_time_stats: avg=498.35ms min=495.75ms max=499.73ms count=3
+12-18 10:01:08.340 D/TrafficStats( 8310): tagSocket(122) with statsTag=0xffffffff, statsUid=-1
+12-18 10:01:08.568 D/EGL_emulation( 8310): app_time_stats: avg=500.57ms min=498.18ms max=502.95ms count=2
+12-18 10:01:10.067 D/EGL_emulation( 8310): app_time_stats: avg=499.62ms min=497.29ms max=501.12ms count=3
+12-18 10:01:11.069 D/EGL_emulation( 8310): app_time_stats: avg=500.66ms min=499.00ms max=502.32ms count=2
+12-18 10:01:11.342 D/TrafficStats( 8310): tagSocket(123) with statsTag=0xffffffff, statsUid=-1
+12-18 10:01:11.642 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.642 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.642 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.642 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.642 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.643 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.643 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.643 W/IPCThreadState(  596): Sending oneway calls to frozen process.
+12-18 10:01:11.643 I/ChimeraSrvcProxy( 1032): NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-18 10:01:11.643 W/.gms.persistent( 1032): Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-18 10:01:11.643 I/BugleRcsEngine( 1425): handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[09f86ba6-6d59]>Handler" thread_id=63 ]
+12-18 10:01:11.643 I/BugleRcsEngine( 1425): Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=57 ]
+12-18 10:01:11.636 W/libproot.so(11628): type=1400 audit(0.0:31073): avc:  granted  { execute } for  name="dash" dev="dm-46" ino=754934 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.636 W/libproot.so(11628): type=1400 audit(0.0:31074): avc:  granted  { execute } for  name="ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.636 W/node    (11647): type=1400 audit(0.0:31075): avc:  granted  { execute } for  name="libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.648 I/BugleRcsEngine( 1425): No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=63 ]
+12-18 10:01:11.636 W/node    (11647): type=1400 audit(0.0:31076): avc:  granted  { execute_no_trans } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.640 W/libproot-loader(11647): type=1400 audit(0.0:31077): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot-loader.so" dev="dm-46" ino=754679 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.640 W/libproot-loader(11647): type=1400 audit(0.0:31078): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/bin/dash" dev="dm-46" ino=754934 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.624 W/audit   (    0): audit_lost=30655 audit_rate_limit=5 audit_backlog_limit=64
+12-18 10:01:11.626 E/audit   (    0): rate limit exceeded
+12-18 10:01:11.640 W/libproot-loader(11647): type=1400 audit(0.0:31079): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2" dev="dm-46" ino=755583 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.644 W/sh      (11647): type=1400 audit(0.0:31080): avc:  granted  { execute } for  path="/data/user/0/dev.androidcode.app.sideload/files/spike_proot/rootfs/usr/lib/x86_64-linux-gnu/libc.so.6" dev="dm-46" ino=755601 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.648 W/libproot.so(11628): type=1400 audit(0.0:31081): avc:  granted  { execute } for  name="node" dev="dm-46" ino=771261 scontext=u:r:untrusted_app_27:s0:c229,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c229,c256,c512,c768 tclass=file app=dev.androidcode.app.sideload
+12-18 10:01:11.716 I/netd    (  397): tetherGetStats() -> {[]} <0.16ms>
+12-18 10:01:11.719 I/netd    (  397): bandwidthSetGlobalAlert(2097152) <0.04ms>
+12-18 10:01:11.720 I/netd    (  397): bandwidthRemoveInterfaceQuota(eth0) <0.24ms>
+12-18 10:01:11.721 I/netd    (  397): bandwidthSetInterfaceQuota(eth0, 9223372036854775807) <0.20ms>
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): P004_PNPM_COPY exit=0 ms=8271 tail= 7
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): Progress: resolved 14, reused 0, downloaded 8, added 7
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): Progress: resolved 14, reused 0, downloaded 12, added 12
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): Progress: resolved 14, reused 0, downloaded 14, added 14, done
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): dependencies:
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): + react 19.0.0
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): + react-dom 19.0.0
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): devDependencies:
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): + vite 6.0.11
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): 
+12-18 10:01:11.878 I/S10_PROOT_SPIKE( 8706): Done in 7.7s
+12-18 10:01:11.879 I/S10_PROOT_SPIKE( 8706): P0_04_RESULT={"scope":"Android_15_API35_pagesize4096_x86_64","model":"sdk_gphone64_x86_64","uid":10229,"pid":8706,"usedNoSeccomp":false,"prootVersionExit":0,"aptExit":0,"nodePnpmExit":0,"pnpmLink2SymlinkExit":0,"pnpmLink2SymlinkMs":10505,"pnpmCopyExit":0,"pnpmCopyMs":8271}
+12-18 10:01:11.880 I/TestRunner( 8706): finished: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-18 10:01:11.882 I/TestRunner( 8706): run finished: 1 tests, 0 failed, 0 ignored
+12-18 10:01:11.891 I/ActivityManager(  596): Force stopping dev.androidcode.app.sideload appid=10229 user=0: finished inst
+12-18 10:01:11.892 I/app_process( 8667): System.exit called, status: 0
+12-18 10:01:11.892 I/AndroidRuntime( 8667): VM exiting with result code 0.
+12-18 10:01:11.894 E/ActivityManager(  596): Unable to freeze binder for 8706: -11
+12-18 10:01:11.895 I/ActivityManager(  596): Killing 8706:dev.androidcode.app.sideload/u0a229 (adj 0): stop dev.androidcode.app.sideload due to finished inst
+12-18 10:01:11.864 I/binder  (    0): 596:3904 ioctl 400c620e 7767e04fc354 returned -11
+12-18 10:01:11.865 I/binder  (    0): 596:3904 ioctl 400c620e 7767e04fc354 returned -11
+12-18 10:01:11.896 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:01:11.896 D/DisplayManagerService(  596): Drop pending events for gone uid 10229
+12-18 10:01:11.896 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:01:11.896 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={10229} in 1ms
+12-18 10:01:11.897 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-18 10:01:11.897 D/InetDiagMessage(  596): Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-18 10:01:11.897 D/InetDiagMessage(  596): Destroyed live tcp sockets for uids={20229} in 1ms
+12-18 10:01:11.902 I/ActivityManager(  596):   Force stopping service ServiceRecord{4b7c8fa u0 dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService c:dev.androidcode.app.sideload}
+12-18 10:01:11.907 I/adbd    (  478): Remote process closed the socket (on MSG_PEEK)
+12-18 10:01:11.907 I/Zygote  (  398): Process 8706 exited due to signal 9 (Killed)
+12-18 10:01:11.878 I/binder  (    0): release 8706:8723 transaction 867135 out, still active
+12-18 10:01:11.879 I/binder  (    0): undelivered TRANSACTION_COMPLETE
+12-18 10:01:11.907 V/ActivityManager(  596): Got obituary of 8706:dev.androidcode.app.sideload
+12-18 10:01:11.910 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTube/YouTube.apk' with 1 weak references
+12-18 10:01:11.880 I/binder  (    0): 3904:596 reply target not found
+12-18 10:01:11.881 I/binder  (    0): 596:3904 transaction reply to 0:0 failed 867159/29189/0, size 4-0 line 3273
+12-18 10:01:11.881 I/binder  (    0): send failed reply for transaction 867135, target dead
+12-18 10:01:11.911 I/libprocessgroup(  596): Removed cgroup /sys/fs/cgroup/uid_10229/pid_8706
+12-18 10:01:11.911 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationCorner/DisplayCutoutEmulationCornerOverlay.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.extservices/priv-app/GoogleExtServices@350820300/GoogleExtServices.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationDouble/DisplayCutoutEmulationDoubleOverlay.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TelephonyProvider/TelephonyProvider.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/TelephonyProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DynamicSystemInstallationService/DynamicSystemInstallationService.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/Velvet/Velvet.apk' with 1 weak references
+12-18 10:01:11.912 I/netd    (  397): tetherGetStats() -> {[]} <0.41ms>
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CalendarProvider/CalendarProvider.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleOneTimeInitializer/GoogleOneTimeInitializer.apk' with 1 weak references
+12-18 10:01:11.912 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/GoogleExtShared/GoogleExtShared.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ExternalStorageProvider/ExternalStorageProvider.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/HTMLViewer/HTMLViewer.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CompanionDeviceManager/CompanionDeviceManager.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProvider/DownloadProvider.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PrebuiltBugle/PrebuiltBugle.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/SoundPickerPrebuilt/SoundPickerPrebuilt.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.mediaprovider/priv-app/MediaProviderGoogle@350820300/MediaProviderGoogle.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SafetyHubPrebuilt/SafetyHubPrebuilt.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DownloadProviderUi/DownloadProviderUi.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.wifi/app/OsuLoginGoogle@350820300/OsuLoginGoogle.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/PacProcessor/PacProcessor.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/SimAppDialog/SimAppDialog.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/SimAppDialog__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.913 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.adservices/priv-app/AdServicesApkGoogle@350820260/AdServicesApkGoogle.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~J-gwbdqEL4a9-dAnuJiqEg==/dev.androidcode.app-PQddX1t9XjKIqhJfcZGkAg==/base.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationHole/DisplayCutoutEmulationHoleOverlay.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationTall/DisplayCutoutEmulationTallOverlay.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CertInstaller/CertInstaller.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/talkback/talkback.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/EmulatorTalkBackOverlay/EmulatorTalkBackOverlay.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarMode3Button/NavigationBarMode3ButtonOverlay.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Camera2/Camera2.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/EasterEgg/EasterEgg.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MtpService/MtpService.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.nfcservices/priv-app/NfcNciApexGoogle@AE3A.240806.043/NfcNciApexGoogle.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/Stk/Stk.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltDeskClockGoogle/PrebuiltDeskClockGoogle.apk' with 1 weak references
+12-18 10:01:11.914 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarMode2Button/NavigationBarMode2ButtonOverlay.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/DevicePersonalizationPrebuiltPixel2021-aiai_20240329.00_RC16/DevicePersonalizationPrebuiltPixel2021-aiai_20240329.00_RC16.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGmail/PrebuiltGmail.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.permission/priv-app/GooglePermissionController@350820360/GooglePermissionController.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/GooglePermissionControllerOverlay.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.btservices/app/BluetoothGoogle@342010060/BluetoothGoogle.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/SettingsProvider/SettingsProvider.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/LargeScreenSettingsProviderOverlay.apk' with 1 weak references
+12-18 10:01:11.915 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/PrintSpooler/PrintSpooler.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BasicDreams/BasicDreams.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02/DeviceIntelligenceNetworkPrebuilt-astrea_20240329.00_RC02.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/InputDevices/InputDevices.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.devicelock/priv-app/DeviceLockControllerGoogle@AE3A.240806.043/DeviceLockControllerGoogle.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleDialer/GoogleDialer.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/BuiltInPrintService/BuiltInPrintService.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/BuiltInPrintService__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CaptivePortalLoginGoogle/CaptivePortalLoginGoogle.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/MusicFX/MusicFX.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Drive/Drive.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Maps/Maps.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/ModuleMetadataGoogle/ModuleMetadataGoogle.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationEmu01/DisplayCutoutEmulationEmu01Overlay.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/AvatarPickerGoogle/AvatarPickerGoogle.apk' with 1 weak references
+12-18 10:01:11.916 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/MarkupGoogle_v2/MarkupGoogle_v2.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/NetworkStackGoogle/NetworkStackGoogle.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.rkpd/priv-app/rkpdapp.google@350820300/rkpdapp.google.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleContacts/GoogleContacts.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Telecom/Telecom.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/Telecom__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/KeyChain/KeyChain.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~ZQ_VrQkm6T_AfW_0KdmQZw==/com.android.chrome-8M1ksXtqNrEfuWF8GBzZPQ==/Chrome.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~IBvgLO-xYjCPGsr3b_LTLQ==/com.google.android.trichromelibrary_636771938-JhrW_ROaAdZjEg2GTpvsBA==/TrichromeLibrary.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PixelThemesStub/PixelThemesStub.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/GoogleServicesFramework/GoogleServicesFramework.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TagGoogle/TagGoogle.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/GoogleTTS/GoogleTTS.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~Ys8K6Gqe2LJGuwmpq8r83A==/dev.androidcode.app.sideload-SX_DeOgN3yPLZE-FezsbFQ==/base.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CallLogBackup/CallLogBackup.apk' with 1 weak references
+12-18 10:01:11.917 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/PartnerSetupPrebuilt/PartnerSetupPrebuilt.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CameraExtensionsProxy/CameraExtensionsProxy.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/NexusWallpapersStubPrebuilt2018/NexusWallpapersStubPrebuilt2018.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/NexusLauncherRelease/NexusLauncherRelease.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/CarrierDefaultApp/CarrierDefaultApp.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/CredentialManager/CredentialManager.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/FontNotoSerifSource/FontNotoSerifSourceOverlay.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DeviceAsWebcam/DeviceAsWebcam.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ProxyHandler/ProxyHandler.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.permission/priv-app/GoogleSafetyCenterResources@350820360/GoogleSafetyCenterResources.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/DisplayCutoutEmulationWaterfall/DisplayCutoutEmulationWaterfallOverlay.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/IntentResolver/IntentResolver.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/TransparentNavigationBar/TransparentNavigationBarOverlay.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/E2eeContactKeysProvider/E2eeContactKeysProvider.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.tethering/priv-app/ServiceConnectivityResourcesGoogle@350820300/ServiceConnectivityResourcesGoogle.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/goldfish_overlay_connectivity_google.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/GoogleFeedback/GoogleFeedback.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/GooglePrintRecommendationService/GooglePrintRecommendationService.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/Photos/Photos.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/CalendarGooglePrebuilt/CalendarGooglePrebuilt.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ManagedProvisioning/ManagedProvisioning.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/SoundPicker/SoundPicker.apk' with 1 weak references
+12-18 10:01:11.918 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DocumentsUIGoogle/DocumentsUIGoogle.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleTelemetryTvp/PrebuiltGoogleTelemetryTvp.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/MultiDisplayProvider/MultiDisplayProvider.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/DeviceDiagnostics/DeviceDiagnostics.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/DeviceDiagnostics__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NotesRoleEnabled/NotesRoleEnabledOverlay.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/LiveWallpapersPicker/LiveWallpapersPicker.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/PrebuiltGoogleAdservicesTvp/PrebuiltGoogleAdservicesTvp.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.healthfitness/priv-app/HealthConnectControllerGoogle@350820300/HealthConnectControllerGoogle.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/KidsSupervisionStub/KidsSupervisionStub.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/StorageManager/StorageManager.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/StorageManager__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BookmarkProvider/BookmarkProvider.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/SettingsGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/SettingsIntelligenceGooglePrebuilt/SettingsIntelligenceGooglePrebuilt.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.uwb/priv-app/ServiceUwbResourcesGoogle@350820300/ServiceUwbResourcesGoogle.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.wifi/priv-app/ServiceWifiResourcesGoogle@350820300/ServiceWifiResourcesGoogle.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/ThemePicker/ThemePicker.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/WallpaperPickerGoogleRelease/WallpaperPickerGoogleRelease.apk' with 1 weak references
+12-18 10:01:11.919 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/OdadPrebuilt/OdadPrebuilt.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/TeleService/TeleService.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/TeleService__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/Shell/Shell.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/BlockedNumberProvider/BlockedNumberProvider.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/UserDictionaryProvider/UserDictionaryProvider.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/app/EmergencyInfoGoogleNoUi/EmergencyInfoGoogleNoUi.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/FusedLocation/FusedLocation.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system_ext/priv-app/SystemUIGoogle/SystemUIGoogle.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/vendor/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_vendor.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIGoogle__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/SystemUIEmulationPixel6/SystemUIEmulationPixel6Overlay.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/YouTubeMusicPrebuilt/YouTubeMusicPrebuilt.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/BluetoothMidiService/BluetoothMidiService.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/app/Traceur/Traceur.apk' with 1 weak references
+12-18 10:01:11.920 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /apex/com.android.cellbroadcast/priv-app/GoogleCellBroadcastApp@350820300/GoogleCellBroadcastApp.apk' with 1 weak references
+12-18 10:01:11.921 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /system/priv-app/ContactsProvider/ContactsProvider.apk' with 1 weak references
+12-18 10:01:11.921 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '/product/overlay/ContactsProvider__sdk_gphone64_x86_64__auto_generated_rro_product.apk' with 1 weak references
+12-18 10:01:11.921 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk' with 1 weak references
+12-18 10:01:11.921 W/.apps.wellbeing( 1354): ApkAssets: Deleting an ApkAssets object '<empty> and /product/priv-app/GoogleRestorePrebuilt-v526684/GoogleRestorePrebuilt-v526684.apk' with 1 weak references
+12-18 10:01:11.940 I/logd    (    0): logdr: UID=2000 GID=2000 PID=11672 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

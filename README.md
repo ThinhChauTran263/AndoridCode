@@ -130,7 +130,7 @@ AndroidCode/
 │   └── verify-16kb.ps1             # llvm-readelf 16 KB PT_LOAD alignment verifier
 └── .github/workflows/
     ├── ci-rust-android.yml         # Rust tests, NDK builds, 16 KB check, Android unit tests & APKs
-    └── build-runtime-packs.yml     # Pack build, 16 KB verification, Ed25519 signing & release upload
+    └── packs.yml     # Pack build, 16 KB verification, Ed25519 signing & release upload
 ```
 
 ---

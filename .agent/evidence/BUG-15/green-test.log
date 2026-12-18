@@ -1,0 +1,83 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:generatePlayDebugBuildConfig UP-TO-DATE
+> Task :app:generatePlayDebugProtos UP-TO-DATE
+> Task :app:checkPlayDebugAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugResValues UP-TO-DATE
+> Task :app:mapPlayDebugSourceSetPaths
+> Task :app:generatePlayDebugResources
+> Task :app:packagePlayDebugResources
+> Task :app:createPlayDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayDebug UP-TO-DATE
+> Task :app:processPlayDebugMainManifest UP-TO-DATE
+> Task :app:processPlayDebugManifest UP-TO-DATE
+> Task :app:processPlayDebugManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompilePlayDebug UP-TO-DATE
+> Task :app:prePlayDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompilePlayDebugUnitTest UP-TO-DATE
+> Task :app:preSideloadDebugBuild UP-TO-DATE
+> Task :app:generateSideloadDebugBuildConfig UP-TO-DATE
+> Task :app:generateSideloadDebugProtos UP-TO-DATE
+> Task :app:checkSideloadDebugAarMetadata UP-TO-DATE
+> Task :app:generateSideloadDebugResValues UP-TO-DATE
+> Task :app:mapSideloadDebugSourceSetPaths
+> Task :app:generateSideloadDebugResources
+> Task :app:parsePlayDebugLocalResources
+> Task :app:packageSideloadDebugResources
+> Task :app:createSideloadDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksSideloadDebug UP-TO-DATE
+> Task :app:processSideloadDebugMainManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifest UP-TO-DATE
+> Task :app:parseSideloadDebugLocalResources
+> Task :app:processSideloadDebugManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebug UP-TO-DATE
+> Task :app:preSideloadDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebugUnitTest UP-TO-DATE
+> Task :app:mergePlayDebugResources
+> Task :app:mergeSideloadDebugResources
+> Task :app:processSideloadDebugResources
+> Task :app:processPlayDebugResources
+> Task :app:compilePlayDebugKotlin
+> Task :app:compileSideloadDebugKotlin
+> Task :app:compilePlayDebugJavaWithJavac UP-TO-DATE
+> Task :app:processPlayDebugJavaRes
+> Task :app:bundlePlayDebugClassesToRuntimeJar
+> Task :app:bundlePlayDebugClassesToCompileJar
+> Task :app:compileSideloadDebugJavaWithJavac UP-TO-DATE
+> Task :app:processSideloadDebugJavaRes
+> Task :app:bundleSideloadDebugClassesToRuntimeJar
+> Task :app:bundleSideloadDebugClassesToCompileJar
+> Task :app:compilePlayDebugUnitTestKotlin
+> Task :app:compilePlayDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processPlayDebugUnitTestJavaRes
+> Task :app:compileSideloadDebugUnitTestKotlin
+> Task :app:testPlayDebugUnitTest
+> Task :app:compileSideloadDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processSideloadDebugUnitTestJavaRes
+> Task :app:testSideloadDebugUnitTest
+
+BUILD SUCCESSFUL in 47s
+65 actionable tasks: 26 executed, 39 up-to-date
+EXIT=0

@@ -1,0 +1,28 @@
+== remote_jobs.rs (whole module)
+module_grep_exit=1 (1 = none)
+== dispatcher remote fns 893-1049
+155:    fn spawn_background_job_watcher(&self, job_id: String) {
+dispatcher_grep_exit=0 (1 = none; job_registry.clone in watcher only builds the UI list)
+== exec_remote_job_output/list 3627-3717
+output_list_grep_exit=1 (1 = none)
+== routing sites
+rust/crates/ac-agent/src/tools_dispatch.rs:1005:    pub async fn kill_all_remote_jobs(&self) -> usize {
+rust/crates/ac-agent/src/tools_dispatch.rs:1724:        if cfg!(windows) && !self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:3390:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:3718:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:3771:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:4290:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:4298:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:4306:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:4314:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:4322:        if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:5289:                if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:5529:                if run_in_background && remote_ws {
+rust/crates/ac-agent/src/tools_dispatch.rs:6186:                let res = if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:6246:                    let res = if self.uses_remote_workspace_fs() {
+rust/crates/ac-agent/src/tools_dispatch.rs:6265:                        self.job_registry.kill_all() + self.kill_all_remote_jobs().await
+rust/crates/ac-agent/src/lib.rs:1813:                            let _ = self.dispatcher.kill_all_remote_jobs().await;
+rust/crates/ac-agent/src/lib.rs:1858:                            let _ = self.dispatcher.kill_all_remote_jobs().await;
+note: the single dispatcher hit (line 155 of the window) is the declaration of the pre-existing LOCAL fn spawn_background_job_watcher, which sits right after the remote block because the window was extended +30 lines; it is not called from any remote path.
+1047:    fn spawn_background_job_watcher(&self, job_id: String) {
+5542:                            self.spawn_background_job_watcher(info.job_id.clone());

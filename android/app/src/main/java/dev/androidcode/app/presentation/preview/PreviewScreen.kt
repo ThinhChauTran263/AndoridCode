@@ -80,11 +80,13 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -359,6 +361,7 @@ fun PreviewScreen(
     var cardFillOrigin by remember { mutableStateOf("") }
     var userOnlyBankVerificationActive by remember { mutableStateOf(false) }
     var autoTriggeredVaultNonce by remember { mutableIntStateOf(-1) }
+    var pendingExternalLinkUrl by remember { mutableStateOf<String?>(null) }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -1338,15 +1341,9 @@ fun PreviewScreen(
                                     loadWithOverviewMode = true
                                     builtInZoomControls = true
                                     displayZoomControls = false
-                                    allowFileAccess = false
-                                    allowContentAccess = false
+                                    PreviewSecurityPolicy.applyPreviewWebViewHardening(this)
                                     @Suppress("DEPRECATION")
                                     saveFormData = false
-                                    @Suppress("DEPRECATION")
-                                    allowFileAccessFromFileURLs = false
-                                    @Suppress("DEPRECATION")
-                                    allowUniversalAccessFromFileURLs = false
-                                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                     if (isDesktopInitial) {
                                         userAgentString = DESKTOP_CHROME_USER_AGENT
                                     }
@@ -1395,7 +1392,19 @@ fun PreviewScreen(
                                         request: WebResourceRequest?,
                                     ): Boolean {
                                         val target = request?.url?.toString().orEmpty()
-                                        return !AdeViewModel.isSafeBrowserUrl(target)
+                                        if (!AdeViewModel.isSafeBrowserUrl(target)) {
+                                            return true
+                                        }
+                                        val lockedOrigin = initialTabUrl
+                                            .takeIf { PreviewSecurityPolicy.isLoopbackPreviewOrigin(it) }
+                                        return when (PreviewSecurityPolicy.evaluateNavigation(lockedOrigin, target)) {
+                                            PreviewNavigationDecision.ALLOW -> false
+                                            PreviewNavigationDecision.PROMPT_EXTERNAL_BROWSER -> {
+                                                pendingExternalLinkUrl = target
+                                                true
+                                            }
+                                            PreviewNavigationDecision.DENY_UNSAFE -> true
+                                        }
                                     }
 
                                     override fun onPageStarted(
@@ -1736,6 +1745,36 @@ fun PreviewScreen(
                 }
             }
         }
+    }
+
+    pendingExternalLinkUrl?.let { externalUrl ->
+        AlertDialog(
+            onDismissRequest = { pendingExternalLinkUrl = null },
+            title = { Text("Open external link?") },
+            text = {
+                Text("This preview page tried to navigate outside its sandbox origin:\n$externalUrl")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingExternalLinkUrl = null
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                ) {
+                    Text("Open in browser")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExternalLinkUrl = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 

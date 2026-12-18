@@ -1,0 +1,325 @@
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-protocol)
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-economizer)
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Checking lazy_static v1.5.1
+    Checking tracing-log v0.2.0
+    Checking matchers v0.2.0
+    Checking nu-ansi-term v0.50.3
+    Checking thread_local v1.1.10
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty)
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-storage)
+    Checking sharded-slab v0.1.7
+    Checking tracing-subscriber v0.3.23
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-providers)
+    Checking ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-zcode-bridge)
+    Checking ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-sandbox)
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-mcp)
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:660:9
+    |
+660 |         CoreDaemon::new(paths).expect("daemon")
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+    = note: `-D clippy::expect-used` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:665:19
+    |
+665 |         let tmp = TempDir::new().expect("tempdir");
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-daemon\src\notifications.rs:686:19
+    |
+686 |           let raw = daemon
+    |  ___________________^
+687 | |             .notification_hub
+688 | |             .poll_json(Duration::from_millis(50))
+689 | |             .expect("permission event");
+    | |_______________________________________^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:690:45
+    |
+690 |         let parsed: CoreNotificationEvent = serde_json::from_str(&raw).expect("parse");
+    |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:719:13
+    |
+719 |             perm_rx.blocking_recv().expect("decision"),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-daemon\src\notifications.rs:723:28
+    |
+723 |           let resolved_raw = daemon
+    |  ____________________________^
+724 | |             .notification_hub
+725 | |             .poll_json(Duration::from_millis(50))
+726 | |             .expect("resolved event");
+    | |_____________________________________^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:727:50
+    |
+727 |         let resolved_ev: CoreNotificationEvent = serde_json::from_str(&resolved_raw).expect("parse");
+    |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on an `Option` value
+   --> crates\ac-daemon\src\notifications.rs:756:21
+    |
+756 |           let q_raw = daemon
+    |  _____________________^
+757 | |             .notification_hub
+758 | |             .poll_json(Duration::from_millis(50))
+759 | |             .expect("question event");
+    | |_____________________________________^
+    |
+    = note: if this value is `None`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:760:43
+    |
+760 |         let q_ev: CoreNotificationEvent = serde_json::from_str(&q_raw).expect("parse");
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-daemon\src\notifications.rs:794:13
+    |
+794 |             q_rx.blocking_recv().expect("answers"),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1931:13
+     |
+1931 |             enc.write_all(payload).unwrap();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+     = note: `-D clippy::unwrap-used` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::unwrap_used)]`
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1932:13
+     |
+1932 |             enc.finish().unwrap()
+     |             ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1987:19
+     |
+1987 |         let dir = tempfile::tempdir().unwrap();
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1989:21
+     |
+1989 |         let count = extract_zip_safe(&zip_bytes, dir.path()).unwrap();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1991:23
+     |
+1991 |         let content = std::fs::read_to_string(dir.path().join("skills/demo/SKILL.md")).unwrap();
+     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:1997:19
+     |
+1997 |         let dir = tempfile::tempdir().unwrap();
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2024:19
+     |
+2024 |         let dir = tempfile::tempdir().unwrap();
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `expect()` on an `Option` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2041:23
+     |
+2041 |         let plugins = catalog["plugins"].as_array().expect("plugins array");
+     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is `None`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `unwrap()` on an `Option` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2045:17
+     |
+2045 |         assert!(plugins[0]["conflictingPluginIds"].as_array().unwrap().is_empty());
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is `None`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on an `Option` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2046:17
+     |
+2046 |         assert!(plugins[0]["icon"].as_str().unwrap().contains("pdf/icon.png"));
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is `None`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2054:19
+     |
+2054 |         let dir = tempfile::tempdir().unwrap();
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on a `Result` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2081:9
+     |
+2081 | /         store
+2082 | |             .save_cached_manifest(OFFICIAL_MARKETPLACE_ID, &manifest)
+2083 | |             .unwrap();
+     | |_____________________^
+     |
+     = note: if this value is an `Err`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on an `Option` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2086:21
+     |
+2086 |         let avail = overview["availablePlugins"].as_array().unwrap();
+     |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is `None`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `unwrap()` on an `Option` value
+    --> crates\ac-daemon\src\plugin_marketplace.rs:2095:23
+     |
+2095 |         let blender = avail.iter().find(|p| p["name"] == "blender").unwrap();
+     |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: if this value is `None`, it will panic
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#unwrap_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19535:19
+      |
+19535 |         let tmp = TempDir::new().expect("tempdir");
+      |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19536:23
+      |
+19536 |         let storage = Storage::open(&tmp.path().join("test.db")).expect("storage");
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19542:9
+      |
+19542 | /         state
+19543 | |             .session_projections
+19544 | |             .lock()
+19545 | |             .expect("lock projs")
+      | |_________________________________^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19622:24
+      |
+19622 |         let (_, wf1) = rx.try_recv().expect("frame 1");
+      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19623:24
+      |
+19623 |         let (_, wf2) = rx.try_recv().expect("frame 2");
+      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19624:24
+      |
+19624 |         let (_, wf3) = rx.try_recv().expect("frame 3");
+      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+     --> crates\ac-daemon\src\zcode_bridge_adapter.rs:19630:25
+      |
+19630 |                         serde_json::to_value(&deltas[0]).expect("delta json")
+      |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      |
+      = note: if this value is an `Err`, it will panic
+      = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-daemon` (lib test) due to 31 previous errors
+warning: build failed, waiting for other jobs to finish...

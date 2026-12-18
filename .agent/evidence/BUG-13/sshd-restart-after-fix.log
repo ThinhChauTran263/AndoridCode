@@ -1,0 +1,5 @@
+ac-test-sshd ready on 127.0.0.1:22229 (user acdev, original sshd config)
+Env cho test (dat trong shell chay cargo test):
+  ANDROIDCODE_TEST_SSH_PORT=22229
+  ANDROIDCODE_TEST_SSH_REQUIRED=1
+  ANDROIDCODE_TEST_SSH_KEY=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\.agent\tmp\ssh-test\id_ed25519

@@ -1,0 +1,83 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:generatePlayDebugBuildConfig UP-TO-DATE
+> Task :app:generatePlayDebugProtos UP-TO-DATE
+> Task :app:checkPlayDebugAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugResValues UP-TO-DATE
+> Task :app:mapPlayDebugSourceSetPaths UP-TO-DATE
+> Task :app:generatePlayDebugResources UP-TO-DATE
+> Task :app:mergePlayDebugResources UP-TO-DATE
+> Task :app:packagePlayDebugResources UP-TO-DATE
+> Task :app:parsePlayDebugLocalResources UP-TO-DATE
+> Task :app:createPlayDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayDebug UP-TO-DATE
+> Task :app:processPlayDebugMainManifest UP-TO-DATE
+> Task :app:processPlayDebugManifest UP-TO-DATE
+> Task :app:processPlayDebugManifestForPackage UP-TO-DATE
+> Task :app:processPlayDebugResources UP-TO-DATE
+> Task :app:compilePlayDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompilePlayDebug UP-TO-DATE
+> Task :app:compilePlayDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundlePlayDebugClassesToRuntimeJar UP-TO-DATE
+> Task :app:bundlePlayDebugClassesToCompileJar UP-TO-DATE
+> Task :app:prePlayDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompilePlayDebugUnitTest UP-TO-DATE
+> Task :app:processPlayDebugJavaRes UP-TO-DATE
+
+> Task :app:compilePlayDebugUnitTestKotlin FAILED
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:17:21 Unresolved reference 'OnboardingSteps'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:22 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:22 Not enough information to infer type argument for 'T'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:29 Unresolved reference 'OnboardingStep'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:29 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:54 Unresolved reference 'OnboardingStep'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:18:97 Unresolved reference 'it'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:19:48 Unresolved reference 'it'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:24:21 Unresolved reference 'OnboardingSteps'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:13 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:13 Not enough information to infer type argument for 'T'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:20 Unresolved reference 'OnboardingStep'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:20 Cannot infer type for this parameter. Please specify it explicitly.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:45 Unresolved reference 'OnboardingStep'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:26:75 Unresolved reference 'OnboardingStep'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:27:25 Unresolved reference 'it'.
+e: file:///D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/src/test/java/dev/androidcode/app/presentation/onboarding/OnboardingStepsTest.kt:29:51 Unresolved reference 'it'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compilePlayDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 12s
+38 actionable tasks: 1 executed, 37 up-to-date
+EXIT=1

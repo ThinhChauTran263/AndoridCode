@@ -1,0 +1,14 @@
+== cleanup (A3: remove Termux + app from devices)
+Thu Dec 17 23:28:50 SEAST 2026
+List of devices attached
+emulator-5554	device
+emulator-5580	offline
+
+Success
+Success
+Success
+== after on emulator-5554
+remaining_rc=1
+== RF8M718CK6F
+adb.exe: device 'RF8M718CK6F' not found
+rf_rc=0

@@ -1,0 +1,115 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `ws` is never used
+   --> crates\ac-agent\tests\p2_03_remote_worktree_tests.rs:101:4
+    |
+101 | fn ws(p: &str) -> TestResult<WsPath> {
+    |    ^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_worktree_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning
+warning: `ac-agent` (test "p2_03_remote_worktree_tests") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.07s
+     Running tests\bug_3_remote_read_write_tool_tests.rs (target\debug\build\ac-agent/3c9cf8f06da75292\out\bug_3_remote_read_write_tool_tests-3c9cf8f06da75292.exe)
+
+running 1 test
+test live_remote_workspace_read_file_and_write_file_go_through_sftp_not_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_background_never_runs_locally ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\p2_03_remote_cd_tests.rs (target\debug\build\ac-agent/13ba33b3a56b3c31\out\p2_03_remote_cd_tests-13ba33b3a56b3c31.exe)
+
+running 2 tests
+test remote_caps_expose_cd ... ok
+test live_remote_cd_validates_on_host_and_scopes_relative_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests\p2_03_remote_checkpoint_tests.rs (target\debug\build\ac-agent/5812f3191d608f89\out\p2_03_remote_checkpoint_tests-5812f3191d608f89.exe)
+
+running 3 tests
+test remote_caps_expose_revert_tools ... ok
+test live_remote_restore_file_rejects_escape ... ok
+test live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests\p2_03_remote_document_tests.rs (target\debug\build\ac-agent/31627f1d2f304d04\out\p2_03_remote_document_tests-31627f1d2f304d04.exe)
+
+running 2 tests
+test remote_caps_expose_document_tools_but_not_lsp ... ok
+test live_remote_document_and_image_tools_read_remote_tree ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests\p2_03_remote_edit_tests.rs (target\debug\build\ac-agent/01698d2392476fed\out\p2_03_remote_edit_tests-01698d2392476fed.exe)
+
+running 2 tests
+test remote_caps_expose_edit_tools ... ok
+test live_remote_apply_patch_and_multi_edit_write_remote_tree ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/70b74a0d46c1bfe3\out\p2_03_remote_jobs_tests-70b74a0d46c1bfe3.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... ok
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.10s
+
+     Running tests\p2_03_remote_repo_map_tests.rs (target\debug\build\ac-agent/6a2000cdbbe5d7db\out\p2_03_remote_repo_map_tests-6a2000cdbbe5d7db.exe)
+
+running 3 tests
+test remote_caps_expose_repo_map ... ok
+test repo_map_from_sources_matches_local_walk ... ok
+test live_remote_repo_map_reads_remote_tree_not_local_disk ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests\p2_03_remote_search_git_tools_tests.rs (target\debug\build\ac-agent/a6d40acb950c220e\out\p2_03_remote_search_git_tools_tests-a6d40acb950c220e.exe)
+
+running 2 tests
+test remote_caps_expose_migrated_search_and_git_tools ... ok
+test live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\p2_03_remote_worktree_tests.rs (target\debug\build\ac-agent/896a1676c5430bb1\out\p2_03_remote_worktree_tests-896a1676c5430bb1.exe)
+
+running 2 tests
+test remote_caps_expose_worktree_tools ... ok
+test live_remote_worktree_enter_exit_run_on_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+

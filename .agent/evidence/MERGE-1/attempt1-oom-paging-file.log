@@ -1,0 +1,814 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+warning: unused attribute `allow`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:102:5
+    |
+102 |     #[allow(deprecated)]
+    |     ^^^^^^^^^^^^^^^^^^^^
+    |
+note: the built-in attribute `allow` will be ignored, since it's applied to the macro invocation `assert_eq`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:5
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |     ^^^^^^^^^
+    = note: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+warning: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:50
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |                                                  ^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: `ac-backend` (test "kiri_router_e2e_tests") generated 2 warnings (run `cargo fix --test "kiri_router_e2e_tests" -p ac-backend` to apply 1 suggestion)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error: only metadata stub found for `rlib` dependency `object` please provide path to the corresponding .rmeta file with full metadata
+
+error[E0462]: found staticlib `std` instead of rlib or dylib
+  --> crates\ac-agent\tests\wave_b_runtime_tests.rs:23:5
+   |
+23 | use std::collections::{BTreeMap, VecDeque};
+   |     ^^^
+   |
+   = note: the following crate versions were found:
+           crate `std`: C:\Users\User\.rustup\toolchains\stable-x86_64-pc-windows-gnullvm\lib\rustlib\x86_64-pc-windows-gnullvm\lib\libstd-3cd5205a9ee8edb5.dll.a
+   = help: please recompile that crate using --crate-type lib
+
+error[E0786]: found invalid metadata files for crate `ac_agent`
+  --> crates\ac-agent\tests\p2_03_remote_jobs_tests.rs:16:5
+   |
+16 | use ac_agent::{ApprovalBroker, EventEmitter, MemoryStore, ToolDispatcher};
+   |     ^^^^^^^^
+   |
+   = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent\294b366473cb6e49\out\libac_agent-294b366473cb6e49.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error: cannot resolve a prelude import
+
+memory allocation of 4718608 bytes failed
+stack backtrace:
+memory allocation of 540688 bytes failed
+stack backtrace:
+error[E0786]: found invalid metadata files for crate `ac_agent`
+  --> crates\ac-agent\tests\wave_b_runtime_tests.rs:28:5
+   |
+28 | use ac_agent::{
+   |     ^^^^^^^^
+   |
+   = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent\294b366473cb6e49\out\libac_agent-294b366473cb6e49.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_backend`
+  --> crates\ac-agent\tests\p2_03_remote_jobs_tests.rs:17:5
+   |
+17 | use ac_backend::{
+   |     ^^^^^^^^^^
+   |
+   = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend\d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0463]: can't find crate for `std`
+  |
+  = note: the `x86_64-pc-windows-gnullvm` target may not support the standard library
+  = note: `std` is required by `bug_3_remote_read_write_tool_tests` because it does not declare `#![no_std]`
+
+error[E0463]: can't find crate for `std`
+ --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:6:5
+  |
+6 | use std::collections::BTreeMap;
+  |     ^^^ can't find crate
+  |
+  = note: the `x86_64-pc-windows-gnullvm` target may not support the standard library
+
+error[E0463]: can't find crate for `ac_agent`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:11:5
+   |
+11 | use ac_agent::{ApprovalBroker, EventEmitter, MemoryStore, ToolDispatcher};
+   |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_backend`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:12:5
+   |
+12 | use ac_backend::{
+   |     ^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_protocol`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:16:5
+   |
+16 | use ac_protocol::v1::SessionEvent;
+   |     ^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_sandbox`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:17:5
+   |
+17 | use ac_sandbox::ApprovalPolicy;
+   |     ^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_storage`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:18:5
+   |
+18 | use ac_storage::Storage;
+   |     ^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_agent`
+ --> crates\ac-agent\tests\upgrade_agent_tests.rs:4:5
+  |
+4 | use ac_agent::{
+  |     ^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0786`.
+Some errors have detailed explanations: E0462, E0786.
+For more information about an error, try `rustc --explain E0462`.
+error[E0463]: can't find crate for `ac_agent`
+ --> crates\ac-agent\tests\agent_loop_tests.rs:5:5
+  |
+5 | use ac_agent::{
+  |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_agent`
+  --> crates\ac-agent\tests\wave_a_core_tests.rs:19:5
+   |
+19 | use ac_agent::{
+   |     ^^^^^^^^ can't find crate
+
+   0:     0x7ff90b58f65b - std[ea574b0ca60f9142]::backtrace_rs::backtrace::win64::trace
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\..\..\backtrace\src\backtrace/win64.rs:85:14
+   1:     0x7ff90b58f65b - std[ea574b0ca60f9142]::backtrace_rs::backtrace::trace_unsynchronized::<std[ea574b0ca60f9142]::sys::backtrace::_print_fmt::{closure#1}>
+   0:     0x7ff90b58f65b - std[ea574b0ca60f9142]::backtrace_rs::backtrace::win64::trace
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\..\..\backtrace\src\backtrace/win64.rs:85:14
+   1:     0x7ff90b58f65b - std[ea574b0ca60f9142]::backtrace_rs::backtrace::trace_unsynchronized::<std[ea574b0ca60f9142]::sys::backtrace::_print_fmt::{closure#1}>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\..\..\backtrace\src\backtrace/mod.rs:66:14
+   2:     0x7ff90b58f65b - std[ea574b0ca60f9142]::sys::backtrace::_print_fmt
+error[E0463]: can't find crate for `ac_tools`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:19:5
+   |
+19 | use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+   |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `tempfile`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:20:5
+   |
+20 | use tempfile::TempDir;
+   |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `tokio`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:21:5
+   |
+21 | use tokio::sync::broadcast;
+   |     ^^^^^ can't find crate
+
+error[E0463]: can't find crate for `tokio_util`
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:22:5
+   |
+22 | use tokio_util::sync::CancellationToken;
+   |     ^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `ac-agent` (test "p2_03_remote_jobs_tests") due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `ac-agent` (test "wave_b_runtime_tests") due to 2 previous errors
+error: could not compile `ac-agent` (test "upgrade_agent_tests") due to 1 previous error
+error[E0463]: can't find crate for `ac_backend`
+  --> crates\ac-agent\tests\agent_loop_tests.rs:11:5
+   |
+11 | use ac_backend::{AndroidRuntimePaths, LocalPackBackend};
+   |     ^^^^^^^^^^ can't find crate
+
+error: could not compile `ac-agent` (test "wave_a_core_tests") due to 1 previous error
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\..\..\backtrace\src\backtrace/mod.rs:66:14
+   2:     0x7ff90b58f65b - std[ea574b0ca60f9142]::sys::backtrace::_print_fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:74:9
+   3:     0x7ff90b58f65b - <<std[ea574b0ca60f9142]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[c3ef4a28dc82f0b0]::fmt::Display>::fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:44:26
+   4:     0x7ff90b5d4a5e - <core[c3ef4a28dc82f0b0]::fmt::rt::Argument>::fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\fmt/rt.rs:152:76
+   5:     0x7ff90b5d4a5e - core[c3ef4a28dc82f0b0]::fmt::write
+   6:     0x7ff90b59f39d - core[c3ef4a28dc82f0b0]::io::write::default_write_fmt::<std[ea574b0ca60f9142]::sys::stdio::windows::Stderr>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\io/write.rs:402:11
+   7:     0x7ff90b59f39d - <std[ea574b0ca60f9142]::sys::stdio::windows::Stderr as core[c3ef4a28dc82f0b0]::io::write::Write>::write_fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\io/write.rs:335:13
+   8:     0x7ff90b5820eb - <std[ea574b0ca60f9142]::sys::backtrace::BacktraceLock>::print
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:47:9
+   9:     0x7ff90b5820eb - std[ea574b0ca60f9142]::alloc::default_alloc_error_hook
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:417:23
+  10:     0x7ff90b55d2fc - std[ea574b0ca60f9142]::alloc::rust_oom::{closure#0}
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:448:9
+  11:     0x7ff90b5553df - std[ea574b0ca60f9142]::sys::backtrace::__rust_end_short_backtrace::<std[ea574b0ca60f9142]::alloc::rust_oom::{closure#0}, !>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:182:18
+  12:     0x7ff90b58216b - std[ea574b0ca60f9142]::alloc::rust_oom
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:444:5
+  13:     0x7ff90b55e1c8 - __rustc[488137f9e312a25f]::__rust_alloc_error_handler
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:443:1
+  14:     0x7ff90b5c77cd - alloc[9ad7624302f61dea]::alloc::handle_alloc_error::rt_error
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/alloc.rs:678:13
+  15:     0x7ff90b5c77cd - alloc[9ad7624302f61dea]::alloc::handle_alloc_error
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/alloc.rs:684:9
+  16:     0x7ff909ca7c9a - <hashbrown[3ee011386dac3d71]::raw::RawTableInner>::fallible_with_capacity::<alloc[9ad7624302f61dea]::alloc::Global>
+  17:     0x7ff909c9778c - <hashbrown[3ee011386dac3d71]::raw::RawTable<((rustc_span[e89fe37d113b6cd8]::def_id::CrateNum, rustc_span[e89fe37d113b6cd8]::def_id::DefId), (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 16usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex))>>::reserve_rehash::<<rustc_data_structures[f419796ae1e517b]::sharded::Sharded<hashbrown[3ee011386dac3d71]::table::HashTable<((rustc_span[e89fe37d113b6cd8]::def_id::CrateNum, rustc_span[e89fe37d113b6cd8]::def_id::DefId), (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 16usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex))>>>::insert_unique::{closure#0}>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:74:9
+   3:     0x7ff90b58f65b - <<std[ea574b0ca60f9142]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[c3ef4a28dc82f0b0]::fmt::Display>::fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:44:26
+   4:     0x7ff90b5d4a5e - <core[c3ef4a28dc82f0b0]::fmt::rt::Argument>::fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\fmt/rt.rs:152:76
+   5:     0x7ff90b5d4a5e - core[c3ef4a28dc82f0b0]::fmt::write
+   6:     0x7ff90b59f39d - core[c3ef4a28dc82f0b0]::io::write::default_write_fmt::<std[ea574b0ca60f9142]::sys::stdio::windows::Stderr>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\io/write.rs:402:11
+   7:     0x7ff90b59f39d - <std[ea574b0ca60f9142]::sys::stdio::windows::Stderr as core[c3ef4a28dc82f0b0]::io::write::Write>::write_fmt
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core\src\io/write.rs:335:13
+   8:     0x7ff90b5820eb - <std[ea574b0ca60f9142]::sys::backtrace::BacktraceLock>::print
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:47:9
+   9:     0x7ff90b5820eb - std[ea574b0ca60f9142]::alloc::default_alloc_error_hook
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:417:23
+  10:     0x7ff90b55d2fc - std[ea574b0ca60f9142]::alloc::rust_oom::{closure#0}
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:448:9
+  11:     0x7ff90b5553df - std[ea574b0ca60f9142]::sys::backtrace::__rust_end_short_backtrace::<std[ea574b0ca60f9142]::alloc::rust_oom::{closure#0}, !>
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys/backtrace.rs:182:18
+  12:     0x7ff90b58216b - std[ea574b0ca60f9142]::alloc::rust_oom
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:444:5
+  13:     0x7ff90b55e1c8 - __rustc[488137f9e312a25f]::__rust_alloc_error_handler
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src/alloc.rs:443:1
+  14:     0x7ff90b5c77cd - alloc[9ad7624302f61dea]::alloc::handle_alloc_error::rt_error
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/alloc.rs:678:13
+  15:     0x7ff90b5c77cd - alloc[9ad7624302f61dea]::alloc::handle_alloc_error
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/alloc.rs:684:9
+  16:     0x7ff90addff2a - <hashbrown[3ee011386dac3d71]::raw::RawTableInner>::fallible_with_capacity::<alloc[9ad7624302f61dea]::alloc::Global>
+  17:     0x7ff90adcc14f - <hashbrown[3ee011386dac3d71]::raw::RawTable<(rustc_middle[64d48bdccae956d2]::ty::context::InternedInSet<rustc_middle[64d48bdccae956d2]::ty::list::RawList<(), rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>, ())>>::reserve_rehash::<rustc_data_structures[f419796ae1e517b]::sharded::table_entry<rustc_middle[64d48bdccae956d2]::ty::context::InternedInSet<rustc_middle[64d48bdccae956d2]::ty::list::RawList<(), rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>, (), [rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg]>::{closure#1}>
+error[E0463]: can't find crate for `ac_tools`
+  --> crates\ac-agent\tests\agent_loop_tests.rs:24:5
+   |
+24 | use ac_tools::{CheckpointStore, PreviewFeedbackStore};
+   |     ^^^^^^^^ can't find crate
+
+  18:     0x7ff909b20978 - <rustc_query_impl[de4404273defaedb]::execution::ActiveJobGuard<(rustc_span[e89fe37d113b6cd8]::def_id::CrateNum, rustc_span[e89fe37d113b6cd8]::def_id::DefId)>>::complete::<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<(rustc_span[e89fe37d113b6cd8]::def_id::CrateNum, rustc_span[e89fe37d113b6cd8]::def_id::DefId), rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 16usize]>>>
+  19:     0x7ff909bd99b1 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<(rustc_span[e89fe37d113b6cd8]::def_id::CrateNum, rustc_span[e89fe37d113b6cd8]::def_id::DefId), rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 16usize]>>, true>
+  20:     0x7ff90c1476d9 - rustc_query_impl[de4404273defaedb]::query_vtables::implementations_of_trait::execute_query_incr::__rust_end_short_backtrace
+  21:     0x7ff90ae0eeb4 - rustc_middle[64d48bdccae956d2]::ty::trait_def::trait_impls_of_provider
+  22:     0x7ff909e53740 - rustc_query_impl[de4404273defaedb]::query_vtables::trait_impls_of::invoke_provider_fn::__rust_begin_short_backtrace
+  23:     0x7ff90c0d6849 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  24:     0x7ff909b623d9 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>, true>
+  25:     0x7ff90c070608 - rustc_query_impl[de4404273defaedb]::query_vtables::trait_impls_of::execute_query_incr::__rust_end_short_backtrace
+  26:     0x7ff90a48dea9 - <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::for_each_relevant_impl::<(), <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::assemble_candidates_from_impls::{closure#0}>
+  27:     0x7ff90a535fbc - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::assemble_candidates
+  28:     0x7ff90a541082 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::candidate_from_obligation_no_cache
+  29:     0x7ff90a493eeb - <rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepGraph>::with_anon_task::<<rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::in_task<<rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::candidate_from_obligation::{closure#0}::{closure#0}, core[c3ef4a28dc82f0b0]::result::Result<core[c3ef4a28dc82f0b0]::option::Option<rustc_middle[64d48bdccae956d2]::traits::select::SelectionCandidate>, rustc_middle[64d48bdccae956d2]::traits::SelectionError>>::{closure#0}, core[c3ef4a28dc82f0b0]::result::Result<core[c3ef4a28dc82f0b0]::option::Option<rustc_middle[64d48bdccae956d2]::traits::select::SelectionCandidate>, rustc_middle[64d48bdccae956d2]::traits::SelectionError>>
+  30:     0x7ff90a53f2a4 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::candidate_from_obligation
+  18:     0x7ff90ad0cb0a - <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::mk_args
+  19:     0x7ff90a3d4838 - <core[c3ef4a28dc82f0b0]::result::Result<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg, rustc_type_ir[dbdd2eac0310a14c]::error::TypeError<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>> as rustc_type_ir[dbdd2eac0310a14c]::interner::CollectAndApply<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg, &rustc_middle[64d48bdccae956d2]::ty::list::RawList<(), rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>>::collect_and_apply::<core[c3ef4a28dc82f0b0]::iter::adapters::map::Map<core[c3ef4a28dc82f0b0]::iter::adapters::zip::Zip<core[c3ef4a28dc82f0b0]::iter::adapters::copied::Copied<core[c3ef4a28dc82f0b0]::slice::iter::Iter<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>, core[c3ef4a28dc82f0b0]::iter::adapters::copied::Copied<core[c3ef4a28dc82f0b0]::slice::iter::Iter<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>>, rustc_type_ir[dbdd2eac0310a14c]::relate::relate_args_invariantly<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_infer[8860567d14a7e7f7]::infer::relate::type_relating::TypeRelating>::{closure#0}>, <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::mk_args_from_iter<core[c3ef4a28dc82f0b0]::iter::adapters::map::Map<core[c3ef4a28dc82f0b0]::iter::adapters::zip::Zip<core[c3ef4a28dc82f0b0]::iter::adapters::copied::Copied<core[c3ef4a28dc82f0b0]::slice::iter::Iter<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>, core[c3ef4a28dc82f0b0]::iter::adapters::copied::Copied<core[c3ef4a28dc82f0b0]::slice::iter::Iter<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg>>>, rustc_type_ir[dbdd2eac0310a14c]::relate::relate_args_invariantly<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_infer[8860567d14a7e7f7]::infer::relate::type_relating::TypeRelating>::{closure#0}>, core[c3ef4a28dc82f0b0]::result::Result<rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg, rustc_type_ir[dbdd2eac0310a14c]::error::TypeError<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>>::{closure#0}>
+  20:     0x7ff90a59bc7e - <rustc_infer[8860567d14a7e7f7]::infer::at::At>::eq_trace::<rustc_type_ir[dbdd2eac0310a14c]::predicate::TraitRef<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>
+  21:     0x7ff90a539f53 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::match_impl
+  22:     0x7ff90a530e95 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::confirm_candidate
+  23:     0x7ff90a53e339 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::poly_select
+  24:     0x7ff90a543ad7 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::select
+  25:     0x7ff90884bf72 - <rustc_hir_typeck[393789926d31b5b3]::coercion::Coerce>::coerce_unsized_old_solver
+  26:     0x7ff90884b062 - <rustc_hir_typeck[393789926d31b5b3]::coercion::Coerce>::coerce_unsized
+  27:     0x7ff90884cca5 - <rustc_hir_typeck[393789926d31b5b3]::coercion::Coerce>::coerce
+  28:     0x7ff9087a1f8a - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::coerce
+  29:     0x7ff908798ff1 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_argument_types
+  30:     0x7ff90875f558 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_call
+  31:     0x7ff90875771e - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  32:     0x7ff908753b6b - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_method_call
+  33:     0x7ff9087577db - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  34:     0x7ff908791727 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_decl
+  35:     0x7ff908795572 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_block
+error: could not compile `ac-agent` (test "agent_loop_tests") due to 3 previous errors
+  36:     0x7ff9087578c2 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  37:     0x7ff9087594a9 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_match
+  31:     0x7ff90a53e238 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::poly_select
+  38:     0x7ff9087577a9 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  39:     0x7ff908795b27 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_block
+  40:     0x7ff9087578c2 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  41:     0x7ff908791727 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_decl
+  42:     0x7ff908795572 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_block
+  43:     0x7ff9087578c2 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  44:     0x7ff908755639 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_return_or_body_tail
+  45:     0x7ff9089163a3 - rustc_hir_typeck[393789926d31b5b3]::check::check_fn
+  46:     0x7ff908770227 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_closure
+  47:     0x7ff908757638 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  48:     0x7ff908798f8c - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_argument_types
+  49:     0x7ff90875f558 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_call
+  50:     0x7ff90875771e - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  51:     0x7ff908795b27 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_block
+  52:     0x7ff9087578c2 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_expr_with_expectation_and_args
+  32:     0x7ff90a543ad7 - <rustc_trait_selection[531a5549c28bde79]::traits::select::SelectionContext>::select
+  53:     0x7ff908755639 - <rustc_hir_typeck[393789926d31b5b3]::fn_ctxt::FnCtxt>::check_return_or_body_tail
+  54:     0x7ff9089163a3 - rustc_hir_typeck[393789926d31b5b3]::check::check_fn
+  33:     0x7ff90a27e9a3 - <rustc_infer[8860567d14a7e7f7]::infer::InferCtxt>::commit_if_ok::<(), (), rustc_trait_selection[531a5549c28bde79]::traits::project::assemble_candidates_from_impls::{closure#0}>
+  55:     0x7ff90883d0e3 - rustc_hir_typeck[393789926d31b5b3]::typeck_with_inspect
+  34:     0x7ff90a4c481f - rustc_trait_selection[531a5549c28bde79]::traits::project::project
+  56:     0x7ff909dc911b - rustc_query_impl[de4404273defaedb]::query_vtables::typeck_root::invoke_provider_fn::__rust_begin_short_backtrace
+  35:     0x7ff90a4c11de - rustc_trait_selection[531a5549c28bde79]::traits::project::opt_normalize_projection_term
+  36:     0x7ff90a4bf319 - rustc_trait_selection[531a5549c28bde79]::traits::project::normalize_projection_term
+  37:     0x7ff90b88bdce - <rustc_infer[8860567d14a7e7f7]::infer::InferCtxtBuilder as rustc_trait_selection[531a5549c28bde79]::infer::InferCtxtBuilderExt>::enter_canonical_trait_query::<rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_type_ir[dbdd2eac0310a14c]::ty::alias::Alias<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_type_ir[dbdd2eac0310a14c]::term_kind::AliasTermKind<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>>, rustc_middle[64d48bdccae956d2]::traits::query::NormalizationResult, rustc_traits[296b9ca7a8b78cbd]::normalize_projection_ty::normalize_canonicalized_projection::{closure#0}>
+  38:     0x7ff90870ce0e - rustc_traits[296b9ca7a8b78cbd]::normalize_projection_ty::normalize_canonicalized_projection
+  39:     0x7ff909cc85fb - rustc_query_impl[de4404273defaedb]::query_vtables::normalize_canonicalized_projection::invoke_provider_fn::__rust_begin_short_backtrace
+  57:     0x7ff90c0cf0d5 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  58:     0x7ff909b4716b - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>, true>
+  59:     0x7ff90c06dc88 - rustc_query_impl[de4404273defaedb]::query_vtables::typeck_root::execute_query_incr::__rust_end_short_backtrace
+  60:     0x7ff908a7c5e0 - <rustc_middle[64d48bdccae956d2]::query::calls::TyCtxtEnsureOk>::typeck::<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId>
+  61:     0x7ff908abd70e - <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::par_hir_body_owners::<rustc_hir_analysis[e6d793243d8fa38e]::check_crate::{closure#1}>::{closure#0}
+  62:     0x7ff908ab678c - rustc_data_structures[f419796ae1e517b]::sync::parallel::par_for_each_in::<&rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, &[rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId], <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::par_hir_body_owners<rustc_hir_analysis[e6d793243d8fa38e]::check_crate::{closure#1}>::{closure#0}>
+  40:     0x7ff90c0e223d - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<rustc_type_ir[dbdd2eac0310a14c]::canonical::CanonicalQueryInput<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_type_ir[dbdd2eac0310a14c]::ty::alias::Alias<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_type_ir[dbdd2eac0310a14c]::term_kind::AliasTermKind<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>>>, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  41:     0x7ff909b8eae0 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<rustc_type_ir[dbdd2eac0310a14c]::canonical::CanonicalQueryInput<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_type_ir[dbdd2eac0310a14c]::ty::alias::Alias<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_type_ir[dbdd2eac0310a14c]::term_kind::AliasTermKind<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>>>, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>, true>
+  42:     0x7ff90c130bb3 - rustc_query_impl[de4404273defaedb]::query_vtables::normalize_canonicalized_projection::execute_query_incr::__rust_end_short_backtrace
+  43:     0x7ff90a2f30bb - <rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizer>::try_fold_free_or_assoc
+  44:     0x7ff90a30383a - <rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizer as rustc_type_ir[dbdd2eac0310a14c]::fold::FallibleTypeFolder<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>::try_fold_ty
+  45:     0x7ff90a35643f - <&rustc_middle[64d48bdccae956d2]::ty::list::RawList<(), rustc_middle[64d48bdccae956d2]::ty::generic_args::GenericArg> as rustc_type_ir[dbdd2eac0310a14c]::fold::TypeFoldable<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>::try_fold_with::<rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizer>
+  46:     0x7ff90a36b310 - <rustc_middle[64d48bdccae956d2]::ty::Ty as rustc_type_ir[dbdd2eac0310a14c]::fold::TypeSuperFoldable<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>::try_super_fold_with::<rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizer>
+  47:     0x7ff90a303871 - <rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizer as rustc_type_ir[dbdd2eac0310a14c]::fold::FallibleTypeFolder<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>>::try_fold_ty
+  48:     0x7ff90a5aae4f - <rustc_infer[8860567d14a7e7f7]::infer::at::At as rustc_trait_selection[531a5549c28bde79]::traits::query::normalize::QueryNormalizeExt>::query_normalize::<rustc_middle[64d48bdccae956d2]::ty::Ty>
+  49:     0x7ff90a2fca3a - rustc_trait_selection[531a5549c28bde79]::traits::query::dropck_outlives::compute_dropck_outlives_inner
+  50:     0x7ff90b88d0b4 - <rustc_infer[8860567d14a7e7f7]::infer::InferCtxtBuilder as rustc_trait_selection[531a5549c28bde79]::infer::InferCtxtBuilderExt>::enter_canonical_trait_query::<rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives>, rustc_middle[64d48bdccae956d2]::traits::query::DropckOutlivesResult, rustc_traits[296b9ca7a8b78cbd]::dropck_outlives::dropck_outlives::{closure#0}>
+  51:     0x7ff9086fb2c4 - rustc_traits[296b9ca7a8b78cbd]::dropck_outlives::dropck_outlives
+  63:     0x7ff908bc41de - rustc_hir_analysis[e6d793243d8fa38e]::check_crate
+  52:     0x7ff909d02a2b - rustc_query_impl[de4404273defaedb]::query_vtables::dropck_outlives::invoke_provider_fn::__rust_begin_short_backtrace
+  53:     0x7ff90c0e5053 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<rustc_type_ir[dbdd2eac0310a14c]::canonical::CanonicalQueryInput<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives>>, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  54:     0x7ff909b9d9fd - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefaultCache<rustc_type_ir[dbdd2eac0310a14c]::canonical::CanonicalQueryInput<rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt, rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives>>, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>, true>
+  64:     0x7ff9083d769a - rustc_interface[7f8602e65f0bc34e]::passes::analysis
+  55:     0x7ff90c07106e - rustc_query_impl[de4404273defaedb]::query_vtables::dropck_outlives::execute_query_incr::__rust_end_short_backtrace
+  65:     0x7ff90c07c1da - rustc_query_impl[de4404273defaedb]::query_vtables::analysis::invoke_provider_fn::__rust_begin_short_backtrace
+  56:     0x7ff90a3352da - <rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives as rustc_trait_selection[531a5549c28bde79]::traits::query::type_op::QueryTypeOp>::perform_query
+  66:     0x7ff90c0d76e1 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  67:     0x7ff909b659ba - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>>, true>
+  68:     0x7ff909cc8b96 - rustc_query_impl[de4404273defaedb]::query_vtables::analysis::execute_query_incr::__rust_end_short_backtrace
+  69:     0x7ff9082c823a - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<<rustc_middle[64d48bdccae956d2]::ty::context::GlobalCtxt>::enter<rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>::{closure#2}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>::{closure#1}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>::{closure#0}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>
+  70:     0x7ff90c5386f0 - <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::create_global_ctxt::<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>::{closure#2}>
+  71:     0x7ff90b662a72 - rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt::<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>
+  72:     0x7ff90b660e15 - rustc_interface[7f8602e65f0bc34e]::interface::run_compiler::<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}
+  57:     0x7ff909321e22 - <rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives as rustc_trait_selection[531a5549c28bde79]::traits::query::type_op::QueryTypeOp>::fully_perform_into
+  58:     0x7ff9091786e5 - rustc_trait_selection[531a5549c28bde79]::traits::query::type_op::custom::scrape_region_constraints::<rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives>, rustc_middle[64d48bdccae956d2]::traits::query::DropckOutlivesResult, <rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives> as rustc_trait_selection[531a5549c28bde79]::traits::query::type_op::TypeOp>::fully_perform::{closure#0}>
+  59:     0x7ff90bcec2d3 - <rustc_middle[64d48bdccae956d2]::ty::ParamEnvAnd<rustc_middle[64d48bdccae956d2]::traits::query::type_op::DropckOutlives> as rustc_trait_selection[531a5549c28bde79]::traits::query::type_op::TypeOp>::fully_perform
+  60:     0x7ff909357124 - <indexmap[17d38e68fc705190]::map::entry::Entry<rustc_middle[64d48bdccae956d2]::ty::Ty, rustc_borrowck[be444a796c962812]::type_check::liveness::trace::DropData>>::or_insert_with::<rustc_borrowck[be444a796c962812]::type_check::liveness::trace::dropck_local::{closure#0}>
+  61:     0x7ff9092d6f8c - rustc_borrowck[be444a796c962812]::type_check::liveness::trace::trace
+  62:     0x7ff90912df8a - rustc_borrowck[be444a796c962812]::type_check::type_check
+  63:     0x7ff9090b8c65 - rustc_borrowck[be444a796c962812]::borrowck_collect_region_constraints
+  64:     0x7ff90933f7b2 - <rustc_borrowck[be444a796c962812]::root_cx::BorrowCheckRootCtxt>::do_mir_borrowck
+  65:     0x7ff9090b1281 - rustc_borrowck[be444a796c962812]::mir_borrowck
+  66:     0x7ff90c06ebeb - rustc_query_impl[de4404273defaedb]::query_vtables::mir_borrowck::invoke_provider_fn::__rust_begin_short_backtrace
+  73:     0x7ff90b651d79 - rustc_span[e89fe37d113b6cd8]::create_session_globals_then::<(), rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}::{closure#0}>
+  74:     0x7ff90b614ba4 - std[ea574b0ca60f9142]::sys::backtrace::__rust_begin_short_backtrace::<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>
+  75:     0x7ff9082d104c - <std[ea574b0ca60f9142]::thread::lifecycle::spawn_unchecked<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>::{closure#1} as core[c3ef4a28dc82f0b0]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  76:     0x7ff90b58c81b - <alloc[9ad7624302f61dea]::boxed::Box<dyn core[c3ef4a28dc82f0b0]::ops::function::FnOnce<(), Output = ()> + core[c3ef4a28dc82f0b0]::marker::Send> as core[c3ef4a28dc82f0b0]::ops::function::FnOnce<()>>::call_once
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/boxed.rs:2395:9
+  77:     0x7ff90b58c81b - <std[ea574b0ca60f9142]::sys::thread::windows::Thread>::new::thread_start
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys\thread/windows.rs:58:13
+  78:     0x7ffa283edda7 - <unknown>
+  79:     0x7ffa290b9c5c - <unknown>
+  67:     0x7ff90c0cf0d5 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  68:     0x7ff909b4716b - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>, true>
+  69:     0x7ff90c06eb88 - rustc_query_impl[de4404273defaedb]::query_vtables::mir_borrowck::execute_query_incr::__rust_end_short_backtrace
+  70:     0x7ff908be5657 - rustc_hir_analysis[e6d793243d8fa38e]::collect::type_of::opaque::find_opaque_ty_constraints_for_rpit
+  71:     0x7ff908be00c6 - rustc_hir_analysis[e6d793243d8fa38e]::collect::type_of::type_of_opaque
+  72:     0x7ff90c09ce0b - rustc_query_impl[de4404273defaedb]::query_vtables::type_of_opaque::invoke_provider_fn::__rust_begin_short_backtrace
+  73:     0x7ff90c0d6849 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  74:     0x7ff909b623d9 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>, true>
+  75:     0x7ff90c070718 - rustc_query_impl[de4404273defaedb]::query_vtables::type_of_opaque::execute_query_incr::__rust_end_short_backtrace
+  76:     0x7ff908be1aee - rustc_hir_analysis[e6d793243d8fa38e]::collect::type_of::type_of
+  77:     0x7ff909d7a518 - rustc_query_impl[de4404273defaedb]::query_vtables::type_of::invoke_provider_fn::__rust_begin_short_backtrace
+  78:     0x7ff90c0d6849 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  79:     0x7ff909b623d9 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::DefIdCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 8usize]>>, true>
+  80:     0x7ff90c07c178 - rustc_query_impl[de4404273defaedb]::query_vtables::type_of::execute_query_incr::__rust_end_short_backtrace
+  81:     0x7ff9089f418a - rustc_hir_analysis[e6d793243d8fa38e]::check::check::check_item_type
+  82:     0x7ff908bd48af - rustc_hir_analysis[e6d793243d8fa38e]::check::wfcheck::check_well_formed
+  83:     0x7ff909e53c1b - rustc_query_impl[de4404273defaedb]::query_vtables::check_well_formed::invoke_provider_fn::__rust_begin_short_backtrace
+  84:     0x7ff90c0cd3ce - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  85:     0x7ff909b40163 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_data_structures[f419796ae1e517b]::vec_cache::VecCache<rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId, rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex>, true>
+  86:     0x7ff90c12d9a4 - rustc_query_impl[de4404273defaedb]::query_vtables::check_well_formed::execute_query_incr::__rust_end_short_backtrace
+  87:     0x7ff908ab6e36 - rustc_data_structures[f419796ae1e517b]::sync::parallel::try_par_for_each_in::<&[rustc_span[e89fe37d113b6cd8]::def_id::LocalDefId], rustc_span[e89fe37d113b6cd8]::ErrorGuaranteed, <rustc_middle[64d48bdccae956d2]::hir::ModuleItems>::par_opaques<rustc_hir_analysis[e6d793243d8fa38e]::check::wfcheck::check_type_wf::{closure#5}>::{closure#0}>
+  88:     0x7ff908bcd7a2 - rustc_hir_analysis[e6d793243d8fa38e]::check::wfcheck::check_type_wf
+  89:     0x7ff90c14343b - rustc_query_impl[de4404273defaedb]::query_vtables::check_type_wf::invoke_provider_fn::__rust_begin_short_backtrace
+  90:     0x7ff90c0d8e36 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  91:     0x7ff909b6a342 - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 1usize]>>, true>
+  92:     0x7ff909cc5636 - rustc_query_impl[de4404273defaedb]::query_vtables::check_type_wf::execute_query_incr::__rust_end_short_backtrace
+  93:     0x7ff908bc3ffd - rustc_hir_analysis[e6d793243d8fa38e]::check_crate
+  94:     0x7ff9083d769a - rustc_interface[7f8602e65f0bc34e]::passes::analysis
+  95:     0x7ff90c07c1da - rustc_query_impl[de4404273defaedb]::query_vtables::analysis::invoke_provider_fn::__rust_begin_short_backtrace
+  96:     0x7ff90c0d76e1 - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<rustc_query_impl[de4404273defaedb]::execution::execute_job_incr<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>>>::{closure#1}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>::{closure#0}, (rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>, rustc_middle[64d48bdccae956d2]::dep_graph::graph::DepNodeIndex)>
+  97:     0x7ff909b659ba - rustc_query_impl[de4404273defaedb]::execution::try_execute_query::<rustc_middle[64d48bdccae956d2]::query::caches::SingleCache<rustc_middle[64d48bdccae956d2]::query::erase::ErasedData<[u8; 0usize]>>, true>
+  98:     0x7ff909cc8b96 - rustc_query_impl[de4404273defaedb]::query_vtables::analysis::execute_query_incr::__rust_end_short_backtrace
+  99:     0x7ff9082c823a - <std[ea574b0ca60f9142]::thread::local::LocalKey<core[c3ef4a28dc82f0b0]::cell::Cell<*const ()>>>::with::<rustc_middle[64d48bdccae956d2]::ty::context::tls::enter_context<<rustc_middle[64d48bdccae956d2]::ty::context::GlobalCtxt>::enter<rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>::{closure#2}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>::{closure#1}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>::{closure#0}, core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>>
+ 100:     0x7ff90c5386f0 - <rustc_middle[64d48bdccae956d2]::ty::context::TyCtxt>::create_global_ctxt::<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>::{closure#2}>
+ 101:     0x7ff90b662a72 - rustc_interface[7f8602e65f0bc34e]::passes::create_and_enter_global_ctxt::<core[c3ef4a28dc82f0b0]::option::Option<rustc_interface[7f8602e65f0bc34e]::queries::Linker>, rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}::{closure#1}>
+ 102:     0x7ff90b660e15 - rustc_interface[7f8602e65f0bc34e]::interface::run_compiler::<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}
+ 103:     0x7ff90b651d79 - rustc_span[e89fe37d113b6cd8]::create_session_globals_then::<(), rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}::{closure#0}>
+ 104:     0x7ff90b614ba4 - std[ea574b0ca60f9142]::sys::backtrace::__rust_begin_short_backtrace::<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>
+ 105:     0x7ff9082d104c - <std[ea574b0ca60f9142]::thread::lifecycle::spawn_unchecked<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_with_globals<rustc_interface[7f8602e65f0bc34e]::util::run_in_thread_pool_with_globals<rustc_interface[7f8602e65f0bc34e]::interface::run_compiler<(), rustc_driver_impl[bd72d8b195496269]::run_compiler::{closure#0}>::{closure#2}, ()>::{closure#0}, ()>::{closure#0}::{closure#0}, ()>::{closure#1} as core[c3ef4a28dc82f0b0]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+ 106:     0x7ff90b58c81b - <alloc[9ad7624302f61dea]::boxed::Box<dyn core[c3ef4a28dc82f0b0]::ops::function::FnOnce<(), Output = ()> + core[c3ef4a28dc82f0b0]::marker::Send> as core[c3ef4a28dc82f0b0]::ops::function::FnOnce<()>>::call_once
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc\src/boxed.rs:2395:9
+ 107:     0x7ff90b58c81b - <std[ea574b0ca60f9142]::sys::thread::windows::Thread>::new::thread_start
+                               at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std\src\sys\thread/windows.rs:58:13
+ 108:     0x7ffa283edda7 - <unknown>
+ 109:     0x7ffa290b9c5c - <unknown>
+error: could not compile `ac-daemon` (lib)
+
+Caused by:
+  process didn't exit successfully: `C:\Users\User\.rustup\toolchains\stable-x86_64-pc-windows-gnullvm\bin\rustc.exe --crate-name ac_daemon --edition=2021 'crates\ac-daemon\src\lib.rs' --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 '--warn=clippy::unwrap_used' '--warn=clippy::expect_used' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=8c47158516477310 -C extra-filename=-885dd81eda9676e4 --out-dir 'D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon/885dd81eda9676e4\out' -C 'incremental=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\incremental' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend/d4d85f10607b7ee8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-mcp/4d8fab4bad468965\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-deepseek/5bd09dfb0c69503e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-economizer/a3a7886e34f28bcc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-kirocrew/e04b5f1426bcdbde\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-opencode/fb607e2cd0575a48\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-zcode/78bd860be44c90e0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-protocol/aba04b5cc5967a4e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-providers/fab530aad0db833d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-sandbox/c9afbbe1574185dd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-storage/28f5c40aefec644a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-tools/3201b2a50637debe\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\adler2/35c4ddee6d3cfe63\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aead/7e7e74386115f0b0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aead/a6447915c7c93c80\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes-gcm/6c2078371d5d5baa\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes-gcm/fdadfea4a0f6fdb8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes/3c935e305560bdac\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes/3df36ec90d916e38\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ahash/06696cb654c5835b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aho-corasick/21c3b8f58369fc6b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\anyhow/05c35c363c8c6be2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\argon2/c60979b72cbbb679\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-compression/c9225cd21af1a735\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-trait/a72cf52bd2e18b3b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\atomic-waker/4b21ae70b5f6fbc2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base16ct/36103168b601a85e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/423e26fde2f450fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/89a2547f3b8fb836\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64ct/4041e0321519f142\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bcrypt-pbkdf/3e60a757ecdfc94f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bit-set/2543aeb4c3f4ebd4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bit-vec/54ef1661a7bb27ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bitflags/aeaf2aaf98a275cc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\blake2/f2071f9910c7b2ed\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-buffer/087e99afed5b013f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-buffer/3cb4ff831dd3b8f3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-padding/1d2fc60e07167747\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\blowfish/555a025d7df6a481\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bstr/df731311740b6eaa\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\byteorder/111860fba50d0e57\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bytes/17f2d28324a148cd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cbc/a156ade874ac9364\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cfg-if/c0158485598ac617\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chacha20/1a965fdaaec3c5e9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chrono/b156f59cfe1243fe\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cipher/7ee9e247f1712f5c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cipher/809bf4626045ccd1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cmov/d4401919e4485360\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\compression-codecs/e5282ab9bf5637dc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\compression-core/621fbea83f75f19a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\const-oid/5fb03f757ec7f189\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\core_detect/a60268a6c202ef87\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpubits/45060c33937a4af2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpufeatures/61c072f6ed1772d0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpufeatures/b1f8ba83bea4309b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crc32fast/d6ce8a7200ba00db\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-deque/6bbca23245c79ec4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-epoch/c57fcf06273ff680\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-utils/7e61fa152f875ab6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-bigint/9f103a7200abb18e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-common/05d2348f1ab9a75f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-common/d6ead4e32d35f874\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-primes/de5db4910f6be925\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctr/6c3440081afc41de\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctr/edf355f471359b93\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctutils/aa6d4700827c6aef\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek-derive/7dbee2492f0a704c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek/086fb21a60ed6835\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek/50f128b575ddabd7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\dashmap/24a018230ae86a99\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\data-encoding/32936a376462b26a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\delegate/86cd991f6f628b86\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\der/5a94a6abd2507571\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\digest/19faeb0e71d43446\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\digest/48aed4daaa0230b0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\displaydoc/46db863e48556be0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ecdsa/f38f27bade68e593\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519-dalek/41fc57c435bce8a2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519-dalek/a2f4e671698022f2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519/60a7c50c76ac505b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519/ad9695c5a6e4a14f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\elliptic-curve/7a345cd23e059050\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\encoding_rs/e696e9b0c189ec5f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\encoding_rs_io/e57fe8a7dfb8b8f0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\enum_dispatch/35835e04222fb73e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\equivalent/d6d1f3bc0735671c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\eventsource-stream/2eec51f93fd3f75b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fallible-iterator/7b73c4c88fa6dc93\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fallible-streaming-iterator/3d576d0320a11ccb\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fancy-regex/68ce2bc122d4e008\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ff/d3f10ad2961764c9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\filetime/7a75081fd58e0226\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\flate2/3f57d644fe15e8c8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fnv/045403c670308c53\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\foldhash/680dbc188a58063a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\form_urlencoded/e99c6be8bddcf399\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-channel/8e93ea109845dbdd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-core/f94773d5119c8594\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-executor/bdeca66f1571d451\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-io/a45eaabfd8d80155\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-macro/5400ffddbb4afcd6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-sink/1e00902f0b486716\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-task/a5bba177c48c90e3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-util/af0a08682aae24f7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures/f4b3a2ee1f9ff5a6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\generic-array/39af6b54c6718d16\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\getrandom/4af13d524b7d82ce\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\getrandom/a61706bcc8e5c8a3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\getrandom/c5a249a423f620f0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ghash/bcf9bbbd0f2ce016\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ghash/c8d6513f12fcbdf1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\globset/e79cd35b37ceee9b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-matcher/db74c945b6dfdacd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-regex/122ad7436110224a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-searcher/548829fc0394b338\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\group/1c03d4b5ea3b2672\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\h2/6d5d3dff781a3305\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashbrown/88f077c0eff4968c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashbrown/9ee485277881476b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashlink/b5ea44780a9c7f00\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hex-literal/688e659545617e29\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hex/db30c8c3acaefc40\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hkdf/c695e415df186270\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hmac/8f49f15c18280290\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http-body-util/290c67e1fc895542\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http-body/c97d9647aa99ef68\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http/899279a80314c737\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\httparse/a7c0429400a7cb09\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hybrid-array/8d01e6f7d24d06ba\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper-rustls/67e922f80320e6c9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper-util/bff5e0ac122dcfd9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper/b5631b74f1bdc0d3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_collections/72a3876532513807\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_locale_core/98e1daa940a935a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_normalizer/e84b76ddc0299782\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_normalizer_data/675c16a5823723ac\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_properties/87df2696f4d76414\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_properties_data/ea106a32ffdecf2a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_provider/76780828b46a1342\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\idna/0ababfea0ad77a7f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\idna_adapter/68c40d41866e6a65\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ignore/3751588fb6b0b924\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\indexmap/160bbe39a8b5060d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\inout/1ce3135e44f0f983\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\inout/2ebe10f3e31411c0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ipnet/5b1f5520db860e3b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\itoa/90d6366728185af5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\jiff-core/f0526138d7692878\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\jiff/ab8e16fea74d9d3f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\lazy_static/9083aa6d2acb91df\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libc/5c4f77240a19c622\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libsqlite3-sys/6e0622c50c856411\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\litemap/7936710c613ac8fd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\lock_api/b85c642dec4ab68a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\log/b6bbe498373b31a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\matchers/205e6e8aa2a3fc56\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\md5/59ed7dd1d2eacd97\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\memchr/a7a2d2e133cce578\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\memmap2/b94e5fd0c47daa83\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\minimal-lexical/bf079e108b6c63a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\miniz_oxide/c6db541810277a21\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\mio/e4a89971a790b6c3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\multiversion_no_op/c1c4e23d7971a44b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\nom/99b80e8a94c15f11\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\nu-ansi-term/db5b82125d520fd5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-bigint/b68528752a4fbf90\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-integer/017ea8ae1656c776\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-traits/f694dd7b77508e85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\once_cell/532d00d31f56b9ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\opaque-debug/84814b30efbb23a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p256/53569d5853acb73c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p384/648517030ad62934\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p521/7d714c6a1f5c405f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pageant/2e7fdf67070ad6a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\parking_lot_core/89e058658c27230b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pbkdf2/674fc2b2c8ad300f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pem-rfc7468/2065324ca74d1696\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\percent-encoding/d6e501c0333878fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pin-project-lite/23bb53c2f268e7ed\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs1/7afe807dfbdc42f2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs5/c71399638a827ea7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs8/371f34a466398504\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\poly1305/3655c4853b942317\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\polyval/37b4d948b3bd2d45\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\polyval/82221b7696ee3a62\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\potential_utf/1566d8063a19b171\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ppv-lite86/1b12cdb66796ac56\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\primefield/6d3344bfdc5f0097\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\primeorder/a77902ff359ed9a9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost-derive/543ccf78ec3b7e41\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost/f0449bacb72bd93a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand/d8b8b92cdb628425\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand/ebe87ce670afb767\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_chacha/5bf3d73dce349c2e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_core/5d65b70f0eaf29ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_core/6ba46292056090b6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_core/aaf386adeed289cf\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex-automata/d08de9bd23f36892\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex-syntax/0c377aa081d0e938\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex/47cd3272570500d2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\reqwest/8bf0cc23ad02dd85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rfc6979/f0b03ed09b8f4b32\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ring/48198b8d29599770\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rsa/52ebdf6fa22414fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rusqlite/2f2b122285767181\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-cryptovec/3711239ca3e08956\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-sftp/279d792aba623e03\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-util/163396d12468057d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh/00d2c5cf03349c53\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls-pki-types/a9523fa66359db38\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls-webpki/a62793b468416432\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls/6a8dc2b79d1b05c8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ryu/1cbc5402626bff55\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\salsa20/00f41a6d697805a8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\same-file/1cd11250fc521869\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\scopeguard/0d9e0eeb6b86d394\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\scrypt/93676eaf40e6a8cf\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sec1/e48ca1ca2f11e2a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde/d85d3d6c063300d7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_bytes/0a6ac9d3dfb44f8f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_core/bc273a734951daa3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_derive/a95e4fdae23b4cff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_json/05e22982475232c3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_spanned/b290dd23dd06866e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_urlencoded/cecfa6b9b96ff164\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha1/1359732ab6bd3249\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha1/bc1f82c6592cf0ea\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha2/73eb1d35722b3e50\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha2/7952e9dc96475739\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sharded-slab/1a47c8d45f438361\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\signature/a1d35467f5705861\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\signature/d1b2faf5ce447938\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\simd-adler32/d198188bdccf0b94\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\simdutf8/77866a6bdae3ed0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\slab/abfcee7ca6d41f27\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\smallvec/66b3c3cc0c1fa5b4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\socket2/aab748a708a2f5c7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\spki/afbdab723664dd68\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-cipher/304b11ca5bfd1e0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-derive/db52aecf2ccb558c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-encoding/4b1a5292d259b4bc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-key/42231e0ae0b0edff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\stable_deref_trait/8d33f532678cf7e5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\subtle/8c3d60419cfbc37a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sync_wrapper/c155016540ae6735\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tar/cce92a12550bc5f9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror-impl/82b265ebc49b67b7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror/2c8df3eb15d5c297\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thread_local/f6ea21a2531753d9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tinystr/fbb9665fd182fdb9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-macros/d165723c882690f6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-rustls/f9a919ebf2b04d97\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-tungstenite/6c5568971b7268a5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-util/b26183edac2d1023\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio/e76fc00a993b340a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml/0f6b7b9020f02065\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_datetime/0a1b111df498b4b1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_edit/01c0adf77685d63a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_write/0855d7d38ae6fd25\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-http/854ba4b70017678f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-layer/4b4fcb1718352ada\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-service/95e9845cfdc50bec\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower/335015d0f7001e4f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-attributes/9214c7fea815bb11\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-core/8eec28cf176870b2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-log/47fb6089a24574c2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing/4ff110ae11b0b71d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\try-lock/c17d92640c831685\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tungstenite/adc63b628a10fa5a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\typenum/f8a236d58224458d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\universal-hash/85dc51beb85fe783\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\universal-hash/c5aa1bab2bb90dff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\untrusted/77c15a5e1e1b8588\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\url/5eed3278d8ee2178\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\utf-8/3d3b836921125e10\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\utf8_iter/54c04874801bd06d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\utf_types/7d318ce8f5d86bbd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\uuid/1dc713a690f3bc85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\walkdir/3bd949aa62659d8f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\want/e5780e31f5daf2df\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\webpki-roots/2a3653f23bd5a11e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\winapi-util/79e3c65381ae7f20\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-collections/d558b40984925cb2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-core/e46fdc1a04562126\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-future/734edb2f1d550f87\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-implement/d28ddaa844ea0866\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-interface/7d3319f9d9021f14\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-link/ec76d865af6038a3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-numerics/e264ff375cbf58d7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-result/3fb040238364adbd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-strings/c7ef7997adbf8f00\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-sys/4686f25dd187bfc9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-threading/0ec165aea7bc03af\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows/e15fb32c036973dd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\winnow/b15a9139923db7d3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\wnaf/c4ae13fcb10d1c0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\writeable/92a8fe1b18d92cb9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\yoke-derive/ccb5c4d67b979e2a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\yoke/e0fa8d83d7f5d024\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerocopy/a1473462315f80fd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerofrom-derive/a4d4360c2dcb0b51\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerofrom/e9d8a9f6435b8df0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zeroize/86c95a3002c05428\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zeroize_derive/2d620ba22c423a10\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerotrie/9c0bb4de82d99773\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerovec-derive/57300b1cdaf9694a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerovec/b8d83e98fa0bc25e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zmij/8e0d19d5621dd15c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-safe/25fda6329dec7abd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-sys/84095052c3f1545d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd/5f6053adebe8efbe\out' --extern 'ac_agent=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent/294b366473cb6e49\out\libac_agent-294b366473cb6e49.rmeta' --extern 'ac_backend=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend/d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rmeta' --extern 'ac_mcp=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-mcp/4d8fab4bad468965\out\libac_mcp-4d8fab4bad468965.rmeta' --extern 'ac_ported_economizer=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-economizer/a3a7886e34f28bcc\out\libac_ported_economizer-a3a7886e34f28bcc.rmeta' --extern 'ac_ported_zcode=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-zcode/78bd860be44c90e0\out\libac_ported_zcode-78bd860be44c90e0.rmeta' --extern 'ac_protocol=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-protocol/aba04b5cc5967a4e\out\libac_protocol-aba04b5cc5967a4e.rmeta' --extern 'ac_providers=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-providers/fab530aad0db833d\out\libac_providers-fab530aad0db833d.rmeta' --extern 'ac_pty=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-pty/0482f8c672723cba\out\libac_pty-0482f8c672723cba.rmeta' --extern 'ac_sandbox=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-sandbox/c9afbbe1574185dd\out\libac_sandbox-c9afbbe1574185dd.rmeta' --extern 'ac_storage=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-storage/28f5c40aefec644a\out\libac_storage-28f5c40aefec644a.rmeta' --extern 'ac_tools=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-tools/3201b2a50637debe\out\libac_tools-3201b2a50637debe.rmeta' --extern 'ac_zcode_bridge=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-zcode-bridge/07061f1bf2bcaea7\out\libac_zcode_bridge-07061f1bf2bcaea7.rmeta' --extern 'anyhow=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\anyhow/05c35c363c8c6be2\out\libanyhow-05c35c363c8c6be2.rmeta' --extern 'async_trait=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-trait/a72cf52bd2e18b3b\out\async_trait-a72cf52bd2e18b3b.dll' --extern 'base64=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/423e26fde2f450fc\out\libbase64-423e26fde2f450fc.rmeta' --extern 'chrono=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chrono/b156f59cfe1243fe\out\libchrono-b156f59cfe1243fe.rmeta' --extern 'flate2=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\flate2/3f57d644fe15e8c8\out\libflate2-3f57d644fe15e8c8.rmeta' --extern 'futures=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures/f4b3a2ee1f9ff5a6\out\libfutures-f4b3a2ee1f9ff5a6.rmeta' --extern 'hex=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hex/db30c8c3acaefc40\out\libhex-db30c8c3acaefc40.rmeta' --extern 'prost=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost/f0449bacb72bd93a\out\libprost-f0449bacb72bd93a.rmeta' --extern 'regex=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex/47cd3272570500d2\out\libregex-47cd3272570500d2.rmeta' --extern 'reqwest=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\reqwest/8bf0cc23ad02dd85\out\libreqwest-8bf0cc23ad02dd85.rmeta' --extern 'rusqlite=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rusqlite/2f2b122285767181\out\librusqlite-2f2b122285767181.rmeta' --extern 'serde=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde/d85d3d6c063300d7\out\libserde-d85d3d6c063300d7.rmeta' --extern 'serde_json=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_json/05e22982475232c3\out\libserde_json-05e22982475232c3.rmeta' --extern 'sha2=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha2/73eb1d35722b3e50\out\libsha2-73eb1d35722b3e50.rmeta' --extern 'thiserror=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror/2c8df3eb15d5c297\out\libthiserror-2c8df3eb15d5c297.rmeta' --extern 'tokio=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio/e76fc00a993b340a\out\libtokio-e76fc00a993b340a.rmeta' --extern 'tokio_tungstenite=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-tungstenite/6c5568971b7268a5\out\libtokio_tungstenite-6c5568971b7268a5.rmeta' --extern 'tokio_util=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-util/b26183edac2d1023\out\libtokio_util-b26183edac2d1023.rmeta' --extern 'toml=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml/0f6b7b9020f02065\out\libtoml-0f6b7b9020f02065.rmeta' --extern 'tracing=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing/4ff110ae11b0b71d\out\libtracing-4ff110ae11b0b71d.rmeta' --extern 'tracing_subscriber=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-subscriber/988b223110dd02a7\out\libtracing_subscriber-988b223110dd02a7.rmeta' --extern 'uuid=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\uuid/1dc713a690f3bc85\out\libuuid-1dc713a690f3bc85.rmeta' --force-warn=unused_crate_dependencies -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ring/4afb6c4528713f0d\out' -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-sys/c5c62d008cd6e564\out' -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libsqlite3-sys/24648d3930d2a6b5\out'` (exit code: 0xc0000409, STATUS_STACK_BUFFER_OVERRUN)
+error: could not compile `ac-agent` (test "p2_03_remote_edit_tests")
+
+Caused by:
+  process didn't exit successfully: `C:\Users\User\.rustup\toolchains\stable-x86_64-pc-windows-gnullvm\bin\rustc.exe --crate-name p2_03_remote_edit_tests --edition=2021 'crates\ac-agent\tests\p2_03_remote_edit_tests.rs' --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --emit=dep-info,link -C embed-bitcode=no -C debuginfo=2 '--warn=clippy::unwrap_used' '--warn=clippy::expect_used' --test --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=5179f8a0f419b38b -C extra-filename=-8733a2465f405f64 --out-dir 'D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent/8733a2465f405f64\out' -C 'incremental=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\incremental' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend/d4d85f10607b7ee8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-mcp/4d8fab4bad468965\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-deepseek/5bd09dfb0c69503e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-economizer/a3a7886e34f28bcc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-kirocrew/e04b5f1426bcdbde\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-opencode/fb607e2cd0575a48\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-zcode/78bd860be44c90e0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-protocol/aba04b5cc5967a4e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-providers/fab530aad0db833d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-sandbox/c9afbbe1574185dd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-storage/28f5c40aefec644a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-tools/3201b2a50637debe\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\adler2/35c4ddee6d3cfe63\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aead/7e7e74386115f0b0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aead/a6447915c7c93c80\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes-gcm/6c2078371d5d5baa\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes-gcm/fdadfea4a0f6fdb8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes/3c935e305560bdac\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aes/3df36ec90d916e38\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ahash/06696cb654c5835b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\aho-corasick/21c3b8f58369fc6b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\argon2/c60979b72cbbb679\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-compression/c9225cd21af1a735\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-trait/a72cf52bd2e18b3b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\atomic-waker/4b21ae70b5f6fbc2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base16ct/36103168b601a85e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/423e26fde2f450fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/89a2547f3b8fb836\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64ct/4041e0321519f142\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bcrypt-pbkdf/3e60a757ecdfc94f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bit-set/2543aeb4c3f4ebd4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bit-vec/54ef1661a7bb27ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bitflags/aeaf2aaf98a275cc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\blake2/f2071f9910c7b2ed\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-buffer/087e99afed5b013f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-buffer/3cb4ff831dd3b8f3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\block-padding/1d2fc60e07167747\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\blowfish/555a025d7df6a481\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bstr/df731311740b6eaa\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\byteorder/111860fba50d0e57\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\bytes/17f2d28324a148cd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cbc/a156ade874ac9364\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cfg-if/c0158485598ac617\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chacha20/1a965fdaaec3c5e9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chrono/b156f59cfe1243fe\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cipher/7ee9e247f1712f5c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cipher/809bf4626045ccd1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cmov/d4401919e4485360\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\compression-codecs/e5282ab9bf5637dc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\compression-core/621fbea83f75f19a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\const-oid/5fb03f757ec7f189\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\core_detect/a60268a6c202ef87\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpubits/45060c33937a4af2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpufeatures/61c072f6ed1772d0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\cpufeatures/b1f8ba83bea4309b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crc32fast/d6ce8a7200ba00db\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-deque/6bbca23245c79ec4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-epoch/c57fcf06273ff680\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crossbeam-utils/7e61fa152f875ab6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-bigint/9f103a7200abb18e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-common/05d2348f1ab9a75f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-common/d6ead4e32d35f874\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\crypto-primes/de5db4910f6be925\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctr/6c3440081afc41de\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctr/edf355f471359b93\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ctutils/aa6d4700827c6aef\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek-derive/7dbee2492f0a704c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek/086fb21a60ed6835\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\curve25519-dalek/50f128b575ddabd7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\dashmap/24a018230ae86a99\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\data-encoding/32936a376462b26a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\delegate/86cd991f6f628b86\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\der/5a94a6abd2507571\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\digest/19faeb0e71d43446\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\digest/48aed4daaa0230b0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\displaydoc/46db863e48556be0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ecdsa/f38f27bade68e593\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519-dalek/41fc57c435bce8a2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519-dalek/a2f4e671698022f2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519/60a7c50c76ac505b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ed25519/ad9695c5a6e4a14f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\elliptic-curve/7a345cd23e059050\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\encoding_rs/e696e9b0c189ec5f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\encoding_rs_io/e57fe8a7dfb8b8f0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\enum_dispatch/35835e04222fb73e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\equivalent/d6d1f3bc0735671c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\eventsource-stream/2eec51f93fd3f75b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fallible-iterator/7b73c4c88fa6dc93\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fallible-streaming-iterator/3d576d0320a11ccb\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fancy-regex/68ce2bc122d4e008\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fastrand/e99da9f67c6dfe7f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ff/d3f10ad2961764c9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\filetime/7a75081fd58e0226\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\flate2/3f57d644fe15e8c8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\fnv/045403c670308c53\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\foldhash/680dbc188a58063a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\form_urlencoded/e99c6be8bddcf399\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-channel/8e93ea109845dbdd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-core/f94773d5119c8594\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-executor/bdeca66f1571d451\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-io/a45eaabfd8d80155\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-macro/5400ffddbb4afcd6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-sink/1e00902f0b486716\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-task/a5bba177c48c90e3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures-util/af0a08682aae24f7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures/f4b3a2ee1f9ff5a6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\generic-array/39af6b54c6718d16\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\getrandom/4af13d524b7d82ce\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\getrandom/c5a249a423f620f0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ghash/bcf9bbbd0f2ce016\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ghash/c8d6513f12fcbdf1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\globset/e79cd35b37ceee9b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-matcher/db74c945b6dfdacd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-regex/122ad7436110224a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\grep-searcher/548829fc0394b338\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\group/1c03d4b5ea3b2672\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\h2/6d5d3dff781a3305\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashbrown/88f077c0eff4968c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashbrown/9ee485277881476b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hashlink/b5ea44780a9c7f00\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hex-literal/688e659545617e29\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hex/db30c8c3acaefc40\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hkdf/c695e415df186270\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hmac/8f49f15c18280290\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http-body-util/290c67e1fc895542\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http-body/c97d9647aa99ef68\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\http/899279a80314c737\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\httparse/a7c0429400a7cb09\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hybrid-array/8d01e6f7d24d06ba\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper-rustls/67e922f80320e6c9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper-util/bff5e0ac122dcfd9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\hyper/b5631b74f1bdc0d3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_collections/72a3876532513807\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_locale_core/98e1daa940a935a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_normalizer/e84b76ddc0299782\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_normalizer_data/675c16a5823723ac\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_properties/87df2696f4d76414\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_properties_data/ea106a32ffdecf2a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\icu_provider/76780828b46a1342\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\idna/0ababfea0ad77a7f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\idna_adapter/68c40d41866e6a65\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ignore/3751588fb6b0b924\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\indexmap/160bbe39a8b5060d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\inout/1ce3135e44f0f983\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\inout/2ebe10f3e31411c0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ipnet/5b1f5520db860e3b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\itoa/90d6366728185af5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\jiff-core/f0526138d7692878\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\jiff/ab8e16fea74d9d3f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libc/5c4f77240a19c622\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libsqlite3-sys/6e0622c50c856411\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\litemap/7936710c613ac8fd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\lock_api/b85c642dec4ab68a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\log/b6bbe498373b31a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\md5/59ed7dd1d2eacd97\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\memchr/a7a2d2e133cce578\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\memmap2/b94e5fd0c47daa83\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\minimal-lexical/bf079e108b6c63a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\miniz_oxide/c6db541810277a21\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\mio/e4a89971a790b6c3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\multiversion_no_op/c1c4e23d7971a44b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\nom/99b80e8a94c15f11\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-bigint/b68528752a4fbf90\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-integer/017ea8ae1656c776\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\num-traits/f694dd7b77508e85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\once_cell/532d00d31f56b9ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\opaque-debug/84814b30efbb23a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p256/53569d5853acb73c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p384/648517030ad62934\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\p521/7d714c6a1f5c405f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pageant/2e7fdf67070ad6a0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\parking_lot_core/89e058658c27230b\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pbkdf2/674fc2b2c8ad300f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pem-rfc7468/2065324ca74d1696\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\percent-encoding/d6e501c0333878fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pin-project-lite/23bb53c2f268e7ed\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs1/7afe807dfbdc42f2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs5/c71399638a827ea7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\pkcs8/371f34a466398504\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\poly1305/3655c4853b942317\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\polyval/37b4d948b3bd2d45\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\polyval/82221b7696ee3a62\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\potential_utf/1566d8063a19b171\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\primefield/6d3344bfdc5f0097\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\primeorder/a77902ff359ed9a9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost-derive/543ccf78ec3b7e41\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost/f0449bacb72bd93a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand/d8b8b92cdb628425\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_core/5d65b70f0eaf29ff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rand_core/6ba46292056090b6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex-automata/d08de9bd23f36892\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex-syntax/0c377aa081d0e938\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex/47cd3272570500d2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\reqwest/8bf0cc23ad02dd85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rfc6979/f0b03ed09b8f4b32\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ring/48198b8d29599770\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rsa/52ebdf6fa22414fc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rusqlite/2f2b122285767181\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-cryptovec/3711239ca3e08956\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-sftp/279d792aba623e03\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh-util/163396d12468057d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\russh/00d2c5cf03349c53\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls-pki-types/a9523fa66359db38\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls-webpki/a62793b468416432\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\rustls/6a8dc2b79d1b05c8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ryu/1cbc5402626bff55\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\salsa20/00f41a6d697805a8\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\same-file/1cd11250fc521869\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\scopeguard/0d9e0eeb6b86d394\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\scrypt/93676eaf40e6a8cf\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sec1/e48ca1ca2f11e2a1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde/d85d3d6c063300d7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_bytes/0a6ac9d3dfb44f8f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_core/bc273a734951daa3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_derive/a95e4fdae23b4cff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_json/05e22982475232c3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_spanned/b290dd23dd06866e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_urlencoded/cecfa6b9b96ff164\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha1/1359732ab6bd3249\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha2/73eb1d35722b3e50\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sha2/7952e9dc96475739\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\signature/a1d35467f5705861\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\signature/d1b2faf5ce447938\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\simd-adler32/d198188bdccf0b94\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\simdutf8/77866a6bdae3ed0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\slab/abfcee7ca6d41f27\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\smallvec/66b3c3cc0c1fa5b4\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\socket2/aab748a708a2f5c7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\spki/afbdab723664dd68\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-cipher/304b11ca5bfd1e0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-derive/db52aecf2ccb558c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-encoding/4b1a5292d259b4bc\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ssh-key/42231e0ae0b0edff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\stable_deref_trait/8d33f532678cf7e5\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\subtle/8c3d60419cfbc37a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\sync_wrapper/c155016540ae6735\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tar/cce92a12550bc5f9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror-impl/82b265ebc49b67b7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror/2c8df3eb15d5c297\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tinystr/fbb9665fd182fdb9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-macros/d165723c882690f6\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-rustls/f9a919ebf2b04d97\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-util/b26183edac2d1023\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio/e76fc00a993b340a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml/0f6b7b9020f02065\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_datetime/0a1b111df498b4b1\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_edit/01c0adf77685d63a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\toml_write/0855d7d38ae6fd25\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-http/854ba4b70017678f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-layer/4b4fcb1718352ada\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower-service/95e9845cfdc50bec\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tower/335015d0f7001e4f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-attributes/9214c7fea815bb11\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing-core/8eec28cf176870b2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing/4ff110ae11b0b71d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\try-lock/c17d92640c831685\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\typenum/f8a236d58224458d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\universal-hash/85dc51beb85fe783\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\universal-hash/c5aa1bab2bb90dff\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\untrusted/77c15a5e1e1b8588\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\url/5eed3278d8ee2178\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\utf8_iter/54c04874801bd06d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\utf_types/7d318ce8f5d86bbd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\uuid/1dc713a690f3bc85\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\walkdir/3bd949aa62659d8f\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\want/e5780e31f5daf2df\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\webpki-roots/2a3653f23bd5a11e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\winapi-util/79e3c65381ae7f20\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-collections/d558b40984925cb2\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-core/e46fdc1a04562126\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-future/734edb2f1d550f87\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-implement/d28ddaa844ea0866\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-interface/7d3319f9d9021f14\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-link/ec76d865af6038a3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-numerics/e264ff375cbf58d7\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-result/3fb040238364adbd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-strings/c7ef7997adbf8f00\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-sys/4686f25dd187bfc9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows-threading/0ec165aea7bc03af\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\windows/e15fb32c036973dd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\winnow/b15a9139923db7d3\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\wnaf/c4ae13fcb10d1c0d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\writeable/92a8fe1b18d92cb9\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\yoke-derive/ccb5c4d67b979e2a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\yoke/e0fa8d83d7f5d024\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerocopy/a1473462315f80fd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerofrom-derive/a4d4360c2dcb0b51\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerofrom/e9d8a9f6435b8df0\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zeroize/86c95a3002c05428\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zeroize_derive/2d620ba22c423a10\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerotrie/9c0bb4de82d99773\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerovec-derive/57300b1cdaf9694a\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zerovec/b8d83e98fa0bc25e\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zmij/8e0d19d5621dd15c\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-safe/25fda6329dec7abd\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-sys/84095052c3f1545d\out' -L 'dependency=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd/5f6053adebe8efbe\out' --extern 'ac_agent=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent/294b366473cb6e49\out\libac_agent-294b366473cb6e49.rlib' --extern 'ac_backend=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend/d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rlib' --extern 'ac_mcp=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-mcp/4d8fab4bad468965\out\libac_mcp-4d8fab4bad468965.rlib' --extern 'ac_ported_deepseek=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-deepseek/5bd09dfb0c69503e\out\libac_ported_deepseek-5bd09dfb0c69503e.rlib' --extern 'ac_ported_economizer=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-economizer/a3a7886e34f28bcc\out\libac_ported_economizer-a3a7886e34f28bcc.rlib' --extern 'ac_ported_kirocrew=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-kirocrew/e04b5f1426bcdbde\out\libac_ported_kirocrew-e04b5f1426bcdbde.rlib' --extern 'ac_ported_opencode=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-opencode/fb607e2cd0575a48\out\libac_ported_opencode-fb607e2cd0575a48.rlib' --extern 'ac_ported_zcode=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-ported-zcode/78bd860be44c90e0\out\libac_ported_zcode-78bd860be44c90e0.rlib' --extern 'ac_protocol=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-protocol/aba04b5cc5967a4e\out\libac_protocol-aba04b5cc5967a4e.rlib' --extern 'ac_providers=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-providers/fab530aad0db833d\out\libac_providers-fab530aad0db833d.rlib' --extern 'ac_sandbox=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-sandbox/c9afbbe1574185dd\out\libac_sandbox-c9afbbe1574185dd.rlib' --extern 'ac_storage=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-storage/28f5c40aefec644a\out\libac_storage-28f5c40aefec644a.rlib' --extern 'ac_tools=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-tools/3201b2a50637debe\out\libac_tools-3201b2a50637debe.rlib' --extern 'async_trait=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\async-trait/a72cf52bd2e18b3b\out\async_trait-a72cf52bd2e18b3b.dll' --extern 'base64=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\base64/423e26fde2f450fc\out\libbase64-423e26fde2f450fc.rlib' --extern 'chrono=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\chrono/b156f59cfe1243fe\out\libchrono-b156f59cfe1243fe.rlib' --extern 'futures=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\futures/f4b3a2ee1f9ff5a6\out\libfutures-f4b3a2ee1f9ff5a6.rlib' --extern 'prost=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\prost/f0449bacb72bd93a\out\libprost-f0449bacb72bd93a.rlib' --extern 'regex=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\regex/47cd3272570500d2\out\libregex-47cd3272570500d2.rlib' --extern 'serde=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde/d85d3d6c063300d7\out\libserde-d85d3d6c063300d7.rlib' --extern 'serde_json=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\serde_json/05e22982475232c3\out\libserde_json-05e22982475232c3.rlib' --extern 'tempfile=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tempfile/ce588011515ab91a\out\libtempfile-ce588011515ab91a.rlib' --extern 'thiserror=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\thiserror/2c8df3eb15d5c297\out\libthiserror-2c8df3eb15d5c297.rlib' --extern 'tokio=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio/e76fc00a993b340a\out\libtokio-e76fc00a993b340a.rlib' --extern 'tokio_util=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tokio-util/b26183edac2d1023\out\libtokio_util-b26183edac2d1023.rlib' --extern 'tracing=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\tracing/4ff110ae11b0b71d\out\libtracing-4ff110ae11b0b71d.rlib' --extern 'uuid=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\uuid/1dc713a690f3bc85\out\libuuid-1dc713a690f3bc85.rlib' --force-warn=unused_crate_dependencies -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ring/4afb6c4528713f0d\out' -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\zstd-sys/c5c62d008cd6e564\out' -L 'native=D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\libsqlite3-sys/24648d3930d2a6b5\out'` (exit code: 0xc0000409, STATUS_STACK_BUFFER_OVERRUN)
+error: cannot find macro `format` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:129:16
+    |
+129 |     let root = format!("ac-bug3-agent-{nanos}");
+    |                ^^^^^^
+
+error[E0463]: can't find crate for `ac_tools`
+  --> crates\ac-daemon\src\connectors_manager.rs:21:5
+   |
+21 | use ac_tools::{
+   |     ^^^^^^^^ can't find crate
+
+error: cannot find macro `assert_eq` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:130:5
+    |
+130 |     assert_eq!(sh(&core, &format!("mkdir -p {root}")).await, 0);
+    |     ^^^^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert_eq;
+    |
+
+error[E0463]: can't find crate for `ac_zcode_bridge`
+  --> crates\ac-daemon\src\connectors_manager.rs:26:5
+   |
+26 | use ac_zcode_bridge::{OAuthCallbackOutcome, RpcError, OAUTH_CALLBACK_PATH};
+   |     ^^^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_agent`
+  --> crates\ac-daemon\src\lib.rs:19:5
+   |
+19 | use ac_agent::{AgentEvent, ApprovalBroker, MemoryStore, SessionHandle};
+   |     ^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `ac_backend`
+  --> crates\ac-daemon\src\lib.rs:20:5
+   |
+20 | use ac_backend::{
+   |     ^^^^^^^^^^ can't find crate
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:152:5
+    |
+152 |     assert!(!r.is_error, "read_file failed: {}", r.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:153:5
+    |
+153 |     assert!(
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:158:5
+    |
+158 |     assert!(r.content.contains("total_lines=2"), "{}", r.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: could not compile `ac-daemon` (lib test) due to 4 previous errors
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:170:5
+    |
+170 |     assert!(!r2.is_error, "{}", r2.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:171:5
+    |
+171 |     assert!(
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:187:5
+    |
+187 |     assert!(!w.is_error, "write_file failed: {}", w.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert_eq` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:188:5
+    |
+188 |     assert_eq!(
+    |     ^^^^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert_eq;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:192:5
+    |
+192 |     assert!(
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:207:5
+    |
+207 |     assert!(!w2.is_error, "overwrite failed: {}", w2.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert_eq` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:208:5
+    |
+208 |     assert_eq!(
+    |     ^^^^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert_eq;
+    |
+
+error: cannot find macro `assert_eq` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:212:5
+    |
+212 |     assert_eq!(
+    |     ^^^^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert_eq;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:228:5
+    |
+228 |     assert!(!r3.is_error, "{}", r3.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:242:5
+    |
+242 |     assert!(w3.is_error, "stale remote write must be rejected");
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:243:5
+    |
+243 |     assert!(w3.content.contains("FS_STALE_VERSION"), "{}", w3.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert_eq` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:244:5
+    |
+244 |     assert_eq!(
+    |     ^^^^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert_eq;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:259:5
+    |
+259 |     assert!(miss.is_error);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:269:5
+    |
+269 |     assert!(
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:276:5
+    |
+276 |     assert!(!esc.content.contains("root:x:0:0"), "{}", esc.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `assert` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:277:5
+    |
+277 |     assert!(esc.content.contains("path error"), "{}", esc.content);
+    |     ^^^^^^
+    |
+help: consider importing this macro
+    |
+  6 + use core::assert;
+    |
+
+error: cannot find macro `format` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:279:24
+    |
+279 |     let _ = sh(&core, &format!("rm -rf {root}")).await;
+    |                        ^^^^^^
+
+error: cannot find macro `assert` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:26:9
+   |
+26 |         assert!(
+   |         ^^^^^^
+   |
+help: consider importing this macro
+   |
+ 6 + use core::assert;
+   |
+
+error[E0425]: cannot find type `Option` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:24:38
+   |
+24 | async fn live_core(dir: &TempDir) -> Option<SshCore> {
+   |                                      ^^^^^^ not found in this scope
+   |
+help: consider importing this enum
+   |
+ 6 + use core::option::Option;
+   |
+
+error[E0425]: cannot find value `None` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:30:16
+   |
+30 |         return None;
+   |                ^^^^ not found in this scope
+   |
+help: consider importing this unit variant
+   |
+ 6 + use core::option::Option::None;
+   |
+
+error[E0531]: cannot find tuple struct or tuple variant `Ok` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:25:9
+   |
+25 |     let Ok(port_str) = std::env::var("ANDROIDCODE_TEST_SSH_PORT") else {
+   |         ^^ not found in this scope
+   |
+help: consider importing this tuple variant
+   |
+ 6 + use core::result::Result::Ok;
+   |
+
+error[E0425]: cannot find value `None` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:53:52
+   |
+53 |         .import_and_store("bug-3-agent", &key_pem, None)
+   |                                                    ^^^^ not found in this scope
+   |
+help: consider importing this unit variant
+   |
+ 6 + use core::option::Option::None;
+   |
+
+error[E0425]: cannot find function, tuple struct or tuple variant `Some` in this scope
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:69:5
+   |
+69 |     Some(core)
+   |     ^^^^ not found in this scope
+   |
+help: consider importing this tuple variant
+   |
+ 6 + use core::option::Option::Some;
+   |
+
+error[E0425]: cannot find function, tuple struct or tuple variant `Some` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:108:26
+    |
+108 |         MemoryStore::new(Some(storage)),
+    |                          ^^^^ not found in this scope
+    |
+help: consider importing this tuple variant
+    |
+  6 + use core::option::Option::Some;
+    |
+
+error[E0425]: cannot find value `None` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:109:9
+    |
+109 |         None,
+    |         ^^^^ not found in this scope
+    |
+help: consider importing this unit variant
+    |
+  6 + use core::option::Option::None;
+    |
+
+error[E0425]: cannot find value `None` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:110:9
+    |
+110 |         None,
+    |         ^^^^ not found in this scope
+    |
+help: consider importing this unit variant
+    |
+  6 + use core::option::Option::None;
+    |
+
+error[E0531]: cannot find tuple struct or tuple variant `Some` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:122:9
+    |
+122 |     let Some(core) = live_core(&dir).await else {
+    |         ^^^^ not found in this scope
+    |
+help: consider importing this tuple variant
+    |
+  6 + use core::option::Option::Some;
+    |
+
+error: no global memory allocator found but one is required; link to std or add `#[global_allocator]` to a static item that implements the GlobalAlloc trait
+
+error: `#[panic_handler]` function required, but not found
+
+error: unwinding panics are not supported without std
+  |
+  = help: using nightly cargo, use -Zbuild-std with panic="abort" to avoid unwinding
+  = note: since the core library is usually precompiled with panic="unwind", rebuilding your crate with panic="abort" may not be enough to fix the problem
+
+error: requires `ResumeTy` lang_item
+  --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:24:54
+   |
+24 |   async fn live_core(dir: &TempDir) -> Option<SshCore> {
+   |  ______________________________________________________^
+25 | |     let Ok(port_str) = std::env::var("ANDROIDCODE_TEST_SSH_PORT") else {
+26 | |         assert!(
+27 | |             std::env::var("ANDROIDCODE_TEST_SSH_REQUIRED").is_err(),
+...  |
+69 | |     Some(core)
+70 | | }
+   | |_^
+
+error[E0433]: cannot find type `Vec` in this scope
+   --> crates\ac-agent\tests\bug_3_remote_read_write_tool_tests.rs:102:9
+    |
+102 |         Vec::new(),
+    |         ^^^ use of undeclared type `Vec`
+
+Some errors have detailed explanations: E0425, E0433, E0463, E0531.
+For more information about an error, try `rustc --explain E0425`.
+error: could not compile `ac-agent` (test "bug_3_remote_read_write_tool_tests") due to 50 previous errors
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning

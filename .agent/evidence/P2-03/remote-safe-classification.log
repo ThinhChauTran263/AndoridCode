@@ -1,0 +1,82 @@
+# P2-03 remote_safe classification (crates/ac-tools/src/lib.rs:980-1060)
+    ]
+}
+
+/// Returns true iff `name` is safe to expose and execute on workspaces whose backend does NOT
+/// advertise `Capabilities::LOCAL_FS` (T1-Termux SSH, T2B AVF, T3 Remote SSH / Cloud Sandbox).
+///
+/// Built-in tools that still touch local disk (`std::fs`/`WalkBuilder`/`Command::new`) stay
+/// `false` until migrated to `WorkspaceFs` / `ExecutionBackend::spawn()` (Đợt 2 `P2-03`).
+/// Migrated in P2-03 (remote path verified against a real SSH host): `list_dir`, `glob`, `grep`
+/// (`WorkspaceFs::list` / `search_text`), `git_status`, `git_diff` (`WorkspaceFs::git_exec`).
+pub fn is_remote_safe_tool(name: &str) -> bool {
+    !matches!(
+        name,
+        "apply_patch"
+            | "multi_edit"
+            | "repo_map"
+            | "job_output"
+            | "job_list"
+            | "job_kill"
+            | "cd"
+            | "read_image"
+            | "revert_stage"
+            | "revert_redo"
+            | "lsp"
+            | "open_document"
+            | "search_document"
+            | "enter_worktree"
+            | "exit_worktree"
+    )
+}
+
+/// Returns built-in tool definitions filtered by the active workspace backend's [`ac_backend::Capabilities`].
+/// When `Capabilities::LOCAL_FS` is absent, tools with `remote_safe == false` are hidden from the agent.
+pub fn builtin_tool_definitions_for_caps(caps: ac_backend::Capabilities) -> Vec<ToolDefinition> {
+    let has_local_fs = caps.contains(ac_backend::Capabilities::LOCAL_FS);
+    builtin_tool_definitions()
+        .into_iter()
+        .filter(|t| has_local_fs || t.remote_safe)
+        .collect()
+}
+
+/// Enforces the Design Doc §0.3 / §0.7 runtime guard before invoking `tool_name`.
+/// Returns `BackendErrorCode::UnsupportedOnRemoteWorkspace` (naming the tool) if the active
+/// workspace backend lacks `Capabilities::LOCAL_FS` and `tool_name` is not `remote_safe`.
+pub fn check_tool_remote_safety(
+    tool_name: &str,
+    caps: ac_backend::Capabilities,
+) -> Result<(), ac_backend::BackendError> {
+    if caps.contains(ac_backend::Capabilities::LOCAL_FS) || is_remote_safe_tool(tool_name) {
+        return Ok(());
+    }
+    Err(ac_backend::BackendError::coded(
+        ac_backend::BackendErrorCode::UnsupportedOnRemoteWorkspace,
+        format!(
+            "UnsupportedOnRemoteWorkspace: tool '{tool_name}' requires local workspace filesystem (Capabilities::LOCAL_FS) and is not supported on this remote workspace yet"
+        ),
+    ))
+}
+
+/// Returns true iff `name` is a built-in read-only tool safe for concurrent batch execution.
+pub fn is_concurrency_safe_tool(name: &str) -> bool {
+    matches!(
+        name,
+        "read_file"
+            | "list_dir"
+            | "repo_map"
+            | "glob"
+            | "grep"
+            | "git_status"
+            | "git_diff"
+            | "preview"
+            | "get_preview_errors"
+            | "runtime_status"
+            | "preview_console_logs"
+            | "preview_screenshot"
+            | "todoread"
+            | "memory_query"
+            | "list_mcp_resources"
+            | "read_mcp_resource"
+            | "web_fetch"
+            | "web_search"

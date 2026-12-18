@@ -1,0 +1,7 @@
+Starting: Intent { cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: dev.androidcode.app.sideload/dev.androidcode.app.MainActivity
+TotalTime: 1438
+WaitTime: 1442
+Complete

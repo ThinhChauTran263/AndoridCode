@@ -1,0 +1,10 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized] target(s) in 8.05s
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/bb07df8123e107e1\out\p2_03_remote_jobs_tests-bb07df8123e107e1.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... ok
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.98s
+

@@ -1,0 +1,69 @@
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+error[E0599]: no method named `checkpoint_snapshot` found for struct `ToolDispatcher` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:208:20
+    |
+208 |     let cp1 = disp.checkpoint_snapshot("t-before").await.ctx("snapshot")?;
+    |                    ^^^^^^^^^^^^^^^^^^^ method not found in `ToolDispatcher`
+
+error[E0599]: no method named `checkpoint_diff` found for struct `ToolDispatcher` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:216:21
+    |
+216 |     let diff = disp.checkpoint_diff(&cp1.checkpoint_id).await.ctx("diff")?;
+    |                     ^^^^^^^^^^^^^^^ method not found in `ToolDispatcher`
+
+error[E0599]: no method named `checkpoint_rollback` found for struct `ToolDispatcher` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:235:10
+    |
+234 |     let n = disp
+235 |         .checkpoint_rollback(&cp1.checkpoint_id)
+    |          ^^^^^^^^^^^^^^^^^^^ method not found in `ToolDispatcher`
+
+error[E0277]: `Option<String>` is not a future
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:264:10
+    |
+264 |         .await
+    |          ^^^^^ `Option<String>` is not a future
+    |
+    = help: the trait `Future` is not implemented for `Option<String>`
+    = note: Option<String> must be a future or must implement `IntoFuture` to be awaited
+    = note: required for `Option<String>` to implement `IntoFuture`
+help: remove the `.await`
+    |
+264 -         .await
+    |
+
+error[E0599]: no method named `checkpoint_diff` found for struct `ToolDispatcher` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:266:26
+    |
+266 |     let turn_diff = disp.checkpoint_diff(&turn_cp).await.ctx("turn diff")?;
+    |                          ^^^^^^^^^^^^^^^ method not found in `ToolDispatcher`
+
+error[E0599]: no method named `create_snapshot_fs` found for struct `CheckpointStore` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:322:20
+    |
+322 |     let cp = store.create_snapshot_fs(&sftp, "t").await.ctx("snapshot")?;
+    |                    ^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `create_snapshot` with a similar name
+    |
+322 -     let cp = store.create_snapshot_fs(&sftp, "t").await.ctx("snapshot")?;
+322 +     let cp = store.create_snapshot(&sftp, "t").await.ctx("snapshot")?;
+    |
+
+error[E0599]: no method named `restore_file_fs` found for struct `CheckpointStore` in the current scope
+   --> crates\ac-agent\tests\p2_03_remote_checkpoint_tests.rs:324:10
+    |
+323 |     let err = store
+324 |         .restore_file_fs(&cp.checkpoint_id, "../outside.txt", &sftp)
+    |          ^^^^^^^^^^^^^^^
+    |
+help: there is a method `restore_file` with a similar name
+    |
+324 -         .restore_file_fs(&cp.checkpoint_id, "../outside.txt", &sftp)
+324 +         .restore_file(&cp.checkpoint_id, "../outside.txt", &sftp)
+    |
+
+Some errors have detailed explanations: E0277, E0599.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `ac-agent` (test "p2_03_remote_checkpoint_tests") due to 7 previous errors

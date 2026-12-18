@@ -1,0 +1,36 @@
+ac-agent|clippy::cloned_ref_to_slice_refs|crates/ac-agent/tests/wave_cd_runtime_tests.rs|unnecessary use of `clone` to create a slice from a reference
+ac-agent|clippy::doc_lazy_continuation|crates/ac-agent/tests/wave_b_runtime_tests.rs|doc list item without indentation
+ac-agent|clippy::expect_used|crates/ac-agent/tests/agent_loop_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/agent_loop_tests.rs|used `expect()` on an `Option` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/p1_12_runtime_tools_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/production_features_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/production_features_tests.rs|used `expect()` on an `Option` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/production_features_tests.rs|used `expect_err()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/skills_commands_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::expect_used|crates/ac-agent/tests/upgrade_agent_tests.rs|used `expect()` on a `Result` value
+ac-agent|clippy::type_complexity|crates/ac-agent/src/lib.rs|very complex type used. Consider factoring parts into `type` definitions
+ac-agent|clippy::type_complexity|crates/ac-agent/src/tools_dispatch.rs|very complex type used. Consider factoring parts into `type` definitions
+ac-agent|clippy::type_complexity|crates/ac-agent/tests/wave_cd_runtime_tests.rs|very complex type used. Consider factoring parts into `type` definitions
+ac-android-jni|clippy::expect_used|crates/ac-android-jni/src/lib.rs|used `expect()` on a `Result` value
+ac-android-jni|clippy::expect_used|crates/ac-android-jni/src/lib.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/src/notifications.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/src/notifications.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/src/plugin_marketplace.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/src/zcode_bridge_adapter.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/daemon_rpc_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/kiri_and_daemon_bugs_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/kiri_and_daemon_bugs_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_06_supervisor_events_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_06_supervisor_events_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_07_preview_host_esm_mirror_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_07_preview_host_esm_mirror_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_11_preview_security_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_11_preview_security_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_12_runtime_rpc_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/p1_12_runtime_rpc_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/wiring_upgrade_tests.rs|used `expect()` on a `Result` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/wiring_upgrade_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::expect_used|crates/ac-daemon/tests/zcode_bridge_daemon_tests.rs|used `expect()` on an `Option` value
+ac-daemon|clippy::unwrap_used|crates/ac-daemon/src/plugin_marketplace.rs|used `unwrap()` on a `Result` value
+ac-daemon|clippy::unwrap_used|crates/ac-daemon/src/plugin_marketplace.rs|used `unwrap()` on an `Option` value

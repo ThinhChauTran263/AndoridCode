@@ -1,0 +1,71 @@
+NOT OK - allowlist: Kotlin bridge DEFAULT_PREFIX constant is accepted (exit=1, expectPass=True, mustContain=)
+powershell.exe : D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1 : Invariant check 
+FAILED with 1 
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\tests\test-check-invariants.ps1:34 char:10
++     $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $Scrip ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (D:\VibeCodeProj... FAILED with 1 :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+violation(s):
+[PRINCIPLE-VI-PREFIX] android\app\src\sideload\java\dev\androidcode\app\termux\TermuxRunCommandBridge.kt:2 -- 
+Hardcoded com.termux path detected; derive from AndroidRuntimePaths
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1:120 char:5
++     Write-Error ("Invariant check FAILED with {0} violation(s):`n{1}" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-invariants.ps1
+NOT OK - allowlist: Rust termux/mod.rs prefix/home/projects constants are accepted (exit=1, expectPass=True, mustContain=)
+powershell.exe : D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1 : Invariant check 
+FAILED with 3 
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\tests\test-check-invariants.ps1:34 char:10
++     $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $Scrip ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (D:\VibeCodeProj... FAILED with 3 :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+violation(s):
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:1 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:2 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+[PRINCIPLE-VI-PREFIX] rust\crates\ac-backend\src\termux\mod.rs:4 -- Hardcoded com.termux path detected; derive from 
+AndroidRuntimePaths
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1:120 char:5
++     Write-Error ("Invariant check FAILED with {0} violation(s):`n{1}" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-invariants.ps1
+NOT OK - allowlist: audit report upstreamPath line is accepted (exit=1, expectPass=True, mustContain=)
+powershell.exe : D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1 : Invariant check 
+FAILED with 1 
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\tests\test-check-invariants.ps1:34 char:10
++     $o = & powershell -NoProfile -ExecutionPolicy Bypass -File $Scrip ...
++          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (D:\VibeCodeProj... FAILED with 1 :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+violation(s):
+[PRINCIPLE-IV-ISOLATION] scripts\zcode-parity-audit-report.json:2 -- Direct reference to RepoPhanTich is forbidden in 
+build/source files
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\scripts\check-invariants.ps1:120 char:5
++     Write-Error ("Invariant check FAILED with {0} violation(s):`n{1}" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-invariants.ps1
+NOT OK - rule: same constant in a different Kotlin file is still caught (exit=0, expectPass=False, mustContain=PRINCIPLE-VI-PREFIX)
+PASS: check-invariants.ps1 scanned 1 files -- 0 violations.
+NOT OK - rule: same constant in the play flavor copy of the bridge is still caught (exit=0, expectPass=False, mustContain=PRINCIPLE-VI-PREFIX)
+PASS: check-invariants.ps1 scanned 1 files -- 0 violations.
+ok     - rule: different com.termux path inside the allowlisted bridge file is still caught
+ok     - rule: different com.termux path inside allowlisted mod.rs is still caught
+NOT OK - rule: Rust constant copied into another crate is still caught (exit=0, expectPass=False, mustContain=PRINCIPLE-VI-PREFIX)
+PASS: check-invariants.ps1 scanned 1 files -- 0 violations.
+NOT OK - rule: hardcoded com.termux path in app source is caught (exit=0, expectPass=False, mustContain=PRINCIPLE-VI-PREFIX)
+PASS: check-invariants.ps1 scanned 1 files -- 0 violations.
+NOT OK - rule: isolation keyword in another json file is still caught (allowlist is file-bound) (exit=0, expectPass=False, mustContain=PRINCIPLE-IV-ISOLATION)
+PASS: check-invariants.ps1 scanned 1 files -- 0 violations.
+ok     - rule: isolation keyword on a different line of the report is still caught
+ok     - baseline: clean repo passes
+12 case(s), 8 failure(s).
+exit=1

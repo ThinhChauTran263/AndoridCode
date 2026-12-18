@@ -140,13 +140,14 @@ if ($prevShowIme -ne "1" -or $prevStylus -ne "0") {
 }
 Write-Host "Configured Android IME for simultaneous PC keyboard + full Gboard QWERTY on $serial." -ForegroundColor Cyan
 
-Write-Host "Installing AndroidCode ($apk) on $serial..." -ForegroundColor Green
+$pkgName = if ($apk -match '[\\/]play[\\/]|app-play-') { 'dev.androidcode.app' } else { 'dev.androidcode.app.sideload' }
+Write-Host "Installing AndroidCode ($apk, pkg=$pkgName) on $serial..." -ForegroundColor Green
 & $adb -s $serial install -r $apk
 if ($LASTEXITCODE -ne 0) {
-    & $adb -s $serial uninstall dev.androidcode.app 2>$null
+    & $adb -s $serial uninstall $pkgName 2>$null
     & $adb -s $serial install $apk
     if ($LASTEXITCODE -ne 0) { throw "APK install failed" }
 }
 
-& $adb -s $serial shell "wm size reset; wm density reset; input keyevent 82; wm dismiss-keyguard; am force-stop dev.androidcode.app; am start -n dev.androidcode.app/.MainActivity"
+& $adb -s $serial shell "wm size reset; wm density reset; input keyevent 82; wm dismiss-keyguard; am force-stop $pkgName; am start -n $pkgName/dev.androidcode.app.MainActivity"
 Write-Host "AndroidCode is now running on $serial!" -ForegroundColor Green

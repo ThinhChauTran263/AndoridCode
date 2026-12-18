@@ -1,0 +1,117 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugShaders UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugJniLibFolders UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:syncWebUiAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:generatePlayDebugBuildConfig UP-TO-DATE
+> Task :app:generatePlayDebugProtos UP-TO-DATE
+> Task :app:checkPlayDebugAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugResValues UP-TO-DATE
+> Task :app:mapPlayDebugSourceSetPaths UP-TO-DATE
+> Task :app:generatePlayDebugResources UP-TO-DATE
+> Task :app:mergePlayDebugResources UP-TO-DATE
+> Task :app:packagePlayDebugResources UP-TO-DATE
+> Task :app:parsePlayDebugLocalResources UP-TO-DATE
+> Task :app:createPlayDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayDebug UP-TO-DATE
+> Task :app:processPlayDebugMainManifest UP-TO-DATE
+> Task :app:processPlayDebugManifest UP-TO-DATE
+> Task :app:processPlayDebugManifestForPackage UP-TO-DATE
+> Task :app:processPlayDebugResources UP-TO-DATE
+> Task :app:compilePlayDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompilePlayDebug UP-TO-DATE
+> Task :app:compilePlayDebugJavaWithJavac UP-TO-DATE
+> Task :app:bundlePlayDebugClassesToCompileJar UP-TO-DATE
+> Task :app:prePlayDebugAndroidTestBuild SKIPPED
+> Task :app:processPlayDebugAndroidTestManifest UP-TO-DATE
+> Task :app:generatePlayDebugAndroidTestBuildConfig UP-TO-DATE
+> Task :app:checkPlayDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugAndroidTestResValues UP-TO-DATE
+> Task :app:mapPlayDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :app:generatePlayDebugAndroidTestResources UP-TO-DATE
+> Task :app:mergePlayDebugAndroidTestResources UP-TO-DATE
+> Task :app:processPlayDebugAndroidTestResources UP-TO-DATE
+> Task :app:javaPreCompilePlayDebugAndroidTest UP-TO-DATE
+> Task :app:mergePlayDebugShaders UP-TO-DATE
+> Task :app:compilePlayDebugShaders NO-SOURCE
+> Task :app:generatePlayDebugAssets UP-TO-DATE
+> Task :app:mergePlayDebugAssets UP-TO-DATE
+> Task :app:compressPlayDebugAssets UP-TO-DATE
+> Task :app:l8DexDesugarLibPlayDebug UP-TO-DATE
+> Task :app:checkPlayDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarPlayDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexPlayDebug UP-TO-DATE
+> Task :app:mergeLibDexPlayDebug UP-TO-DATE
+> Task :app:dexBuilderPlayDebug UP-TO-DATE
+> Task :app:mergePlayDebugGlobalSynthetics UP-TO-DATE
+> Task :app:processPlayDebugJavaRes UP-TO-DATE
+> Task :app:mergePlayDebugJavaResource UP-TO-DATE
+> Task :app:mergeProjectDexPlayDebug UP-TO-DATE
+> Task :app:mergePlayDebugJniLibFolders UP-TO-DATE
+> Task :app:mergePlayDebugNativeLibs UP-TO-DATE
+> Task :app:stripPlayDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningPlayDebug UP-TO-DATE
+> Task :app:writePlayDebugAppMetadata UP-TO-DATE
+> Task :app:writePlayDebugSigningConfigVersions UP-TO-DATE
+> Task :app:packagePlayDebug UP-TO-DATE
+> Task :app:createPlayDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:mergePlayDebugAndroidTestShaders UP-TO-DATE
+> Task :app:compilePlayDebugAndroidTestShaders NO-SOURCE
+> Task :app:generatePlayDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergePlayDebugAndroidTestAssets UP-TO-DATE
+> Task :app:compressPlayDebugAndroidTestAssets UP-TO-DATE
+> Task :app:checkPlayDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :app:desugarPlayDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexPlayDebugAndroidTest UP-TO-DATE
+> Task :app:mergeLibDexPlayDebugAndroidTest UP-TO-DATE
+> Task :app:mergePlayDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :app:mergePlayDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripPlayDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningPlayDebugAndroidTest UP-TO-DATE
+> Task :app:writePlayDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :app:compilePlayDebugAndroidTestKotlin
+> Task :app:compilePlayDebugAndroidTestJavaWithJavac UP-TO-DATE
+> Task :app:dexBuilderPlayDebugAndroidTest
+> Task :app:mergePlayDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:processPlayDebugAndroidTestJavaRes
+> Task :app:mergeProjectDexPlayDebugAndroidTest
+> Task :app:mergePlayDebugAndroidTestJavaResource
+> Task :app:packagePlayDebugAndroidTest
+> Task :app:createPlayDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+
+> Task :app:connectedPlayDebugAndroidTest
+Starting 1 tests on androidcode_api35(AVD) - 15
+
+androidcode_api35(AVD) - 15 Tests 0/1 completed. (0 skipped) (0 failed)
+Finished 1 tests on androidcode_api35(AVD) - 15
+
+BUILD SUCCESSFUL in 1m 20s
+89 actionable tasks: 7 executed, 82 up-to-date
+EXIT=0

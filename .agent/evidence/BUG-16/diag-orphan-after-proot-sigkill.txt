@@ -1,0 +1,6 @@
+BUG16_PS stage=before n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+BUG16_PS stage=after_sigterm_10s graceful=false n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+BUG16_SIG stage=after_sigterm pid=12680 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+BUG16_PS stage=after_destroyForcibly_5s n=4 [12680/12617/S/libproot.so 12683/12680/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]
+BUG16_SIG stage=after_destroyForcibly pid=12680 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+BUG16_OSKILL pid=12680 result=ok exited=true n=3 [12683/1/S/node 12706/12683/S/node 12733/398/S/p.sideload:core]

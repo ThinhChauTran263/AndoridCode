@@ -1,0 +1,5 @@
+# grep: local fs/process calls in the slice-7 REMOTE code paths (must be empty)
+-- ac-tools/src/git.rs lines 760,886 (git_worktree_create_remote .. git_worktree_remove_remote)
+matches=1  (1 = none)
+-- tools_dispatch.rs lines 7300,7388 (exec_enter_worktree_remote + exit_worktree_remove_remote)
+matches=1  (1 = none)

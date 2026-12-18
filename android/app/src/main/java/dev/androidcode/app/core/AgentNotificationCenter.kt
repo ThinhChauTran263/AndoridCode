@@ -332,7 +332,7 @@ class AgentNotificationCenter(
         const val EXTRA_FREE_TEXT: String = "androidcode_free_text"
         const val EXTRA_NOTIFICATION_ID: String = "androidcode_notification_id"
 
-        const val ACTION_AGENT_ACTIVITY_CHANGED: String = "dev.androidcode.app.core.ACTION_AGENT_ACTIVITY_CHANGED"
+        val ACTION_AGENT_ACTIVITY_CHANGED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_AGENT_ACTIVITY_CHANGED"
         const val EXTRA_ACTIVE_COUNT: String = "active_count"
         const val EXTRA_PENDING_COUNT: String = "pending_count"
 

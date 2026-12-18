@@ -1,0 +1,26 @@
+--- direct glibc ld.so run WITHOUT proot (16k AVD), uname
+exit=139
+Segmentation fault 
+--- direct ld.so run, dash -c echo
+./bin/dash: error while loading shared libraries: ./bin/dash: ELF load command address/offset not page-aligned
+exit=127
+--- kernel
+Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+--- dmesg tail non-avc (sigbus/elf/mmap)
+[  126.584330] binder: 689:1737 ioctl 400c620e 77afa4dc09bc returned -11
+[  126.585497] binder: 689:1737 ioctl 400c620e 77afa4dc09bc returned -11
+[  126.613613] binder_debug: 39 callbacks suppressed
+[  126.613644] binder: undelivered TRANSACTION_COMPLETE
+[  126.614701] binder: undelivered transaction 156173, process died.
+[  128.385943] healthd: battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+[  147.554934] audit: audit_lost=34 audit_rate_limit=5 audit_backlog_limit=64
+[  147.555853] audit: rate limit exceeded
+[  188.384441] healthd: battery l=100 v=5000 t=25.0 h=2 st=2 c=900000 fc=3000000 cc=10 chg=a
+[  218.697830] audit: audit_lost=43 audit_rate_limit=5 audit_backlog_limit=64
+[  218.699156] audit: rate limit exceeded
+[  218.702646] ld-linux-x86-64[2879]: segfault at 71388b11d460 ip 000071388b11d460 sp 00007ff7323cb898 error 15 in ld-linux-x86-64.so.2[25460,71388b11c000+c000]
+[  218.712991] likely on CPU 1 (core 0, socket 1)
+[  218.716362] 
+[  218.719645] Code: f8 c8 66 0f d7 d1 f7 d2 66 90 49 8d 44 09 f0 48 8d 3c 07 48 8d 34 0e 45 85 c0 74 0e 48 87 f7 66 66 2e 0f 1f 84 00 00 00 00 00 <48> 0f bc d2 49 29 d3 76 0b 0f b6 0c 16 0f b6 04 17 29 c8 c3 31 c0
+--- host df
+D:              932G  924G  8.0G 100% /d

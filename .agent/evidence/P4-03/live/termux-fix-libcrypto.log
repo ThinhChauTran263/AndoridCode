@@ -1,0 +1,30 @@
+== libcrypto present?
+libcrypto.so
+libcrypto.so.3
+libssl.so
+libssl.so.3
+== pkg upgrade openssl openssh
+Hit:1 https://packages-cf.termux.dev/apt/termux-main stable InRelease
+Reading package lists...
+      D     : show the differences between the versions
+      Z     : start a shell to examine the situation
+ The default action is to keep your current version.
+*** openssl.cnf (Y/I/N/O/D/Z) [default=N] ? dpkg: error processing package openssl (--configure):
+ end of file on stdin at conffile prompt
+Errors were encountered while processing:
+ openssl
+E: Sub-process /data/data/com.termux/files/usr/bin/dpkg returned an error code (1)
+ end of file on stdin at conffile prompt
+Errors were encountered while processing:
+ openssl
+E: Sub-process /data/data/com.termux/files/usr/bin/dpkg returned an error code (1)
+upgrade_rc=0
+== libcrypto after
+libcrypto.so
+libcrypto.so.3
+libcrypto.so.4
+libssl.so
+libssl.so.3
+libssl.so.4
+== sshd -V
+OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026

@@ -1,0 +1,20 @@
+# sideloadRelease libproot*/libtalloc* check (source sets merged into sideloadRelease: main, sideload, release, sideloadRelease)
+android/app/src/main/jniLibs exists forbidden_so=0
+  android/app/src/main/jniLibs/arm64-v8a/libandroidcode.so
+  android/app/src/main/jniLibs/arm64-v8a/libandroidcode_pty_helper.so
+  android/app/src/main/jniLibs/x86_64/libandroidcode.so
+  android/app/src/main/jniLibs/x86_64/libandroidcode_pty_helper.so
+android/app/src/sideload/jniLibs absent
+android/app/src/release/jniLibs absent
+android/app/src/sideloadRelease/jniLibs absent
+## gradle/jniLibs.srcDirs overrides
+79:        jniLibs {
+80:            useLegacyPackaging = true
+# sideloadRelease APK native lib listing: android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+ 18228168  1981-01-01 01:01   lib/arm64-v8a/libandroidcode.so
+   285152  1981-01-01 01:01   lib/arm64-v8a/libandroidcode_pty_helper.so
+    10096  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
+ 20876704  1981-01-01 01:01   lib/x86_64/libandroidcode.so
+   318520  1981-01-01 01:01   lib/x86_64/libandroidcode_pty_helper.so
+    10760  1981-01-01 01:01   lib/x86_64/libandroidx.graphics.path.so
+forbidden_so=0

@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.12s
+     Running tests\p4_03_external_termux_tests.rs (target\debug\build\ac-backend/6e03b25a6a62cb32\out\p4_03_external_termux_tests-6e03b25a6a62cb32.exe)
+
+running 4 tests
+test setup_command_and_run_command_spec_follow_appendix_c6 ... ok
+test defaults_target_termux_loopback_8022_with_strict_host_keys ... ok
+test unattached_backend_fails_closed_and_never_spawns_locally ... ok
+test status_reports_unreachable_when_termux_sshd_is_down ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests\p4_03_termux_live_tests.rs (target\debug\build\ac-backend/c52063569bdc3f69\out\p4_03_termux_live_tests-c52063569bdc3f69.exe)
+
+running 2 tests
+test live_host_key_mismatch_hard_blocks_termux_backend ... ok
+test live_exec_and_sftp_workspace_through_termux_role_sshd ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+

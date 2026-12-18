@@ -1,0 +1,8 @@
+(1/6) Installing libexpat (2.11.0-r0)
+(2/6) Installing pcre2 (10.49-r0)
+(3/6) Installing git (2.54.1-r0)
+(4/6) Installing git-init-template (2.54.1-r0)
+(5/6) Installing libgcc (15.2.0-r5)
+(6/6) Installing ripgrep (15.1.0-r0)
+Executing busybox-1.37.0-r32.trigger
+OK: 39.7 MiB in 68 packages

@@ -1,0 +1,11 @@
+# P2-03 lát 3 grep audit: bodies of remote repo_map path (tools_dispatch.rs) and pure core (repo_map.rs)
+tools_dispatch.rs lines 4295..4339 (remote_repo_map_sources + workspace_repo_map):
+39:            return build_repo_map(&self.workspace_root, max_tokens, max_files);
+remote_body_grep_exit=0 (1 = none; workspace_root hit only in the LOCAL_FS branch if any)
+repo_map.rs from line 244 (pure core) to EOF:
+pure_core_grep_exit=1 (1 = none)
+candidate_grep_exit=1 (1 = none)
+== remaining build_repo_map(workspace_root) callers in ac-agent
+rust/crates/ac-agent/src/lib.rs:1670:            build_repo_map(&cfg.workspace_root, 700, 32).rendered
+rust/crates/ac-agent/src/tools_dispatch.rs:4333:            return build_repo_map(&self.workspace_root, max_tokens, max_files);
+rust/crates/ac-agent/src/tools_dispatch.rs:4608:            build_repo_map(&self.workspace_root, max_tokens, max_files)

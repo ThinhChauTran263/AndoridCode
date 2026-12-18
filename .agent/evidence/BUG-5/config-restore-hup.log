@@ -1,0 +1,12 @@
+listener_pid=198
+hup_exit=0
+    198 sshd.pam: /usr/sbin/sshd.pam -D -e -f /config/sshd/sshd_config -h /confi
+--- file_grep
+grep_exit=1
+--- effective
+maxstartups 10:30:100
+persourcemaxstartups none
+persourcepenalties crash:90.000000 authfail:5.000000 noauth:1.000000 invaliduser:5.000000 grace-exceeded:10.000000 refuseconnection:10.000000 max:600.000000 min
+--- md5
+dd0891a617d3c21b54ef967b70acb84b  /config/sshd/sshd_config
+dd0891a617d3c21b54ef967b70acb84b  /config/sshd/sshd_config.orig

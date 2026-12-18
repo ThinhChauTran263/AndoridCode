@@ -1,0 +1,2 @@
+ls: files/home/.termux: No such file or directory
+cat: files/home/.termux/termux.properties: No such file or directory

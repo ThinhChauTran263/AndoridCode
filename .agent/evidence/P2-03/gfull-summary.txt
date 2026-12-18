@@ -1,0 +1,23 @@
+# P2-03 lát 1 (search.rs + git.rs) G-FULL summary — raw exit codes from gfull-*.exit / logs in this folder
+red (p2_03_remote_search_git_tools_tests, before migration): FAIL -> red-search-git.log / red-search-git.exit
+diag: list_dir {"path":"../etc"} parked on approval (TIMEOUT 30s) -> diag-search-git-panic.log (type-A bug, fixed in-slice, D-007 #4)
+green (live Docker sshd :22229, REQUIRED=1): green-search-git.exit=0 (2 passed); after rustfmt: green-after-fmt.exit=0
+P1-05 gate tests (TEST_CHANGED, D-007 #3): p1_05_tools_exit=0, p1_05_agent_exit=0
+grep audit remote fn bodies (std::fs|tokio::fs|WalkBuilder|Command::new|glob_files(): hits_exit=1 (no match) -> grep-audit-remote-fns.log
+check-fmt-regressions.ps1: gfull-fmt-regressions.exit=0 (0 new drift vs e164df20)
+cargo fmt --all --check: exit 1 = pre-existing drift B-02 (not a PASS criterion per D-006)
+cargo clippy --workspace --all-targets --keep-going -D warnings: exit 101 (pre-existing B-03); (file|message) set identical to BUG-3 baseline: gfull-clippy-set-diff.exit=0, total 445 = 445
+cargo test --workspace --no-fail-fast (Docker sshd env, REQUIRED=1): gfull-cargo-test-workspace.exit=0 (91 suites, 633 passed, 0 failed, 1 ignored pre-existing)
+cargo ndk jni arm64-v8a+x86_64 16KB: gfull-ndk-jni.exit=0 ; pty helper: gfull-ndk-pty.exit=0
+verify-16kb.ps1: gfull-verify-16kb.exit=0
+web-ui: pnpm install 0, preview-engine test 0, build 0
+gradle testSideloadDebugUnitTest testPlayDebugUnitTest assembleSideloadDebug assemblePlayDebug: gfull-gradle.exit=0
+gradle assembleSideloadRelease: gfull-gradle-sideload-release.exit=0
+sideloadRelease listing (unzip -l): exit 0, 6 .so entries, libproot/libtalloc = 0 (gfull-sideload-release-proot-count.txt)
+  note: first G-FULL attempt of this step used a PowerShell one-liner whose quoting bash mangled -> log held only an error, 0 .so entries => INVALID, not counted; re-run with unzip -l (same as BUG-3). gfull.sh now flags a listing with 0 .so as INVALID.
+check-play-compliance.ps1 (play debug APK): gfull-check-play-compliance.exit=0 (6 native libs, aapt2=True, 0 violations)
+check-anti-fake.ps1: gfull-check-anti-fake.exit=0 (149 files, 0 violations)
+stub/ignore grep on added diff lines: gfull-stub-grep.exit=0 (no todo!/unimplemented!/TODO/#[ignore]/#[allow(clippy)/skip); new untracked test file: untracked_stub_grep_exit=1 (no match)
+secret scan .agent/evidence/**: token_grep_exit=1 (no match), pem_body_grep_exit=1 (no match) -> gfull-secret-scan.log
+  note: first attempt token_grep_exit=2 because grep read its own output file => INVALID; re-run writes to .agent/tmp first.
+test SSH key: .agent/tmp/ssh-test/ (git-ignored)

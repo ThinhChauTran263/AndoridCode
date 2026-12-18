@@ -337,6 +337,9 @@ interface AndroidCodeBridgeHost {
     fun onOpenNativePreviewWithVault(url: String?, vaultJson: String?) {
         onOpenNativePreview(url)
     }
+    /** P2-09: open native Settings -> Runtime Environments / Storage. */
+    fun onOpenRuntimeEnvironments() {}
+    fun onOpenStorageSettings() {}
     fun onOpenFileInBrowser(filePath: String): Boolean = false
     fun onOpenLocalFile(filePath: String, mimeType: String?): Boolean = false
     fun onOpenInFileManager(path: String, callbackId: String?) {}
@@ -773,6 +776,16 @@ class AndroidCodeJsBridge(
                 rawCode = chars,
             )
         }
+    }
+
+    @JavascriptInterface
+    fun openRuntimeEnvironments() {
+        runOnMain { host.onOpenRuntimeEnvironments() }
+    }
+
+    @JavascriptInterface
+    fun openStorageSettings() {
+        runOnMain { host.onOpenStorageSettings() }
     }
 
     @JavascriptInterface

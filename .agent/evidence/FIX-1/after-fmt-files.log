@@ -1,0 +1,21 @@
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+rust/crates/ac-agent/src/subagents.rs exit=0
+rust/crates/ac-agent/src/tools_dispatch.rs exit=0
+rust/crates/ac-daemon/src/handlers.rs exit=0
+rust/crates/ac-daemon/src/lib.rs exit=0
+rust/crates/ac-daemon/src/main.rs exit=0
+rust/crates/ac-daemon/src/zcode_bridge_adapter.rs exit=0
+rust/crates/ac-daemon/tests/kiri_and_daemon_bugs_tests.rs exit=0
+rust/crates/ac-tools/src/checkpoint.rs exit=0
+rust/crates/ac-tools/src/connectors.rs exit=0
+rust/crates/ac-tools/src/document.rs exit=0
+rust/crates/ac-tools/src/formatters.rs exit=0
+rust/crates/ac-tools/src/git.rs exit=0
+rust/crates/ac-tools/src/jobs.rs exit=0
+rust/crates/ac-tools/src/lib.rs exit=0
+rust/crates/ac-tools/src/lsp.rs exit=0
+rust/crates/ac-tools/src/repo_map.rs exit=0
+rust/crates/ac-tools/src/search.rs exit=0
+rust/crates/ac-tools/src/spill.rs exit=0
+rust/crates/ac-zcode-bridge/src/lib.rs exit=0
+rust/crates/ac-zcode-bridge/src/server.rs exit=0

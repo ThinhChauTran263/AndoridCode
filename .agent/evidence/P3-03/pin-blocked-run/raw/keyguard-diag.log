@@ -1,0 +1,22 @@
+=== locksettings ===
+false
+Error while executing command: verify
+java.lang.IllegalArgumentException: Credential can't be null or empty
+=== keyguard window ===
+    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
+    KeyguardServiceDelegate
+      deviceHasKeyguard=true
+      KeyguardStateMonitor
+    mKeyguardDrawComplete=false mWindowManagerDrawComplete=false
+    mShowingDream=false mDreamingLockscreen=true
+    isKeyguardShowing=true
+=== trust/device policy ===
+Trust manager state:
+ User "Owner" (id=0, flags=0x4c13) (current): trustState=UNTRUSTED, trustManaged=0, deviceLocked=1, isActiveUnlockRunning=0, strongAuthRequired=0x0
+   Enabled agents:
+    com.google.android.gms/.auth.trustagent.GoogleTrustAgent
+     bound=1, connected=1, managingTrust=0, trusted=0
+   Events:
+    #0  12-17 16:10:06.035 AgentConnected: agent=GoogleTrustAgent
+    #1  12-17 16:09:31.745 RevokeTrust: agent=GoogleTrustAgent
+=== prior swarm lock handling ===

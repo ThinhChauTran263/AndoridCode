@@ -1,0 +1,156 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-05\rust\crates\ac-backend)
+warning: unused attribute `allow`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:102:5
+    |
+102 |     #[allow(deprecated)]
+    |     ^^^^^^^^^^^^^^^^^^^^
+    |
+note: the built-in attribute `allow` will be ignored, since it's applied to the macro invocation `assert_eq`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:5
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |     ^^^^^^^^^
+    = note: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+warning: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:50
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |                                                  ^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `ac-backend` (test "kiri_router_e2e_tests") generated 2 warnings (run `cargo fix --test "kiri_router_e2e_tests" -p ac-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 46.68s
+     Running unittests src\lib.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/1928d5bd4abba922\out\ac_backend-1928d5bd4abba922.exe)
+
+running 3 tests
+test ssh::sftp_remote_cmd::tests::search_output_parsing_handles_colons_and_non_match_lines ... ok
+test ssh::sftp_remote_cmd::tests::git_command_escapes_args_and_reports_missing_git ... ok
+test ssh::sftp_remote_cmd::tests::search_command_escapes_pattern_root_and_subpath ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bug_3_remote_rw_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/dd6ef6dd1e6c67d0\out\bug_3_remote_rw_tests-dd6ef6dd1e6c67d0.exe)
+
+running 1 test
+test live_remote_backend_legacy_read_write_never_touch_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests\kiri_router_e2e_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/98a14e50c22a6e45\out\kiri_router_e2e_tests-98a14e50c22a6e45.exe)
+
+running 5 tests
+test local_kiri_missing_binary_fails_closed_as_unavailable ... ok
+test backend_router_routes_each_kind_and_fails_closed_when_unconfigured ... ok
+test local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code ... ok
+test probe_backends_detects_real_mock_kiri_live_avf_loopback_termux_and_local_pack ... ok
+test local_kiri_e2e_cancellation_and_timeout ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.47s
+
+     Running tests\p1_01_execution_backend_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/caa12588efc8470d\out\p1_01_execution_backend_tests-caa12588efc8470d.exe)
+
+running 4 tests
+test capabilities_bitflags_and_error_codes_match_spec ... ok
+test backend_kind_supports_all_eight_variants_and_roundtrips ... ok
+test extended_execution_backend_methods_work_with_legacy_adapter ... ok
+test local_kiri_is_always_unavailable_and_never_chosen_by_router ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests\p1_02_workspace_fs_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/90ef85a77b8a6e91\out\p1_02_workspace_fs_tests-90ef85a77b8a6e91.exe)
+
+running 5 tests
+test wspath_rejects_traversal_absolute_drive_and_nul ... ok
+test local_fs_watch_emits_modified_and_removed_and_unavailable_fails_closed ... ok
+test wspath_and_local_fs_block_symlink_and_junction_escapes ... ok
+test local_fs_write_atomic_preserves_integrity_and_cleans_temp_files ... ok
+test local_fs_list_stat_rename_remove_search_and_git_exec ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests\p1_03_project_detector_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/6ccb369d151b919c\out\p1_03_project_detector_tests-6ccb369d151b919c.exe)
+
+running 3 tests
+test preferred_tiers_respect_play_vs_sideload_matrix ... ok
+test monorepo_routes_by_subdirectory_and_invalidates_detect_cache_on_change ... ok
+test detects_all_thirteen_project_kinds_from_table_0_4 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests\p1_04_router_policy_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/fe79d8629400950e\out\p1_04_router_policy_tests-fe79d8629400950e.exe)
+
+running 4 tests
+test router_rejects_non_play_override_and_blocks_local_kiri_in_runtime_toml ... ok
+test runtime_toml_and_compat_json_roundtrip_and_scrub_secret_env_keys ... ok
+test router_selects_instant_for_web_spa_preview_in_both_flavors ... ok
+test router_suggests_setup_for_nextjs_in_play_flavor_never_instant_or_local_pack ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests\p2_02_sftp_fs_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/ad33d0a132382bc9\out\p2_02_sftp_fs_tests-ad33d0a132382bc9.exe)
+
+running 2 tests
+test live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards ... ok
+test live_sftp_fs_search_text_git_exec_and_watch_on_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+     Running tests\p2_04_port_forward_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/a20950ce11c53e12\out\p2_04_port_forward_tests-a20950ce11c53e12.exe)
+
+running 6 tests
+test parses_dev_server_urls_from_ansi_output ... ok
+test delta_reports_opened_and_closed ... ok
+test parses_busybox_netstat_output ... ok
+test parses_ss_output_loopback_and_wildcard_only ... ok
+test parses_lsof_output ... ok
+test live_forward_websocket_hmr_and_detect_remote_ports ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s
+
+     Running tests\p2_05_hosts_probe_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/486db4dd1151a815\out\p2_05_hosts_probe_tests-486db4dd1151a815.exe)
+
+running 6 tests
+test parse_probe_output_maps_capabilities ... ok
+test hosts_config_rejects_secrets_and_bad_fields ... ok
+test jump_chain_resolves_and_cycles_are_rejected ... ok
+test hosts_toml_roundtrip_contains_only_key_refs ... ok
+test live_host_key_mismatch_is_hard_blocked ... ok
+test live_probe_one_command_matches_independent_checks ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests\pack_installer_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/7c729cd31b8610c5\out\pack_installer_tests-7c729cd31b8610c5.exe)
+
+running 3 tests
+test env_scrubber_strips_secrets_and_injects_termux_exec_and_esbuild ... ok
+test rejects_tampered_archive_and_deletes_temp_file ... ok
+test verifies_ed25519_signature_and_extracts_pack_atomically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests\phase3_backends_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/3c56aa35b01dfc20\out\phase3_backends_tests-3c56aa35b01dfc20.exe)
+
+running 2 tests
+test kiri_argv_builder_sets_mount_memory_and_network_flags ... ok
+test phase3_backends_expose_kinds_envs_and_file_ops ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\ssh_core_tests.rs (C:/Users/User/.cache/ac-target-swarm-p2-05\debug\build\ac-backend/2215387c07c28b6f\out\ssh_core_tests-2215387c07c28b6f.exe)
+
+running 4 tests
+test ssh_auth_debug_redacts_secrets_and_tmux_attach_escapes_safely ... ok
+test known_hosts_tofu_and_host_key_mismatch_hard_block ... ok
+test ed25519_keygen_and_aes256_gcm_keystore_roundtrip_and_tamper_detection ... ok
+test live_openssh_docker_e2e_exec_tofu_mismatch_pty_and_remote_backend ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+   Doc-tests ac_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

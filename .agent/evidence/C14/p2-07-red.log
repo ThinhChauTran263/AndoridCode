@@ -1,0 +1,78 @@
+   Compiling log v0.4.35
+   Compiling tracing-core v0.1.36
+   Compiling hashbrown v0.14.5
+   Compiling globset v0.4.22
+   Compiling pageant v0.2.5
+   Compiling russh-cryptovec v0.66.2
+   Compiling grep-searcher v0.1.18
+   Compiling grep-regex v0.1.15
+   Compiling tracing v0.1.44
+   Compiling dashmap v6.2.1
+   Compiling russh v0.66.2
+   Compiling ignore v0.4.35
+   Compiling h2 v0.4.21
+   Compiling russh-sftp v4.0.0
+   Compiling hyper v1.13.1
+   Compiling hyper-util v0.1.21
+   Compiling hyper-rustls v0.27.10
+   Compiling reqwest v0.12.28
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error[E0599]: no method named `provision` found for struct `ProotLinuxBackend` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:134:13
+    |
+134 |     backend.provision(reg.clone(), REPO, TAG).await.unwrap();
+    |             ^^^^^^^^^ method not found in `ProotLinuxBackend`
+
+error[E0599]: no method named `provision` found for struct `ProotLinuxBackend` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:154:13
+    |
+154 |     backend.provision(reg.clone(), REPO, TAG).await.unwrap();
+    |             ^^^^^^^^^ method not found in `ProotLinuxBackend`
+
+error[E0599]: no method named `provision` found for struct `ProotLinuxBackend` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:157:13
+    |
+157 |     backend.provision(reg, REPO, TAG).await.unwrap();
+    |             ^^^^^^^^^ method not found in `ProotLinuxBackend`
+
+error[E0599]: no method named `provision` found for struct `ProotLinuxBackend` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:169:23
+    |
+169 |     let err = backend.provision(reg.clone(), REPO, TAG).await.unwrap_err();
+    |                       ^^^^^^^^^ method not found in `ProotLinuxBackend`
+
+error[E0599]: no method named `provision` found for struct `ProotLinuxBackend` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:183:23
+    |
+183 |     let err = backend.provision(reg, REPO, TAG).await.unwrap_err();
+    |                       ^^^^^^^^^ method not found in `ProotLinuxBackend`
+
+error[E0599]: no method named `enable_proot_linux` found for struct `BackendRouter` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:197:10
+    |
+196 |     let err = router
+197 |         .enable_proot_linux(paths.clone(), DistributionFlavor::Play)
+    |          ^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `set_proot_linux` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:691:5
+    |
+691 |     pub fn set_proot_linux(&self, backend: Option<crate::proot::ProotLinuxBackend>) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `enable_proot_linux` found for struct `BackendRouter` in the current scope
+   --> crates\ac-backend\tests\p2_07_proot_provision_tests.rs:203:10
+    |
+202 |     router
+203 |         .enable_proot_linux(paths, DistributionFlavor::Sideload)
+    |          ^^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `set_proot_linux` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:691:5
+    |
+691 |     pub fn set_proot_linux(&self, backend: Option<crate::proot::ProotLinuxBackend>) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ac-backend` (test "p2_07_proot_provision_tests") due to 7 previous errors
+EXIT_CODE=101

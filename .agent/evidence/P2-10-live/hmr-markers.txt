@@ -1,0 +1,12 @@
+P210_VITE_READY port5173_connect=true procNetTcpReadable=false
+P210_HMR_BEFORE text=HMR_V1 keep=kept-1797563437552
+P210_HMR_AFTER text=HMR_V2 keep=kept-1797563437552 hmrApplied=1
+P210_VITE_LOG_HMR lines=1 3:10:41 AM [vite] (client) hmr update /main.js
+BUG16_PS stage=before n=4 [13007/12953/S/libproot.so 13010/13007/S/node 13033/13010/S/node 13062/398/S/p.sideload:core]
+BUG16_PS stage=after_sigterm_10s graceful=false n=4 [13007/12953/S/libproot.so 13010/13007/S/node 13033/13010/S/node 13062/398/S/p.sideload:core]
+BUG16_SIG stage=after_sigterm pid=13007 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+BUG16_PS stage=after_destroyForcibly_5s n=4 [13007/12953/S/libproot.so 13010/13007/S/node 13033/13010/S/node 13062/398/S/p.sideload:core]
+BUG16_SIG stage=after_destroyForcibly pid=13007 State:S(sleeping) TracerPid:0 SigQ:0/9868 SigPnd:0000000000000000 ShdPnd:0000000000000000 SigBlk:0000000080001204 SigIgn:7fffffffffc0d053 SigCgt:0000000000002eac
+BUG16_TREEKILL pid=13007 tree=[13010, 13033] exited=true survivors=[] n=1 [13062/398/S/p.sideload:core]
+P210_VITE_STOPPED graceful=false alive=false
+FATAL/ANR=0

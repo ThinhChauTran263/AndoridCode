@@ -1,0 +1,12 @@
+{
+  "name": "fixture-react-router-zustand-recharts",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-router-dom": "7.1.1",
+    "zustand": "5.0.2",
+    "recharts": "2.15.0"
+  }
+}

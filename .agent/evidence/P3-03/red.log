@@ -1,0 +1,45 @@
+
+> @androidcode/wasm-runtime@0.1.0 test D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p3-03\web-ui\packages\wasm-runtime
+> vitest run --config vitest.config.ts
+
+
+ RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03/web-ui/packages/wasm-runtime
+
+ ❯ |wasm-runtime| test/p3_03_runtimes.test.ts (0 test)
+ ❯ |wasm-runtime| test/p3_03_tool_repl_assets.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |wasm-runtime| test/p3_03_runtimes.test.ts [ test/p3_03_runtimes.test.ts ]
+Error: Cannot find module '../src/host.ts' imported from D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03/web-ui/packages/wasm-runtime/test/p3_03_runtimes.test.ts
+ ❯ test/p3_03_runtimes.test.ts:7:1
+      5|
+      6| import { afterAll, describe, expect, it } from "vitest";
+      7| import { WasmRuntimeHost } from "../src/host.ts";
+       | ^
+      8| import { WASM_DEFAULT_TIMEOUT_MS, WASM_MAX_OUTPUT_BYTES, truncationMar…
+      9| import { createNodeWorkerFactory, type NodeWorkerStats } from "./helpe…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |wasm-runtime| test/p3_03_tool_repl_assets.test.ts [ test/p3_03_tool_repl_assets.test.ts ]
+Error: Cannot find module '../src/assets.ts' imported from D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03/web-ui/packages/wasm-runtime/test/p3_03_tool_repl_assets.test.ts
+ ❯ test/p3_03_tool_repl_assets.test.ts:8:1
+      6| import { readFile } from "node:fs/promises";
+      7| import { afterAll, describe, expect, it } from "vitest";
+      8| import { WASM_ASSET_MANIFEST, resolveWasmAssetSource, verifySha256 } f…
+       | ^
+      9| import { WasmRuntimeHost } from "../src/host.ts";
+     10| import { CappedOutput, clampTimeoutMs, truncationMarker } from "../src…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  no tests
+   Start at  15:36:25
+   Duration  473ms (transform 29ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p3-03\web-ui\packages\wasm-runtime:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @androidcode/wasm-runtime@0.1.0 test: `vitest run --config vitest.config.ts`
+Exit status 1

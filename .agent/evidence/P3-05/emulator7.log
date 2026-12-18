@@ -1,0 +1,21 @@
+--- before
+    mState=OFF
+--- after power
+    mState=ON
+      screenState=SCREEN_STATE_ON
+      interactiveState=INTERACTIVE_STATE_AWAKE
+Starting: Intent { cmp=dev.androidcode.app.sideload/dev.androidcode.app.MainActivity }
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: dev.androidcode.app.sideload/dev.androidcode.app.MainActivity
+--- focus
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+-rw-r--r-- 1 User 197609 15580 Dec 17 21:46 .agent/evidence/P3-05/onboarding-sideload.png
+a2f9d4714c4802db8bbf0b78fce3048a *.agent/evidence/P3-05/onboarding-sideload.png
+--- ui texts
+text="09&#10;45"
+text="Thu, Dec 17"
+text="T-Mobile"
+Lock screen disabled set to false
+EMU7_EXIT=0

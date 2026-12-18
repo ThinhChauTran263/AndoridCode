@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.55s
+     Running tests\p2_10_wiring_tests.rs (target\debug\build\ac-daemon/327fbb67d0bca07a\out\p2_10_wiring_tests-327fbb67d0bca07a.exe)
+
+running 5 tests
+test sync_run_refuses_remote_first_workspace_and_unconnected_host ... ok
+test termux_setup_rpc_is_sideload_only_and_returns_one_tap_command ... ok
+test connect_as_external_termux_is_sideload_only_and_executes_over_ssh ... ok
+test sync_run_pushes_pulls_and_resolves_conflicts_over_the_connected_host ... ok
+test connect_detects_forwards_and_publishes_ports_e2e ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s
+

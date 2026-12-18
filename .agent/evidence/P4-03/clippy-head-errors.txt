@@ -1,0 +1,13 @@
+      1 crates\ac-backend\tests\kiri_router_e2e_tests.rs: error: unused attribute `allow`
+      1 crates\ac-backend\tests\kiri_router_e2e_tests.rs: error: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+     23 crates\ac-backend\tests\kiri_router_e2e_tests.rs: error: used `expect()` on a `Result` value
+      7 crates\ac-backend\tests\kiri_router_e2e_tests.rs: error: used `expect()` on an `Option` value
+      1 crates\ac-backend\tests\p1_03_project_detector_tests.rs: error: very complex type used. Consider factoring parts into `type` definitions
+     46 crates\ac-backend\tests\p2_02_sftp_fs_tests.rs: error: used `expect()` on a `Result` value
+     20 crates\ac-backend\tests\pack_installer_tests.rs: error: used `expect()` on a `Result` value
+      2 crates\ac-backend\tests\pack_installer_tests.rs: error: used `expect()` on an `Option` value
+      1 crates\ac-backend\tests\pack_installer_tests.rs: error: used `expect_err()` on a `Result` value
+      3 crates\ac-backend\tests\phase3_backends_tests.rs: error: used `expect()` on a `Result` value
+      2 crates\ac-backend\tests\phase3_backends_tests.rs: error: used `expect()` on an `Option` value
+     35 crates\ac-backend\tests\ssh_core_tests.rs: error: used `expect()` on a `Result` value
+      5 crates\ac-backend\tests\ssh_core_tests.rs: error: used `expect_err()` on a `Result` value

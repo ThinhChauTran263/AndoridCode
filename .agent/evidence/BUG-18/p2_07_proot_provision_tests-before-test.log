@@ -1,0 +1,14 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.77s
+     Running tests\p2_07_proot_provision_tests.rs (target\debug\build\ac-backend/f12e4f2f714e217d\out\p2_07_proot_provision_tests-f12e4f2f714e217d.exe)
+
+running 5 tests
+test router_enables_proot_only_for_sideload ... ok
+test provision_is_refused_in_play_and_touches_nothing ... ok
+test tampered_layer_fails_integrity_and_leaves_no_rootfs ... ok
+test provision_places_rootfs_installs_guest_scripts_and_is_not_ready_yet ... ok
+test provision_is_idempotent_and_replaces_a_stale_rootfs ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+EXIT=0

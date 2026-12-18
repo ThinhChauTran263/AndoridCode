@@ -1,0 +1,10 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.83s
+     Running tests\fix_5_remote_ralph_verify_tests.rs (target\debug\build\ac-agent/09aa0c933f993815\out\fix_5_remote_ralph_verify_tests-09aa0c933f993815.exe)
+
+running 2 tests
+test ralph_stays_remote_safe ... ok
+test live_remote_ralph_verify_runs_in_the_remote_cwd ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+

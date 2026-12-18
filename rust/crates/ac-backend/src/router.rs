@@ -15,10 +15,150 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::{
-    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendKind, CommandOutput, CommandSpec,
-    ExecutionBackend, ExternalTermuxBackend, FileSlice, KiriContainerConfig, LineRange,
-    LocalKiriBackend, LocalPackBackend, RemoteSshBackend, UnavailableBackend,
+    AndroidRuntimePaths, AvfLinuxBackend, BackendError, BackendErrorCode, BackendKind,
+    Capabilities, CommandOutput, CommandSpec, CompatStore, DistributionFlavor, ExecutionBackend,
+    ExternalTermuxBackend, FileSlice, InstantBackend, KiriContainerConfig, LineRange,
+    LocalEndpoint, LocalKiriBackend, LocalPackBackend, ProcessHandle, ProgressSink,
+    ProjectDetector, ProjectKind, RemoteSshBackend, RuntimeBackendStatus, RuntimeConfig, SetupStep,
+    SpawnRequest, UnavailableBackend, WorkspaceFs, WorkspaceRef, WsPath,
 };
+
+/// Intent passed to [`BackendRouter::route`] matching Design Doc §0.5.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RouteIntent {
+    Preview,
+    RunCommand { argv: Vec<String> },
+    Install,
+    Service { name: String },
+    AgentTool,
+}
+
+/// Inputs to [`BackendRouter::route`].
+#[derive(Debug, Clone)]
+pub struct RouteRequest {
+    pub cwd: WsPath,
+    pub intent: RouteIntent,
+    pub flavor: DistributionFlavor,
+}
+
+/// Decision returned by [`BackendRouter::route`] (Design Doc §0.5).
+pub enum RouteDecision {
+    Use {
+        kind: BackendKind,
+        backend: Arc<dyn ExecutionBackend>,
+        project_kind: ProjectKind,
+    },
+    AskSetup {
+        kind: BackendKind,
+        steps: Vec<SetupStep>,
+        project_kind: ProjectKind,
+    },
+    Suggest {
+        kind: BackendKind,
+        steps: Vec<SetupStep>,
+        reason: String,
+        project_kind: ProjectKind,
+    },
+    SuggestRemote {
+        reason: String,
+        project_kind: ProjectKind,
+    },
+    AskUser {
+        reason: String,
+    },
+}
+
+impl std::fmt::Debug for RouteDecision {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Use {
+                kind, project_kind, ..
+            } => f
+                .debug_struct("Use")
+                .field("kind", kind)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::AskSetup {
+                kind,
+                steps,
+                project_kind,
+            } => f
+                .debug_struct("AskSetup")
+                .field("kind", kind)
+                .field("steps", steps)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::Suggest {
+                kind,
+                steps,
+                reason,
+                project_kind,
+            } => f
+                .debug_struct("Suggest")
+                .field("kind", kind)
+                .field("steps", steps)
+                .field("reason", reason)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::SuggestRemote {
+                reason,
+                project_kind,
+            } => f
+                .debug_struct("SuggestRemote")
+                .field("reason", reason)
+                .field("project_kind", project_kind)
+                .finish(),
+            Self::AskUser { reason } => f.debug_struct("AskUser").field("reason", reason).finish(),
+        }
+    }
+}
+
+fn required_capabilities(kind: ProjectKind, intent: &RouteIntent) -> Capabilities {
+    match intent {
+        RouteIntent::Preview => match kind {
+            ProjectKind::WebSpa | ProjectKind::StaticSite => Capabilities::SPA_PREVIEW,
+            ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+            ProjectKind::PythonServer => Capabilities::PYTHON,
+            ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+            ProjectKind::Container => Capabilities::DOCKER,
+            _ => Capabilities::empty(),
+        },
+        RouteIntent::RunCommand { argv } => {
+            let cmd = argv
+                .first()
+                .map(|s| s.to_ascii_lowercase())
+                .unwrap_or_default();
+            if cmd == "docker" || cmd == "podman" || cmd == "docker-compose" {
+                return Capabilities::DOCKER;
+            }
+            match kind {
+                ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+                ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+                ProjectKind::PythonServer => Capabilities::PYTHON,
+                ProjectKind::Container => Capabilities::DOCKER,
+                _ => Capabilities::empty(),
+            }
+        }
+        RouteIntent::Install | RouteIntent::Service { .. } => match kind {
+            ProjectKind::Go | ProjectKind::Rust | ProjectKind::Jvm => Capabilities::GLIBC,
+            ProjectKind::WebSsr | ProjectKind::NodeServer => Capabilities::NODE,
+            ProjectKind::PythonServer => Capabilities::PYTHON,
+            ProjectKind::Container => Capabilities::DOCKER,
+            _ => Capabilities::empty(),
+        },
+        RouteIntent::AgentTool => Capabilities::empty(),
+    }
+}
+
+fn is_play_allowed_kind(kind: BackendKind) -> bool {
+    matches!(
+        kind,
+        BackendKind::Instant
+            | BackendKind::AvfLinux
+            | BackendKind::RemoteSsh
+            | BackendKind::CloudSandbox
+    )
+}
 
 /// Structured diagnostic status for an execution backend returned by `probe_backends()`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +248,9 @@ fn env_remote_ssh_config() -> Option<RemoteSshBackend> {
             enabled: kiri_enabled,
             ..KiriContainerConfig::default()
         },
+        ssh_core: None,
+        port_forwarder: None,
+        container: None,
     })
 }
 
@@ -256,38 +399,24 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
         },
     };
 
-    // 2. LocalKiri availability
-    let local_kiri_status = match (&kiri_bin, &kiri_version) {
-        (Some(path), Some(ver)) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: true,
-            version_or_detail: format!("{ver} ({})", path.display()),
-            kiri_supported: true,
-            recommended_action: "Ready for container-isolated local kiri execution".to_string(),
-        },
-        (Some(path), None) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: true,
-            version_or_detail: format!("kiri binary found at {}", path.display()),
-            kiri_supported: true,
-            recommended_action: "Ready for container-isolated local kiri execution".to_string(),
-        },
-        (None, _) => BackendStatus {
-            kind: BackendKind::LocalKiri,
-            available: false,
-            version_or_detail: format!(
-                "kiri CLI not found (checked '{}' and PATH)",
-                cfg.kiri_binary.as_deref().unwrap_or("kiri")
-            ),
-            kiri_supported: true,
-            recommended_action:
-                "Install kiri container CLI or configure kiri binary path in Runtime settings"
-                    .to_string(),
-        },
+    // 2. LocalKiri availability — ALWAYS Unavailable per Invariant I-10 (kiri cannot run on unrooted Android)
+    let _ = (&kiri_bin, &kiri_version);
+    #[allow(deprecated)]
+    let local_kiri_status = BackendStatus {
+        kind: BackendKind::LocalKiri,
+        available: false,
+        version_or_detail:
+            "Deprecated: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android"
+                .to_string(),
+        kiri_supported: false,
+        recommended_action:
+            "Use ContainerRuntime::Kiri on AVF Linux VM or a Remote Linux SSH host instead"
+                .to_string(),
     };
 
     // 3. AVF Linux Debian VM availability (loopback TCP probe on configured host:port, default 127.0.0.1:2222)
-    let avf_reachable = probe_tcp_reachable(&cfg.avf_host, cfg.avf_port, cfg.avf_probe_timeout).await;
+    let avf_reachable =
+        probe_tcp_reachable(&cfg.avf_host, cfg.avf_port, cfg.avf_probe_timeout).await;
     let ssh_present = detect_ssh_binary().is_some();
     let avf_status = BackendStatus {
         kind: BackendKind::AvfLinux,
@@ -297,7 +426,11 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                 "AVF Linux VM reachable at {}:{}{}",
                 cfg.avf_host,
                 cfg.avf_port,
-                if ssh_present { "" } else { " (ssh client not on PATH)" }
+                if ssh_present {
+                    ""
+                } else {
+                    " (ssh client not on PATH)"
+                }
             )
         } else {
             format!(
@@ -357,7 +490,11 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                     ssh.user,
                     ssh.host,
                     ssh.port,
-                    if reachable { "reachable" } else { "unreachable" },
+                    if reachable {
+                        "reachable"
+                    } else {
+                        "unreachable"
+                    },
                     if ssh.kiri.enabled { "on" } else { "off" }
                 ),
                 kiri_supported: true,
@@ -381,8 +518,8 @@ pub async fn probe_backends(cfg: &BackendProbeConfig) -> Vec<BackendStatus> {
                 if ssh_present { "available" } else { "missing" }
             ),
             kiri_supported: true,
-            recommended_action: "Configure remote SSH host, user, and identity key in Runtime settings"
-                .to_string(),
+            recommended_action:
+                "Configure remote SSH host, user, and identity key in Runtime settings".to_string(),
         },
     };
 
@@ -451,6 +588,7 @@ impl BackendRouterConfig {
                 image: kiri_image_env,
                 ..KiriContainerConfig::default()
             },
+            ssh_core: None,
         };
 
         Self {
@@ -465,16 +603,22 @@ impl BackendRouterConfig {
     }
 }
 
-/// Routes workspace execution dynamically across `LocalPack`, `LocalKiri`, `ExternalTermux`,
-/// `AvfLinux`, and `RemoteSsh` backends.
+/// Routes workspace execution dynamically across `Instant`, `LocalPack`, `ExternalTermux`,
+/// `ProotLinux`, `AvfLinux`, `RemoteSsh`, and `CloudSandbox` backends (`LocalKiri` is deprecated
+/// and never selected per Invariant I-10).
 pub struct BackendRouter {
+    instant: Arc<InstantBackend>,
     local_pack: Arc<LocalPackBackend>,
     local_kiri: RwLock<Option<Arc<LocalKiriBackend>>>,
     external_termux: RwLock<Option<Arc<ExternalTermuxBackend>>>,
     avf_linux: RwLock<Arc<AvfLinuxBackend>>,
+    proot_linux: RwLock<Option<Arc<crate::proot::ProotLinuxBackend>>>,
     remote_ssh: RwLock<Option<Arc<RemoteSshBackend>>>,
     prefer_local_kiri_for_avf: AtomicBool,
     use_local_kiri_for_local_pack: AtomicBool,
+    /// C14 / P4-04: flavor used to decide escalation proposals. Defaults to `Play` (fail closed, I-1).
+    flavor: RwLock<crate::DistributionFlavor>,
+    escalations: crate::escalation::EscalationInbox,
 }
 
 impl BackendRouter {
@@ -496,15 +640,43 @@ impl BackendRouter {
         local_pack: Arc<LocalPackBackend>,
         cfg: BackendRouterConfig,
     ) -> Self {
+        let instant = Arc::new(InstantBackend::new(cfg.paths.clone()));
         Self {
+            instant,
             local_pack,
             local_kiri: RwLock::new(cfg.local_kiri.map(Arc::new)),
             external_termux: RwLock::new(cfg.external_termux.map(Arc::new)),
             avf_linux: RwLock::new(Arc::new(cfg.avf_linux)),
+            proot_linux: RwLock::new(None),
             remote_ssh: RwLock::new(cfg.remote_ssh.map(Arc::new)),
             prefer_local_kiri_for_avf: AtomicBool::new(cfg.prefer_local_kiri_for_avf),
             use_local_kiri_for_local_pack: AtomicBool::new(cfg.use_local_kiri_for_local_pack),
+            flavor: RwLock::new(crate::DistributionFlavor::Play),
+            escalations: crate::escalation::EscalationInbox::default(),
         }
+    }
+
+    /// Sets the build flavor used for escalation proposals (T2A exists only in `sideload`).
+    pub fn set_distribution_flavor(&self, flavor: crate::DistributionFlavor) {
+        if let Ok(mut guard) = self.flavor.write() {
+            *guard = flavor;
+        }
+    }
+
+    pub fn distribution_flavor(&self) -> crate::DistributionFlavor {
+        self.flavor
+            .read()
+            .map(|g| *g)
+            .unwrap_or(crate::DistributionFlavor::Play)
+    }
+
+    /// Pending T1 -> T2A proposals recorded by [`Self::routed_backend_in`] backends.
+    pub fn escalations(&self) -> &crate::escalation::EscalationInbox {
+        &self.escalations
+    }
+
+    pub fn instant(&self) -> Arc<InstantBackend> {
+        Arc::clone(&self.instant)
     }
 
     pub fn local_pack(&self) -> Arc<LocalPackBackend> {
@@ -540,6 +712,38 @@ impl BackendRouter {
         }
     }
 
+    /// C14 / P2-07: installs the PRoot backend for the sideload flavor (keeps an existing instance so its
+    /// `no_seccomp` setting survives). The `play` flavor is refused and the slot is cleared (I-1).
+    pub fn enable_proot_linux(
+        &self,
+        paths: AndroidRuntimePaths,
+        flavor: crate::DistributionFlavor,
+    ) -> Result<(), BackendError> {
+        if flavor == crate::DistributionFlavor::Play {
+            self.set_proot_linux(None);
+            return Err(BackendError::coded(
+                crate::BackendErrorCode::NotAllowedInFlavor,
+                "PRoot Linux backend is sideload-only",
+            ));
+        }
+        if self.proot_linux().is_none() {
+            self.set_proot_linux(Some(crate::proot::ProotLinuxBackend::new(paths, flavor)));
+        }
+        Ok(())
+    }
+
+    /// The concrete PRoot backend when it was enabled (needed to run `provision`).
+    pub fn proot_linux(&self) -> Option<Arc<crate::proot::ProotLinuxBackend>> {
+        self.proot_linux.read().ok().and_then(|g| g.clone())
+    }
+
+    /// Installs (or clears) the sideload-only PRoot Debian backend (P2-06).
+    pub fn set_proot_linux(&self, backend: Option<crate::proot::ProotLinuxBackend>) {
+        if let Ok(mut guard) = self.proot_linux.write() {
+            *guard = backend.map(Arc::new);
+        }
+    }
+
     pub fn set_avf_linux(&self, backend: AvfLinuxBackend) {
         if let Ok(mut guard) = self.avf_linux.write() {
             *guard = Arc::new(backend);
@@ -553,41 +757,19 @@ impl BackendRouter {
     }
 
     /// Resolves the concrete `ExecutionBackend` for `kind`. Never silently falls back to `LocalPack`
-    /// when a distinct backend (`LocalKiri`, `ExternalTermux`, `RemoteSsh`) is requested but unavailable.
+    /// when a distinct backend is requested but unavailable, and NEVER selects deprecated `LocalKiri` (I-10).
+    #[allow(deprecated)]
     pub fn resolve(&self, kind: BackendKind) -> Result<Arc<dyn ExecutionBackend>, BackendError> {
         match kind {
+            BackendKind::Instant => Ok(Arc::clone(&self.instant) as Arc<dyn ExecutionBackend>),
             BackendKind::LocalPack => {
-                if self.use_local_kiri_for_local_pack.load(Ordering::Relaxed) {
-                    if let Ok(guard) = self.local_kiri.read() {
-                        if let Some(ref lk) = *guard {
-                            if lk.kiri.enabled && lk.is_available() {
-                                return Ok(Arc::clone(lk) as Arc<dyn ExecutionBackend>);
-                            }
-                        }
-                    }
-                }
+                let _ = self.use_local_kiri_for_local_pack.load(Ordering::Relaxed);
                 Ok(Arc::clone(&self.local_pack) as Arc<dyn ExecutionBackend>)
             }
-            BackendKind::LocalKiri => {
-                let configured = self
-                    .local_kiri
-                    .read()
-                    .ok()
-                    .and_then(|g| g.clone())
-                    .unwrap_or_else(|| {
-                        Arc::new(LocalKiriBackend::new(KiriContainerConfig {
-                            enabled: true,
-                            ..KiriContainerConfig::default()
-                        }))
-                    });
-                if !configured.is_available() {
-                    return Err(BackendError::Unavailable(format!(
-                        "Local Kiri backend unavailable: '{}' binary not found on PATH or filesystem",
-                        configured.kiri.binary_path
-                    )));
-                }
-                Ok(configured as Arc<dyn ExecutionBackend>)
-            }
+            BackendKind::LocalKiri => Err(BackendError::Unavailable(
+                "BackendKind::LocalKiri is deprecated and disabled (kiri cannot run on unrooted Android); use ContainerRuntime::Kiri on AVF or Remote SSH hosts"
+                    .into(),
+            )),
             BackendKind::ExternalTermux => {
                 let guard = self
                     .external_termux
@@ -607,16 +789,20 @@ impl BackendRouter {
                 }
                 Ok(Arc::clone(ext) as Arc<dyn ExecutionBackend>)
             }
-            BackendKind::AvfLinux => {
-                if self.prefer_local_kiri_for_avf.load(Ordering::Relaxed) {
-                    if let Ok(guard) = self.local_kiri.read() {
-                        if let Some(ref lk) = *guard {
-                            if lk.kiri.enabled && lk.is_available() {
-                                return Ok(Arc::clone(lk) as Arc<dyn ExecutionBackend>);
-                            }
-                        }
-                    }
+            BackendKind::ProotLinux => {
+                let guard = self
+                    .proot_linux
+                    .read()
+                    .map_err(|_| BackendError::Unavailable("backend router lock poisoned".into()))?;
+                match guard.as_ref() {
+                    Some(b) => Ok(Arc::clone(b) as Arc<dyn ExecutionBackend>),
+                    None => Err(BackendError::Unavailable(
+                        "PRoot Debian backend is not yet installed or enabled in this flavor".into(),
+                    )),
                 }
+            }
+            BackendKind::AvfLinux => {
+                let _ = self.prefer_local_kiri_for_avf.load(Ordering::Relaxed);
                 let avf = self
                     .avf_linux
                     .read()
@@ -637,6 +823,9 @@ impl BackendRouter {
                 };
                 Ok(Arc::clone(ssh) as Arc<dyn ExecutionBackend>)
             }
+            BackendKind::CloudSandbox => Err(BackendError::Unavailable(
+                "Cloud Sandbox provider is not configured".into(),
+            )),
         }
     }
 
@@ -651,6 +840,21 @@ impl BackendRouter {
         Arc::new(WorkspaceRoutedBackend {
             router: Arc::clone(self),
             kind,
+            workspace_root: None,
+        })
+    }
+
+    /// Like [`Self::routed_backend`], and additionally records a T1 -> T2A escalation proposal when a
+    /// `LocalPack` command run under `workspace_root` fails with a known Design 2.4 signature (C14 / P4-04).
+    pub fn routed_backend_in(
+        self: &Arc<Self>,
+        kind: BackendKind,
+        workspace_root: PathBuf,
+    ) -> Arc<dyn ExecutionBackend> {
+        Arc::new(WorkspaceRoutedBackend {
+            router: Arc::clone(self),
+            kind,
+            workspace_root: Some(workspace_root),
         })
     }
 
@@ -692,15 +896,232 @@ impl BackendRouter {
         let cfg = self.probe_config();
         probe_backends(&cfg).await
     }
+
+    /// Selects the optimal backend for `(fs, req)` strictly following Design Doc §0.5,
+    /// flavor compliance (I-1), and deprecation of `LocalKiri` (I-10).
+    #[allow(deprecated)]
+    pub async fn route(
+        &self,
+        fs: &dyn WorkspaceFs,
+        req: &RouteRequest,
+    ) -> Result<RouteDecision, BackendError> {
+        let cfg = RuntimeConfig::load(fs).await?;
+        let detector = ProjectDetector::new();
+
+        // 1. Explicit backend override in .androidcode/runtime.toml
+        if let Some(explicit_res) = cfg.explicit_backend() {
+            let kind = explicit_res.map_err(BackendError::Unavailable)?;
+            if kind == BackendKind::LocalKiri {
+                return Err(BackendError::Unavailable(
+                    "BackendKind::LocalKiri is deprecated and disabled (I-10)".into(),
+                ));
+            }
+            if req.flavor == DistributionFlavor::Play && !is_play_allowed_kind(kind) {
+                return Err(BackendError::coded(
+                    BackendErrorCode::NotAllowedInFlavor,
+                    format!(
+                        "Backend '{}' is not permitted in Google Play flavor",
+                        kind.as_str()
+                    ),
+                ));
+            }
+            let report = detector.detect(fs).await.ok();
+            let project_kind = report
+                .as_ref()
+                .map(|r| r.kind_for_cwd(&req.cwd))
+                .unwrap_or(ProjectKind::Unknown);
+            return match self.resolve(kind) {
+                Ok(backend) => match backend.status().await {
+                    RuntimeBackendStatus::Ready | RuntimeBackendStatus::Degraded { .. } => {
+                        Ok(RouteDecision::Use {
+                            kind,
+                            backend,
+                            project_kind,
+                        })
+                    }
+                    RuntimeBackendStatus::NeedsSetup { steps } => Ok(RouteDecision::AskSetup {
+                        kind,
+                        steps,
+                        project_kind,
+                    }),
+                    RuntimeBackendStatus::Unavailable { reason }
+                    | RuntimeBackendStatus::Error { message: reason, .. } => {
+                        Err(BackendError::Unavailable(reason))
+                    }
+                    RuntimeBackendStatus::Installing { stage, .. } => {
+                        Ok(RouteDecision::AskSetup {
+                            kind,
+                            steps: vec![SetupStep {
+                                title: "Backend installing".into(),
+                                description: stage,
+                                command_hint: None,
+                            }],
+                            project_kind,
+                        })
+                    }
+                },
+                Err(_) => Ok(RouteDecision::AskSetup {
+                    kind,
+                    steps: vec![SetupStep {
+                        title: format!("Configure {}", kind.as_str()),
+                        description: format!(
+                            "Backend '{}' is selected in .androidcode/runtime.toml but not yet configured.",
+                            kind.as_str()
+                        ),
+                        command_hint: None,
+                    }],
+                    project_kind,
+                }),
+            };
+        }
+
+        // 2. Automatic detection + flavor-filtered candidate ranking
+        let report = detector.detect(fs).await?;
+        let project_kind = report.kind_for_cwd(&req.cwd);
+        if project_kind == ProjectKind::Unknown
+            && matches!(req.intent, RouteIntent::Preview | RouteIntent::Install)
+        {
+            return Ok(RouteDecision::AskUser {
+                reason: "Could not identify project type; choose a runtime backend.".into(),
+            });
+        }
+
+        let mut candidates = ProjectDetector::preferred_tiers(project_kind, req.flavor);
+        let compat = CompatStore::load(fs).await;
+        if let Some(escalated) = compat.preferred_override_for_cwd(&req.cwd) {
+            if escalated != BackendKind::LocalKiri
+                && (req.flavor != DistributionFlavor::Play || is_play_allowed_kind(escalated))
+            {
+                candidates.retain(|k| *k != escalated);
+                candidates.insert(0, escalated);
+            }
+        }
+
+        let required = required_capabilities(project_kind, &req.intent);
+        let shell_required = matches!(
+            req.intent,
+            RouteIntent::RunCommand { .. } | RouteIntent::Install | RouteIntent::Service { .. }
+        );
+
+        let mut first_setup: Option<(BackendKind, Vec<SetupStep>)> = None;
+
+        for kind in candidates {
+            if kind == BackendKind::LocalKiri {
+                continue;
+            }
+            if req.flavor == DistributionFlavor::Play && !is_play_allowed_kind(kind) {
+                continue;
+            }
+            if shell_required && kind == BackendKind::Instant {
+                continue;
+            }
+            match self.resolve(kind) {
+                Ok(backend) => {
+                    let caps = backend.capabilities();
+                    if req.flavor == DistributionFlavor::Play
+                        && !caps.contains(Capabilities::PLAY_ALLOWED)
+                    {
+                        continue;
+                    }
+                    if !caps.contains(required) {
+                        continue;
+                    }
+                    match backend.status().await {
+                        RuntimeBackendStatus::Ready | RuntimeBackendStatus::Degraded { .. } => {
+                            return Ok(RouteDecision::Use {
+                                kind,
+                                backend,
+                                project_kind,
+                            });
+                        }
+                        RuntimeBackendStatus::NeedsSetup { steps } if first_setup.is_none() => {
+                            first_setup = Some((kind, steps));
+                        }
+                        _ => {}
+                    }
+                }
+                Err(_) => {
+                    if first_setup.is_none()
+                        && matches!(
+                            kind,
+                            BackendKind::AvfLinux
+                                | BackendKind::ProotLinux
+                                | BackendKind::LocalPack
+                        )
+                    {
+                        first_setup = Some((
+                            kind,
+                            vec![SetupStep {
+                                title: format!("Set up {}", kind.as_str()),
+                                description: format!(
+                                    "Configure '{}' to run {:?} projects.",
+                                    kind.as_str(),
+                                    project_kind
+                                ),
+                                command_hint: None,
+                            }],
+                        ));
+                    }
+                }
+            }
+        }
+
+        if let Some((kind, steps)) = first_setup {
+            return Ok(RouteDecision::Suggest {
+                kind,
+                steps,
+                reason: format!(
+                    "Project ({project_kind:?}) needs '{}' setup before running",
+                    kind.as_str()
+                ),
+                project_kind,
+            });
+        }
+
+        Ok(RouteDecision::SuggestRemote {
+            reason: format!(
+                "No ready local backend satisfies {:?} ({project_kind:?}) in {:?} flavor; connect a Remote SSH host or Cloud Sandbox.",
+                req.intent, req.flavor
+            ),
+            project_kind,
+        })
+    }
 }
 
 /// Dynamic per-workspace `ExecutionBackend` facade delegating every call through `BackendRouter`.
 pub struct WorkspaceRoutedBackend {
     router: Arc<BackendRouter>,
     kind: BackendKind,
+    workspace_root: Option<PathBuf>,
 }
 
 impl WorkspaceRoutedBackend {
+    /// Records a pending escalation proposal for a finished command (no I/O, Design 2.4).
+    fn observe_for_escalation(&self, cwd: &Path, output: &CommandOutput) {
+        let Some(root) = self.workspace_root.as_deref() else {
+            return;
+        };
+        let Ok(rel) = cwd.strip_prefix(root) else {
+            return;
+        };
+        let rel = rel
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join("/");
+        let Ok(ws_cwd) = crate::WsPath::parse(&rel) else {
+            return;
+        };
+        if let Some(proposal) = crate::escalation::propose_escalation(
+            self.router.distribution_flavor(),
+            self.kind,
+            &ws_cwd,
+            output,
+        ) {
+            self.router.escalations().record(root, proposal);
+        }
+    }
+
     fn resolve_or_unavailable(&self) -> Arc<dyn ExecutionBackend> {
         match self.router.resolve(self.kind) {
             Ok(b) => b,
@@ -724,9 +1145,13 @@ impl ExecutionBackend for WorkspaceRoutedBackend {
         spec: CommandSpec,
         cancel: CancellationToken,
     ) -> Result<CommandOutput, BackendError> {
-        self.resolve_or_unavailable()
+        let cwd = spec.cwd.clone();
+        let output = self
+            .resolve_or_unavailable()
             .exec_command(spec, cancel)
-            .await
+            .await?;
+        self.observe_for_escalation(&cwd, &output);
+        Ok(output)
     }
 
     async fn read_file(
@@ -743,5 +1168,41 @@ impl ExecutionBackend for WorkspaceRoutedBackend {
         self.resolve_or_unavailable()
             .write_file(canonical_path, content)
             .await
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        self.resolve_or_unavailable().capabilities()
+    }
+
+    async fn status(&self) -> RuntimeBackendStatus {
+        self.resolve_or_unavailable().status().await
+    }
+
+    async fn prepare(
+        &self,
+        ws: &WorkspaceRef,
+        progress: Option<ProgressSink>,
+    ) -> Result<(), BackendError> {
+        self.resolve_or_unavailable().prepare(ws, progress).await
+    }
+
+    async fn spawn(&self, req: SpawnRequest) -> Result<ProcessHandle, BackendError> {
+        self.resolve_or_unavailable().spawn(req).await
+    }
+
+    fn workspace_fs(&self, ws: &WorkspaceRef) -> Arc<dyn WorkspaceFs> {
+        self.resolve_or_unavailable().workspace_fs(ws)
+    }
+
+    async fn expose_port(
+        &self,
+        ws: &WorkspaceRef,
+        port: u16,
+    ) -> Result<LocalEndpoint, BackendError> {
+        self.resolve_or_unavailable().expose_port(ws, port).await
+    }
+
+    async fn shutdown(&self, ws: &WorkspaceRef) -> Result<(), BackendError> {
+        self.resolve_or_unavailable().shutdown(ws).await
     }
 }

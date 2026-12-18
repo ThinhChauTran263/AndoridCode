@@ -1,0 +1,7 @@
+source_release=https://github.com/termux/termux-app/releases/tag/v0.118.3
+asset=termux-app_v0.118.3+github-debug_x86_64.apk
+asset_size_api=35189933
+checksum_file=termux-app_v0.118.3+github-debug_sha256sums (release asset)
+official_sha256=3550e61f4d9eb49b712fd1bd9519dc37085a4d8eb597c57a340f0a64859b7144
+computed_sha256=3550e61f4d9eb49b712fd1bd9519dc37085a4d8eb597c57a340f0a64859b7144
+size_on_disk=35189933

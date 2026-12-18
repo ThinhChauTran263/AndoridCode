@@ -1,0 +1,68 @@
+# 2026-12-17T13:40:22.442146200Z:
+test_suite_meta_data {
+  scheduled_test_case_count: 1
+}
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "HostsSettingsUiTest"
+    test_package: "dev.androidcode.app.ui"
+    test_method: "addProbeTofuTestConnectionAndHostKeyMismatchBlock"
+    start_time {
+      seconds: 1797514768
+      nanos: 305000000
+    }
+    end_time {
+      seconds: 1797514821
+      nanos: 593000000
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\androidTest-results\\connected\\debug\\flavors\\sideload\\androidcode_api35(AVD) - 15\\logcat-dev.androidcode.app.ui.HostsSettingsUiTest-addProbeTofuTestConnectionAndHostKeyMismatchBlock.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\androidTest-results\\connected\\debug\\flavors\\sideload\\androidcode_api35(AVD) - 15\\device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\androidTest-results\\connected\\debug\\flavors\\sideload\\androidcode_api35(AVD) - 15\\meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\androidTest-results\\connected\\debug\\flavors\\sideload\\androidcode_api35(AVD) - 15\\cpuinfo"
+    }
+  }
+}
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "D:\\VibeCodeProject\\AndroidCode\\.worktrees\\swarm-ui\\android\\app\\build\\outputs\\androidTest-results\\connected\\debug\\flavors\\sideload\\androidcode_api35(AVD) - 15\\testlog\\test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

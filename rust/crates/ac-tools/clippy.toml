@@ -1,0 +1,35 @@
+# P1-05 (Design Doc §0.3 / Invariant I-5): Prevent new direct workspace filesystem
+# or raw process calls inside `ac-tools`.
+# Group (b) app-internal storage (spill.rs, checkpoint internal blob/manifest store)
+# and tracked legacy Group (a) sites pending P2-03 migration carry explicit
+# `ALLOWLIST(runtime-4-tier)` annotations. Any new unannotated call fails clippy.
+disallowed-methods = [
+    { path = "std::fs::read", reason = "Use WorkspaceFs::read() for workspace files (I-5)" },
+    { path = "std::fs::read_to_string", reason = "Use WorkspaceFs::read() for workspace files (I-5)" },
+    { path = "std::fs::write", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "std::fs::read_dir", reason = "Use WorkspaceFs::list() for workspace files (I-5)" },
+    { path = "std::fs::create_dir", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "std::fs::create_dir_all", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "std::fs::remove_file", reason = "Use WorkspaceFs::remove() for workspace files (I-5)" },
+    { path = "std::fs::remove_dir", reason = "Use WorkspaceFs::remove() for workspace files (I-5)" },
+    { path = "std::fs::remove_dir_all", reason = "Use WorkspaceFs::remove() for workspace files (I-5)" },
+    { path = "std::fs::rename", reason = "Use WorkspaceFs::rename() for workspace files (I-5)" },
+    { path = "std::fs::copy", reason = "Use WorkspaceFs::read()+write_atomic() for workspace files (I-5)" },
+    { path = "std::fs::canonicalize", reason = "Use WsPath + WorkspaceFs for workspace files (I-5)" },
+    { path = "std::fs::metadata", reason = "Use WorkspaceFs::stat() for workspace files (I-5)" },
+    { path = "std::fs::symlink_metadata", reason = "Use WorkspaceFs::stat() for workspace files (I-5)" },
+    { path = "std::fs::File::open", reason = "Use WorkspaceFs::read() for workspace files (I-5)" },
+    { path = "std::fs::File::create", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "std::fs::OpenOptions::new", reason = "Use WorkspaceFs for workspace files (I-5)" },
+    { path = "tokio::fs::read", reason = "Use WorkspaceFs::read() for workspace files (I-5)" },
+    { path = "tokio::fs::read_to_string", reason = "Use WorkspaceFs::read() for workspace files (I-5)" },
+    { path = "tokio::fs::write", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "tokio::fs::read_dir", reason = "Use WorkspaceFs::list() for workspace files (I-5)" },
+    { path = "tokio::fs::create_dir_all", reason = "Use WorkspaceFs::write_atomic() for workspace files (I-5)" },
+    { path = "tokio::fs::remove_file", reason = "Use WorkspaceFs::remove() for workspace files (I-5)" },
+    { path = "tokio::fs::rename", reason = "Use WorkspaceFs::rename() for workspace files (I-5)" },
+    { path = "tokio::fs::metadata", reason = "Use WorkspaceFs::stat() for workspace files (I-5)" },
+    { path = "std::process::Command::new", reason = "Use ExecutionBackend::spawn() for workspace commands (I-5)" },
+    { path = "tokio::process::Command::new", reason = "Use ExecutionBackend::spawn() for workspace commands (I-5)" },
+    { path = "ignore::WalkBuilder::new", reason = "Use WorkspaceFs::list()/search_text() for workspace traversal (I-5)" },
+]

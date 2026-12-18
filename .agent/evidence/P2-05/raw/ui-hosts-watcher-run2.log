@@ -1,0 +1,10 @@
+captured .agent\evidence\P2-05\screens\p2-05-hosts-empty.png size=103739
+captured .agent\evidence\P2-05\screens\p2-05-hosts-added.png size=130782
+captured .agent\evidence\P2-05\screens\p2-05-hosts-setup-required.png size=140231
+captured .agent\evidence\P2-05\screens\p2-05-hosts-public-key.png size=175118
+captured .agent\evidence\P2-05\screens\p2-05-hosts-tofu-prompt.png size=196578
+captured .agent\evidence\P2-05\screens\p2-05-hosts-pinned.png size=200124
+authkey appended exit=0 type=ssh-ed25519
+captured .agent\evidence\P2-05\screens\p2-05-hosts-test-connection.png size=206118
+-f: line 0: syntax error: unterminated quoted string
+rotate rm_exit=2 restart_exit=0

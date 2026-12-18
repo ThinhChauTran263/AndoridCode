@@ -1,0 +1,13 @@
+== callers of ac-tools formatter API outside formatters.rs/lib.rs/tests
+exit=1 (1 = none)
+== ac-agent / ac-daemon references
+rust/crates/ac-agent/src/ported_engines.rs:1532:/// (parallel `toolSpanUnion`, TTFT, decode tok/s, cache-hit %, and human-readable formatters).
+exit=0 (1 = none)
+== lsp: ProcessHandle has no stdin/stdout stream
+267:pub struct ProcessHandle {
+268-    pid: Option<u32>,
+269-    cancel: CancellationToken,
+270-    done_rx: oneshot::Receiver<Result<CommandOutput, BackendError>>,
+271-}
+272-
+546:        let mut cmd = Command::new(&config.program);

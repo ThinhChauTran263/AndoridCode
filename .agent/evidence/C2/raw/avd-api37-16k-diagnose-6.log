@@ -1,0 +1,54 @@
+--- PT_LOAD alignment histogram: arm64 rootfs (cached in runtime-4-tier, read-only) vs amd64 rootfs
+D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/.agent/tmp/proot-prep/debian-arm64-rootfs.tar
+  ELF64 files scanned: 693
+  machine=0xb7 min_PT_LOAD_align=0x10000 count=693
+  sample files with align<0x4000: []
+D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/tmp/c2-prep/debian-bookworm-slim-amd64-rootfs.tar
+  ELF64 files scanned: 694
+  machine=0x3e min_PT_LOAD_align=0x1000 count=694
+  sample files with align<0x4000: ['usr/bin/[', 'usr/bin/addpart', 'usr/bin/apt', 'usr/bin/apt-cache', 'usr/bin/apt-cdrom']
+--- node linux-x64 tarball bin/node alignment
+node-v22.14.0-linux-x64/bin/node 120177224 ['0x1000', '0x1000', '0x1000', '0x1000', '0x1000', '0x1000']
+--- 16k AVD props (still running on 5562)
+[persist.device_config.storage_native_boot.transcode_compat_stale]: []
+[ro.actionable_compatible_property.enabled]: [true]
+[ro.boot.hardware.cpu.pagesize]: [16384]
+[ro.boot.qemu.avd_name]: [androidcode_api37_16k]
+[ro.build.description]: [sdk_gphone16k_x86_64-userdebug 17 CE2A.260420.051.A3 16571990 dev-keys]
+[ro.build.display.id]: [sdk_gphone16k_x86_64-userdebug 17 CE2A.260420.051.A3 16571990 dev-keys]
+[ro.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.build.flavor]: [sdk_gphone16k_x86_64-userdebug]
+[ro.build.product]: [emu64xa16k]
+[ro.odm.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.product.build.16k_page.enabled]: [false]
+[ro.product.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.product.cpu.pagesize.max]: [16384]
+[ro.product.device]: [emu64xa16k]
+[ro.product.model]: [sdk_gphone16k_x86_64]
+[ro.product.name]: [sdk_gphone16k_x86_64]
+[ro.product.odm.device]: [emu64xa16k]
+[ro.product.odm.model]: [sdk_gphone16k_x86_64]
+[ro.product.odm.name]: [sdk_gphone16k_x86_64]
+[ro.product.page_size]: [16384]
+[ro.product.product.device]: [emu64xa16k]
+[ro.product.product.model]: [sdk_gphone16k_x86_64]
+[ro.product.product.name]: [sdk_gphone16k_x86_64]
+[ro.product.system_dlkm.device]: [emu64xa16k]
+[ro.product.system_dlkm.model]: [sdk_gphone16k_x86_64]
+[ro.product.system_dlkm.name]: [sdk_gphone16k_x86_64]
+[ro.product.system_ext.device]: [emu64xa16k]
+[ro.product.system_ext.model]: [sdk_gphone16k_x86_64]
+[ro.product.system_ext.name]: [sdk_gphone16k_x86_64]
+[ro.product.vendor.device]: [emu64xa16k]
+[ro.product.vendor.model]: [sdk_gphone16k_x86_64]
+[ro.product.vendor.name]: [sdk_gphone16k_x86_64]
+[ro.product.vendor_dlkm.device]: [emu64xa16k]
+[ro.product.vendor_dlkm.model]: [sdk_gphone16k_x86_64]
+[ro.product.vendor_dlkm.name]: [sdk_gphone16k_x86_64]
+[ro.system_dlkm.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.system_ext.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.vendor.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+[ro.vendor_dlkm.build.fingerprint]: [google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys]
+--- manifest pageSizeCompat refs
+--- host df
+D:              932G  924G  8.0G 100% /d

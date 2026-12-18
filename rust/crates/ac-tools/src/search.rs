@@ -30,6 +30,7 @@ pub fn list_workspace_tree(
     max_entries: usize,
 ) -> std::io::Result<Vec<FileTreeEntry>> {
     let mut entries = Vec::new();
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 list
     let walker = WalkBuilder::new(workspace_root)
         .max_depth(Some(max_depth.max(1)))
         .hidden(false)
@@ -77,6 +78,7 @@ pub fn glob_files(
         .compile_matcher();
 
     let mut matches = Vec::new();
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 list
     let walker = WalkBuilder::new(workspace_root)
         .git_ignore(true)
         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")
@@ -103,6 +105,26 @@ pub fn glob_files(
     Ok(matches)
 }
 
+/// Pure glob filter over already-listed workspace-relative file paths (P2-03: used for remote
+/// workspaces whose file list comes from `WorkspaceFs::list`, so no local traversal happens).
+pub fn glob_match_paths(
+    paths: &[String],
+    pattern: &str,
+    max_results: usize,
+) -> Result<Vec<String>, String> {
+    let matcher = Glob::new(pattern)
+        .map_err(|e| format!("invalid glob pattern '{pattern}': {e}"))?
+        .compile_matcher();
+    let mut matches: Vec<String> = paths
+        .iter()
+        .filter(|p| matcher.is_match(p.as_str()))
+        .take(max_results)
+        .cloned()
+        .collect();
+    matches.sort();
+    Ok(matches)
+}
+
 pub fn grep_workspace(
     workspace_root: &Path,
     query_regex: &str,
@@ -117,6 +139,7 @@ pub fn grep_workspace(
     let mut searcher = SearcherBuilder::new().line_number(true).build();
     let mut hits = Vec::new();
 
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 search
     let walker = WalkBuilder::new(workspace_root)
         .git_ignore(true)
         .filter_entry(|e| e.file_name() != ".git" && e.file_name() != ".androidcode")

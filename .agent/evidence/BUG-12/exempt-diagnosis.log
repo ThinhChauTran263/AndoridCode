@@ -1,0 +1,15 @@
+== exempt line in sshd_config
+107:#MaxStartups 10:30:100
+== effective config (sshd -T)
+== sshd version
+sh: sshd: not found
+== sshd process start time vs HUP
+    204       06:16 sshd.pam: /usr/sbin/sshd.pam -D -e -f /config/sshd/sshd_config -h /config/ssh_host_keys/ssh_host_ecdsa_key -h /config/ssh_host_keys/ssh_host_ed25519_key -h /config/ssh_host_keys/ssh_host_rsa_key [listener] 0 of 10-100 startups
+== log lines mentioning exempt/reload/listening
+2026-12-17 17:24:52.928457900  Server listening on 0.0.0.0 port 2222.
+2026-12-17 17:24:52.928673200  Server listening on :: port 2222.
+2026-12-17 17:24:54.219037800  Received SIGHUP; restarting.
+2026-12-17 17:24:54.223999400  Server listening on 0.0.0.0 port 2222.
+2026-12-17 17:24:54.224002800  Server listening on :: port 2222.
+2026-12-17 17:28:32.688566500  srclimit_penalise: 172.17.0.1/32: activating ipv4 penalty of 15.485 seconds for penalty: connections without attempting authentication
+2026-12-17 17:30:52.864323800  srclimit_penalise: 172.17.0.1/32: activating ipv4 penalty of 15.014 seconds for penalty: connections without attempting authentication

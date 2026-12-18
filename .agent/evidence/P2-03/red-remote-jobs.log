@@ -1,0 +1,27 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.51s
+     Running tests\p2_03_remote_jobs_tests.rs (target\debug\build\ac-agent/70b74a0d46c1bfe3\out\p2_03_remote_jobs_tests-70b74a0d46c1bfe3.exe)
+
+running 2 tests
+test live_remote_background_job_runs_remotely_with_output_and_exit_code ... 
+thread 'live_remote_background_job_runs_remotely_with_output_and_exit_code' (37196) panicked at crates\ac-agent\tests\p2_03_remote_jobs_tests.rs:279:5:
+failures:
+background job must start on the remote host: UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test live_remote_job_kill_and_cancel_terminate_remote_process_group ... 
+thread 'live_remote_job_kill_and_cancel_terminate_remote_process_group' (13944) panicked at crates\ac-agent\tests\p2_03_remote_jobs_tests.rs:363:5:
+failures:
+kill: background job must start remotely: UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground
+cancel: background job must start remotely: UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground
+FAILED
+
+failures:
+
+failures:
+    live_remote_background_job_runs_remotely_with_output_and_exit_code
+    live_remote_job_kill_and_cancel_terminate_remote_process_group
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_jobs_tests`

@@ -1,0 +1,34 @@
+--------- beginning of system
+12-17 11:37:01.709 16972 19128 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: start instr
+12-17 11:37:01.724 16972 17105 I ActivityManager: Start proc 14208:dev.androidcode.app.sideload/u0a374 for added application dev.androidcode.app.sideload
+12-17 11:37:01.769 16972 19128 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+12-17 11:37:01.774 16972 19128 I ActivityManager: Changes in 10374 19 to 4, 0 to 14
+12-17 11:37:02.507 16972 17105 I ActivityManager: Start proc 14241:dev.androidcode.app.sideload:core/u0a374 for service {dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService}
+12-17 11:37:02.553 16972 17627 I ActivityManager: DSS OFF for dev.androidcode.app.sideload
+12-17 11:37:02.716 16972 17862 I ActivityManager: Changes in 10038 19 to 5, 0 to 8
+12-17 11:37:02.867 16972 17627 I ActivityManager: Background started FGS: Allowed [callingPackage: dev.androidcode.app.sideload; callingUid: 10374; uidState: FGS ; intent: Intent { act=dev.androidcode.app.sideload.core.ACTION_SYNC_NOTIFICATION_PREFS cmp=dev.androidcode.app.sideload/dev.androidcode.app.core.CoreForegroundService (has extras) }; code:ACTIVITY_STARTER; tempAllowListReason:<null>; targetSdkVersion:28; callerTargetSdkVersion:28; startForegroundCount:0; bindFromPackage:null]
+12-17 11:37:02.898 16972 17101 I ActivityManager: Deferring FGS notification in legacy app dev.androidcode.app.sideload/u0a374 : Notification(channel=androidcode_core_runtime shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x142 color=0x00000000 category=service groupKey=silent actions=1 vis=SECRET semFlags=0x0 semPriority=0 semMissedCount=0)
+12-17 11:37:08.729 16972 17094 I ActivityManager: Changes in 10038 5 to 15, 8 to 0
+--------- beginning of main
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: P006_DEV_WORKLOAD mode=default noSeccomp=false exit=0 peak=11 ms=6840 tail=Lockfile is up to date, resolution step is skipped
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: Progress: resolved 1, reused 0, downloaded 0, added 0
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: Packages: +14
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: ++++++++++++++
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: Progress: resolved 14, reused 14, downloaded 0, added 14, done
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: 
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: dependencies:
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: + react 19.0.0
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: + react-dom 19.0.0
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: 
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: devDependencies:
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: + vite 6.0.11
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: 
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: Done in 1.2s
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: 
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE:   VITE v6.0.11  ready in 347 ms
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE: 
+12-17 11:37:09.746 14208 14235 I S10_PROOT_SPIKE:   ?  Local:   http://127.0.0.1:5179/
+12-17 11:37:35.219 14208 14235 I S10_PROOT_SPIKE: P0_06_RESULT={"mode":"default","model":"SCV41","sdkInt":31,"uid":10374,"appPid":14208,"devWorkloadExit":0,"devWorkloadDurationMs":6840,"devWorkloadPeakProcs":11,"devWorkloadKilledExternally":0,"stressSpawned":45,"stressPeakProcs":92,"stressAliveAfter8s":45,"stressKilledExternally":0,"stressExitCodes":{}}
+12-17 11:37:45.283 16972 17633 I ActivityManager: Force stopping dev.androidcode.app.sideload appid=10374 user=0: finished inst
+12-17 11:37:45.285 16972 17633 I ActivityManager: Killing 14208:dev.androidcode.app.sideload/u0a374 (adj 0): stop dev.androidcode.app.sideload due to finished inst
+12-17 11:37:45.289 16972 17633 I ActivityManager: Killing 14241:dev.androidcode.app.sideload:core/u0a374 (adj 200): stop dev.androidcode.app.sideload due to finished inst

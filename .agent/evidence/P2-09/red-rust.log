@@ -1,0 +1,427 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling typenum v1.20.1
+   Compiling subtle v2.6.1
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling windows-link v0.2.1
+   Compiling memchr v2.8.4
+   Compiling cmov v0.5.4
+   Compiling version_check v0.9.5
+   Compiling const-oid v0.10.3
+   Compiling bytes v1.12.2
+   Compiling once_cell v1.21.4
+   Compiling getrandom v0.2.17
+   Compiling windows-sys v0.61.2
+   Compiling cpufeatures v0.3.1
+   Compiling serde_core v1.0.229
+   Compiling pin-project-lite v0.2.19
+   Compiling ctutils v0.4.9
+   Compiling autocfg v1.5.1
+   Compiling cpubits v0.1.1
+   Compiling rand_core v0.6.4
+   Compiling shlex v2.0.1
+   Compiling hashbrown v0.17.2
+   Compiling find-msvc-tools v0.1.17
+   Compiling generic-array v0.14.7
+   Compiling equivalent v1.0.3
+   Compiling itoa v1.0.19
+   Compiling base64ct v1.8.3
+   Compiling futures-core v0.3.34
+   Compiling aho-corasick v1.1.5
+   Compiling jobserver v0.1.35
+   Compiling regex-syntax v0.8.12
+   Compiling num-traits v0.2.19
+   Compiling pem-rfc7468 v1.0.0
+   Compiling futures-sink v0.3.34
+   Compiling cc v1.13.0
+   Compiling serde v1.0.229
+   Compiling futures-io v0.3.34
+   Compiling indexmap v2.14.2
+   Compiling futures-channel v0.3.34
+   Compiling cpufeatures v0.2.17
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling smallvec v1.16.6
+   Compiling log v0.4.35
+   Compiling stable_deref_trait v1.2.1
+   Compiling zerocopy v0.8.66
+   Compiling thiserror v2.0.21
+   Compiling zmij v1.0.23
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling serde_json v1.0.157
+   Compiling http v1.6.0
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling digest v0.10.7
+   Compiling foldhash v0.2.0
+   Compiling ff v0.14.0
+   Compiling semver v1.0.28
+   Compiling pkg-config v0.3.34
+   Compiling tracing-core v0.1.36
+   Compiling utf_types v1.0.0
+   Compiling httparse v1.10.1
+   Compiling rustc_version v0.4.1
+   Compiling crc32fast v1.5.6
+   Compiling base16ct v1.0.0
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling regex-automata v0.4.19
+   Compiling mio v1.2.5
+   Compiling socket2 v0.6.5
+   Compiling utf8_iter v1.1.0
+   Compiling sha2 v0.10.9
+   Compiling group v0.14.0
+   Compiling ring v0.17.14
+   Compiling untrusted v0.9.0
+   Compiling bit-vec v0.8.0
+   Compiling icu_properties_data v2.4.0
+   Compiling anyhow v1.0.105
+   Compiling simd-adler32 v0.3.10
+   Compiling icu_normalizer_data v2.4.0
+   Compiling adler2 v2.0.1
+   Compiling bit-set v0.8.0
+   Compiling bitflags v2.13.2
+   Compiling miniz_oxide v0.9.1
+   Compiling ahash v0.8.16
+   Compiling percent-encoding v2.3.2
+   Compiling hex v0.4.3
+   Compiling http-body v1.1.0
+   Compiling windows-result v0.4.1
+   Compiling flate2 v1.1.11
+   Compiling windows-strings v0.5.1
+   Compiling crossbeam-utils v0.8.23
+   Compiling either v1.19.0
+   Compiling rustversion v1.0.23
+   Compiling tower-service v0.3.3
+   Compiling scopeguard v1.2.0
+   Compiling atomic-waker v1.1.2
+   Compiling itertools v0.14.0
+   Compiling rustls v0.23.48
+   Compiling fnv v1.0.7
+   Compiling base64 v0.22.1
+   Compiling libc v0.2.191
+   Compiling try-lock v0.2.5
+   Compiling form_urlencoded v1.2.3
+   Compiling zstd-sys v2.2.0+zstd.1.6.0
+   Compiling want v0.3.2
+   Compiling curve25519-dalek v5.1.0
+   Compiling getrandom v0.3.4
+   Compiling byteorder v1.5.1
+   Compiling compression-core v0.4.34
+   Compiling uuid v1.29.3
+   Compiling compression-codecs v0.4.49
+   Compiling chrono v0.4.45
+   Compiling inout v0.1.4
+   Compiling sync_wrapper v1.0.3
+   Compiling windows-threading v0.2.1
+   Compiling ipnet v2.12.3
+   Compiling base64 v0.23.1
+   Compiling synstructure v0.14.0
+   Compiling regex v1.13.2
+   Compiling fancy-regex v0.19.2
+   Compiling encoding_rs v0.8.44
+   Compiling bstr v1.14.0
+   Compiling crossbeam-epoch v0.9.21
+   Compiling data-encoding v2.11.1
+   Compiling fastrand v2.5.0
+   Compiling parking_lot_core v0.9.12
+   Compiling hashbrown v0.14.5
+   Compiling tower-layer v0.3.3
+   Compiling prettyplease v0.2.37
+   Compiling cipher v0.4.4
+   Compiling http-body-util v0.1.5
+   Compiling winapi-util v0.1.11
+   Compiling curve25519-dalek v4.1.3
+   Compiling zeroize_derive v1.5.0
+   Compiling tracing-attributes v0.1.31
+   Compiling windows-interface v0.59.3
+   Compiling windows-implement v0.60.2
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling prost-derive v0.13.5
+   Compiling universal-hash v0.5.1
+   Compiling ryu v1.0.23
+   Compiling filetime v0.2.30
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling futures-macro v0.3.34
+   Compiling zeroize v1.9.2
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling hybrid-array v0.4.16
+   Compiling der v0.8.3
+   Compiling thiserror-impl v2.0.21
+   Compiling displaydoc v0.2.7
+   Compiling tokio v1.54.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling block-padding v0.4.2
+   Compiling inout v0.2.6
+   Compiling futures-util v0.3.34
+   Compiling crypto-bigint v0.7.12
+   Compiling tracing v0.1.44
+   Compiling rustls-pki-types v1.16.0
+   Compiling windows-core v0.62.2
+   Compiling zerofrom v0.1.8
+   Compiling ssh-derive v0.4.2
+   Compiling prost v0.13.5
+   Compiling spki v0.8.1
+   Compiling sec1 v0.8.1
+   Compiling digest v0.11.3
+   Compiling cipher v0.5.2
+   Compiling universal-hash v0.6.1
+   Compiling hmac v0.13.0
+   Compiling polyval v0.7.3
+   Compiling sha2 v0.11.3
+   Compiling aead v0.6.1
+   Compiling yoke v0.8.4
+   Compiling signature v3.0.0
+   Compiling aes v0.9.4
+   Compiling ghash v0.6.0
+   Compiling ctr v0.10.1
+   Compiling pbkdf2 v0.13.0
+   Compiling salsa20 v0.11.0
+   Compiling cbc v0.2.1
+   Compiling hkdf v0.13.0
+   Compiling zerovec v0.11.9
+   Compiling scrypt v0.12.0
+   Compiling zerotrie v0.2.5
+   Compiling chacha20 v0.10.2
+   Compiling rustls-webpki v0.103.17
+   Compiling blowfish v0.10.0
+   Compiling poly1305 v0.9.1
+   Compiling windows-future v0.3.2
+   Compiling aes-gcm v0.11.1
+   Compiling windows-numerics v0.3.1
+   Compiling rand v0.10.4
+   Compiling windows-collections v0.3.2
+   Compiling blake2 v0.11.0
+   Compiling pkcs5 v0.8.1
+   Compiling pkcs1 v0.8.0
+   Compiling webpki-roots v1.0.12
+   Compiling vcpkg v0.2.15
+   Compiling pkcs8 v0.11.0
+   Compiling crossbeam-deque v0.8.8
+   Compiling opaque-debug v0.3.1
+   Compiling multiversion_no_op v1.0.0
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling ed25519 v3.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling icu_collections v2.4.0
+   Compiling core_detect v1.0.0
+   Compiling icu_locale_core v2.4.0
+   Compiling futures-executor v0.3.34
+   Compiling ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-ported-zcode)
+   Compiling zstd-safe v7.4.2
+   Compiling fixedbitset v0.5.9
+   Compiling libsqlite3-sys v0.30.1
+   Compiling ed25519-dalek v3.0.0
+   Compiling serde_urlencoded v0.7.1
+   Compiling futures v0.3.34
+   Compiling petgraph v0.7.1
+   Compiling serde_spanned v0.6.9
+   Compiling toml_datetime v0.6.11
+   Compiling polyval v0.6.2
+   Compiling windows v0.62.2
+   Compiling argon2 v0.6.0
+   Compiling bcrypt-pbkdf v0.11.0
+   Compiling prost-types v0.13.5
+   Compiling sha1 v0.11.0
+   Compiling tempfile v3.27.0
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling rfc6979 v0.6.0
+   Compiling ssh-encoding v0.4.2
+   Compiling wnaf v0.14.1
+   Compiling crypto-primes v0.7.2
+   Compiling tokio-util v0.7.20
+   Compiling async-compression v0.4.54
+   Compiling tower v0.5.3
+   Compiling icu_provider v2.4.0
+   Compiling primeorder v0.14.0
+   Compiling ecdsa v0.17.1
+   Compiling ssh-cipher v0.4.0
+   Compiling h2 v0.4.21
+   Compiling same-file v1.0.6
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling p521 v0.14.1
+   Compiling p384 v0.14.0
+   Compiling p256 v0.14.0
+   Compiling delegate v0.13.5
+   Compiling rand_core v0.9.5
+   Compiling rsa v0.10.0
+   Compiling tokio-rustls v0.26.6
+   Compiling ppv-lite86 v0.2.21
+   Compiling lock_api v0.4.14
+   Compiling num-integer v0.1.47
+   Compiling grep-matcher v0.1.10
+   Compiling idna_adapter v1.2.2
+   Compiling toml_write v0.1.2
+   Compiling idna v1.1.0
+   Compiling protoc-bin-vendored-macos-x86_64 v3.3.0
+   Compiling protoc-bin-vendored-linux-s390_64 v3.3.0
+   Compiling protoc-bin-vendored-linux-x86_32 v3.3.0
+   Compiling multimap v0.10.1
+   Compiling protoc-bin-vendored-linux-ppcle_64 v3.3.0
+   Compiling protoc-bin-vendored-macos-aarch_64 v3.3.0
+   Compiling winnow v0.7.15
+   Compiling protoc-bin-vendored-linux-x86_64 v3.3.0
+   Compiling signature v2.2.0
+   Compiling protoc-bin-vendored-linux-aarch_64 v3.3.0
+   Compiling heck v0.5.0
+   Compiling protoc-bin-vendored-win32 v3.3.0
+   Compiling jiff-core v1.1.1
+   Compiling url v2.5.9
+   Compiling protoc-bin-vendored v3.3.0
+   Compiling ed25519 v2.2.3
+   Compiling rand_chacha v0.9.0
+   Compiling num-bigint v0.5.1
+   Compiling prost-build v0.13.5
+   Compiling dashmap v6.2.1
+   Compiling walkdir v2.5.1
+   Compiling hyper v1.13.1
+   Compiling tower-http v0.6.11
+   Compiling jiff v1.1.1
+   Compiling russh-cryptovec v0.66.2
+   Compiling encoding_rs_io v0.1.8
+   Compiling russh-util v0.66.0
+   Compiling toml_edit v0.22.27
+   Compiling ghash v0.5.1
+   Compiling ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-ported-deepseek)
+   Compiling ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-ported-opencode)
+   Compiling ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-ported-kirocrew)
+   Compiling async-trait v0.1.92
+   Compiling enum_dispatch v0.3.13
+   Compiling hyper-util v0.1.21
+   Compiling ctr v0.9.2
+   Compiling aes v0.8.4
+   Compiling globset v0.4.22
+   Compiling ssh-key v0.7.0
+   Compiling serde_bytes v0.11.19
+   Compiling aead v0.5.2
+   Compiling minimal-lexical v0.2.1
+   Compiling hex-literal v1.1.0
+   Compiling memmap2 v0.9.12
+   Compiling hyper-rustls v0.27.10
+   Compiling md5 v0.8.1
+   Compiling grep-searcher v0.1.18
+   Compiling aes-gcm v0.10.3
+   Compiling reqwest v0.12.28
+   Compiling nom v7.1.3
+   Compiling russh-sftp v4.0.0
+   Compiling toml v0.8.23
+   Compiling ignore v0.4.35
+   Compiling ed25519-dalek v2.2.0
+   Compiling tar v0.4.46
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-protocol)
+   Compiling zstd v0.13.6
+   Compiling rand v0.9.5
+   Compiling grep-regex v0.1.15
+   Compiling hashlink v0.9.1
+   Compiling pageant v0.2.5
+   Compiling sha1 v0.10.7
+   Compiling utf-8 v0.7.6
+   Compiling fallible-iterator v0.3.0
+   Compiling russh v0.66.2
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling tungstenite v0.26.2
+   Compiling eventsource-stream v0.2.3
+   Compiling ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-ported-economizer)
+   Compiling lazy_static v1.5.1
+   Compiling matchers v0.2.0
+   Compiling sharded-slab v0.1.7
+   Compiling nu-ansi-term v0.50.3
+   Compiling tracing-log v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-pty)
+   Compiling tokio-tungstenite v0.26.2
+   Compiling rusqlite v0.32.1
+   Compiling ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-zcode-bridge)
+   Compiling tracing-subscriber v0.3.23
+   Compiling ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-storage)
+   Compiling ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-providers)
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-backend)
+   Compiling ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-sandbox)
+   Compiling ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-mcp)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-daemon)
+error[E0432]: unresolved imports `ac_protocol::v1::RuntimeStatusRequest`, `ac_protocol::v1::RuntimeStatusResponse`, `ac_protocol::v1::StorageClearRequest`, `ac_protocol::v1::StorageUsageRequest`, `ac_protocol::v1::StorageUsageResponse`
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:15:55
+   |
+15 |     client_envelope, server_envelope, ClientEnvelope, RuntimeStatusRequest, RuntimeStatusResponse,
+   |                                                       ^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^^ no `RuntimeStatusResponse` in `v1`
+   |                                                       |
+   |                                                       no `RuntimeStatusRequest` in `v1`
+16 |     ServerEnvelope, StorageClearRequest, StorageUsageRequest, StorageUsageResponse,
+   |                     ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^^ no `StorageUsageResponse` in `v1`
+   |                     |                    |
+   |                     |                    no `StorageUsageRequest` in `v1`
+   |                     no `StorageClearRequest` in `v1`
+   |
+help: a similar name exists in the module
+   |
+15 -     client_envelope, server_envelope, ClientEnvelope, RuntimeStatusRequest, RuntimeStatusResponse,
+15 +     client_envelope, server_envelope, ClientEnvelope, GitStatusRequest, RuntimeStatusResponse,
+   |
+help: a similar name exists in the module
+   |
+15 -     client_envelope, server_envelope, ClientEnvelope, RuntimeStatusRequest, RuntimeStatusResponse,
+15 +     client_envelope, server_envelope, ClientEnvelope, RuntimeStatusRequest, GitStatusResponse,
+   |
+
+error[E0599]: no variant, associated function, or constant named `RuntimeStatus` found for enum `ac_protocol::v1::client_envelope::Payload` in the current scope
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:44:35
+   |
+44 |         client_envelope::Payload::RuntimeStatus(RuntimeStatusRequest {
+   |                                   ^^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::client_envelope::Payload`
+
+error[E0599]: no variant, associated function, or constant named `RuntimeStatus` found for enum `ac_protocol::v1::server_envelope::Payload` in the current scope
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:50:40
+   |
+50 |         Some(server_envelope::Payload::RuntimeStatus(r)) => r,
+   |                                        ^^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::server_envelope::Payload`
+
+error[E0599]: no variant, associated function, or constant named `StorageUsage` found for enum `ac_protocol::v1::client_envelope::Payload` in the current scope
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:58:35
+   |
+58 |         client_envelope::Payload::StorageUsage(StorageUsageRequest {}),
+   |                                   ^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::client_envelope::Payload`
+
+error[E0599]: no variant, associated function, or constant named `StorageUsage` found for enum `ac_protocol::v1::server_envelope::Payload` in the current scope
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:62:40
+   |
+62 |         Some(server_envelope::Payload::StorageUsage(r)) => r,
+   |                                        ^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::server_envelope::Payload`
+
+error[E0599]: no variant, associated function, or constant named `StorageClear` found for enum `ac_protocol::v1::client_envelope::Payload` in the current scope
+   --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:195:35
+    |
+195 |         client_envelope::Payload::StorageClear(StorageClearRequest {
+    |                                   ^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::client_envelope::Payload`
+
+error[E0599]: no variant, associated function, or constant named `StorageClear` found for enum `ac_protocol::v1::client_envelope::Payload` in the current scope
+   --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:209:39
+    |
+209 |             client_envelope::Payload::StorageClear(StorageClearRequest {
+    |                                       ^^^^^^^^^^^^ variant, associated function, or constant not found in `ac_protocol::v1::client_envelope::Payload`
+
+warning: unused import: `ExecutionBackend`
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:11:52
+   |
+11 | use ac_backend::{AndroidRuntimePaths, BackendKind, ExecutionBackend, RuntimeBackendStatus};
+   |                                                    ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+warning: `ac-daemon` (test "p2_09_runtime_settings_tests") generated 1 warning
+error: could not compile `ac-daemon` (test "p2_09_runtime_settings_tests") due to 7 previous errors; 1 warning emitted
+warning: build failed, waiting for other jobs to finish...

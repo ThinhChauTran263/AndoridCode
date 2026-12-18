@@ -1,0 +1,8 @@
+﻿=== SIDELOAD ===
+package: name='dev.androidcode.app.sideload' versionCode='1' versionName='0.1.0-mvp' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'28'
+launchable-activity: name='dev.androidcode.app.MainActivity'  label='' icon=''
+=== PLAY ===
+package: name='dev.androidcode.app' versionCode='1' versionName='0.1.0-mvp' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+targetSdkVersion:'35'
+launchable-activity: name='dev.androidcode.app.MainActivity'  label='' icon=''

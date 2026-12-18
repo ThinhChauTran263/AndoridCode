@@ -1,0 +1,11 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized] target(s) in 7.61s
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/744b73ba56080bea\out\bug_4_remote_shell_exec_tests-744b73ba56080bea.exe)
+
+running 3 tests
+test live_remote_shell_exec_background_never_runs_locally ... ok
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... ok
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+

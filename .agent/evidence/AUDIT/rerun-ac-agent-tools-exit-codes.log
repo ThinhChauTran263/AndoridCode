@@ -1,0 +1,13 @@
+p1_05_remote_safe_tests exit=0
+p1_05_remote_tool_gate_tests exit=0
+bug_3_remote_read_write_tool_tests exit=0
+bug_4_remote_shell_exec_tests exit=0
+p2_03_remote_search_git_tools_tests exit=0
+p2_03_remote_jobs_tests exit=0
+p2_03_remote_repo_map_tests exit=0
+p2_03_remote_checkpoint_tests exit=0
+p2_03_remote_document_tests exit=0
+p2_03_remote_edit_tests exit=0
+p2_03_remote_cd_tests exit=0
+p2_03_remote_worktree_tests exit=0
+ALLDONE

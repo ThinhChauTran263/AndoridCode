@@ -1,0 +1,12 @@
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend\tests\bug_3_remote_rw_tests.rs:42:
+     let port: u16 = port_str.parse().ctx("valid test ssh port")?;
+     let host = std::env::var("ANDROIDCODE_TEST_SSH_HOST").unwrap_or_else(|_| "127.0.0.1".into());
+     let user = std::env::var("ANDROIDCODE_TEST_SSH_USER").unwrap_or_else(|_| "acdev".into());
+[31m-    let key_path = PathBuf::from(
+[0m[31m-        std::env::var("ANDROIDCODE_TEST_SSH_KEY").ctx("ANDROIDCODE_TEST_SSH_KEY")?,
+[0m[31m-    );
+[0m[32m+    let key_path =
+[0m[32m+        PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").ctx("ANDROIDCODE_TEST_SSH_KEY")?);
+[0m 
+     let known_hosts =
+         Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).ctx("known_hosts")?);

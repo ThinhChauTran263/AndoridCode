@@ -1,0 +1,15 @@
+12-17 19:30:41.346 I/lowmemorykiller(  310): lmkd data connection established
+12-17 19:30:53.195 I/lowmemorykiller(  310): Kill 'com.android.settings' (15267), uid 1000, oom_score_adj 905 to free 116964kB rss, 27696kB anon rss, 22176kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:31:02.752 I/lowmemorykiller(  310): lmkd data connection established
+12-17 19:31:02.752 W/lowmemorykiller(15772): lmkd already handled boot-completed operations
+12-17 19:31:02.752 I/lowmemorykiller(  310): lmkd data connection dropped
+12-17 19:31:02.752 I/lowmemorykiller(  310): closing lmkd data connection
+12-17 19:31:07.421 F/libc    (14669): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 14721 (RegionSampling), pid 14669 (surfaceflinger)
+12-17 19:31:11.157 I/lowmemorykiller(  310): lmkd data connection dropped
+12-17 19:31:11.157 I/lowmemorykiller(  310): closing lmkd data connection
+12-17 19:31:20.090 I/lowmemorykiller(  310): lmkd data connection established
+12-17 19:31:51.340 I/lowmemorykiller(  310): lmkd data connection established
+12-17 19:31:51.340 W/lowmemorykiller(17036): lmkd already handled boot-completed operations
+12-17 19:31:51.340 I/lowmemorykiller(  310): lmkd data connection dropped
+12-17 19:31:51.340 I/lowmemorykiller(  310): closing lmkd data connection
+12-17 19:32:07.022 F/libc    (16043): Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 16086 (RegionSampling), pid 16043 (surfaceflinger)

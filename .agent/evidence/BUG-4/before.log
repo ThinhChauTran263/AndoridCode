@@ -1,0 +1,33 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.38s
+     Running tests\bug_4_remote_shell_exec_tests.rs (target\debug\build\ac-agent/6fa9c99af7b9f48b\out\bug_4_remote_shell_exec_tests-6fa9c99af7b9f48b.exe)
+
+running 3 tests
+test live_remote_shell_exec_background_never_runs_locally ... 
+thread 'live_remote_shell_exec_background_never_runs_locally' (37876) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:277:5:
+background failures:
+background shell_exec ran a LOCAL process in the placeholder dir (I-5): Started background job job_01a2831aee4973e3842e3f5bbd829848 (status=running, cwd=\\?\C:\Users\User\AppData\Local\Temp\.tmpaIVPGi\ws). Poll with job_output(job_id="job_01a2831aee4973e3842e3f5bbd829848") or stop with job_kill.
+accepted background job must run on the remote host: Started background job job_01a2831aee4973e3842e3f5bbd829848 (status=running, cwd=\\?\C:\Users\User\AppData\Local\Temp\.tmpaIVPGi\ws). Poll with job_output(job_id="job_01a2831aee4973e3842e3f5bbd829848") or stop with job_kill.
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test live_remote_shell_exec_resolves_workdir_on_remote_tree ... 
+thread 'live_remote_shell_exec_resolves_workdir_on_remote_tree' (33492) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:142:19:
+TIMEOUT after 30s: shell_exec args={"command":"pwd","workdir":"../etc"}
+FAILED
+test live_remote_shell_exec_uses_posix_shell_on_remote_host ... 
+thread 'live_remote_shell_exec_uses_posix_shell_on_remote_host' (28912) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:173:5:
+remote shell must be sh -c: exit_code=127
+bash: line 1: cmd: command not found
+
+FAILED
+
+failures:
+
+failures:
+    live_remote_shell_exec_background_never_runs_locally
+    live_remote_shell_exec_resolves_workdir_on_remote_tree
+    live_remote_shell_exec_uses_posix_shell_on_remote_host
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.30s
+
+error: test failed, to rerun pass `-p ac-agent --test bug_4_remote_shell_exec_tests`

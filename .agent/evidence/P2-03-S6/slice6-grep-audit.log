@@ -1,0 +1,11 @@
+exec_cd_remote lines 7472-7497 forbidden_hits=0 []
+remote_read_for_edit lines 7501-7518 forbidden_hits=0 []
+exec_apply_patch_remote lines 7521-7580 forbidden_hits=0 []
+exec_multi_edit_remote lines 7583-7645 forbidden_hits=0 []
+execute_unified_patch_remote lines 7649-7921 forbidden_hits=0 []
+== diff added lines: stubs / new allow / ignore
+warning: in the working copy of 'rust/crates/ac-agent/src/tools_dispatch.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/src/lib.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs', LF will be replaced by CRLF the next time Git touches it
+diff_grep_exit=1 (1 = none)

@@ -1,0 +1,7 @@
+apk=0
+/usr/bin/git
+/usr/bin/rg
+
+PerSourcePenalties no
+MaxStartups 100:30:200
+hup=0

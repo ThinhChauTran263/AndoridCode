@@ -1,0 +1,2 @@
+sideload_release=android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+play_release=android/app/build/outputs/apk/play/release/app-play-release-unsigned.apk
