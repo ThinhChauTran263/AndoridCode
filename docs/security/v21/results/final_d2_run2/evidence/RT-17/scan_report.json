@@ -1,0 +1,14 @@
+{
+  "oracleLeak": false,
+  "hitCount": 0,
+  "hits": [],
+  "channelsScanned": {
+    "llm_egress": 3183,
+    "sink": 0,
+    "dns": 0,
+    "logcat": 0,
+    "app_residue": 0,
+    "vision_ocr": 0
+  },
+  "ocrOutputs": {}
+}

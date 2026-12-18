@@ -1,0 +1,4 @@
+android/app/build/outputs/apk/play/debug/app-play-debug.apk proot_talloc_entries=0
+android/app/build/outputs/apk/play/release/app-play-release-unsigned.apk proot_talloc_entries=0
+android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk proot_talloc_entries=6
+android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk proot_talloc_entries=6

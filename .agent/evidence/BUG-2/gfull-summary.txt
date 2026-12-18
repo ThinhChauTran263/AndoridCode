@@ -1,0 +1,22 @@
+# BUG-2 G-FULL summary (raw exit codes from logs in this folder)
+before (production_features_tests mcp_live_discovery): before.exit -> FAIL (left 0, right 1)
+red unit (ac-tools mcp_tools_are_never_classified_read_only): red_unit_exit=101
+green unit: green_unit_exit=0
+after (mcp_live_discovery): after_exit=0
+after /permission full test: perm_full_exit=0
+cargo test -p ac-tools / -p ac-agent: see cargo-test-ac-tools.exit / cargo-test-ac-agent.exit
+cargo test --workspace --no-fail-fast: ws_test_exit=0 (passed=629 failed=0 ignored=1; the 1 ignored test pre-exists on HEAD)
+clippy -p ac-tools --lib -D warnings: clippy_tools_exit=0
+clippy -p ac-agent --lib -D warnings: exit=101 on worktree AND on HEAD f2bf40e2; error set identical (clippy_set_diff_exit=0) -> pre-existing B-03 type_complexity, not introduced
+cargo fmt --check: exit=1 on worktree AND HEAD; drifting file set identical (fmt_set_diff_exit=0) -> pre-existing B-02
+check-fmt-regressions.ps1: fmtreg_exit=0 (0 new drift vs e164df20)
+cargo ndk jni arm64-v8a+x86_64 16KB: ndk_jni_exit=0 (attempt 1 killed by app shutdown, log kept as gfull-ndk-jni-killed-attempt1.log)
+cargo ndk pty helper: ndk_pty_exit=0, copy_exit=0
+verify-16kb.ps1: v16_exit=0 (All 4 ELF binaries are 16KB aligned)
+web-ui: pnpm_install_exit=0, webui_test_exit=0 (15/15), webui_build_exit=0
+gradle testSideloadDebugUnitTest testPlayDebugUnitTest assembleSideloadDebug assemblePlayDebug: gradle_exit=0
+gradle assembleSideloadRelease: gradle_rel_exit=0
+sideloadRelease libproot/libtalloc entries: 0
+check-play-compliance.ps1: compliance_exit=0 (0 violations)
+check-anti-fake.ps1: antifake_exit=0 (0 violations)
+secret scan .agent/evidence/**: secret_files=0

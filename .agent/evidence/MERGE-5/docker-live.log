@@ -1,0 +1,14 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.12s
+     Running tests\p3_01_docker_engine_tests.rs (target\debug\build\ac-backend/a637c3099bd4fd9c\out\p3_01_docker_engine_tests-a637c3099bd4fd9c.exe)
+
+running 6 tests
+test docker_required_flag_fails_when_docker_env_is_missing ... ok
+test live_container_runs_from_spec_with_workspace_only_mounts ... ok
+test live_exec_failures_are_reported_not_hidden ... ok
+test live_probe_finds_the_real_docker_engine ... ok
+test live_pull_enforces_the_digest_policy_i7 ... ok
+test live_resource_limits_and_loopback_only_ports ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.77s
+

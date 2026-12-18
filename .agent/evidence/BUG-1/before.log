@@ -1,0 +1,477 @@
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:22:5
+   |
+22 |     WsPath::parse(p).expect("valid ws path")
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:26:5
+   |
+26 | /     core.exec(
+27 | |         cmd,
+28 | |         &BTreeMap::new(),
+29 | |         Duration::from_secs(30),
+...  |
+32 | |     .await
+33 | |     .expect("remote exec")
+   | |__________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:46:21
+   |
+46 |     let port: u16 = port_str.parse().expect("valid test ssh port");
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:50:23
+   |
+50 |         PathBuf::from(std::env::var("ANDROIDCODE_TEST_SSH_KEY").expect("ANDROIDCODE_TEST_SSH_KEY"));
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:53:18
+   |
+53 |         Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).expect("known_hosts"));
+   |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:54:18
+   |
+54 |       let probed = SshCore::probe_host_key(&host, port, Duration::from_secs(10))
+   |  __________________^
+55 | |         .await
+56 | |         .expect("probe host key");
+   | |_________________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:57:5
+   |
+57 | /     known_hosts
+58 | |         .pin_host_key(&host, port, &probed.key_type, &probed.fingerprint_sha256)
+59 | |         .expect("pin host key");
+   | |_______________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:61:19
+   |
+61 |     let key_pem = std::fs::read_to_string(&key_path).expect("read ephemeral test key");
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:66:5
+   |
+66 | /     key_store
+67 | |         .import_and_store("p2-02", &key_pem, None)
+68 | |         .expect("import key");
+   | |_____________________________^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:82:5
+   |
+82 |     core.connect().await.expect("connect to docker sshd");
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:96:15
+   |
+96 |     let dir = TempDir::new().expect("tempdir");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:106:5
+    |
+106 | /     fs.write_atomic(&ws("src/a.txt"), b"hello sftp\n")
+107 | |         .await
+108 | |         .expect("write new");
+    | |____________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:110:9
+    |
+110 |         fs.read(&ws("src/a.txt")).await.expect("read"),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:113:5
+    |
+113 | /     fs.write_atomic(&ws("src/a.txt"), b"v2")
+114 | |         .await
+115 | |         .expect("overwrite");
+    | |____________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:116:16
+    |
+116 |     assert_eq!(fs.read(&ws("src/a.txt")).await.expect("read v2"), b"v2");
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:119:14
+    |
+119 |     let st = fs.stat(&ws("src/a.txt")).await.expect("stat file");
+    |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:123:13
+    |
+123 |     assert!(fs.stat(&ws("src")).await.expect("stat dir").is_dir);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:142:9
+    |
+142 |         fs.write_atomic(&ws(p), b"x").await.expect("seed");
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:152:18
+    |
+152 |     let listed = fs.list(&WsPath::root(), 8).await.expect("list");
+    |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:176:19
+    |
+176 |     let shallow = fs.list(&WsPath::root(), 1).await.expect("list depth 1");
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:207:9
+    |
+207 |         fs.read(&ws("inner_link/a.txt")).await.expect("via link"),
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:212:5
+    |
+212 | /     fs.rename(&ws("src/a.txt"), &ws("moved/b.txt"))
+213 | |         .await
+214 | |         .expect("rename");
+    | |_________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:219:16
+    |
+219 |     assert_eq!(fs.read(&ws("moved/b.txt")).await.expect("moved"), b"v2");
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:220:5
+    |
+220 | /     fs.write_atomic(&ws("moved/c.txt"), b"ccc")
+221 | |         .await
+222 | |         .expect("seed c");
+    | |_________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:223:5
+    |
+223 | /     fs.rename(&ws("moved/c.txt"), &ws("moved/b.txt"))
+224 | |         .await
+225 | |         .expect("rename over existing");
+    | |_______________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:226:16
+    |
+226 |     assert_eq!(fs.read(&ws("moved/b.txt")).await.expect("replaced"), b"ccc");
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:230:5
+    |
+230 |     fs.remove(&ws("src"), true).await.expect("remove -r");
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:236:5
+    |
+236 | /     fs.write_atomic(&ws("keep/k.txt"), b"k")
+237 | |         .await
+238 | |         .expect("seed keep");
+    | |____________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:243:5
+    |
+243 | /     fs.remove(&ws("keep_link"), true)
+244 | |         .await
+245 | |         .expect("remove link");
+    | |______________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:246:16
+    |
+246 |     assert_eq!(fs.read(&ws("keep/k.txt")).await.expect("target kept"), b"k");
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:268:9
+    |
+268 | /         via_backend
+269 | |             .read(&ws("keep/k.txt"))
+270 | |             .await
+271 | |             .expect("backend fs"),
+    | |_________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:280:15
+    |
+280 |     let dir = TempDir::new().expect("tempdir");
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:289:5
+    |
+289 | /     fs.write_atomic(&ws("lib/x.rs"), b"fn needle_one() {}\nlet b = 1;\n")
+290 | |         .await
+291 | |         .expect("seed x");
+    | |_________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:292:5
+    |
+292 | /     fs.write_atomic(&ws("lib/many.txt"), b"multi a\nmulti b\nmulti c\n")
+293 | |         .await
+294 | |         .expect("seed many");
+    | |____________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:295:5
+    |
+295 | /     fs.write_atomic(&ws("node_modules/n.js"), b"needle_one\n")
+296 | |         .await
+297 | |         .expect("seed nm");
+    | |__________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:298:5
+    |
+298 | /     fs.write_atomic(&ws("dir with space/s.txt"), b"needle_one spaced\n")
+299 | |         .await
+300 | |         .expect("seed spaced");
+    | |______________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:302:16
+    |
+302 |       let hits = fs
+    |  ________________^
+303 | |         .search_text(&SearchQuery::new("needle_one"))
+304 | |         .await
+305 | |         .expect("search");
+    | |_________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:318:19
+    |
+318 |     let ci_hits = fs.search_text(&ci).await.expect("ci search");
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:324:16
+    |
+324 |     assert_eq!(fs.search_text(&capped).await.expect("capped").len(), 2);
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:326:13
+    |
+326 |       assert!(fs
+    |  _____________^
+327 | |         .search_text(&SearchQuery::new("zzz_no_such_token"))
+328 | |         .await
+329 | |         .expect("no match is not an error")
+    | |___________________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:346:20
+    |
+346 |         let init = init.expect("git init");
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:348:22
+    |
+348 |           let status = fs
+    |  ______________________^
+349 | |             .git_exec(&["status".to_string(), "--porcelain".to_string()])
+350 | |             .await
+351 | |             .expect("git status");
+    | |_________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:354:17
+    |
+354 |           let _ = fs
+    |  _________________^
+355 | |             .git_exec(&["log".to_string(), "; touch /tmp/ac_pwned_git".to_string()])
+356 | |             .await
+357 | |             .expect("git log runs (exit code may be non-zero)");
+    | |_______________________________________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:372:23
+    |
+372 |     let mut watcher = fs.watch(&WsPath::root()).await.expect("watch");
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:373:5
+    |
+373 | /     fs.write_atomic(&ws("w/new.txt"), b"new")
+374 | |         .await
+375 | |         .expect("write watched");
+    | |________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: used `expect()` on a `Result` value
+   --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:388:5
+    |
+388 | /     fs.remove(&ws("w/new.txt"), false)
+389 | |         .await
+390 | |         .expect("remove watched");
+    | |_________________________________^
+    |
+    = note: if this value is an `Err`, it will panic
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+error: could not compile `ac-backend` (test "p2_02_sftp_fs_tests") due to 46 previous errors
+warning: build failed, waiting for other jobs to finish...

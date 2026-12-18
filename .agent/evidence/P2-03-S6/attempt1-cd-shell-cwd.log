@@ -1,0 +1,39 @@
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+warning: function `remote_text` is never used
+   --> crates\ac-agent\tests\p2_03_remote_cd_tests.rs:105:10
+    |
+105 | async fn remote_text(sftp: &SftpFs, p: &str) -> TestResult<Option<String>> {
+    |          ^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-agent` (test "p2_03_remote_cd_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.37s
+     Running tests\p1_05_remote_tool_gate_tests.rs (target\debug\build\ac-agent/a7563575b112104e\out\p1_05_remote_tool_gate_tests-a7563575b112104e.exe)
+
+running 1 test
+test remote_backend_hides_non_remote_safe_tools_and_blocks_direct_and_batch_calls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests\p2_03_remote_cd_tests.rs (target\debug\build\ac-agent/13ba33b3a56b3c31\out\p2_03_remote_cd_tests-13ba33b3a56b3c31.exe)
+
+running 2 tests
+test remote_caps_expose_cd ... ok
+
+thread 'live_remote_cd_validates_on_host_and_scopes_relative_paths' (21556) panicked at crates\ac-agent\tests\p2_03_remote_cd_tests.rs:215:5:
+shell must run in the remote cwd: exit_code=0
+/config/ac-p2-03-cd-1797501007918179400
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test live_remote_cd_validates_on_host_and_scopes_relative_paths ... FAILED
+
+failures:
+
+failures:
+    live_remote_cd_validates_on_host_and_scopes_relative_paths
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_cd_tests`

@@ -1,0 +1,49 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend)
+warning: unused import: `container_exists`
+  --> crates\ac-backend\tests\p3_01_docker_engine_tests.rs:19:23
+   |
+19 |     cleanup, connect, container_exists, decide_env, inspect, nanos, q, sh, unique, Live, TestResult,
+   |                       ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-backend` (test "p3_01_docker_engine_tests") generated 1 warning (run `cargo fix --test "p3_01_docker_engine_tests" -p ac-backend` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.21s
+     Running tests\p3_01_docker_engine_tests.rs (C:/Users/User/AppData/Local/ac-p3-01-target\debug\build\ac-backend/2b881d2ff8c9747f\out\p3_01_docker_engine_tests-2b881d2ff8c9747f.exe)
+
+running 6 tests
+test docker_required_flag_fails_when_docker_env_is_missing ... ok
+test live_resource_limits_and_loopback_only_ports ... FAILED
+test live_pull_enforces_the_digest_policy_i7 ... FAILED
+test live_probe_finds_the_real_docker_engine ... FAILED
+test live_exec_failures_are_reported_not_hidden ... FAILED
+test live_container_runs_from_spec_with_workspace_only_mounts ... FAILED
+
+failures:
+
+---- live_resource_limits_and_loopback_only_ports stdout ----
+Error: "ANDROIDCODE_TEST_DOCKER_REQUIRED is set but ANDROIDCODE_TEST_DOCKER_SSH_PORT is missing"
+
+---- live_pull_enforces_the_digest_policy_i7 stdout ----
+Error: "ANDROIDCODE_TEST_DOCKER_REQUIRED is set but ANDROIDCODE_TEST_DOCKER_SSH_PORT is missing"
+
+---- live_probe_finds_the_real_docker_engine stdout ----
+Error: "ANDROIDCODE_TEST_DOCKER_REQUIRED is set but ANDROIDCODE_TEST_DOCKER_SSH_PORT is missing"
+
+---- live_exec_failures_are_reported_not_hidden stdout ----
+Error: "ANDROIDCODE_TEST_DOCKER_REQUIRED is set but ANDROIDCODE_TEST_DOCKER_SSH_PORT is missing"
+
+---- live_container_runs_from_spec_with_workspace_only_mounts stdout ----
+Error: "ANDROIDCODE_TEST_DOCKER_REQUIRED is set but ANDROIDCODE_TEST_DOCKER_SSH_PORT is missing"
+
+
+failures:
+    live_container_runs_from_spec_with_workspace_only_mounts
+    live_exec_failures_are_reported_not_hidden
+    live_probe_finds_the_real_docker_engine
+    live_pull_enforces_the_digest_policy_i7
+    live_resource_limits_and_loopback_only_ports
+
+test result: FAILED. 1 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p ac-backend --test p3_01_docker_engine_tests`

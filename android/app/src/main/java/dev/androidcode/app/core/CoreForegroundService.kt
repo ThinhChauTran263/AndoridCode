@@ -176,6 +176,10 @@ class CoreForegroundService : Service() {
             runCatching { Os.chmod(runDir.absolutePath, 0x1C0) } // 0700
 
             val socketPath = File(runDir, SOCKET_FILE_NAME).absolutePath
+            // C14 / P4-01: hand the real Android user id to the daemon before it starts (pack installer, I-11 safe).
+            runCatching {
+                AndroidUserId.export(android.os.Process.myUid()) { k, v -> Os.setenv(k, v, true) }
+            }
             CoreProcessManager.startCore(
                 context = this@CoreForegroundService,
                 socketPath = socketPath,
@@ -186,6 +190,7 @@ class CoreForegroundService : Service() {
                 CoreNativeBridge.safePushCaCertsDer(caCerts)
             }
             secretStore.pushAllSecretsToNative()
+            VaultPolicyStore.initialize(applicationContext, secretStore)
             val deviceHost = DeviceConnectorHost(applicationContext, secretStore)
             CoreNativeBridge.safeAttachDeviceBridge(deviceHost, BuildConfig.LOCAL_PACKS_ENABLED)
             CoreNativeBridge.safeSyncConnectors()
@@ -348,17 +353,17 @@ class CoreForegroundService : Service() {
         const val RUN_DIR_NAME: String = "run"
         const val SOCKET_FILE_NAME: String = "core.sock"
 
-        const val ACTION_START: String = "dev.androidcode.app.core.ACTION_START"
-        const val ACTION_STOP: String = "dev.androidcode.app.core.ACTION_STOP"
-        const val ACTION_PUSH_SECRET: String = "dev.androidcode.app.core.ACTION_PUSH_SECRET"
-        const val ACTION_DELETE_SECRET: String = "dev.androidcode.app.core.ACTION_DELETE_SECRET"
-        const val ACTION_HEARTBEAT: String = "dev.androidcode.app.core.ACTION_HEARTBEAT"
-        const val ACTION_AUTOMATION_TICK: String = "dev.androidcode.app.core.ACTION_AUTOMATION_TICK"
-        const val ACTION_UI_VISIBILITY_CHANGED: String = "dev.androidcode.app.core.ACTION_UI_VISIBILITY_CHANGED"
-        const val ACTION_SYNC_NOTIFICATION_PREFS: String = "dev.androidcode.app.core.ACTION_SYNC_NOTIFICATION_PREFS"
-        const val ACTION_RESPOND_INTERACTION: String = "dev.androidcode.app.core.ACTION_RESPOND_INTERACTION"
+        val ACTION_START: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_START"
+        val ACTION_STOP: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_STOP"
+        val ACTION_PUSH_SECRET: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_PUSH_SECRET"
+        val ACTION_DELETE_SECRET: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_DELETE_SECRET"
+        val ACTION_HEARTBEAT: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_HEARTBEAT"
+        val ACTION_AUTOMATION_TICK: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_AUTOMATION_TICK"
+        val ACTION_UI_VISIBILITY_CHANGED: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_UI_VISIBILITY_CHANGED"
+        val ACTION_SYNC_NOTIFICATION_PREFS: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_SYNC_NOTIFICATION_PREFS"
+        val ACTION_RESPOND_INTERACTION: String = "${BuildConfig.APPLICATION_ID}.core.ACTION_RESPOND_INTERACTION"
         const val EXTRA_CREDENTIAL_REF: String = "credential_ref"
-        const val EXTRA_AUTOMATION_JOB_ID: String = AutomationWorkScheduler.EXTRA_AUTOMATION_JOB_ID
+        val EXTRA_AUTOMATION_JOB_ID: String = AutomationWorkScheduler.EXTRA_AUTOMATION_JOB_ID
         const val EXTRA_UI_VISIBLE: String = "ui_visible"
         const val EXTRA_TASK_NOTIFICATIONS_ENABLED: String = "task_notifications_enabled"
         const val EXTRA_NOTIFICATION_SOUND_ENABLED: String = "notification_sound_enabled"
@@ -368,7 +373,7 @@ class CoreForegroundService : Service() {
         private const val LOG_TAG: String = "CoreForegroundService"
         private const val REQ_OPEN: Int = 10
         private const val REQ_STOP: Int = 11
-        private const val WAKELOCK_TAG: String = "dev.androidcode.app:CoreRuntimeWakeLock"
+        private val WAKELOCK_TAG: String = "${BuildConfig.APPLICATION_ID}:CoreRuntimeWakeLock"
         private const val IDLE_WAKELOCK_TIMEOUT_MS: Long = 15L * 60L * 1000L
 
         fun start(context: Context): Boolean {

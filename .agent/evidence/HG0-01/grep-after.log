@@ -1,0 +1,46 @@
+﻿packs\README.md:3: Curated, reproducible Linux userland packs for the AndroidCode `sideload` flavor (`applicationId = dev.androidcode.app.sideload`, `targetSdk = 28`), providing on-device shell, Git, Node.js, and Python toolchains without copying any GPLv3-only `termux-app` code.
+packs\README.md:27: /data/data/dev.androidcode.app.sideload/files/usr
+packs\README.md:31: - `android/app/build.gradle.kts` locks `applicationId = "dev.androidcode.app.sideload"` with **no** `.debug` suffix on the `sideload` flavor so debug and release builds share the exact same prefix.
+packs\termux-packages-overlay\termux_prefix.conf:5: # - Fixed sideload applicationId: dev.androidcode.app.sideload (never use upstream default package IDs)
+packs\termux-packages-overlay\termux_prefix.conf:9: TERMUX_APP_PACKAGE="dev.androidcode.app.sideload"
+packs\termux-packages-overlay\termux_prefix.conf:10: TERMUX_BASE_DIR="/data/data/${TERMUX_APP_PACKAGE}/files"
+packs\termux-packages-overlay\termux_prefix.conf:11: TERMUX_PREFIX="/data/data/${TERMUX_APP_PACKAGE}/files/usr"
+packs\termux-packages-overlay\termux_prefix.conf:12: TERMUX_ANDROID_HOME="/data/data/${TERMUX_APP_PACKAGE}/files/home"
+packs\termux-packages-overlay\termux_prefix.conf:13: TERMUX_CACHE_DIR="/data/data/${TERMUX_APP_PACKAGE}/cache"
+rust\crates\ac-android-jni\src\lib.rs:1: //! Thin `:core` JNI lifecycle bridge (`libandroidcode.so`) for `dev.androidcode.app.core.CoreNativeBridge`
+rust\crates\ac-android-jni\src\lib.rs:851: "dev.androidcode.app".into(),
+rust\crates\ac-android-jni\src\lib.rs:873: "dev.androidcode.app".into(),
+rust\crates\ac-android-jni\src\lib.rs:958: "dev.androidcode.app".into(),
+rust\crates\ac-daemon\src\main.rs:71: .unwrap_or_else(|| "dev.androidcode.app.sideload".to_string());
+rust\crates\ac-daemon\src\notifications.rs:655: app_id: "dev.androidcode.app".to_string(),
+android\app\src\main\java\dev\androidcode\app\MainActivity.kt:1230: dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+android\app\src\main\java\dev\androidcode\app\MainActivity.kt:1267: dev.androidcode.app.overlay.AppForegroundTracker.suppressNextBackgroundBubble()
+android\app\src\main\java\dev\androidcode\app\connectors\AgentNotificationListener.kt:21: * Runs in `:core` process (matching [dev.androidcode.app.core.CoreForegroundService]) so
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:73: val ACTION_OPTION_SELECTED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_OPTION"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:74: val ACTION_DIRECT_REPLY: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_REPLY"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationActionReceiver.kt:75: val ACTION_OPEN_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_NOTIFICATION_OPEN_POPUP"
+android\app\src\main\java\dev\androidcode\app\core\AgentNotificationCenter.kt:317: val ACTION_AGENT_ACTIVITY_CHANGED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_AGENT_ACTIVITY_CHANGED"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:447: val EXTRA_AUTOMATION_JOB_ID: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.extra.AUTOMATION_JOB_ID"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:448: val EXTRA_AUTOMATION_JOB_IDS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.extra.AUTOMATION_JOB_IDS"
+android\app\src\main\java\dev\androidcode\app\core\AutomationWorkScheduler.kt:449: val ACTION_AUTOMATION_FIRED: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.core.ACTION_AUTOMATION_FIRED"
+android\app\src\main\java\dev\androidcode\app\core\KeystoreSecretStore.kt:184: private val KEY_ALIAS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.secrets.aes256gcm"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1484: val ACTION_SHOW_BUBBLE: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_SHOW_BUBBLE"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1485: val ACTION_OPEN_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_OPEN_POPUP"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1486: val ACTION_HIDE_ALL: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_HIDE_ALL"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1488: private val BROADCAST_EXPAND_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.BROADCAST_EXPAND_POPUP"
+android\app\src\main\java\dev\androidcode\app\overlay\FloatingPopupService.kt:1489: private val BROADCAST_HIDE_ALL: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.BROADCAST_HIDE_ALL"
+android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:154: fun handleOpenPluginViewer(plugin: dev.androidcode.app.domain.model.BuiltinPluginItem) {
+android\app\src\main\java\dev\androidcode\app\presentation\AdaptiveAdeScaffold.kt:586: onOpenPluginViewer: (dev.androidcode.app.domain.model.BuiltinPluginItem) -> Unit,
+android\app\src\main\java\dev\androidcode\app\presentation\AdeViewModel.kt:1358: apiFormat = dev.androidcode.app.domain.model.ApiFormatOption.OPENAI_CHAT_COMPLETIONS,
+android\app\src\main\java\dev\androidcode\app\presentation\chat\AgentChatScreen.kt:2664: colors: dev.androidcode.app.designsystem.AdeSemanticColors,
+android\app\src\main\java\dev\androidcode\app\presentation\preview\PreviewScreen.kt:1535: devServerPorts: List<dev.androidcode.app.domain.model.DevServerEndpoint>,
+scripts\check-invariants.ps1:74: if (-not $isTestFile -and $text -match '/data/data/com\.termux') {
+scripts\check-invariants.ps1:85: Add-Violation 'PRINCIPLE-VI-APPID' $f.FullName $ln 'applicationIdSuffix .debug breaks fixed Termux prefix dev.androidcode.app.sideload'
+scripts\check-play-compliance.ps1:106: Add-Violation 'I-11-PLAY-APPID' "Play APK compiled AndroidManifest.xml package must remain 'dev.androidcode.app'"
+scripts\launch-emulator.ps1:143: $pkgName = if ($apk -match '[\\/]play[\\/]|app-play-') { 'dev.androidcode.app' } else { 'dev.androidcode.app.sideload' }
+scripts\launch-emulator.ps1:152: & $adb -s $serial shell "wm size reset; wm density reset; input keyevent 82; wm dismiss-keyguard; am force-stop $pkgName; am start -n $pkgName/dev.androidcode.app.MainActivity"
+scripts\spike\bench-process.ps1:11: [string]$PackageName = 'dev.androidcode.app.sideload',
+scripts\spike\p1-13-device-acceptance.ps1:66: adb -s $DeviceSerial shell am start -W -n "$pkgName/dev.androidcode.app.MainActivity" *> (Join-Path $evDir "start-$flavor.log")
+scripts\spike\p1-13-device-acceptance.ps1:84: Test-ApkSmoke -flavor 'sideload' -apkPath $sideloadApk -pkgName 'dev.androidcode.app.sideload'
+scripts\spike\p1-13-device-acceptance.ps1:85: Test-ApkSmoke -flavor 'play'     -apkPath $playApk     -pkgName 'dev.androidcode.app'
+scripts\spike\proot-smoke.ps1:12: [string]$PackageName = 'dev.androidcode.app.sideload',

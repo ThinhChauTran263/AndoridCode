@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="onboarding_step2_title">Chọn môi trường runtime</string>
+    <string name="runtime_termux_desc">Không khả dụng trong phiên bản này.</string>
+</resources>

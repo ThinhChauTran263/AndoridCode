@@ -1,0 +1,129 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :app:syncWebUiAssets SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preSideloadDebugBuild UP-TO-DATE
+> Task :app:mergeSideloadDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateSideloadDebugBuildConfig FROM-CACHE
+> Task :terminal-emulator-ext:writeDebugAarMetadata
+> Task :terminal-emulator-ext:generateDebugResValues FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:packageDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:extractDeepLinksDebug FROM-CACHE
+> Task :terminal-emulator-ext:processDebugManifest FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugLibraryResources FROM-CACHE
+> Task :terminal-emulator-ext:parseDebugLocalResources FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugRFile FROM-CACHE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin FROM-CACHE
+> Task :terminal-emulator-ext:javaPreCompileDebug FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug
+> Task :terminal-emulator-ext:mergeDebugShaders
+> Task :terminal-emulator-ext:compileDebugShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugAssets
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug
+> Task :terminal-emulator-ext:bundleLibRuntimeToDirDebug
+> Task :terminal-emulator-ext:processDebugJavaRes
+> Task :terminal-emulator-ext:mergeDebugJniLibFolders
+> Task :terminal-emulator-ext:mergeDebugNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:copyDebugJniLibsProjectOnly
+> Task :app:generateSideloadDebugProtos
+> Task :app:generateSideloadDebugResValues FROM-CACHE
+> Task :app:mapSideloadDebugSourceSetPaths
+> Task :app:generateSideloadDebugResources FROM-CACHE
+> Task :app:checkSideloadDebugAarMetadata
+> Task :app:mergeSideloadDebugResources FROM-CACHE
+> Task :app:packageSideloadDebugResources FROM-CACHE
+> Task :app:parseSideloadDebugLocalResources FROM-CACHE
+> Task :app:createSideloadDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksSideloadDebug FROM-CACHE
+> Task :app:processSideloadDebugMainManifest FROM-CACHE
+> Task :app:processSideloadDebugManifest FROM-CACHE
+> Task :app:processSideloadDebugManifestForPackage FROM-CACHE
+> Task :app:processSideloadDebugResources FROM-CACHE
+> Task :app:compileSideloadDebugKotlin FROM-CACHE
+> Task :app:javaPreCompileSideloadDebug FROM-CACHE
+> Task :app:compileSideloadDebugJavaWithJavac FROM-CACHE
+> Task :app:mergeSideloadDebugShaders
+> Task :app:compileSideloadDebugShaders NO-SOURCE
+> Task :app:generateSideloadDebugAssets UP-TO-DATE
+> Task :app:mergeSideloadDebugAssets
+> Task :app:compressSideloadDebugAssets FROM-CACHE
+> Task :app:l8DexDesugarLibSideloadDebug FROM-CACHE
+> Task :app:desugarSideloadDebugFileDependencies FROM-CACHE
+> Task :app:checkSideloadDebugDuplicateClasses
+> Task :app:dexBuilderSideloadDebug FROM-CACHE
+> Task :app:mergeExtDexSideloadDebug FROM-CACHE
+> Task :app:mergeLibDexSideloadDebug FROM-CACHE
+> Task :app:mergeProjectDexSideloadDebug FROM-CACHE
+> Task :app:mergeSideloadDebugGlobalSynthetics FROM-CACHE
+> Task :app:processSideloadDebugJavaRes
+> Task :app:mergeSideloadDebugJniLibFolders
+> Task :app:validateSigningSideloadDebug
+> Task :app:writeSideloadDebugAppMetadata
+> Task :app:mergeSideloadDebugNativeLibs
+> Task :app:writeSideloadDebugSigningConfigVersions
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:mergePlayDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generatePlayDebugBuildConfig FROM-CACHE
+
+> Task :app:stripSideloadDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroid-shmem.so, libandroidx.graphics.path.so, libproot-loader.so, libproot.so, libtalloc.so.
+
+> Task :app:generatePlayDebugProtos
+> Task :app:generatePlayDebugResValues FROM-CACHE
+> Task :app:checkPlayDebugAarMetadata
+> Task :app:mapPlayDebugSourceSetPaths
+> Task :app:generatePlayDebugResources FROM-CACHE
+> Task :app:mergePlayDebugResources FROM-CACHE
+> Task :app:packagePlayDebugResources FROM-CACHE
+> Task :app:parsePlayDebugLocalResources FROM-CACHE
+> Task :app:createPlayDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksPlayDebug FROM-CACHE
+> Task :app:processPlayDebugMainManifest FROM-CACHE
+> Task :app:processPlayDebugManifest FROM-CACHE
+> Task :app:processPlayDebugManifestForPackage FROM-CACHE
+> Task :app:processPlayDebugResources FROM-CACHE
+> Task :app:compilePlayDebugKotlin FROM-CACHE
+> Task :app:javaPreCompilePlayDebug FROM-CACHE
+> Task :app:compilePlayDebugJavaWithJavac FROM-CACHE
+> Task :app:mergePlayDebugShaders
+> Task :app:compilePlayDebugShaders NO-SOURCE
+> Task :app:generatePlayDebugAssets UP-TO-DATE
+> Task :app:mergePlayDebugAssets
+> Task :app:compressPlayDebugAssets FROM-CACHE
+> Task :app:l8DexDesugarLibPlayDebug FROM-CACHE
+> Task :app:desugarPlayDebugFileDependencies FROM-CACHE
+> Task :app:checkPlayDebugDuplicateClasses
+> Task :app:dexBuilderPlayDebug FROM-CACHE
+> Task :app:mergeExtDexPlayDebug FROM-CACHE
+> Task :app:mergeLibDexPlayDebug FROM-CACHE
+> Task :app:mergePlayDebugGlobalSynthetics FROM-CACHE
+> Task :app:processPlayDebugJavaRes
+> Task :app:mergeProjectDexPlayDebug FROM-CACHE
+> Task :app:mergePlayDebugJniLibFolders
+> Task :app:validateSigningPlayDebug
+> Task :app:mergePlayDebugNativeLibs
+> Task :app:writePlayDebugAppMetadata
+> Task :app:writePlayDebugSigningConfigVersions
+
+> Task :app:stripPlayDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:mergeSideloadDebugJavaResource
+> Task :app:mergePlayDebugJavaResource
+> Task :app:packageSideloadDebug
+> Task :app:createSideloadDebugApkListingFileRedirect
+> Task :app:assembleSideloadDebug
+> Task :app:packagePlayDebug
+> Task :app:createPlayDebugApkListingFileRedirect
+> Task :app:assemblePlayDebug
+
+BUILD SUCCESSFUL in 35s
+97 actionable tasks: 43 executed, 54 from cache
+gradle_exit=0

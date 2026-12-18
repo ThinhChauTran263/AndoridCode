@@ -1,0 +1,4 @@
+17:                    let _ = std::fs::create_dir_all(&plans_dir);
+127:                        if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
+142:                        final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
+206:                                .map(|(canonical, rel)| (rel, canonical.exists()))

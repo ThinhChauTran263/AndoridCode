@@ -57,14 +57,58 @@ body {
  * translate3d runs strictly on Chromium Viz compositor without idle VRAM overhead. */
 html[data-ime-animating="true"] [data-android-ime-stage="true"],
 html[data-ime-animating="true"] [data-v4-composer-dock="true"],
+html[data-ime-animating="true"] [data-ac-ime-glide="true"],
 html[data-ime-animating="true"] [data-testid="chat-empty"] {
   will-change: transform;
+}
+
+/* Keep ONLY top-level viewport-fixed roots bound to `--ac-ime-bottom-native` ONCE.
+ * Sheets rendered INSIDE `[data-testid="bots-workspace"]` inherit its already-shrunk height
+ * (because Framer Motion's transform on `bots-workspace` establishes a fixed containing block),
+ * preventing any double-subtraction gap above the keyboard or at the bottom gesture bar! */
+[data-testid="bots-workspace"],
+body > [data-testid="bot-message-context-menu"],
+body > [data-testid="bot-effects-gallery-modal"],
+body > [data-testid="bot-universal-file-viewer"] {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: var(--ac-ime-bottom-native, 0px) !important;
+  height: calc(100% - var(--ac-ime-bottom-native, 0px)) !important;
+}
+
+[data-testid="bots-workspace"] [data-testid="bots-create-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-profile-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-profile-overview-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-library-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-template-details-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-connectors-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-marketplace-sheet"],
+[data-testid="bots-workspace"] [data-testid="bots-team-wizard-sheet"],
+[data-testid="bots-workspace"] [data-testid="bot-image-lightbox"],
+[data-testid="bots-workspace"] [data-testid="bot-universal-file-viewer"] {
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+}
+
+/* Crisp vertical caret (`|`) matching foreground ink across inputs (with no teal droplet handle). */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+[contenteditable="true"] {
+  caret-color: var(--color-foreground);
 }
 
 /* When Android soft keyboard is open, drop bottom safe-area padding
  * so the composer sits pixel-flush against the keyboard top edge. */
 html[data-keyboard-open="true"] #root {
   padding-bottom: 0px;
+}
+
+html[data-keyboard-open="true"] [data-testid="bot-viewer-chat-drawer"] > div {
+  max-height: 26vh !important;
 }
 
 /* Android System WebView (Chromium 124) evaluates `100dvh` to `0px` under certain
@@ -438,4 +482,40 @@ html[data-keyboard-open="true"] .ac-ext-fab {
   color: var(--color-foreground);
   border-left: 1px solid var(--color-border);
   box-shadow: -12px 0 36px rgb(0 0 0 / 28%);
+}
+
+/* ==========================================================================
+ * Unified Production Animation Engine (Code Mode == Bots Mode, zero ZCode shimmer)
+ * Replaces ZCode's legacy `.animated-gradient-text` & `.highspeed-animated-gradient-text`
+ * with AndroidCode's silk `bot-shimmer-sweep` and `bot-rise12` motion tokens.
+ * ========================================================================== */
+.animated-gradient-text,
+.animated-gradient-text-subtle,
+.animated-gradient-text-foreground,
+.highspeed-animated-gradient-text {
+  color: transparent !important;
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 0%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 25%,
+    var(--color-foreground, #141413) 60%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 75%,
+    color-mix(in srgb, var(--color-foreground, #141413) 40%, transparent) 100%
+  ) !important;
+  background-size: 200% 100% !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  animation: bot-shimmer-sweep 2.2s steps(60, end) infinite !important;
+}
+
+.bot-activity-row .bot-activity-bub {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--color-surface, #f3f3f1) 88%, transparent);
+  padding: 5px 12px;
+}
+
+[data-v4-turn-group="true"] {
+  animation: bot-rise12 0.24s var(--bot-ease-quart, cubic-bezier(0.23, 1, 0.32, 1)) backwards;
 }

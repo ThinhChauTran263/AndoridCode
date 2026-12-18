@@ -1,0 +1,25 @@
+# BUG-3 G-FULL summary (raw exit codes from .exit files / logs in this folder)
+red backend (bug_3_remote_rw_tests): FAIL, panicked at bug_3_remote_rw_tests.rs:104 (read_file returned LOCAL disk content) -> red-backend.log
+red agent (bug_3_remote_read_write_tool_tests): FAIL, panicked at bug_3_remote_read_write_tool_tests.rs:153 -> red-agent.log
+green backend/agent: green-backend.log, green-agent.log
+after backend test (rewritten without expect(), live Docker sshd :22229): after-backend-test-noexpect.exit=0 (1 passed)
+after agent test (live Docker sshd :22229): after-agent-test.exit=0 (1 passed)
+cargo test --workspace --no-fail-fast (Docker sshd env, REQUIRED=1): gfull-cargo-test-workspace.exit=0 (90 suites ok, 0 failed)
+  note: run before the backend test was rewritten to drop expect(); the rewritten test was re-run separately (exit 0); logic/assertions unchanged.
+clippy -p ac-backend --test bug_3_remote_rw_tests -D warnings: clippy-bug3-backend-test.exit=0
+clippy --workspace --all-targets --keep-going -D warnings: exit=101 (pre-existing B-03); (file|message) count set identical to P2-02 baseline: clippy-set-diff-r2.txt empty, diff_exit=0, total 445 = 445
+rustfmt --check on both BUG-3 test files: fmt-bug3-tests.exit=0
+cargo fmt --all --check: drift pre-existing (B-02), no BUG-3 file in drift set; check-fmt-regressions.ps1: gfull-fmt-regressions.exit=0 (0 new drift vs e164df20)
+cargo ndk jni arm64-v8a+x86_64 16KB: gfull-ndk-jni.exit ndk_jni_exit=0
+cargo ndk pty helper: gfull-ndk-pty.exit ndk_pty_exit=0
+verify-16kb.ps1: gfull-verify-16kb.exit=0
+web-ui: pnpm install 0, preview-engine test 0 (15/15), build 0
+gradle testSideloadDebugUnitTest testPlayDebugUnitTest assembleSideloadDebug assemblePlayDebug: gfull-gradle.exit=0
+  note: first attempt (cmd.exe //c gradlew.bat) exit 1 = 'gradlew.bat is not recognized' (invocation error, not a build failure); re-run with ./gradlew.bat from android/ -> 0
+gradle assembleSideloadRelease: gfull-gradle-sideload-release.exit=0
+sideloadRelease libproot entries: 0 (gfull-sideload-release-proot-count.txt)
+check-play-compliance.ps1 (play debug APK): gfull-check-play-compliance.exit=0 (0 violations)
+check-anti-fake.ps1: gfull-check-anti-fake.exit=0 (148 files, 0 violations)
+secret scan .agent/evidence/**: token hits 0, PEM key-body hits 0; 3 files contain only the header-only PEM marker of test fixture ac-ported-kirocrew/src/pem_scan.rs:105 echoed by cargo fmt --check (no key material) -> gfull-secret-scan-refined.log
+stub/ignore grep on diff (todo!/unimplemented!/TODO/#[ignore]/#[allow(clippy): 0 hits
+test SSH key: .agent/tmp/ssh-test/ (git-ignored by .gitignore:51)

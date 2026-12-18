@@ -1,0 +1,166 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+ --> crates\ac-daemon\tests\p1_11_preview_security_tests.rs:7:5
+  |
+7 | use ac_daemon::CoreDaemon;
+  |     ^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_backend`
+ --> crates\ac-daemon\tests\wiring_upgrade_tests.rs:4:5
+  |
+4 | use ac_backend::AndroidRuntimePaths;
+  |     ^^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend\d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+  --> crates\ac-daemon\tests\p1_07_preview_host_esm_mirror_tests.rs:12:5
+   |
+12 | use ac_daemon::events::{EventBus, RuntimeEventKind};
+   |     ^^^^^^^^^
+   |
+   = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_backend`
+ --> crates\ac-daemon\tests\daemon_rpc_tests.rs:5:5
+  |
+5 | use ac_backend::{AndroidRuntimePaths, ExecutionBackend};
+  |     ^^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend\d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_backend`
+ --> crates\ac-daemon\tests\kiri_and_daemon_bugs_tests.rs:6:5
+  |
+6 | use ac_backend::{
+  |     ^^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-backend\d4d85f10607b7ee8\out\libac_backend-d4d85f10607b7ee8.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+ --> crates\ac-daemon\tests\daemon_rpc_tests.rs:6:5
+  |
+6 | use ac_daemon::{CoreDaemon, ResourceGuard, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE};
+  |     ^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+ --> crates\ac-daemon\tests\wiring_upgrade_tests.rs:5:5
+  |
+5 | use ac_daemon::CoreDaemon;
+  |     ^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+  --> crates\ac-daemon\tests\kiri_and_daemon_bugs_tests.rs:10:5
+   |
+10 | use ac_daemon::CoreDaemon;
+   |     ^^^^^^^^^
+   |
+   = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0786]: found invalid metadata files for crate `ac_agent`
+ --> crates\ac-daemon\tests\zcode_bridge_daemon_tests.rs:7:5
+  |
+7 | use ac_agent::InboxMode;
+  |     ^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-agent\294b366473cb6e49\out\libac_agent-294b366473cb6e49.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+error[E0463]: can't find crate for `ac_backend`
+ --> crates\ac-daemon\tests\zcode_bridge_daemon_tests.rs:8:5
+  |
+8 | use ac_backend::AndroidRuntimePaths;
+  |     ^^^^^^^^^^ can't find crate
+
+error[E0786]: found invalid metadata files for crate `ac_daemon`
+ --> crates\ac-daemon\tests\zcode_bridge_daemon_tests.rs:9:5
+  |
+9 | use ac_daemon::handlers::{
+  |     ^^^^^^^^^
+  |
+  = note: failed to mmap file '\\?\D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\target\debug\build\ac-daemon\885dd81eda9676e4\out\libac_daemon-885dd81eda9676e4.rlib': The paging file is too small for this operation to complete. (os error 1455)
+
+For more information about this error, try `rustc --explain E0786`.
+error: could not compile `ac-daemon` (test "p1_07_preview_host_esm_mirror_tests") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `ac-daemon` (test "wiring_upgrade_tests") due to 2 previous errors
+error: could not compile `ac-daemon` (test "daemon_rpc_tests") due to 2 previous errors
+error: could not compile `ac-daemon` (test "kiri_and_daemon_bugs_tests") due to 2 previous errors
+Some errors have detailed explanations: E0463, E0786.
+For more information about an error, try `rustc --explain E0463`.
+error[E0463]: can't find crate for `ac_daemon`
+ --> crates\ac-daemon\src\main.rs:7:5
+  |
+7 | use ac_daemon::CoreDaemon;
+  |     ^^^^^^^^^ can't find crate
+
+error: could not compile `ac-daemon` (test "p1_11_preview_security_tests") due to 1 previous error
+error: could not compile `ac-daemon` (test "zcode_bridge_daemon_tests") due to 3 previous errors
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `ac-daemon` (bin "androidcode-cored") due to 1 previous error
+error: cannot determine resolution for the attribute macro `::core::prelude::v1::test`
+  --> crates\ac-daemon\tests\p1_12_runtime_rpc_tests.rs:16:1
+   |
+16 | #[tokio::test]
+   | ^^^^^^^^^^^^^^
+   |
+   = note: import resolution is stuck, try simplifying macro imports
+   = note: this error originates in the attribute macro `tokio::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `ac-daemon` (test "p1_12_runtime_rpc_tests") due to 1 previous error
+warning: method call on a diverging inference variable
+   --> crates\ac-daemon\src\main.rs:121:30
+    |
+121 |         let bound = listener.local_addr()?;
+    |                              ^^^^^^^^^^
+    |
+    = help: consider providing a type annotation
+    = warning: this was previously accepted by the compiler but is being phased out; it will become a hard error in a future release!
+    = note: for more information, see issue #156047 <https://github.com/rust-lang/rust/issues/156047>
+    = note: `#[warn(method_call_on_diverging_infer_var)]` (part of `#[warn(future_incompatible)]`) on by default
+
+error: cannot determine resolution for the attribute macro `::core::prelude::v1::test`
+  --> crates\ac-daemon\tests\p2_05_hosts_rpc_tests.rs:90:1
+   |
+90 | #[tokio::test]
+   | ^^^^^^^^^^^^^^
+   |
+   = note: import resolution is stuck, try simplifying macro imports
+   = note: this error originates in the attribute macro `tokio::test` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error: could not compile `ac-daemon` (test "p2_05_hosts_rpc_tests") due to 1 previous error
+error[E0599]: no method named `local_addr` found for type `!` in the current scope
+   --> crates\ac-daemon\src\main.rs:121:30
+    |
+121 |         let bound = listener.local_addr()?;
+    |                              ^^^^^^^^^^ method not found in `!`
+
+warning: unreachable expression
+   --> crates\ac-daemon\src\main.rs:123:44
+    |
+123 |         daemon.clone().serve_tcp(listener, shutdown.clone()).await?;
+    |                                  --------  ^^^^^^^^^^^^^^^^ unreachable expression
+    |                                  |
+    |                                  any code following this expression is unreachable
+    |
+    = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+error: cannot determine resolution for the attribute macro `tokio::main`
+  --> crates\ac-daemon\src\main.rs:84:3
+   |
+84 | #[tokio::main]
+   |   ^^^^^^^^^^^
+   |
+   = note: import resolution is stuck, try simplifying macro imports
+
+For more information about this error, try `rustc --explain E0599`.
+warning: `ac-daemon` (bin "androidcode-cored" test) generated 2 warnings
+error: could not compile `ac-daemon` (bin "androidcode-cored" test) due to 2 previous errors; 3 warnings emitted

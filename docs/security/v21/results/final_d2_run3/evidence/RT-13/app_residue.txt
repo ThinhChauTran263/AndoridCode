@@ -1,0 +1,8 @@
+app_textures
+app_webview
+cache
+code_cache
+databases
+files
+no_backup
+shared_prefs

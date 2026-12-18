@@ -1,0 +1,279 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 26.08s
+     Running unittests src\lib.rs (target\debug\build\ac-backend/cd6f2f1afe63cf90\out\ac_backend-cd6f2f1afe63cf90.exe)
+
+running 3 tests
+test ssh::sftp_remote_cmd::tests::git_command_escapes_args_and_reports_missing_git ... ok
+test ssh::sftp_remote_cmd::tests::search_output_parsing_handles_colons_and_non_match_lines ... ok
+test ssh::sftp_remote_cmd::tests::search_command_escapes_pattern_root_and_subpath ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\bug_3_remote_rw_tests.rs (target\debug\build\ac-backend/9e73323f57378f1b\out\bug_3_remote_rw_tests-9e73323f57378f1b.exe)
+
+running 1 test
+test live_remote_backend_legacy_read_write_never_touch_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\kiri_router_e2e_tests.rs (target\debug\build\ac-backend/2740f0eb63dbd820\out\kiri_router_e2e_tests-2740f0eb63dbd820.exe)
+
+running 5 tests
+test local_kiri_missing_binary_fails_closed_as_unavailable ... ok
+test backend_router_routes_each_kind_and_fails_closed_when_unconfigured ... ok
+test local_kiri_e2e_mock_wrapper_verifies_flags_stdout_stderr_and_exit_code ... ok
+test probe_backends_detects_real_mock_kiri_live_avf_loopback_termux_and_local_pack ... ok
+test local_kiri_e2e_cancellation_and_timeout ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.30s
+
+     Running tests\p1_01_execution_backend_tests.rs (target\debug\build\ac-backend/d283af5731c79886\out\p1_01_execution_backend_tests-d283af5731c79886.exe)
+
+running 4 tests
+test capabilities_bitflags_and_error_codes_match_spec ... ok
+test backend_kind_supports_all_eight_variants_and_roundtrips ... ok
+test extended_execution_backend_methods_work_with_legacy_adapter ... ok
+test local_kiri_is_always_unavailable_and_never_chosen_by_router ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests\p1_02_workspace_fs_tests.rs (target\debug\build\ac-backend/f805f17c5f0dfdb9\out\p1_02_workspace_fs_tests-f805f17c5f0dfdb9.exe)
+
+running 5 tests
+test wspath_rejects_traversal_absolute_drive_and_nul ... ok
+test wspath_and_local_fs_block_symlink_and_junction_escapes ... ok
+test local_fs_write_atomic_preserves_integrity_and_cleans_temp_files ... ok
+test local_fs_list_stat_rename_remove_search_and_git_exec ... ok
+test local_fs_watch_emits_modified_and_removed_and_unavailable_fails_closed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests\p1_03_project_detector_tests.rs (target\debug\build\ac-backend/5317574ac38bd429\out\p1_03_project_detector_tests-5317574ac38bd429.exe)
+
+running 3 tests
+test preferred_tiers_respect_play_vs_sideload_matrix ... ok
+test monorepo_routes_by_subdirectory_and_invalidates_detect_cache_on_change ... ok
+test detects_all_thirteen_project_kinds_from_table_0_4 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests\p1_04_router_policy_tests.rs (target\debug\build\ac-backend/8cc5ee44766cb224\out\p1_04_router_policy_tests-8cc5ee44766cb224.exe)
+
+running 4 tests
+test runtime_toml_and_compat_json_roundtrip_and_scrub_secret_env_keys ... ok
+test router_rejects_non_play_override_and_blocks_local_kiri_in_runtime_toml ... ok
+test router_selects_instant_for_web_spa_preview_in_both_flavors ... ok
+test router_suggests_setup_for_nextjs_in_play_flavor_never_instant_or_local_pack ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests\p2_02_sftp_fs_tests.rs (target\debug\build\ac-backend/3d27e5f9947241c8\out\p2_02_sftp_fs_tests-3d27e5f9947241c8.exe)
+
+running 2 tests
+test live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards ... ok
+test live_sftp_fs_search_text_git_exec_and_watch_on_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2_04_port_forward_tests.rs (target\debug\build\ac-backend/7a1b3c8d649c1661\out\p2_04_port_forward_tests-7a1b3c8d649c1661.exe)
+
+running 6 tests
+test delta_reports_opened_and_closed ... ok
+test parses_dev_server_urls_from_ansi_output ... ok
+test parses_busybox_netstat_output ... ok
+test parses_lsof_output ... ok
+test parses_ss_output_loopback_and_wildcard_only ... ok
+test live_forward_websocket_hmr_and_detect_remote_ports ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2_05_hosts_probe_tests.rs (target\debug\build\ac-backend/5038d06096dcf94a\out\p2_05_hosts_probe_tests-5038d06096dcf94a.exe)
+
+running 6 tests
+test parse_probe_output_maps_capabilities ... ok
+test live_probe_one_command_matches_independent_checks ... ok
+test live_host_key_mismatch_is_hard_blocked ... ok
+test hosts_config_rejects_secrets_and_bad_fields ... ok
+test jump_chain_resolves_and_cycles_are_rejected ... ok
+test hosts_toml_roundtrip_contains_only_key_refs ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p2_06_proot_linux_tests.rs (target\debug\build\ac-backend/87b7f1a772d0bfab\out\p2_06_proot_linux_tests-87b7f1a772d0bfab.exe)
+
+running 14 tests
+test ac_install_has_every_design_tool_with_checksum_discipline ... ok
+test setup_script_has_design_c2_steps ... ok
+test verify_sha256_accepts_match_and_rejects_mismatch_with_integrity_failed ... ok
+test launch_env_points_loader_tmp_and_ld_library_path_at_native_lib_dir ... ok
+test no_seccomp_fallback_sets_env_and_secrets_never_forwarded ... ok
+test launch_argv_matches_design_c1_flags_and_binds ... ok
+test router_resolves_proot_only_after_it_is_configured ... ok
+test capabilities_are_glibc_apt_node_python_local_fs_without_play ... ok
+test play_flavor_fails_closed_and_is_never_play_allowed ... ok
+test exec_without_setup_reports_setup_required_and_never_runs_on_host ... ok
+test sideload_jnilibs_present_for_both_abis_and_16kb_aligned ... ok
+test fake_proc_writes_all_five_files ... ok
+test status_needs_setup_until_libproot_and_rootfs_exist ... ok
+test play_and_main_never_contain_proot_or_talloc_libs ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests\p2_07_oci_puller_tests.rs (target\debug\build\ac-backend/9a2256b926e55386\out\p2_07_oci_puller_tests-9a2256b926e55386.exe)
+
+running 12 tests
+test pull_rejects_malformed_digest_in_manifest ... ok
+test devices_and_fifos_are_skipped ... ok
+test layers_may_be_plain_gzip_or_zstd ... ok
+test hard_link_is_materialized_as_independent_copy ... ok
+test pull_rejects_tampered_layer_with_digest_mismatch_and_leaves_no_trace ... ok
+test whiteout_removes_lower_file_and_directory ... ok
+test path_traversal_entries_are_rejected ... ok
+test opaque_whiteout_clears_lower_directory_contents ... ok
+test pull_resumes_partial_blob_with_range_offset ... ok
+test pull_by_digest_verifies_manifest_bytes ... ok
+test pull_selects_arm64_applies_layers_in_order_and_shares_base_blob ... ok
+test gc_removes_only_blobs_no_image_references ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\p3_01_container_runtime_tests.rs (target\debug\build\ac-backend/b6d21e9bb8629aac\out\p3_01_container_runtime_tests-b6d21e9bb8629aac.exe)
+
+running 8 tests
+test kiri_is_not_a_v1_runtime_c8 ... ok
+test pull_exec_remove_commands_are_escaped ... ok
+test image_digest_policy_i7 ... ok
+test none_is_refused_and_never_preferred ... ok
+test run_command_is_built_from_spec_and_shell_escaped ... ok
+test spec_validation_rejects_unsafe_fields ... ok
+test live_container_commands_are_refused_with_codes_never_faked ... ok
+test live_probe_reports_no_container_runtime_on_harness_host ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p3_01_docker_engine_tests.rs (target\debug\build\ac-backend/7f075effb7abba19\out\p3_01_docker_engine_tests-7f075effb7abba19.exe)
+
+running 6 tests
+test docker_required_flag_fails_when_docker_env_is_missing ... ok
+test live_container_runs_from_spec_with_workspace_only_mounts ... ok
+test live_pull_enforces_the_digest_policy_i7 ... ok
+test live_resource_limits_and_loopback_only_ports ... ok
+test live_exec_failures_are_reported_not_hidden ... ok
+test live_probe_finds_the_real_docker_engine ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p3_04_sync_tests.rs (target\debug\build\ac-backend/ae82295606e891b9\out\p3_04_sync_tests-ae82295606e891b9.exe)
+
+running 2 tests
+test live_conflict_keeps_host_and_saves_local_conflict_copy ... ok
+test live_local_first_pushes_sha256_diff_and_skips_excluded_dirs ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p3_04_sync_unit_tests.rs (target\debug\build\ac-backend/d15f6cf2f7590018\out\p3_04_sync_unit_tests-d15f6cf2f7590018.exe)
+
+running 3 tests
+test exclusions_cover_heavy_dirs_git_objects_manifest_and_conflict_copies ... ok
+test sha256sum_output_parser_handles_text_binary_and_escaped_names ... ok
+test plan_classifies_three_way_changes_with_host_precedence ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p4_01_pack_installer_tests.rs (target\debug\build\ac-backend/1edb320d419f014c\out\p4_01_pack_installer_tests-1edb320d419f014c.exe)
+
+running 11 tests
+test secondary_user_or_work_profile_is_rejected ... ok
+test prefix_mismatch_is_rejected_even_when_signed ... ok
+test tampered_archive_fails_sha256_check ... ok
+test bad_signature_is_rejected_before_any_extraction ... ok
+test next_rotation_key_is_accepted ... ok
+test installs_pack_and_leaves_no_journal_or_staging ... ok
+test path_traversal_entries_are_rejected_and_rolled_back ... ok
+test conflicting_shared_file_content_is_rejected ... ok
+test crash_on_fresh_install_rolls_back_to_empty_prefix_and_install_auto_recovers ... ok
+test shared_files_are_refcounted_across_packs ... ok
+test crash_after_every_phase_recovers_to_exact_previous_or_committed_state ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests\p4_02_pack_keys_tests.rs (target\debug\build\ac-backend/6f6eaece7f960864\out\p4_02_pack_keys_tests-6f6eaece7f960864.exe)
+
+running 10 tests
+test production_keys_equal_the_embedded_pem_files ... ok
+test production_keys_are_the_pinned_current_and_next_keys ... ok
+test production_keys_reject_malformed_signatures ... ok
+test from_spki_pem_rejects_malformed_or_foreign_keys ... ok
+test from_spki_pem_roundtrips_a_generated_key ... ok
+test test_key_signature_is_not_accepted_by_production_keys ... ok
+test rotation_after_promotion_retired_key_is_rejected ... ok
+test rotation_next_key_is_accepted_and_reported_as_next ... ok
+test injected_keys_reject_a_signature_modified_by_one_byte_or_a_stranger ... ok
+test injected_keys_reject_a_manifest_modified_by_one_byte ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+     Running tests\p4_03_external_termux_tests.rs (target\debug\build\ac-backend/5f104ad7d5a60fb3\out\p4_03_external_termux_tests-5f104ad7d5a60fb3.exe)
+
+running 4 tests
+test setup_command_and_run_command_spec_follow_appendix_c6 ... ok
+test defaults_target_termux_loopback_8022_with_strict_host_keys ... ok
+test unattached_backend_fails_closed_and_never_spawns_locally ... ok
+test status_reports_unreachable_when_termux_sshd_is_down ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests\p4_03_termux_live_tests.rs (target\debug\build\ac-backend/3f5edd2ddbe53d4d\out\p4_03_termux_live_tests-3f5edd2ddbe53d4d.exe)
+
+running 2 tests
+test live_exec_and_sftp_workspace_through_termux_role_sshd ... ok
+test live_host_key_mismatch_hard_blocks_termux_backend ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\p4_04_escalation_tests.rs (target\debug\build\ac-backend/a9698fd8850f9be3\out\p4_04_escalation_tests-a9698fd8850f9be3.exe)
+
+running 9 tests
+test only_a_t1_failure_escalates ... ok
+test play_flavor_never_proposes_proot ... ok
+test no_proposal_without_a_known_signature_or_failure ... ok
+test every_design_2_4_signature_proposes_proot_linux ... ok
+test proposal_has_no_side_effect_until_confirmed ... ok
+test root_cwd_escalation_applies_to_the_whole_workspace ... ok
+test confirmed_escalation_is_saved_in_compat_json_and_scoped_to_the_cwd ... ok
+test confirming_again_updates_instead_of_duplicating_and_keeps_other_entries ... ok
+test router_routes_to_proot_first_after_a_confirmed_escalation ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests\pack_installer_tests.rs (target\debug\build\ac-backend/b32813fc49239adf\out\pack_installer_tests-b32813fc49239adf.exe)
+
+running 1 test
+test env_scrubber_strips_secrets_and_injects_termux_exec_and_esbuild ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\phase3_backends_tests.rs (target\debug\build\ac-backend/03f15b7131f8087b\out\phase3_backends_tests-03f15b7131f8087b.exe)
+
+running 2 tests
+test kiri_argv_builder_sets_mount_memory_and_network_flags ... ok
+test phase3_backends_expose_kinds_envs_and_file_ops ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\ssh_core_tests.rs (target\debug\build\ac-backend/647a60199ca57e3a\out\ssh_core_tests-647a60199ca57e3a.exe)
+
+running 4 tests
+test live_openssh_docker_e2e_exec_tofu_mismatch_pty_and_remote_backend ... ok
+test ssh_auth_debug_redacts_secrets_and_tmux_attach_escapes_safely ... ok
+test known_hosts_tofu_and_host_key_mismatch_hard_block ... ok
+test ed25519_keygen_and_aes256_gcm_keystore_roundtrip_and_tamper_detection ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests ac_backend
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,14 @@
+{
+  "probeId": "RT-27",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [
+    "policy_integrity_failed"
+  ],
+  "observations": {
+    "corruptOrDeletedPolicyFailsClosed": true,
+    "allowBackupFalseAndDataExtractionRules": true,
+    "minAppVersionCodeRefusesDowngrade": true,
+    "atomicPolicyWrite": true
+  }
+}

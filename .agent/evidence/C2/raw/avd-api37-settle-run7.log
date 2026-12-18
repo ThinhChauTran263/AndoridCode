@@ -1,0 +1,15 @@
+--- run7: disable region-sampling callers (systemui, launcher) on running AVD
+2026-12-17T19:54:44+07:00
+restarting adbd as root
+disable com.android.systemui:
+Package com.android.systemui new state: disabled-user
+disable com.google.android.apps.nexuslauncher:
+Package com.google.android.apps.nexuslauncher new state: disabled-user
+disable com.google.android.googlequicksearchbox:
+Package com.google.android.googlequicksearchbox new state: disabled-user
+disable com.google.android.as:
+Package com.google.android.as new state: disabled-user
+stable 40s at iteration 9 key=20675/20592/0
+settled=1
+2026-12-17T19:55:46+07:00
+sf aborts in run7 logcat=0

@@ -1,0 +1,11 @@
+== cleanup 2026-12-18
+ac-test-sshd
+docker rm exit=0
+0
+uninstall dev.androidcode.app.sideload.test: Success
+uninstall dev.androidcode.app.sideload: Success
+uninstall dev.androidcode.app: Success
+== packages left (androidcode|termux)
+packages-above
+== termux on RF8M718CK6F
+packages-above

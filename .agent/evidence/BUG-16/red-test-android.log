@@ -1,0 +1,26 @@
+
+running 2 tests
+test cancel_kills_the_whole_proot_process_tree ... FAILED
+test timeout_kills_the_whole_proot_process_tree ... FAILED
+
+failures:
+
+---- cancel_kills_the_whole_proot_process_tree stdout ----
+
+thread 'cancel_kills_the_whole_proot_process_tree' (13263) panicked at crates\ac-backend\tests\bug_16_proot_tree_kill_tests.rs:101:5:
+cancel: child pid 13267 of the PRoot command survived (orphaned process tree)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- timeout_kills_the_whole_proot_process_tree stdout ----
+
+thread 'timeout_kills_the_whole_proot_process_tree' (13268) panicked at crates\ac-backend\tests\bug_16_proot_tree_kill_tests.rs:101:5:
+timeout: child pid 13272 of the PRoot command survived (orphaned process tree)
+
+
+failures:
+    cancel_kills_the_whole_proot_process_tree
+    timeout_kills_the_whole_proot_process_tree
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.13s
+
+EXIT=101

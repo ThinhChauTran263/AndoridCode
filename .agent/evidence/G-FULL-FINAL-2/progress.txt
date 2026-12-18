@@ -1,0 +1,46 @@
+START disk-before 2026-12-17T22:30:44
+END disk-before exit=0 secs=1
+START check-fmt-regressions 2026-12-17T22:30:45
+END check-fmt-regressions exit=0 secs=14
+START check-invariants 2026-12-17T22:30:59
+END check-invariants exit=0 secs=7
+START test-check-invariants 2026-12-17T22:31:05
+END test-check-invariants exit=0 secs=5
+START test-verify-16kb 2026-12-17T22:31:10
+END test-verify-16kb exit=0 secs=5
+START check-anti-fake 2026-12-17T22:31:15
+END check-anti-fake exit=0 secs=8
+START cargo-fmt-all 2026-12-17T22:31:23
+END cargo-fmt-all exit=1 secs=4
+START cargo-test-workspace 2026-12-17T22:31:27
+END cargo-test-workspace exit=0 secs=194
+START clippy-workspace 2026-12-17T22:34:41
+END clippy-workspace exit=101 secs=4
+START disk-after-rust 2026-12-17T22:34:45
+END disk-after-rust exit=0 secs=0
+START ndk-jni 2026-12-17T22:34:45
+END ndk-jni exit=0 secs=166
+START ndk-pty 2026-12-17T22:37:31
+END ndk-pty exit=0 secs=1
+START verify-16kb-jnilibs 2026-12-17T22:37:32
+END verify-16kb-jnilibs exit=0 secs=0
+START web-install 2026-12-17T22:37:32
+END web-install exit=0 secs=2
+START web-preview-typecheck 2026-12-17T22:37:34
+END web-preview-typecheck exit=0 secs=1
+START web-test 2026-12-17T22:37:36
+END web-test exit=0 secs=2
+START web-build 2026-12-17T22:37:38
+END web-build exit=0 secs=10
+START gradle-debug 2026-12-17T22:37:48
+END gradle-debug exit=0 secs=82
+START gradle-sideload-release 2026-12-17T22:39:10
+END gradle-sideload-release exit=0 secs=103
+START verify-16kb-apk 2026-12-17T22:40:53
+END verify-16kb-apk exit=0 secs=1
+START verify-16kb-sideload-release 2026-12-17T22:40:54
+END verify-16kb-sideload-release exit=0 secs=1
+START play-compliance 2026-12-17T22:40:55
+END play-compliance exit=0 secs=1
+START no-proot-in-apks 2026-12-17T22:40:56
+END no-proot-in-apks exit=0 secs=0

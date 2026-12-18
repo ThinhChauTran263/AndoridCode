@@ -1,13 +1,28 @@
 //! AndroidCode core daemon library shared between Android `libandroidcode.so` (`ac-android-jni`)
 //! and desktop/host binary `androidcode-cored`.
 
+pub mod bot_file_reader;
+pub mod bots_manager;
+pub mod bots_manager_ext;
+pub mod bots_manager_surpass;
+pub mod bots_marketplace;
 pub mod connectors_manager;
+pub mod events;
 pub mod handlers;
+pub mod hosts_rpc;
 pub mod notifications;
+pub mod pack_flow;
 pub mod plugin_marketplace;
+pub mod preview;
+pub mod remote_hosts;
 pub mod resource_guard;
+pub mod runtime_settings;
 pub mod security;
 pub mod server;
+pub mod supervisor;
+mod sync_termux_rpc;
+pub mod taint_ledger;
+pub mod vault_security;
 pub mod zcode_bridge_adapter;
 
 use std::collections::HashMap;
@@ -33,13 +48,28 @@ use chrono::Utc;
 use sha2::{Digest, Sha256};
 use tokio::sync::{broadcast, oneshot, RwLock};
 
+pub use bots_manager::BotsManager;
 pub use connectors_manager::ConnectorsManager;
+pub use events::{
+    EventBus, EventLocation, EventSeverity, RuntimeEvent, RuntimeEventKind, EVENT_DEDUP_WINDOW_MS,
+    MAX_AGENT_CONTEXT_EVENTS, MAX_STACK_LINES, MAX_TERMINAL_TAIL_BYTES,
+    RUNTIME_EVENT_SCHEMA_VERSION,
+};
 pub use notifications::{CoreNotificationEvent, NotificationActionOption, NotificationHub};
+pub use preview::{
+    EsmMirror, EsmMirrorConfig, LockResolver, PreviewHost, PreviewHostConfig, PreviewLock,
+    PublishedPreview,
+};
 pub use resource_guard::{
     ResourceBudget, ResourceGuard, SystemHealthSnapshot, LOW_MEMORY_THRESHOLD_MB,
     THERMAL_STATUS_LIGHT, THERMAL_STATUS_MODERATE, THERMAL_STATUS_NONE, THERMAL_STATUS_SEVERE,
 };
 pub use security::TlsCertBundle;
+pub use supervisor::{
+    ProcessSupervisor, RestartPolicy, ServiceRestartDecision, ServiceRestartTracker, ServiceSpec,
+    ServicesConfig, SpawnGateDecision, SupervisorSnapshot, DEFAULT_MEMORY_PRESSURE_PCT,
+    PROCESS_COUNT_BLOCK_THRESHOLD, PROCESS_COUNT_WARN_THRESHOLD,
+};
 pub use zcode_bridge_adapter::ZCodeBridgeState;
 
 pub struct CoreDaemon {
@@ -67,10 +97,25 @@ pub struct CoreDaemon {
     pub zcode_state: Arc<ZCodeBridgeState>,
     pub notification_hub: Arc<NotificationHub>,
     pub connectors: Arc<ConnectorsManager>,
+    pub bots: Arc<BotsManager>,
+    pub pack_verifying_pubkey: Arc<std::sync::RwLock<Option<[u8; 32]>>>,
+    pub event_bus: Arc<EventBus>,
+    pub supervisor: Arc<ProcessSupervisor>,
+    pub esm_mirror: Arc<EsmMirror>,
+    pub preview_host: Arc<tokio::sync::Mutex<Option<Arc<PreviewHost>>>>,
+    pub ws_bridge_handle: Arc<Mutex<Option<BridgeHandle>>>,
+    /// Serializes `PackInstall` RPCs so two installs never share the journal or the `.part` files.
+    pub pack_install_lock: tokio::sync::Mutex<()>,
+    /// P2-10: live SSH/Termux host sessions (`hosts.connect`) with port detection + forwards.
+    pub remote_hosts: remote_hosts::RemoteHostRegistry,
+    /// C14 / P2-07: one PRoot rootfs provisioning at a time (it replaces the rootfs directory).
+    pub proot_provision_lock: tokio::sync::Mutex<()>,
 }
 
 impl CoreDaemon {
     pub fn new(paths: AndroidRuntimePaths) -> anyhow::Result<Arc<Self>> {
+        // WS1.1: Prevent same-UID shell processes from reading /proc/<pid>/mem, environ, or ptrace.
+        let _ = crate::vault_security::set_process_non_dumpable();
         paths.ensure_layout()?;
 
         let storage = Storage::open(&paths.db_path())?;
@@ -88,9 +133,36 @@ impl CoreDaemon {
         let (agent_events_tx, _) = broadcast::channel::<(String, AgentEvent)>(512);
         let zcode_state = Arc::new(ZCodeBridgeState::new(&paths.files_dir));
         let notification_hub = Arc::new(NotificationHub::new());
+        let event_bus = Arc::new(EventBus::default());
+        let supervisor = Arc::new(ProcessSupervisor::new(Arc::clone(&event_bus)));
+        let esm_cache_dir = paths.files_dir.join("cache").join("npm-esm");
+        let esm_mirror = Arc::new(
+            EsmMirror::open(EsmMirrorConfig::for_cache_dir(esm_cache_dir))
+                .map_err(|e| anyhow::anyhow!("init EsmMirror: {e}"))?,
+        );
+        let preview_host = Arc::new(tokio::sync::Mutex::new(None));
+        let ws_bridge_handle = Arc::new(Mutex::new(None));
         {
             let btx = broadcast_tx.clone();
+            let ev_bus = Arc::clone(&event_bus);
             pty_manager.set_port_listener(Arc::new(move |workspace_id, ports| {
+                for p in ports {
+                    ev_bus.publish(
+                        RuntimeEvent::new(
+                            RuntimeEventKind::PortOpened,
+                            workspace_id,
+                            "local_pack",
+                            EventSeverity::Info,
+                            format!("Dev server listening on {} ({})", p.url, p.label),
+                        )
+                        .with_meta(serde_json::json!({
+                            "port": p.port,
+                            "url": p.url,
+                            "label": p.label,
+                            "verified_listening": p.verified_listening,
+                        })),
+                    );
+                }
                 let proto_ports: Vec<DevServerPort> = ports
                     .iter()
                     .map(|p| DevServerPort {
@@ -121,14 +193,24 @@ impl CoreDaemon {
             secrets.clone(),
             Arc::clone(&mcp_manager),
         ));
+        let bots = Arc::new(
+            BotsManager::new(
+                storage.clone(),
+                secrets.clone(),
+                router.clone(),
+                Arc::clone(&connectors),
+                Arc::clone(&notification_hub),
+            )
+            .with_data_dir(paths.files_dir.clone()),
+        );
         let resource_guard = ResourceGuard::new(Arc::clone(&backend));
         let approval_broker = ApprovalBroker::default();
 
-        // Derive stable per-install SEL HMAC key from app_id + db path (not a secret token)
+        // F12: Generate a CSPRNG per-process RAM HMAC key for SEL (never derived deterministically
+        // from predictable app_id or db_path!).
         let mut h = Sha256::new();
-        h.update(b"androidcode-sel-key-v1:");
-        h.update(paths.app_id.as_bytes());
-        h.update(paths.db_path().to_string_lossy().as_bytes());
+        h.update(uuid::Uuid::new_v4().as_bytes());
+        h.update(uuid::Uuid::new_v4().as_bytes());
         let mut sel_key = [0u8; 32];
         sel_key.copy_from_slice(&h.finalize());
         let sel = Arc::new(Mutex::new(SecurityEventLog::open(
@@ -161,6 +243,16 @@ impl CoreDaemon {
             zcode_state,
             notification_hub,
             connectors,
+            bots,
+            pack_verifying_pubkey: Arc::new(std::sync::RwLock::new(None)),
+            event_bus,
+            supervisor,
+            esm_mirror,
+            preview_host,
+            ws_bridge_handle,
+            pack_install_lock: tokio::sync::Mutex::new(()),
+            remote_hosts: remote_hosts::RemoteHostRegistry::default(),
+            proot_provision_lock: tokio::sync::Mutex::new(()),
         }))
     }
 
@@ -179,9 +271,27 @@ impl CoreDaemon {
         self.ensure_notification_listener();
         self.sync_persisted_mcp_servers(None).await;
         self.connectors.sync_connected_mcp_connectors().await;
+        // Start lightweight 60-second proactive Bot Heartbeat & Schedule tick
+        {
+            let bots_bg = Arc::clone(&self.bots);
+            tokio::spawn(async move {
+                let mut interval = tokio::time::interval(std::time::Duration::from_secs(60));
+                interval.tick().await; // skip immediate tick at boot
+                loop {
+                    interval.tick().await;
+                    bots_bg.tick_proactive_scheduler().await;
+                }
+            });
+        }
         let daemon: Arc<Self> = Arc::clone(self);
         let handle = ZCodeBridgeServer::start_with_config(daemon, config).await?;
         self.connectors.set_bridge_port(handle.port);
+        if let Ok(mut guard) = self.ws_bridge_handle.lock() {
+            *guard = Some(handle.clone());
+        }
+        if let Some(ref ph) = *self.preview_host.lock().await {
+            handle.block_preview_origin(ph.origin());
+        }
         Ok(handle)
     }
 
@@ -197,7 +307,10 @@ impl CoreDaemon {
             .map_err(|e| format!("storage error: {e}"))?
             .ok_or_else(|| format!("workspace '{workspace_id}' not found"))?;
         let kind = BackendKind::parse(&ws.backend_kind);
-        let routed = self.backend_router.routed_backend(kind);
+        // C14 / P4-04: bind the workspace root so failed T1 commands become escalation proposals.
+        let routed = self
+            .backend_router
+            .routed_backend_in(kind, std::path::PathBuf::from(&ws.root_path));
         Ok((ws, routed))
     }
 
@@ -227,6 +340,40 @@ impl CoreDaemon {
 
     pub fn configure_remote_ssh(&self, backend: Option<RemoteSshBackend>) {
         self.backend_router.set_remote_ssh(backend);
+    }
+
+    /// C14 / P2-07: enables the sideload PRoot backend in the router and provisions its Debian rootfs
+    /// through `OciPuller` (digest-verified, I-7). Serialized; refused in `play` before any I/O (I-1).
+    pub async fn provision_proot_for_flavor(
+        &self,
+        flavor: ac_backend::DistributionFlavor,
+        registry: Arc<dyn ac_backend::oci::OciRegistry>,
+        repository: &str,
+        reference: &str,
+    ) -> Result<(), ac_backend::BackendError> {
+        self.backend_router
+            .enable_proot_linux(self.paths.clone(), flavor)?;
+        let backend = self.backend_router.proot_linux().ok_or_else(|| {
+            ac_backend::BackendError::Unavailable("PRoot backend was not enabled".into())
+        })?;
+        let _guard = self.proot_provision_lock.lock().await;
+        backend.provision(registry, repository, reference).await
+    }
+
+    /// Sideload shorthand for [`Self::provision_proot_for_flavor`].
+    pub async fn provision_proot(
+        &self,
+        registry: Arc<dyn ac_backend::oci::OciRegistry>,
+        repository: &str,
+        reference: &str,
+    ) -> Result<(), ac_backend::BackendError> {
+        self.provision_proot_for_flavor(
+            ac_backend::DistributionFlavor::Sideload,
+            registry,
+            repository,
+            reference,
+        )
+        .await
     }
 
     /// Provisions a clean starter workspace with runnable TypeScript/Python samples and a default
@@ -286,6 +433,30 @@ impl CoreDaemon {
 
     pub fn put_secret(&self, credential_ref: &str, secret: String) {
         self.secrets.put(credential_ref, secret);
+        if credential_ref == crate::vault_security::VAULT_INTEGRITY_HMAC_KEY_REF {
+            self.bots.hydrate_vault_security_state_once();
+        }
+    }
+
+    /// FX3: Registers AndroidKeyStore ECDSA P-256 verification public keys (65-byte uncompressed
+    /// points `0x04 || X || Y`) directly into daemon RAM over JNI on every launch.
+    pub fn set_pack_public_key(&self, pubkey: [u8; 32]) {
+        if let Ok(mut guard) = self.pack_verifying_pubkey.write() {
+            *guard = Some(pubkey);
+        }
+    }
+
+    pub fn set_vault_policy_public_keys(
+        &self,
+        auth_pubkey_uncompressed: Option<[u8; 65]>,
+        raise_pubkey_uncompressed: Option<[u8; 65]>,
+        auth_key_per_use_enforced: bool,
+    ) {
+        self.bots.set_vault_policy_public_keys(
+            auth_pubkey_uncompressed,
+            raise_pubkey_uncompressed,
+            auth_key_per_use_enforced,
+        );
     }
 
     pub fn delete_secret(&self, credential_ref: &str) {
@@ -310,8 +481,43 @@ impl CoreDaemon {
             .notify_system_state(thermal_status, network_available, avail_mem_mb)
     }
 
+    pub async fn ensure_preview_host(
+        &self,
+        workspace_id: &str,
+    ) -> anyhow::Result<Arc<PreviewHost>> {
+        let mut guard = self.preview_host.lock().await;
+        if let Some(ref existing) = *guard {
+            existing.set_workspace_id(workspace_id);
+            return Ok(Arc::clone(existing));
+        }
+        let host = Arc::new(
+            PreviewHost::start(
+                PreviewHostConfig::new(workspace_id),
+                Arc::clone(&self.esm_mirror),
+                Arc::clone(&self.event_bus),
+            )
+            .await?,
+        );
+        if let Ok(guard) = self.ws_bridge_handle.lock() {
+            if let Some(ref bridge) = *guard {
+                bridge.block_preview_origin(host.origin());
+            }
+        }
+        *guard = Some(Arc::clone(&host));
+        Ok(host)
+    }
+
     pub async fn shutdown_sessions(&self) {
-        let handles: Vec<SessionHandle> = self.sessions.write().await.drain().map(|(_, h)| h).collect();
+        if let Some(host) = self.preview_host.lock().await.take() {
+            host.shutdown();
+        }
+        let handles: Vec<SessionHandle> = self
+            .sessions
+            .write()
+            .await
+            .drain()
+            .map(|(_, h)| h)
+            .collect();
         for h in handles {
             h.shutdown().await;
         }

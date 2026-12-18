@@ -1,0 +1,4 @@
+fmt_exit=1
+clippy_exit=101
+test_exit=0
+done

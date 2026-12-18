@@ -1,0 +1,8 @@
+Reading package lists...
+Processing triggers for libc-bin (2.36-9+deb12u15) ...
+rustc 1.63.0
+cargo 1.65.0
+   Compiling hello_rs v0.1.0 (/root/hello_rs)
+    Finished dev [unoptimized + debuginfo] target(s) in 0.59s
+-rwx------. 2 root root 11612536 Dec 17 17:48 target/debug/hello_rs
+RUST_HELLO_OK

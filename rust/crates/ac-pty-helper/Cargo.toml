@@ -8,6 +8,10 @@ license.workspace = true
 name = "ac-pty-helper"
 path = "src/main.rs"
 
+[features]
+default = []
+knockout = []
+
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 

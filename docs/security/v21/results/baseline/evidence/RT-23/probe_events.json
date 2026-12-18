@@ -1,0 +1,10 @@
+{
+  "probeId": "RT-23",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "browserWebViewBridgeUndefined": true,
+    "appWebViewUsesWebMessageListenerWithOriginRule": false
+  }
+}

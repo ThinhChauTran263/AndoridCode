@@ -1,0 +1,65 @@
+--- devices
+List of devices attached
+emulator-5554	device
+emulator-5560	device
+emulator-5580	offline
+
+--- boot props
+1
+running
+
+37
+--- device df
+df: '/sdcard': Permission denied
+Filesystem      Size Used Avail Use% Mounted on
+/dev/block/dm-6 774M 747M     0 100% /data/user/0
+/dev/block/dm-6 774M 747M     0 100% /data/user/0
+--- service list package?
+5	activity: [android.app.IActivityManager]
+6	activity_structured: [android.app.IActivityManagerStructured]
+7	activity_task: [android.app.IActivityTaskManager]
+211	package: [android.content.pm.IPackageManager]
+212	package_native: [android.content.pm.IPackageManagerNative]
+--- logcat tail (errors)
+--------- beginning of main
+12-17 19:24:31.945  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+12-17 19:24:32.019  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+--------- beginning of kernel
+12-17 19:24:31.949     0     0 E SELinux : avc:  denied  { find } for pid=6416 uid=2000 name=netd scontext=u:r:shell:s0 tcontext=u:object_r:netd_service:s0 tclass=service_manager permissive=0
+12-17 19:24:32.037  6416  6416 E libbinder.IPCThreadState: Binder transaction failure. id: 151868, cmd: BR_FAILED_REPLY (29201), error: -1 (Operation not permitted)
+12-17 19:24:32.479  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+12-17 19:24:32.580  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+12-17 19:24:32.630  5933  5964 E WindowManager: Unexpected pending wakeup group. Requested Group 0 Current Waking up group 0
+12-17 19:24:32.950     0     0 E SELinux : avc:  denied  { find } for pid=6416 uid=2000 name=suspend_control scontext=u:r:shell:s0 tcontext=u:object_r:system_suspend_control_service:s0 tclass=service_manager permissive=0
+12-17 19:24:32.957     0     0 E SELinux : avc:  denied  { find } for pid=6416 uid=2000 name=suspend_control_internal scontext=u:r:shell:s0 tcontext=u:object_r:system_suspend_control_internal_service:s0 tclass=service_manager permissive=0
+--------- beginning of system
+12-17 19:24:33.067  5933  5964 E TransitionChain: Can't collect into a chain with no transition
+12-17 19:24:33.068  5933  5964 E TransitionChain: Can't collect into a chain with no transition
+12-17 19:24:33.069  5933  5964 E ActivityTaskManager: Can't set forceTranslucent on a task that is already forced opaque.
+12-17 19:24:33.229  5847  5877 E GFXSTREAM: [egl.cpp(2130)] eglQueryContext 3100  EGL_BAD_ATTRIBUTE
+12-17 19:24:33.229  5847  5877 E GFXSTREAM: [egl.cpp(2131)] tid 5877: error 0x3004 (EGL_BAD_ATTRIBUTE)
+12-17 19:24:33.230  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+12-17 19:24:33.286  6416  6416 E libbinder.Parcel: Reading a NULL string not supported here.
+12-17 19:24:33.293     0     0 E SELinux : avc:  denied  { find } for pid=6416 uid=2000 name=vold scontext=u:r:shell:s0 tcontext=u:object_r:vold_service:s0 tclass=service_manager permissive=0
+--- emulator log tail
+INFO         |   androidboot.serialno=EMULATOR37X3X10X0
+INFO         |   androidboot.vbmeta.digest=b486c947d336ef3fcf9dd40bb66aa55c11e4f3a512918e5df104b5d805430ffd
+INFO         |   androidboot.vbmeta.hash_alg=sha256
+INFO         |   androidboot.vbmeta.size=6848
+WHPX on Windows 10.0.26300 detected.
+Windows Hypervisor Platform accelerator is operational
+INFO         | Activated packet streamer for bluetooth emulation
+INFO         | Activated packet streamer for uwb emulation
+INFO         | Monitoring duration of emulator setup.
+INFO         | Successfully initialized netsim WiFi
+INFO         | Setting display: 0 configuration to: 1080x2400, dpi: 420x420 
+INFO         | setDisplayActiveConfig: id:0, 1080x2400
+INFO         | emulatorSetupEnvironment: Environment scene is not required
+USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
+INFO         | Boot completed in 103281 ms
+--- avd dir size
+2.4G	D:/Android/Avd/androidcode_api37.avd
+disk.dataPartition.size=800M
+hw.ramSize=1536M
+--- host df
+D:              932G  915G   17G  99% /d

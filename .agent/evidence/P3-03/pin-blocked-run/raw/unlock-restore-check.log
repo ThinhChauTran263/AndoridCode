@@ -1,0 +1,5 @@
+# restore check (2026-12-17T21:30:06+07:00)
+locksettings_disabled=false
+stay_on_while_plugged_in=15
+screen_off_timeout=3600000
+RESULT: no setting changed effectively (set-disabled true returned OK but get-disabled stays false; device has CredentialType=PIN, LSKF changed 2026-12-17 10:59:40). BLOCKED: need PIN or permission to wipe/recreate AVD. No PIN guessing done.

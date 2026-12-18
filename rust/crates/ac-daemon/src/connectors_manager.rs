@@ -7,7 +7,7 @@
 //! - Hardware Keystore token persistence via `DeviceBridge::persist_secret` + automatic token refresh
 //! - Redacted SQLite `tool_audit_log` inspection & live tool smoke tests
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
@@ -16,11 +16,12 @@ use ac_mcp::{
     parse_query_string, refresh_access_token, McpClientManager, McpServerSpec, McpTransportKind,
     OAuthFlowManager, StartOAuthRequest, StoredOAuthCredentials,
 };
-use ac_providers::SecretStore;
+use ac_providers::{SecretStore, ToolSchema};
 use ac_storage::{ConnectorConfigRecord, Storage, ToolAuditRecord};
 use ac_tools::{
-    builtin_connector_catalog, classify_connector_tool_risk, execute_google_rest_tool,
-    execute_microsoft_graph_tool, execute_social_api_tool, redact_audit_args, sha256_args_hex,
+    builtin_connector_catalog, classify_connector_tool_risk, connector_tool_definitions_for_enabled,
+    contains_otp_or_verification_code, execute_google_rest_tool, execute_microsoft_graph_tool,
+    execute_social_api_tool, redact_audit_args, sha256_args_hex, tool_produces_untrusted_content,
     ConnectorAuthMode, ConnectorCatalogEntry, ConnectorKind, DeviceBridge, UnavailableDeviceBridge,
 };
 use ac_zcode_bridge::{OAuthCallbackOutcome, RpcError, OAUTH_CALLBACK_PATH};
@@ -140,7 +141,11 @@ impl ConnectorsManager {
                 .unwrap_or_else(|| cfg.connector_id.clone());
             let is_public_mcp = entry
                 .map(|e| e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None)
-                .unwrap_or(false);
+                .unwrap_or_else(|| {
+                    cfg.connector_id.starts_with("mcp.custom.")
+                        && (cfg.account_label == "Public MCP"
+                            || self.resolve_cached_access_token(&cfg.connector_id).is_none())
+                });
 
             if is_public_mcp {
                 self.register_mcp_server(&cfg.connector_id, &name, &endpoint, None)
@@ -1007,11 +1012,53 @@ impl ConnectorsManager {
             let _ = self.device_bridge().persist_secret(&cref, token);
         }
 
+        // Probe the Remote MCP endpoint right away:
+        // - With Bearer token if provided
+        // - Without auth header if blank, so public no-auth Remote MCPs (e.g. docs/search MCPs)
+        //   auto-connect immediately instead of getting stuck in "disconnected"!
+        let srv_id = cid.replace('.', "_");
+        let mut headers = BTreeMap::new();
+        if has_token {
+            headers.insert("Authorization".to_string(), format!("Bearer {token}"));
+        }
+        let probe_spec = McpServerSpec {
+            id: srv_id.clone(),
+            name: raw_name.to_string(),
+            transport: McpTransportKind::StreamableHttp,
+            command_or_url: url.to_string(),
+            args: Vec::new(),
+            env: BTreeMap::new(),
+            headers,
+            enabled: true,
+        };
+        self.mcp_manager.register_server(probe_spec).await;
+        let discovered_tools = match tokio::time::timeout(
+            Duration::from_secs(12),
+            self.mcp_manager
+                .list_tools_with_fallback(&srv_id, std::path::Path::new(".")),
+        )
+        .await
+        {
+            Ok(Ok((tools, _))) => tools.len(),
+            _ => 0,
+        };
+        let probed_public_ok = !has_token && discovered_tools > 0;
+        let is_connected = has_token || probed_public_ok;
+        if !is_connected {
+            let _ = self.mcp_manager.unregister_server(&srv_id).await;
+        }
+
         let rec = ConnectorConfigRecord {
             connector_id: cid.clone(),
-            enabled: has_token,
-            auth_status: if has_token { "connected" } else { "disconnected" }.into(),
-            account_label: if has_token { "Bearer token".into() } else { String::new() },
+            enabled: is_connected,
+            auth_status: if is_connected { "connected" } else { "disconnected" }.into(),
+            account_label: if has_token {
+                "Bearer token".into()
+            } else if probed_public_ok {
+                "Public MCP".into()
+            } else {
+                String::new()
+            },
             endpoint_url: url.to_string(),
             client_id: String::new(),
             policy_json: "{}".into(),
@@ -1022,13 +1069,11 @@ impl ConnectorsManager {
             .upsert_connector_config(&rec)
             .map_err(|e| RpcError::internal(e.to_string()))?;
 
-        if has_token {
-            self.register_mcp_server(&cid, raw_name, url, Some(token))
-                .await;
-        }
-
         Ok(json!({
             "connectorId": cid,
+            "connected": is_connected,
+            "probedOk": discovered_tools > 0,
+            "discoveredTools": discovered_tools,
             "catalog": self.list_catalog().await,
         }))
     }
@@ -1184,7 +1229,7 @@ impl ConnectorsManager {
                     .unwrap_or_else(|| cid.to_string());
                 let is_public_mcp = entry
                     .map(|e| e.kind == ConnectorKind::RemoteMcp && e.auth_mode == ConnectorAuthMode::None)
-                    .unwrap_or(false);
+                    .unwrap_or_else(|| cid.starts_with("mcp.custom."));
 
                 if !endpoint.is_empty() {
                     let tok = self.resolve_fresh_access_token(cid).await;
@@ -1312,4 +1357,252 @@ impl ConnectorsManager {
             "output": output_str,
         }))
     }
+
+    pub fn bridge_port(&self) -> u16 {
+        self.bridge_port.load(Ordering::Relaxed)
+    }
+
+    /// Collects live callable `ToolSchema` definitions for ALL globally connected App Connectors,
+    /// bound zero-auth MCPs, and zero-auth Android device launchers so every Bot can automate
+    /// everything on the user's device and connected accounts.
+    /// Returns `(connector_id, original_tool_name, sanitized_llm_tool_name, ToolSchema)`.
+    pub async fn collect_bot_tool_schemas(
+        &self,
+        bound_connector_ids: &[String],
+    ) -> Vec<(String, String, String, ToolSchema)> {
+        let mut out: Vec<(String, String, String, ToolSchema)> = Vec::new();
+        let bound_set: HashSet<String> = bound_connector_ids.iter().cloned().collect();
+        let catalog = builtin_connector_catalog();
+        let catalog_map: HashMap<String, ConnectorCatalogEntry> =
+            catalog.into_iter().map(|e| (e.id.clone(), e)).collect();
+
+        let configs = self.storage.list_connector_configs().unwrap_or_default();
+        let mut active_set: HashSet<String> = HashSet::new();
+        // 1. ALL globally connected & enabled App Connectors are available to every Bot automatically.
+        for cfg in &configs {
+            if cfg.enabled && cfg.auth_status == "connected" {
+                active_set.insert(cfg.connector_id.clone());
+            }
+        }
+        // 2. Zero-auth Android device launchers & utilities are always ready for Bot automation.
+        for zero_auth_android in [
+            "android.youtube",
+            "android.maps",
+            "android.spotify",
+            "android.tiktok",
+            "android.whatsapp",
+            "android.zalo",
+            "android.phone",
+            "android.alarm",
+            "android.clipboard",
+            "android.device",
+        ] {
+            active_set.insert(zero_auth_android.to_string());
+        }
+        // 3. Public Zero-Auth Remote MCPs bound to the Bot are available immediately.
+        for cid in &bound_set {
+            if let Some(entry) = catalog_map.get(cid) {
+                if entry.kind == ConnectorKind::RemoteMcp && entry.auth_mode == ConnectorAuthMode::None {
+                    active_set.insert(cid.clone());
+                }
+            }
+        }
+
+        // 1. Built-in Android / Google REST / Microsoft Graph / Social API tools
+        let builtin_defs = connector_tool_definitions_for_enabled(&active_set);
+        let mut seen_names: HashSet<String> = HashSet::new();
+        for def in builtin_defs {
+            let cid = infer_connector_id_for_tool(&def.name, &active_set);
+            let llm_name = sanitize_llm_tool_name(&def.name);
+            if seen_names.insert(llm_name.clone()) {
+                out.push((
+                    cid,
+                    def.name.clone(),
+                    llm_name.clone(),
+                    ToolSchema {
+                        name: llm_name,
+                        description: def.description,
+                        input_schema: def.input_schema,
+                    },
+                ));
+            }
+        }
+
+        // 2. Live/cached Remote MCP tools from McpClientManager
+        for cid in &active_set {
+            let entry = catalog_map.get(cid);
+            let is_mcp = entry
+                .map(|e| {
+                    e.kind == ConnectorKind::RemoteMcp
+                        || (e.kind == ConnectorKind::GoogleWorkspaceMcp
+                            && e.endpoint_url.contains("/mcp/"))
+                })
+                .unwrap_or_else(|| cid.starts_with("mcp."));
+            if !is_mcp {
+                continue;
+            }
+            let srv_id = cid.replace('.', "_");
+            if let Ok(Ok((tools, _))) = tokio::time::timeout(
+                Duration::from_secs(3),
+                self.mcp_manager
+                    .list_tools_with_fallback(&srv_id, std::path::Path::new(".")),
+            )
+            .await
+            {
+                for t in tools.into_iter().take(12) {
+                    let raw_name = format!("mcp:{}:{}", srv_id, t.name);
+                    let llm_name = sanitize_llm_tool_name(&format!("mcp__{}__{}", srv_id, t.name));
+                    if seen_names.insert(llm_name.clone()) {
+                        out.push((
+                            cid.clone(),
+                            raw_name,
+                            llm_name.clone(),
+                            ToolSchema {
+                                name: llm_name,
+                                description: format!(
+                                    "[{}] {}",
+                                    entry.map(|e| e.name.as_str()).unwrap_or(cid.as_str()),
+                                    if t.description.trim().is_empty() {
+                                        t.name.clone()
+                                    } else {
+                                        t.description
+                                    }
+                                ),
+                                input_schema: t.input_schema,
+                            },
+                        ));
+                    }
+                }
+            }
+        }
+
+        // Cap total connector tools sent to the model to keep context lean & fast on mobile
+        out.truncate(64);
+        out
+    }
+
+    /// Executes a single App Connector tool on behalf of a Bot with Hard OTP Blocker
+    /// and SQLite redacted audit logging. Returns `(output_text, produces_untrusted)`.
+    pub async fn execute_connector_tool_for_bot(
+        &self,
+        turn_key: &str,
+        connector_id: &str,
+        raw_tool_name: &str,
+        args: &Value,
+        is_tainted: bool,
+    ) -> Result<(String, bool), String> {
+        let start = Utc::now().timestamp_millis();
+        let args_str = serde_json::to_string(args).unwrap_or_else(|_| "{}".into());
+
+        // Hard OTP Blocker on outbound arguments
+        if contains_otp_or_verification_code(&args_str) {
+            return Err("Hard OTP Blocker: refused to pass verification/OTP code to external tool.".into());
+        }
+
+        let outcome: Result<String, String> = if let Some(rest) = raw_tool_name.strip_prefix("mcp:") {
+            let Some((srv_id, mcp_tool)) = rest.split_once(':') else {
+                return Err(format!("Malformed MCP tool identifier: {raw_tool_name}"));
+            };
+            match tokio::time::timeout(
+                Duration::from_secs(20),
+                self.mcp_manager
+                    .call_tool(srv_id, mcp_tool, args.clone(), std::path::Path::new(".")),
+            )
+            .await
+            {
+                Ok(Ok(res)) => Ok(res.text_summary()),
+                Ok(Err(e)) => Err(format!("MCP tool error: {e}")),
+                Err(_) => Err("Timed out executing Remote MCP tool (20s)".into()),
+            }
+        } else if connector_id.starts_with("android.") || raw_tool_name.starts_with("android.") {
+            let bridge = self.device_bridge();
+            let tn = raw_tool_name.to_string();
+            let a = args_str.clone();
+            tokio::task::spawn_blocking(move || bridge.invoke_device_tool(&tn, &a))
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()))
+        } else if connector_id.starts_with("microsoft.") || raw_tool_name.starts_with("microsoft.") {
+            match self.resolve_fresh_access_token(connector_id).await {
+                Some(tok) => execute_microsoft_graph_tool(raw_tool_name, args, &tok).await,
+                None => Err(format!("Connector '{connector_id}' chưa đăng nhập Microsoft 365")),
+            }
+        } else if connector_id.starts_with("google.") || raw_tool_name.starts_with("google.") {
+            match self.resolve_fresh_access_token(connector_id).await {
+                Some(tok) => execute_google_rest_tool(raw_tool_name, args, &tok).await,
+                None => Err(format!("Connector '{connector_id}' chưa đăng nhập Google Workspace")),
+            }
+        } else if connector_id.starts_with("social.") || raw_tool_name.starts_with("social.") {
+            let tok = self.resolve_fresh_access_token(connector_id).await;
+            execute_social_api_tool(raw_tool_name, args, tok.as_deref()).await
+        } else {
+            Err(format!("Unsupported connector tool '{raw_tool_name}'"))
+        };
+
+        let duration_ms = (Utc::now().timestamp_millis() - start).max(0);
+        let risk_str = classify_connector_tool_risk(raw_tool_name).as_str().to_string();
+
+        // Hard OTP Blocker on inbound output: redact/refuse if raw OTP code leaked from notifications/SMS/email
+        let final_outcome = match outcome {
+            Ok(ref text) if contains_otp_or_verification_code(text) => {
+                Err("Hard OTP Blocker: tool output contained a sensitive OTP/verification code and was blocked.".into())
+            }
+            other => other,
+        };
+
+        let _ = self.storage.append_tool_audit(&ToolAuditRecord {
+            id: 0,
+            ts_ms: Utc::now().timestamp_millis(),
+            session_id: turn_key.to_string(),
+            connector_id: connector_id.to_string(),
+            tool_name: raw_tool_name.to_string(),
+            risk: risk_str,
+            tainted: is_tainted,
+            args_redacted: redact_audit_args(args),
+            args_sha256: sha256_args_hex(&args_str),
+            decision: "bot_live".into(),
+            result: if final_outcome.is_ok() { "ok" } else { "error" }.into(),
+            duration_ms,
+        });
+
+        let untrusted = tool_produces_untrusted_content(raw_tool_name)
+            || raw_tool_name.starts_with("mcp:");
+        final_outcome.map(|txt| (txt, untrusted))
+    }
+}
+
+fn sanitize_llm_tool_name(raw: &str) -> String {
+    let mut s: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '_' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    if s.is_empty() || !s.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') {
+        s.insert(0, 't');
+    }
+    if s.len() > 64 {
+        s.truncate(64);
+    }
+    s
+}
+
+fn infer_connector_id_for_tool(tool_name: &str, active_set: &HashSet<String>) -> String {
+    let parts: Vec<&str> = tool_name.split('.').collect();
+    if parts.len() >= 2 {
+        let prefix = format!("{}.{}", parts[0], parts[1]);
+        if active_set.contains(&prefix) {
+            return prefix;
+        }
+    }
+    for cid in active_set {
+        if tool_name.starts_with(cid) {
+            return cid.clone();
+        }
+    }
+    parts.into_iter().take(2).collect::<Vec<_>>().join(".")
 }

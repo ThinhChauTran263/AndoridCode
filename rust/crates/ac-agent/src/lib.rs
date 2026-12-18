@@ -20,6 +20,7 @@ pub mod plugins;
 pub mod ported_engines;
 pub mod project_rules;
 pub mod recovery;
+pub mod remote_jobs;
 pub mod skills;
 pub mod subagents;
 pub mod tools_dispatch;
@@ -1038,7 +1039,7 @@ pub struct SessionConfig {
 #[derive(Clone, Default)]
 pub struct ConnectorRuntimeBridges {
     pub device_bridge: Option<Arc<dyn ac_tools::DeviceBridge>>,
-    pub token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    pub token_resolver: Option<crate::tools_dispatch::ConnectorTokenResolver>,
 }
 
 impl std::fmt::Debug for ConnectorRuntimeBridges {
@@ -1521,6 +1522,8 @@ pub struct SessionActor {
     prompt_marks: Vec<Option<usize>>,
     /// Frozen per-session start context so prompt-caching prefixes are NEVER busted mid-session.
     frozen_repo_map: String,
+    /// True until the remote (no `LOCAL_FS`) start-of-session repo map has been read via WorkspaceFs.
+    frozen_repo_map_pending: bool,
     frozen_env_block: String,
     /// Compact-boundary-aware rewind timeline and checkpoint history cut points.
     rewind_items: Vec<ported_engines::RewindItem>,
@@ -1658,7 +1661,14 @@ impl SessionActor {
         .with_connector_bridges(connectors.device_bridge, connectors.token_resolver);
 
         // Freeze start-of-session repo_map and env_block once to preserve prompt caches
-        let frozen_repo_map = build_repo_map(&cfg.workspace_root, 700, 32).rendered;
+        // P2-03 lát 3: a workspace without LOCAL_FS has no local tree to walk; its map is read via
+        // WorkspaceFs once, before the first prompt is composed (`handle_inbox_item`).
+        let frozen_repo_map_pending = dispatcher.uses_remote_workspace_fs();
+        let frozen_repo_map = if frozen_repo_map_pending {
+            String::new()
+        } else {
+            build_repo_map(&cfg.workspace_root, 700, 32).rendered
+        };
         let (frozen_env_block, _) = dispatcher.env_distiller.render_block();
 
         let handle_crew = dispatcher.crew.clone();
@@ -1700,6 +1710,7 @@ impl SessionActor {
             history: Vec::new(),
             prompt_marks: Vec::new(),
             frozen_repo_map,
+            frozen_repo_map_pending,
             frozen_env_block,
             rewind_items: Vec::new(),
             checkpoint_history_cuts: BTreeMap::new(),
@@ -1809,6 +1820,7 @@ impl SessionActor {
                         Some(SubmissionOp::CancelTurn) => {
                             self.inbox.clear();
                             let _ = self.dispatcher.job_registry.kill_all();
+                            let _ = self.dispatcher.kill_all_remote_jobs().await;
                             self.emitter.emit_state("cancel", SessionState::Cancelled);
                             self.emitter.emit_state("cancel", SessionState::Idle);
                         }
@@ -1853,6 +1865,7 @@ impl SessionActor {
                         }
                         Some(SubmissionOp::Shutdown) | None => {
                             let _ = self.dispatcher.job_registry.kill_all();
+                            let _ = self.dispatcher.kill_all_remote_jobs().await;
                             self.fold_session_economizer().await;
                             break;
                         }
@@ -1980,12 +1993,7 @@ impl SessionActor {
                 }
             }
             for cp_id in to_rollback.into_iter().rev() {
-                if self
-                    .dispatcher
-                    .checkpoint_store
-                    .rollback(&cp_id, &self.cfg.workspace_root)
-                    .is_ok()
-                {
+                if self.dispatcher.checkpoint_rollback(&cp_id).await.is_ok() {
                     let _ = self
                         .emitter
                         .storage
@@ -2149,6 +2157,10 @@ impl SessionActor {
 
     async fn handle_inbox_item(&mut self, item: InboxItem) {
         let turn_id = Uuid::now_v7().to_string();
+        if self.frozen_repo_map_pending {
+            self.frozen_repo_map_pending = false;
+            self.frozen_repo_map = self.dispatcher.workspace_repo_map(700, 32).await.rendered;
+        }
         if let Some(ref model) = item.model_override {
             if !model.trim().is_empty() {
                 self.cfg.model = model.trim().to_string();
@@ -2355,7 +2367,9 @@ impl SessionActor {
                         guard.clear();
                     }
                     // Refresh frozen per-session start context cleanly for the new session
-                    self.frozen_repo_map = build_repo_map(&self.cfg.workspace_root, 700, 32).rendered;
+                    self.frozen_repo_map =
+                        self.dispatcher.workspace_repo_map(700, 32).await.rendered;
+                    self.frozen_repo_map_pending = false;
                     let (env_block, _) = self.dispatcher.env_distiller.render_block();
                     self.frozen_env_block = env_block;
                     self.emit_final_assistant_text(&turn_id, "Cleared active conversation context.");
@@ -2384,11 +2398,8 @@ impl SessionActor {
                         }
                         _ => ported_engines::RewindScope::Both,
                     };
-                    let checkpoint_available = self
-                        .dispatcher
-                        .checkpoint_store
-                        .diff_against_workspace(&cp_id, &self.cfg.workspace_root)
-                        .is_ok();
+                    let checkpoint_available =
+                        self.dispatcher.checkpoint_diff(&cp_id).await.is_ok();
 
                     let cut_info = self.checkpoint_history_cuts.get(&cp_id).cloned();
                     let mut files_restored = 0usize;
@@ -2418,11 +2429,7 @@ impl SessionActor {
                                 );
                                 let mut file_err: Option<String> = None;
                                 if wants_files && checkpoint_available {
-                                    match self
-                                        .dispatcher
-                                        .checkpoint_store
-                                        .rollback(&cp_id, &self.cfg.workspace_root)
-                                    {
+                                    match self.dispatcher.checkpoint_rollback(&cp_id).await {
                                         Ok(n) => {
                                             files_restored = n as usize;
                                             let _ = self
@@ -2477,11 +2484,7 @@ impl SessionActor {
                                 }
                             }
                             ported_engines::RewindStrategy::FileOnly => {
-                                match self
-                                    .dispatcher
-                                    .checkpoint_store
-                                    .rollback(&cp_id, &self.cfg.workspace_root)
-                                {
+                                match self.dispatcher.checkpoint_rollback(&cp_id).await {
                                     Ok(n) => {
                                         files_restored = n as usize;
                                         let _ = self
@@ -2508,11 +2511,7 @@ impl SessionActor {
                         }
                     } else {
                         strategy_label = "file_only".to_string();
-                        match self
-                            .dispatcher
-                            .checkpoint_store
-                            .rollback(&cp_id, &self.cfg.workspace_root)
-                        {
+                        match self.dispatcher.checkpoint_rollback(&cp_id).await {
                             Ok(n) => {
                                 files_restored = n as usize;
                                 let _ = self
@@ -2908,7 +2907,11 @@ impl SessionActor {
                     return;
                 }
                 SlashCommandAction::Undo { target_id } => {
-                    let msg = match self.dispatcher.stage_revert_undo(target_id.as_deref(), true) {
+                    let msg = match self
+                        .dispatcher
+                        .stage_revert_undo(target_id.as_deref(), true)
+                        .await
+                    {
                         Ok((summary, _)) => summary,
                         Err(err) => err,
                     };
@@ -2917,7 +2920,7 @@ impl SessionActor {
                     return;
                 }
                 SlashCommandAction::Redo => {
-                    let msg = match self.dispatcher.clear_revert_redo() {
+                    let msg = match self.dispatcher.clear_revert_redo().await {
                         Ok((summary, _)) => summary,
                         Err(err) => err,
                     };
@@ -4112,7 +4115,7 @@ impl SessionActor {
         let mut step = 0usize;
         while step < max_steps {
             if cancel.is_cancelled() {
-                self.dispatcher.finalize_turn_checkpoint(turn_id);
+                self.dispatcher.finalize_turn_checkpoint(turn_id).await;
                 if manages_cancel {
                     self.emitter.emit_state(turn_id, SessionState::Cancelled);
                     self.emitter.emit_state(turn_id, SessionState::Idle);
@@ -4288,7 +4291,8 @@ impl SessionActor {
                         self.dispatcher.turn_aborted = true;
                         let _ = self.dispatcher.record_turn_envelope();
                         self.dispatcher.persist_economizer_state();
-                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await
+                        {
                             self.checkpoint_history_cuts.insert(
                                 cp_id.clone(),
                                 (
@@ -4317,7 +4321,8 @@ impl SessionActor {
                         self.dispatcher.turn_had_fatal_error = true;
                         let _ = self.dispatcher.record_turn_envelope();
                         self.dispatcher.persist_economizer_state();
-                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+                        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await
+                        {
                             self.checkpoint_history_cuts.insert(
                                 cp_id.clone(),
                                 (
@@ -4724,11 +4729,11 @@ impl SessionActor {
             id: turn_id.to_string(),
             compact_boundary_id: None,
         });
-        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id) {
+        if let Some(cp_id) = self.dispatcher.finalize_turn_checkpoint(turn_id).await {
             let changed_files: Vec<String> = self
                 .dispatcher
-                .checkpoint_store
-                .diff_against_workspace(&cp_id, &self.cfg.workspace_root)
+                .checkpoint_diff(&cp_id)
+                .await
                 .map(|r| r.files.into_iter().map(|f| f.relative_path).collect())
                 .unwrap_or_default();
             self.dispatcher.record_revert_entry(
@@ -4982,7 +4987,7 @@ impl SessionActor {
                     }
                 }
                 "repo" => {
-                    let map = build_repo_map(&self.cfg.workspace_root, 1500, 60);
+                    let map = self.dispatcher.workspace_repo_map(1500, 60).await;
                     if !map.rendered.is_empty() {
                         sections.push(map.rendered);
                     }

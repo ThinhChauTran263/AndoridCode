@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.10s
+     Running tests\p2_09_runtime_settings_tests.rs (target\debug\build\ac-daemon/9780484c838c011a\out\p2_09_runtime_settings_tests-9780484c838c011a.exe)
+
+running 5 tests
+test play_flavor_never_lists_proot_local_pack_or_termux ... ok
+test runtime_status_exposes_supervisor_thresholds ... ok
+test sideload_reports_real_status_proot_unavailable_avf_matches_backend ... ok
+test storage_clear_only_removes_esm_cache ... ok
+test storage_usage_measures_real_directories ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+

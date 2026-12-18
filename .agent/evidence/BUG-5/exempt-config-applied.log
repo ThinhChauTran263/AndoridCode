@@ -1,0 +1,15 @@
+syntax_ok
+hup_exit=0
+persourcepenaltyexemptlist 172.17.0.0/16
+maxstartups 10:30:100
+persourcemaxstartups none
+persourcepenalties crash:90.000000 authfail:5.000000 noauth:1.000000 invaliduser:5.000000 grace-exceeded:10.000000 refus
+--- /config/sshd/sshd_config.orig
++++ /config/sshd/sshd_config
+@@ -121,3 +121,6 @@
+ #	AllowTcpForwarding no
+ #	PermitTTY no
+ #	ForceCommand cvs server
++
++# test-only (BUG-5/D-022): loopback/docker-gateway test client probes host keys without auth (TOFU); exempt it from PerSourcePenalties. Evidence: srclimit_penalise log lines.
++PerSourcePenaltyExemptList 172.17.0.0/16

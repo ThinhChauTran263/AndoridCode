@@ -1,0 +1,546 @@
+/*
+ * Expressive GPU-Composited Mascot Motion System
+ * Combines:
+ * - KiroCrew 0.16.0 nested hardware-composited motion (`fit > sway > bob > sq`, SWAY_TEMPO=1.85)
+ * - `AndroidCode-Bot-Bieu-cam.html` 9 canonical faces + 28 clip dynamics (happy bounce, speaking
+ *   rhythm, listening lean, searching radar + scan, blocked attention wiggle, confused tilt,
+ *   spin/bounce/nod pokes, drowsy nod, sleeping dim)
+ * - Strictly GPU-composited (`transform`, `opacity` only) with lossless reduced-motion fallback.
+ */
+
+/* Adaptive Obsidian contrast so black (#111114) mascots stay razor-sharp in BOTH Light and Dark mode */
+:root {
+  --bot-obsidian-fill: #111114;
+  --bot-obsidian-stroke: none;
+}
+
+.dark {
+  --bot-obsidian-fill: #27272e;
+  --bot-obsidian-stroke: rgba(255, 255, 255, 0.24);
+}
+
+.bot-mascot-stage {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bot-mascot-playful {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bot-mascot-layer {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bot-mascot-fit {
+  transform: translateY(calc(var(--bot-fit-drop, 0) * 1%)) scale(var(--bot-fit-scale, 1));
+  transform-origin: 50% 50%;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bot-mascot-sway {
+  transform-origin: 50% 51.67%;
+}
+
+.bot-mascot-bob {
+  /* Avoid pre-promoting nested SVGs with `will-change: transform` so Chromium WebView
+     always rasterizes Bot vectors at full native 3x hardware DPI instead of blurry 1x layers. */
+}
+
+.bot-mascot-sq {
+  position: relative;
+  transform-origin: 50% 82.08%;
+}
+
+/* Eye overlay stacks pixel-for-pixel on top of the body inside .bot-mascot-sq */
+.bot-mascot-eyes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bot-mascot-look {
+  transition: transform 280ms cubic-bezier(0.4, 0.06, 0.18, 1);
+}
+
+.bot-mascot-blink {
+  transform-origin: calc(var(--bot-eye-x, 50) * 1%) calc(var(--bot-eye-y, 48) * 1%);
+}
+
+/* ── Continuous organic rhythms (idle = subtle, working = full) ─────────── */
+.bot-anim-ambient .bot-mascot-sway {
+  animation: bot-sway var(--bot-sway-secs, 4.44s) ease-in-out infinite;
+  animation-delay: var(--bot-delay-sway, 0s);
+}
+
+.bot-anim-ambient .bot-mascot-bob {
+  animation: bot-bob var(--bot-secs, 2.4s) ease-in-out infinite;
+  animation-delay: var(--bot-delay-bob, 0s);
+}
+
+.bot-anim-ambient .bot-mascot-sq {
+  animation: bot-sq var(--bot-secs, 2.4s) ease-in-out infinite;
+  animation-delay: var(--bot-delay-bob, 0s);
+}
+
+.bot-anim-eyes .bot-mascot-look {
+  animation: bot-look 4.4s ease-in-out infinite;
+  animation-delay: var(--bot-delay-look, 0s);
+}
+
+.bot-anim-eyes .bot-mascot-blink {
+  animation: bot-blink 2.8s infinite;
+  animation-delay: var(--bot-delay-blink, 0s);
+}
+
+/* Searching / thinking dart eyes */
+.bot-anim-dart .bot-mascot-look {
+  animation: bot-dart 2.1s ease-in-out infinite;
+  animation-delay: var(--bot-delay-look, 0s);
+}
+
+.bot-anim-dart .bot-mascot-blink {
+  animation: bot-blink 3.1s infinite;
+  animation-delay: var(--bot-delay-blink, 0s);
+}
+
+/* Horizontal scanning eyes while searching web / reading */
+.bot-anim-scan .bot-mascot-look {
+  animation: bot-scan 1.35s ease-in-out infinite alternate;
+}
+
+/* ── Expressive state clips (Bieu-cam + KiroCrew) ───────────────────────── */
+.bot-react-ponder {
+  animation: bot-kg-ponder 700ms ease-in-out infinite;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.bot-react-celebrate {
+  animation: bot-kg-celebrate 920ms cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+
+.bot-react-speaking {
+  animation: bot-speaking-cadence 1.05s cubic-bezier(0.34, 1.35, 0.64, 1) infinite;
+  transform-origin: 50% 84%;
+  will-change: transform;
+}
+
+.bot-react-listening {
+  animation: bot-listening-breathe 2.2s ease-in-out infinite;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+
+.bot-react-connecting {
+  animation: bot-connecting-pulse 0.85s ease-in-out infinite;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+
+.bot-react-blocked {
+  animation: bot-blocked-wiggle 1.15s ease-in-out infinite;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+
+.bot-react-drowsy {
+  animation: bot-drowsy-nod 2.8s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+.bot-react-curious {
+  animation: bot-kg-curious 2000ms cubic-bezier(0.2, 0.85, 0.3, 1) both;
+  transform-origin: 50% 62%;
+  will-change: transform;
+}
+
+.bot-react-error {
+  animation: bot-kg-error 800ms ease-in-out both;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+
+.bot-react-spin {
+  animation: bot-poke-spin 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
+.bot-react-correct {
+  animation: bot-kg-correct 760ms ease-in-out both;
+  transform-origin: 50% 60%;
+  will-change: transform;
+}
+
+/* Active working/thinking GPU aura ring */
+.bot-mascot-aura {
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: bot-aura-pulse 1.55s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Radar concentric wave for searching state (Bieu-cam morph: radar) */
+.bot-mascot-radar {
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: bot-radar-wave 1.5s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.bot-mascot-radar-2 {
+  animation-delay: 0.75s;
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────────────── */
+@keyframes bot-sway {
+  0%,
+  100% {
+    transform: rotate(var(--bot-sway-from, -1.6deg));
+  }
+  50% {
+    transform: rotate(var(--bot-sway-to, 1.6deg));
+  }
+}
+
+@keyframes bot-bob {
+  0%,
+  100% {
+    transform: translateY(calc(var(--bot-sink, 0.42) * 1%));
+  }
+  50% {
+    transform: translateY(calc(var(--bot-rise, -1.17) * 1%));
+  }
+}
+
+@keyframes bot-sq {
+  0%,
+  100% {
+    transform: scale(var(--bot-stretch-x, 1.02), var(--bot-stretch-y, 0.98));
+  }
+  50% {
+    transform: scale(var(--bot-squash-x, 0.99), var(--bot-squash-y, 1.02));
+  }
+}
+
+/* Pause center -> glance right -> glance left -> center */
+@keyframes bot-look {
+  0%,
+  26%,
+  100% {
+    transform: translateX(0);
+  }
+  34%,
+  50% {
+    transform: translateX(3.2%);
+  }
+  60%,
+  84% {
+    transform: translateX(-2.8%);
+  }
+}
+
+/* Lively natural double-blink */
+@keyframes bot-blink {
+  0%,
+  80%,
+  88%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  84%,
+  92% {
+    transform: scaleY(0.06);
+  }
+}
+
+/* Curious scanning glance while thinking */
+@keyframes bot-dart {
+  0%,
+  18%,
+  100% {
+    transform: translate(0, 0);
+  }
+  24%,
+  42% {
+    transform: translate(3.2%, -1.8%);
+  }
+  48%,
+  66% {
+    transform: translate(-2.8%, 1.0%);
+  }
+  72%,
+  88% {
+    transform: translate(1.2%, -2.0%);
+  }
+}
+
+/* Horizontal radar scan while searching/reading */
+@keyframes bot-scan {
+  0% {
+    transform: translateX(-4.5%);
+  }
+  100% {
+    transform: translateX(4.5%);
+  }
+}
+
+/* Ponder lift while thinking */
+@keyframes bot-kg-ponder {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  21% {
+    transform: translateY(-6.5%) scale(1.01, 0.989);
+  }
+  36% {
+    transform: translateY(-7.8%) scale(1.029, 0.982);
+  }
+  57% {
+    transform: translateY(-6.2%) scale(1.038, 0.975);
+  }
+  71% {
+    transform: translateY(-4.6%) scale(1.033, 0.979);
+  }
+  86% {
+    transform: translateY(-2.2%) scale(1.014, 0.986);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Joyful bounce while speaking in Voice Call */
+@keyframes bot-speaking-cadence {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  22% {
+    transform: translateY(-5.5%) scale(0.96, 1.05) rotate(-2deg);
+  }
+  48% {
+    transform: translateY(1%) scale(1.05, 0.95) rotate(1.5deg);
+  }
+  72% {
+    transform: translateY(-3.5%) scale(0.98, 1.03) rotate(2deg);
+  }
+}
+
+/* Attentive calm breathe while listening */
+@keyframes bot-listening-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.045, 0.975) rotate(1.8deg);
+  }
+}
+
+/* Connecting anticipation bounce */
+@keyframes bot-connecting-pulse {
+  0%,
+  100% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+/* Blocked / Needs your input attention wiggle */
+@keyframes bot-blocked-wiggle {
+  0%,
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+  20% {
+    transform: rotate(-7deg) translateX(-2%);
+  }
+  40% {
+    transform: rotate(7deg) translateX(2%);
+  }
+  60% {
+    transform: rotate(-4deg) translateX(-1%);
+  }
+  80% {
+    transform: rotate(3deg) translateX(1%);
+  }
+}
+
+/* Drowsy gentle sway nod (Blocked_C) */
+@keyframes bot-drowsy-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(4%) rotate(3deg);
+  }
+}
+
+/* Celebrate take-off squash -> hop -> landing squash -> settle (Done_A/B) */
+@keyframes bot-kg-celebrate {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  12% {
+    transform: translateY(0) scale(1.09, 0.87);
+  }
+  38% {
+    transform: translateY(calc(-1 * var(--bot-hop, 14px))) scale(0.93, 1.1);
+  }
+  58% {
+    transform: translateY(0) scale(1.08, 0.88);
+  }
+  74% {
+    transform: translateY(calc(-0.42 * var(--bot-hop, 14px))) scale(0.98, 1.02);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Curious head-cock */
+@keyframes bot-kg-curious {
+  0% {
+    transform: rotate(0deg) scale(1, 1) translateY(0);
+  }
+  6% {
+    transform: rotate(4deg) scale(1.05, 0.95) translateY(2%);
+  }
+  15% {
+    transform: rotate(-16deg) scale(0.92, 1.06) translateY(-5%);
+  }
+  21% {
+    transform: rotate(-11deg) scale(1.02, 0.99) translateY(-2%);
+  }
+  27% {
+    transform: rotate(-14deg) scale(1, 1) translateY(-4%);
+  }
+  70% {
+    transform: rotate(-12deg) scale(1, 1) translateY(-3%);
+  }
+  91% {
+    transform: rotate(3deg) scale(1.04, 0.96) translateY(1%);
+  }
+  100% {
+    transform: rotate(0deg) scale(1, 1) translateY(0);
+  }
+}
+
+/* Damped error shake */
+@keyframes bot-kg-error {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  12% {
+    transform: rotate(-9deg);
+  }
+  26% {
+    transform: rotate(8deg);
+  }
+  40% {
+    transform: rotate(-7deg);
+  }
+  54% {
+    transform: rotate(6deg);
+  }
+  68% {
+    transform: rotate(-4deg);
+  }
+  84% {
+    transform: rotate(2deg);
+  }
+}
+
+/* 360-degree celebratory spin poke (Bieu-cam poke: spin) */
+@keyframes bot-poke-spin {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  40% {
+    transform: rotate(195deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+/* Double approving nod */
+@keyframes bot-kg-correct {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateY(5%) rotate(3deg);
+  }
+  40% {
+    transform: translateY(0) rotate(0deg);
+  }
+  60% {
+    transform: translateY(5%) rotate(3deg);
+  }
+  80% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes bot-aura-pulse {
+  0%,
+  100% {
+    transform: scale(0.95);
+    opacity: 0.44;
+  }
+  50% {
+    transform: scale(1.14);
+    opacity: 0.06;
+  }
+}
+
+@keyframes bot-radar-wave {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
+/* Lossless reduced-motion fallback */
+@media (prefers-reduced-motion: reduce) {
+  .bot-mascot-stage *,
+  .bot-mascot-aura,
+  .bot-mascot-radar {
+    animation: none !important;
+  }
+  .bot-mascot-fit {
+    transform: none !important;
+  }
+}

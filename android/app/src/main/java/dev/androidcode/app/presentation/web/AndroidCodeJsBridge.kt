@@ -4,7 +4,10 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.webkit.JavascriptInterface
+import org.json.JSONArray
+import org.json.JSONObject
 import dev.androidcode.app.core.AutomationWorkScheduler
 import dev.androidcode.app.data.preferences.AppThemeMode
 import dev.androidcode.app.domain.security.SecretMasker
@@ -331,6 +334,12 @@ interface AndroidCodeBridgeHost {
     fun onOpenExternal(url: String)
     fun onOpenNativeTerminal(workspacePath: String?, initialCommand: String?)
     fun onOpenNativePreview(url: String?)
+    fun onOpenNativePreviewWithVault(url: String?, vaultJson: String?) {
+        onOpenNativePreview(url)
+    }
+    /** P2-09: open native Settings -> Runtime Environments / Storage. */
+    fun onOpenRuntimeEnvironments() {}
+    fun onOpenStorageSettings() {}
     fun onOpenFileInBrowser(filePath: String): Boolean = false
     fun onOpenLocalFile(filePath: String, mimeType: String?): Boolean = false
     fun onOpenInFileManager(path: String, callbackId: String?) {}
@@ -339,8 +348,23 @@ interface AndroidCodeBridgeHost {
     fun onImportWorkspaceSaf()
     fun onExportWorkspaceSaf(workspacePath: String?)
     fun onVoiceInput(callbackId: String, locale: String?)
+    fun onStopVoiceInput() {}
     fun onSpeakText(text: String, locale: String?)
+    fun onSpeakText(text: String, locale: String?, speechRate: Float) {
+        onSpeakText(text, locale)
+    }
+    fun onSpeakTextWithOptions(
+        text: String,
+        locale: String?,
+        speechRate: Float,
+        pitch: Float,
+        voiceHint: String?,
+        utteranceId: String?,
+    ) {
+        onSpeakText(text, locale, speechRate)
+    }
     fun onStopSpeaking()
+    fun onGetTtsVoicesJson(): String = "[]"
     fun onCopyClipboard(text: String): Boolean
     fun onReadClipboard(): String?
     fun onNotifyReady()
@@ -362,36 +386,70 @@ interface AndroidCodeBridgeHost {
     fun onOpenOAuthCustomTab(url: String): Boolean = false
     fun onRequestAndroidPermissions(permissions: Array<String>, callbackId: String) {}
     fun onOpenSystemSettings(kind: String): Boolean = false
+    fun onGetVaultHardwareSecurityJson(): String =
+        "{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"securityLevel\":\"Software\",\"isHardwareBacked\":false,\"summary\":\"Software-backed Keystore (AES-256-GCM)\"}"
+    fun onAuthenticateVaultBiometric(title: String, subtitle: String, callbackId: String) {}
+    fun onRequestVaultPolicyChange(patchJson: String, title: String, subtitle: String, callbackId: String) {}
+    fun onToggleRawEgressVpnDebug(start: Boolean, allowedHostsCsv: String, durationMs: Long): String =
+        "{\"ok\":false,\"error\":\"disabled_in_release\"}"
 }
 
 /**
  * Lifecycle-safe wrapper around Android's native [TextToSpeech] engine powering read-aloud TTS
  * from the embedded ZCode WebView (`window.AndroidCodeBridge.speakText` / `stopSpeaking`).
  */
-class AndroidTtsController(private val appContext: Context) {
+class AndroidTtsController(
+    private val appContext: Context,
+    private val onUtteranceEvent: ((event: String, utteranceId: String) -> Unit)? = null,
+) {
+
+    private data class PendingSpeech(
+        val text: String,
+        val localeTag: String?,
+        val speechRate: Float,
+        val pitch: Float,
+        val voiceHint: String?,
+        val utteranceId: String,
+    )
 
     private val lock = Any()
     private var tts: TextToSpeech? = null
     private var ready: Boolean = false
     private var initializing: Boolean = false
-    private var pendingText: String? = null
-    private var pendingLocale: String? = null
+    private var pending: PendingSpeech? = null
 
-    fun speak(text: String, localeTag: String? = null) {
+    fun speak(
+        text: String,
+        localeTag: String? = null,
+        speechRate: Float = 1.0f,
+        pitch: Float = 1.0f,
+        voiceHint: String? = null,
+        utteranceId: String? = null,
+    ) {
         val cleaned = text.trim()
         if (cleaned.isEmpty()) return
         val maxLen = runCatching { TextToSpeech.getMaxSpeechInputLength() }.getOrDefault(3900)
             .coerceIn(200, 4000)
         val bounded = if (cleaned.length > maxLen) cleaned.take(maxLen) else cleaned
+        val clampedRate = speechRate.takeIf { it.isFinite() }?.coerceIn(0.5f, 2.0f) ?: 1.0f
+        val clampedPitch = pitch.takeIf { it.isFinite() }?.coerceIn(0.5f, 1.8f) ?: 1.0f
+        val resolvedId = utteranceId?.trim()?.takeIf { it.isNotEmpty() } ?: "ac_tts_${UUID.randomUUID()}"
+        val request = PendingSpeech(
+            text = bounded,
+            localeTag = localeTag,
+            speechRate = clampedRate,
+            pitch = clampedPitch,
+            voiceHint = voiceHint?.trim()?.takeIf { it.isNotEmpty() },
+            utteranceId = resolvedId,
+        )
 
         synchronized(lock) {
             val engine = tts
             if (engine != null && ready) {
-                speakInternal(engine, bounded, localeTag)
+                speakInternal(engine, request)
                 return
             }
-            pendingText = bounded
-            pendingLocale = localeTag
+            pending = request
             if (!initializing) {
                 initializing = true
                 runCatching {
@@ -400,43 +458,88 @@ class AndroidTtsController(private val appContext: Context) {
                             initializing = false
                             if (status == TextToSpeech.SUCCESS) {
                                 ready = true
-                                val queuedText = pendingText
-                                val queuedLocale = pendingLocale
-                                pendingText = null
-                                pendingLocale = null
                                 val activeEngine = tts
-                                if (activeEngine != null && !queuedText.isNullOrBlank()) {
-                                    speakInternal(activeEngine, queuedText, queuedLocale)
+                                activeEngine?.setOnUtteranceProgressListener(
+                                    object : UtteranceProgressListener() {
+                                        override fun onStart(id: String?) {
+                                            if (!id.isNullOrBlank()) {
+                                                onUtteranceEvent?.invoke("start", id)
+                                            }
+                                        }
+
+                                        override fun onDone(id: String?) {
+                                            if (!id.isNullOrBlank()) {
+                                                onUtteranceEvent?.invoke("done", id)
+                                            }
+                                        }
+
+                                        @Deprecated("Deprecated in Android API")
+                                        override fun onError(id: String?) {
+                                            if (!id.isNullOrBlank()) {
+                                                onUtteranceEvent?.invoke("error", id)
+                                            }
+                                        }
+
+                                        override fun onError(id: String?, errorCode: Int) {
+                                            if (!id.isNullOrBlank()) {
+                                                onUtteranceEvent?.invoke("error", id)
+                                            }
+                                        }
+                                    },
+                                )
+                                val queued = pending
+                                pending = null
+                                if (activeEngine != null && queued != null) {
+                                    speakInternal(activeEngine, queued)
                                 }
                             } else {
                                 ready = false
-                                pendingText = null
-                                pendingLocale = null
+                                val dropped = pending
+                                pending = null
+                                if (dropped != null) {
+                                    onUtteranceEvent?.invoke("error", dropped.utteranceId)
+                                }
                             }
                         }
                     }
                 }.onFailure {
                     initializing = false
                     ready = false
-                    pendingText = null
-                    pendingLocale = null
+                    val dropped = pending
+                    pending = null
+                    if (dropped != null) {
+                        onUtteranceEvent?.invoke("error", dropped.utteranceId)
+                    }
                 }
             }
         }
     }
 
+    fun listVoicesJson(): String {
+        val arr = JSONArray()
+        val engine = synchronized(lock) { if (ready) tts else null } ?: return "[]"
+        val voices = runCatching { engine.voices?.toList().orEmpty() }.getOrDefault(emptyList())
+        voices.sortedBy { it.name }.take(80).forEach { v ->
+            val obj = JSONObject()
+            obj.put("name", v.name)
+            obj.put("locale", v.locale?.toLanguageTag().orEmpty())
+            obj.put("quality", v.quality)
+            obj.put("networkRequired", v.isNetworkConnectionRequired)
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
     fun stop() {
         synchronized(lock) {
-            pendingText = null
-            pendingLocale = null
+            pending = null
             runCatching { tts?.stop() }
         }
     }
 
     fun shutdown() {
         synchronized(lock) {
-            pendingText = null
-            pendingLocale = null
+            pending = null
             ready = false
             initializing = false
             runCatching {
@@ -447,16 +550,119 @@ class AndroidTtsController(private val appContext: Context) {
         }
     }
 
-    private fun speakInternal(engine: TextToSpeech, text: String, localeTag: String?) {
-        runCatching {
-            if (!localeTag.isNullOrBlank()) {
-                val targetLocale = Locale.forLanguageTag(localeTag)
-                val avail = engine.isLanguageAvailable(targetLocale)
-                if (avail >= TextToSpeech.LANG_AVAILABLE) {
-                    engine.language = targetLocale
-                }
+    private fun detectAutoLocale(text: String): Locale {
+        var viMarks = 0
+        var cjk = 0
+        var jp = 0
+        var kr = 0
+        var arabic = 0
+        for (ch in text) {
+            val code = ch.code
+            when {
+                ch in "ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ" -> viMarks++
+                code in 0x3040..0x30FF -> jp++
+                code in 0xAC00..0xD7AF -> kr++
+                code in 0x4E00..0x9FFF -> cjk++
+                code in 0x0600..0x06FF -> arabic++
             }
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ac_tts_${UUID.randomUUID()}")
+        }
+        return when {
+            viMarks >= 2 -> Locale.forLanguageTag("vi-VN")
+            jp >= 2 -> Locale.JAPAN
+            kr >= 2 -> Locale.KOREA
+            cjk >= 3 -> Locale.SIMPLIFIED_CHINESE
+            arabic >= 3 -> Locale.forLanguageTag("ar-EG")
+            else -> Locale.US
+        }
+    }
+
+    private fun selectBestVoice(engine: TextToSpeech, targetLocale: Locale, voiceHint: String?) {
+        val voices = runCatching { engine.voices?.toList().orEmpty() }.getOrDefault(emptyList())
+        if (voices.isEmpty()) return
+
+        // 1. Direct match by Android voice name
+        if (!voiceHint.isNullOrBlank()) {
+            voices.firstOrNull { it.name.equals(voiceHint, ignoreCase = true) }?.let { exact ->
+                engine.voice = exact
+                return
+            }
+        }
+
+        // 2. Match voices in the requested language: prioritize highest neural/natural quality
+        //    (QUALITY_VERY_HIGH / QUALITY_HIGH / neural Wavenet voices) instead of legacy robotic voices,
+        //    and spread personas deterministically across genuinely distinct installed voices!
+        val lang = targetLocale.language
+        val candidates = voices
+            .filter { it.locale?.language.equals(lang, ignoreCase = true) }
+            .sortedWith(
+                compareByDescending<android.speech.tts.Voice> {
+                    it.locale?.country.equals(targetLocale.country, ignoreCase = true)
+                }.thenByDescending { it.quality }
+                    .thenByDescending { v ->
+                        val n = v.name.lowercase(Locale.ROOT)
+                        n.contains("-network") || n.contains("neural") || n.contains("wavenet")
+                    }
+                    .thenBy { it.name },
+            )
+        if (candidates.isEmpty()) return
+
+        val hint = voiceHint?.lowercase(Locale.ROOT).orEmpty()
+        val femalePool = candidates.filter { v ->
+            val n = v.name.lowercase(Locale.ROOT)
+            n.contains("female") ||
+                n.contains("-sfg") || n.contains("-tpf") || n.contains("-iog") ||
+                n.contains("-vdf") || n.contains("-tpc") || n.contains("-x-sfg") ||
+                n.contains("-x-iob") || n.contains("-x-iog") || n.contains("-x-tpc") ||
+                n.contains("-x-tpf") || n.contains("-x-gba") || n.contains("-x-gbc")
+        }
+        val malePool = candidates.filter { v ->
+            val n = v.name.lowercase(Locale.ROOT)
+            (n.contains("male") && !n.contains("female")) ||
+                n.contains("-iol") || n.contains("-tpd") || n.contains("-iom") ||
+                n.contains("-x-iol") || n.contains("-x-iom") || n.contains("-x-tpd") ||
+                n.contains("-x-gbb") || n.contains("-x-gbd")
+        }
+        val hashIdx = { pool: List<android.speech.tts.Voice> ->
+            val idx = (hint.hashCode() and 0x7FFFFFFF) % pool.size
+            pool[idx]
+        }
+        val chosen = when {
+            hint.contains("female") ->
+                if (femalePool.isNotEmpty()) hashIdx(femalePool) else hashIdx(candidates)
+            hint.contains("male") ->
+                if (malePool.isNotEmpty()) hashIdx(malePool) else hashIdx(candidates)
+            hint.isNotEmpty() -> hashIdx(candidates)
+            else -> candidates.first()
+        }
+        engine.voice = chosen
+    }
+
+    private fun speakInternal(
+        engine: TextToSpeech,
+        request: PendingSpeech,
+    ) {
+        runCatching {
+            val rawLocale = request.localeTag?.trim().orEmpty()
+            val targetLocale = when {
+                rawLocale.isEmpty() || rawLocale.equals("auto", ignoreCase = true) ->
+                    detectAutoLocale(request.text)
+                else -> Locale.forLanguageTag(rawLocale)
+            }
+            val avail = engine.isLanguageAvailable(targetLocale)
+            if (avail >= TextToSpeech.LANG_AVAILABLE) {
+                engine.language = targetLocale
+            } else {
+                engine.language = Locale.US
+            }
+            selectBestVoice(engine, targetLocale, request.voiceHint)
+            engine.setSpeechRate(request.speechRate.coerceIn(0.5f, 2.0f))
+            engine.setPitch(request.pitch.coerceIn(0.5f, 1.8f))
+            val result = engine.speak(request.text, TextToSpeech.QUEUE_FLUSH, null, request.utteranceId)
+            if (result != TextToSpeech.SUCCESS) {
+                onUtteranceEvent?.invoke("error", request.utteranceId)
+            }
+        }.onFailure {
+            onUtteranceEvent?.invoke("error", request.utteranceId)
         }
     }
 }
@@ -534,6 +740,52 @@ class AndroidCodeJsBridge(
     fun openNativePreview(url: String?) {
         val normalizedUrl = AndroidCodeBridgeSecurity.normalizeJsOptionalString(url)
         runOnMain { host.onOpenNativePreview(normalizedUrl) }
+    }
+
+    @JavascriptInterface
+    fun openNativePreviewWithVault(url: String?, vaultJson: String?) {
+        val normalizedUrl = AndroidCodeBridgeSecurity.normalizeJsOptionalString(url)
+        val normalizedVault = AndroidCodeBridgeSecurity.normalizeJsOptionalString(vaultJson)
+        runOnMain { host.onOpenNativePreviewWithVault(normalizedUrl, normalizedVault) }
+    }
+
+    /** V21.3 H2 (RT-31e): Returns current In-App Browser `{origin, documentId}` (no page content). */
+    @JavascriptInterface
+    fun getCurrentPreviewDocument(): String {
+        return dev.androidcode.app.presentation.preview.PreviewOtpHandoffHolder.getCurrentDocumentJson()
+    }
+
+    /**
+     * V21.3 H2 (RT-31a..e): Direct ephemeral OTP handoff from the trusted app UI WebView into
+     * the live In-App Browser WebView. Never logs, stores, or forwards the code to Rust/LLM;
+     * zeroizes the backing `CharArray` immediately in `finally`.
+     */
+    @JavascriptInterface
+    fun submitOtpHandoff(
+        expectedOrigin: String?,
+        expectedDocumentId: String?,
+        fieldLocator: String?,
+        otpCode: String?,
+    ): String {
+        val chars = (otpCode ?: "").trim().toCharArray()
+        return runSyncOnMain(defaultValue = """{"ok":false,"error":"bridge_timeout"}""") {
+            dev.androidcode.app.presentation.preview.PreviewOtpHandoffHolder.submitOtpHandoff(
+                expectedOrigin = expectedOrigin.orEmpty(),
+                expectedDocumentId = expectedDocumentId.orEmpty(),
+                fieldLocator = fieldLocator.orEmpty(),
+                rawCode = chars,
+            )
+        }
+    }
+
+    @JavascriptInterface
+    fun openRuntimeEnvironments() {
+        runOnMain { host.onOpenRuntimeEnvironments() }
+    }
+
+    @JavascriptInterface
+    fun openStorageSettings() {
+        runOnMain { host.onOpenStorageSettings() }
     }
 
     @JavascriptInterface
@@ -625,15 +877,58 @@ class AndroidCodeJsBridge(
     }
 
     @JavascriptInterface
+    fun stopVoiceInput() {
+        runOnMain { host.onStopVoiceInput() }
+    }
+
+    @JavascriptInterface
     fun speakText(text: String?) {
-        speakText(text, null)
+        speakText(text, null, 1.0f)
     }
 
     @JavascriptInterface
     fun speakText(text: String?, locale: String?) {
+        speakText(text, locale, 1.0f)
+    }
+
+    @JavascriptInterface
+    fun speakText(text: String?, locale: String?, speechRate: Float) {
         val normalizedText = AndroidCodeBridgeSecurity.normalizeJsOptionalString(text) ?: return
         val normalizedLocale = AndroidCodeBridgeSecurity.normalizeJsOptionalString(locale)
-        runOnMain { host.onSpeakText(normalizedText, normalizedLocale) }
+        val clampedRate = speechRate.takeIf { it.isFinite() }?.coerceIn(0.5f, 2.0f) ?: 1.0f
+        runOnMain { host.onSpeakText(normalizedText, normalizedLocale, clampedRate) }
+    }
+
+    @JavascriptInterface
+    fun speakTextWithOptions(
+        text: String?,
+        locale: String?,
+        speechRate: Float,
+        pitch: Float,
+        voiceHint: String?,
+        utteranceId: String?,
+    ) {
+        val normalizedText = AndroidCodeBridgeSecurity.normalizeJsOptionalString(text) ?: return
+        val normalizedLocale = AndroidCodeBridgeSecurity.normalizeJsOptionalString(locale)
+        val clampedRate = speechRate.takeIf { it.isFinite() }?.coerceIn(0.5f, 2.0f) ?: 1.0f
+        val clampedPitch = pitch.takeIf { it.isFinite() }?.coerceIn(0.5f, 1.8f) ?: 1.0f
+        val normalizedVoice = AndroidCodeBridgeSecurity.normalizeJsOptionalString(voiceHint)
+        val normalizedId = AndroidCodeBridgeSecurity.normalizeJsOptionalString(utteranceId)
+        runOnMain {
+            host.onSpeakTextWithOptions(
+                normalizedText,
+                normalizedLocale,
+                clampedRate,
+                clampedPitch,
+                normalizedVoice,
+                normalizedId,
+            )
+        }
+    }
+
+    @JavascriptInterface
+    fun getTtsVoices(): String {
+        return runCatching { host.onGetTtsVoicesJson() }.getOrDefault("[]")
     }
 
     @JavascriptInterface
@@ -762,6 +1057,11 @@ class AndroidCodeJsBridge(
     }
 
     @JavascriptInterface
+    fun playToneSteps(stepsJson: String?, outputGain: Float, volume: Float): Boolean {
+        return NativeToneSynthesizer.playStepsJson(stepsJson, outputGain, volume)
+    }
+
+    @JavascriptInterface
     fun openOAuthCustomTab(url: String?): Boolean {
         val cleaned = AndroidCodeBridgeSecurity.normalizeJsOptionalString(url) ?: return false
         if (!AndroidCodeBridgeSecurity.isSafeExternalUrl(cleaned)) return false
@@ -787,6 +1087,43 @@ class AndroidCodeJsBridge(
         val cleaned = AndroidCodeBridgeSecurity.normalizeJsOptionalString(kind) ?: return false
         return runSyncOnMain(defaultValue = false) {
             host.onOpenSystemSettings(cleaned)
+        }
+    }
+
+    @JavascriptInterface
+    fun getVaultHardwareSecurity(): String {
+        return runCatching { host.onGetVaultHardwareSecurityJson() }
+            .getOrDefault("{\"deviceSecure\":false,\"biometricHardwareReady\":false,\"securityLevel\":\"Software\",\"isHardwareBacked\":false,\"summary\":\"Software-backed Keystore (AES-256-GCM)\"}")
+    }
+
+    @JavascriptInterface
+    fun authenticateVaultBiometric(title: String?, subtitle: String?, callbackId: String?) {
+        val cbId = AndroidCodeBridgeSecurity.normalizeJsOptionalString(callbackId) ?: return
+        val t = AndroidCodeBridgeSecurity.normalizeJsOptionalString(title) ?: "Verify AndroidCode Vault"
+        val sub = AndroidCodeBridgeSecurity.normalizeJsOptionalString(subtitle)
+            ?: "Authenticate to access sensitive Vault protection"
+        runOnMain { host.onAuthenticateVaultBiometric(t, sub, cbId) }
+    }
+
+    @JavascriptInterface
+    fun requestVaultPolicyChange(patchJson: String?, title: String?, subtitle: String?, callbackId: String?) {
+        val cbId = AndroidCodeBridgeSecurity.normalizeJsOptionalString(callbackId) ?: return
+        val p = AndroidCodeBridgeSecurity.normalizeJsOptionalString(patchJson) ?: "{}"
+        val t = AndroidCodeBridgeSecurity.normalizeJsOptionalString(title) ?: "Confirm Vault Security Change"
+        val sub = AndroidCodeBridgeSecurity.normalizeJsOptionalString(subtitle)
+            ?: "Hardware biometric verification is required to lower Vault protection"
+        runOnMain { host.onRequestVaultPolicyChange(p, t, sub, cbId) }
+    }
+
+    @JavascriptInterface
+    fun toggleRawEgressVpnDebug(start: Boolean, allowedHostsCsv: String?, durationMs: Long): String {
+        if (!dev.androidcode.app.BuildConfig.DEBUG) {
+            return "{\"ok\":false,\"error\":\"disabled_in_release\"}"
+        }
+        val hosts = AndroidCodeBridgeSecurity.normalizeJsOptionalString(allowedHostsCsv).orEmpty()
+        val boundedMs = durationMs.coerceIn(1_000L, 60_000L)
+        return runSyncOnMain(defaultValue = "{\"ok\":false,\"error\":\"timeout\"}") {
+            host.onToggleRawEgressVpnDebug(start, hosts, boundedMs)
         }
     }
 

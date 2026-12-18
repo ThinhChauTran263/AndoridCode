@@ -1,0 +1,4 @@
+19:07:05 banner_bytes= b'SSH-2.0-OpenSSH_10.3\r\n'
+19:07:07 banner_bytes= b'SSH-2.0-OpenSSH_10.3\r\n'
+19:07:09 banner_bytes= b'SSH-2.0-OpenSSH_10.3\r\n'
+19:07:11 banner_bytes= b'SSH-2.0-OpenSSH_10.3\r\n'

@@ -4,9 +4,11 @@ import android.accessibilityservice.AccessibilityService
 import android.os.Bundle
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Sideload-only semantic UI automation service (`android.ui.snapshot`, `click`, `type`, `scroll`, `back`).
@@ -24,7 +26,67 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // On-demand semantic snapshots only; no continuous background scraping.
+        // Zero background scraping unless the user explicitly started Teach-a-Task recording!
+        if (!recordingActive || event == null) return
+        val pkg = event.packageName?.toString().orEmpty()
+        if (pkg.isEmpty() || OtpFilter.isHardDeniedPackage(pkg)) return
+        val src = event.source
+        if (event.isPassword || src?.isPassword == true) return
+        val actionKind = when (event.eventType) {
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> "click"
+            AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED -> "type"
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> "scroll"
+            else -> return
+        }
+        if (recordedSteps.size >= MAX_RECORDED_STEPS) return
+        val targetText = (
+            src?.text?.toString()?.trim()
+                ?: src?.contentDescription?.toString()?.trim()
+                ?: event.contentDescription?.toString()?.trim()
+                ?: event.text?.firstOrNull()?.toString()?.trim()
+                ?: ""
+            ).take(80)
+        val valueText = if (actionKind == "type") {
+            event.text?.joinToString(" ")?.trim().orEmpty().take(80)
+        } else {
+            ""
+        }
+        // Skip recording OTP-like values even on non-denied apps
+        if (OtpFilter.containsOtpOrSecurityCode(targetText, valueText)) return
+        recordedSteps.add(
+            JSONObject()
+                .put("action", actionKind)
+                .put("packageName", pkg)
+                .put("targetText", targetText)
+                .put("value", valueText)
+                .put("tsMs", System.currentTimeMillis()),
+        )
+    }
+
+    fun startRecording(): String {
+        recordedSteps.clear()
+        recordingActive = true
+        return JSONObject()
+            .put("ok", true)
+            .put("recording", true)
+            .put("message", "Recording started (banking, wallets & password fields are hard-excluded).")
+            .toString()
+    }
+
+    fun stopRecording(): String {
+        recordingActive = false
+        val arr = JSONArray()
+        for (step in recordedSteps) {
+            arr.put(step)
+        }
+        val count = arr.length()
+        recordedSteps.clear()
+        return JSONObject()
+            .put("ok", true)
+            .put("recording", false)
+            .put("stepCount", count)
+            .put("steps", arr)
+            .toString()
     }
 
     override fun onInterrupt() = Unit
@@ -37,8 +99,34 @@ class AgentAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
+    /**
+     * Resolves the foreground application window to inspect. When AndroidCode's own Floating Popup
+     * has focus (`rootInActiveWindow.packageName == packageName`), scans interactive application
+     * windows (`flagRetrieveInteractiveWindows`) to target the topmost app underneath the popup so
+     * Point & Chat inspects Chrome/Zalo AND still hard-blocks banking/wallet apps underneath!
+     */
+    private fun resolveTargetWindowRoot(skipSelfPackage: Boolean = true): AccessibilityNodeInfo? {
+        val active = rootInActiveWindow
+        val activePkg = active?.packageName?.toString().orEmpty()
+        if (active != null && (!skipSelfPackage || (activePkg.isNotEmpty() && activePkg != packageName))) {
+            return active
+        }
+        val underlying = runCatching {
+            windows
+                .asSequence()
+                .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+                .sortedByDescending { it.layer }
+                .mapNotNull { it.root }
+                .firstOrNull { r ->
+                    val p = r.packageName?.toString().orEmpty()
+                    p.isNotEmpty() && (!skipSelfPackage || p != packageName)
+                }
+        }.getOrNull()
+        return underlying ?: active
+    }
+
     fun captureSemanticSnapshot(): String {
-        val root = rootInActiveWindow
+        val root = resolveTargetWindowRoot(skipSelfPackage = true)
             ?: throw IllegalStateException("No active foreground window available")
         val pkg = root.packageName?.toString().orEmpty()
         if (OtpFilter.isHardDeniedPackage(pkg)) {
@@ -49,25 +137,35 @@ class AgentAccessibilityService : AccessibilityService() {
         var counter = 0
         fun walk(node: AccessibilityNodeInfo?, depth: Int) {
             if (node == null || depth > 14 || nodes.length() >= 80) return
-            val text = node.text?.toString()?.trim().orEmpty()
-            val desc = node.contentDescription?.toString()?.trim().orEmpty()
-            val clickable = node.isClickable
-            val editable = node.isEditable
-            val scrollable = node.isScrollable
-            if (text.isNotEmpty() || desc.isNotEmpty() || clickable || editable || scrollable) {
-                counter++
-                val nid = "n$counter"
-                cachedNodes[nid] = node
-                nodes.put(
-                    JSONObject()
-                        .put("id", nid)
-                        .put("class", node.className?.toString()?.substringAfterLast('.').orEmpty())
-                        .put("text", text.take(120))
-                        .put("desc", desc.take(120))
-                        .put("clickable", clickable)
-                        .put("editable", editable)
-                        .put("scrollable", scrollable),
-                )
+            // Hard-block password inputs & their descendants on ANY app (Chrome, Gmail, SMS, etc.)
+            if (node.isPassword) return
+            val rawText = node.text?.toString()?.trim().orEmpty()
+            val rawDesc = node.contentDescription?.toString()?.trim().orEmpty()
+            val sanitized = OtpFilter.sanitizeUiNodeText(
+                isPassword = false,
+                text = rawText,
+                contentDesc = rawDesc,
+            )
+            if (sanitized != null) {
+                val (text, desc) = sanitized
+                val clickable = node.isClickable
+                val editable = node.isEditable
+                val scrollable = node.isScrollable
+                if (text.isNotEmpty() || desc.isNotEmpty() || clickable || editable || scrollable) {
+                    counter++
+                    val nid = "n$counter"
+                    cachedNodes[nid] = node
+                    nodes.put(
+                        JSONObject()
+                            .put("id", nid)
+                            .put("class", node.className?.toString()?.substringAfterLast('.').orEmpty())
+                            .put("text", text)
+                            .put("desc", desc)
+                            .put("clickable", clickable)
+                            .put("editable", editable)
+                            .put("scrollable", scrollable),
+                    )
+                }
             }
             for (i in 0 until node.childCount) {
                 walk(node.getChild(i), depth + 1)
@@ -82,23 +180,29 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     fun clickNode(nodeId: String): String {
-        val rootPkg = rootInActiveWindow?.packageName?.toString().orEmpty()
+        val rootPkg = resolveTargetWindowRoot(skipSelfPackage = true)?.packageName?.toString().orEmpty()
         if (OtpFilter.isHardDeniedPackage(rootPkg)) {
             throw SecurityException("Blocked on sensitive app '$rootPkg'")
         }
         val node = cachedNodes[nodeId]
             ?: throw IllegalStateException("Node '$nodeId' not found; run android.ui.snapshot first")
+        if (node.isPassword) {
+            throw SecurityException("Blocked: AndroidCode never interacts with password fields")
+        }
         val ok = node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         return JSONObject().put("clicked", ok).put("nodeId", nodeId).toString()
     }
 
     fun typeIntoNode(nodeId: String, text: String): String {
-        val rootPkg = rootInActiveWindow?.packageName?.toString().orEmpty()
+        val rootPkg = resolveTargetWindowRoot(skipSelfPackage = true)?.packageName?.toString().orEmpty()
         if (OtpFilter.isHardDeniedPackage(rootPkg)) {
             throw SecurityException("Blocked on sensitive app '$rootPkg'")
         }
         val node = cachedNodes[nodeId]
             ?: throw IllegalStateException("Node '$nodeId' not found; run android.ui.snapshot first")
+        if (node.isPassword) {
+            throw SecurityException("Blocked: AndroidCode never types into password fields")
+        }
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
@@ -128,10 +232,16 @@ class AgentAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        private const val MAX_RECORDED_STEPS = 60
+
         @Volatile
         var instance: AgentAccessibilityService? = null
             private set
 
+        @Volatile
+        private var recordingActive: Boolean = false
+
+        private val recordedSteps = CopyOnWriteArrayList<JSONObject>()
         private val cachedNodes = ConcurrentHashMap<String, AccessibilityNodeInfo>()
     }
 }

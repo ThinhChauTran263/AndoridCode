@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="dev.androidcode.app.ui.RuntimeSettingsPlayUiTest" tests="1" failures="0" errors="0" skipped="0" time="7.279" timestamp="2026-12-17T13:24:41" hostname="localhost">
+  <properties>
+    <property name="device" value="androidcode_api35(AVD) - 15" />
+    <property name="flavor" value="play" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="playHidesProotLocalPackTermuxAndCloud" classname="dev.androidcode.app.ui.RuntimeSettingsPlayUiTest" time="6.34" />
+</testsuite>

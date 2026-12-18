@@ -1,0 +1,27 @@
+--- push guest script into app sandbox (run-as, no secrets)
+--- run on 16KB AVD
+2026-12-17T20:09:37+07:00
+--- pagesize
+Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+16384
+--- baseline (no proot)
+baseline-ok
+baseline_exit=0
+--- proot + Android (bionic, 16KB-aligned) guest
+proot warning: can't sanitize binding "/linkerconfig": Permission denied
+WARNING: linker: Warning: failed to find generated linker configuration from "/linkerconfig/ld.config.txt"
+guest-ok
+WARNING: linker: Warning: failed to find generated linker configuration from "/linkerconfig/ld.config.txt"
+x86_64
+WARNING: linker: Warning: failed to find generated linker configuration from "/linkerconfig/ld.config.txt"
+WARNING: linker: Warning: failed to find generated linker configuration from "/linkerconfig/ld.config.txt"
+ls: /system/bin: Permission denied
+proot_guest_exit=0
+--- proot fork/exec stress x20
+stress_ok=20 stress_fail=0
+adb exit=0
+2026-12-17T20:09:40+07:00
+--- dmesg segfault/sigbus lines since run
+[  218.702646] ld-linux-x86-64[2879]: segfault at 71388b11d460 ip 000071388b11d460 sp 00007ff7323cb898 error 15 in ld-linux-x86-64.so.2[25460,71388b11c000+c000]
+--- host df
+D:              932G  924G  8.0G 100% /d

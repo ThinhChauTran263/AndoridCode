@@ -1,0 +1,138 @@
+--- instrument log full
+INSTRUMENTATION_RESULT: shortMsg=Process crashed.
+INSTRUMENTATION_CODE: 0
+--- logcat file size
+-rw-r--r-- 1 User 197609 1221880 Dec 17 20:03 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-c2/.agent/evidence/C2/raw/avd-api37-16k-logcat.log
+--- crash/tombstone/spike markers in 16k logcat (any case)
+12-17 20:03:16.174 I/adbd    ( 4650): adbd service requested 'shell,v2,TERM=xterm-256color,raw:am instrument -w -r -e class dev.androidcode.app.spike.S10ProotPhantomSpikeTest dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner'
+12-17 20:03:17.195 D/AndroidRuntime( 8978): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-17 20:03:17.210 I/AndroidRuntime( 8978): Using default boot image
+12-17 20:03:17.212 I/AndroidRuntime( 8978): Leaving lock profiling enabled
+12-17 20:03:18.528 I/ActivityManager( 4375): Process com.google.android.settings.intelligence (pid 8583) has died: cch CEM 
+12-17 20:03:18.621 D/AndroidRuntime( 8978): Calling main entry com.android.commands.am.Am
+12-17 20:03:18.711 I/ActivityManager( 4375): Process com.google.android.apps.wellbeing (pid 8842) has died: cch CEM 
+12-17 20:03:19.118 I/ActivityManager( 4375): Force stopping dev.androidcode.app.sideload appid=10231 user=0: start instr
+12-17 20:03:19.368 I/ActivityManager( 4375): Start proc 9009:dev.androidcode.app.sideload/u0a231 for added application dev.androidcode.app.sideload
+12-17 20:03:19.369 I/ActivityManager( 4375): Process com.google.android.dialer (pid 8753) has died: vis IMPF
+12-17 20:03:19.393 I/AppWidgetServiceImpl( 4375): Updating package stopped masked state for uid 10231 package dev.androidcode.app.sideload isStopped false
+12-17 20:03:19.559 I/Zygote  ( 9009): Process 9009 created for dev.androidcode.app.sideload
+12-17 20:03:19.670 I/ActivityManager( 4375): Process com.google.android.ext.services (pid 8964) has died: vis BFGS
+12-17 20:03:19.686 I/ActivityManager( 4375): Process android.process.acore (pid 8834) has died: cch CEM 
+12-17 20:03:19.716 I/ActivityManager( 4375): Process com.google.android.permissioncontroller (pid 8634) has died: vis IMPF
+12-17 20:03:19.827 I/ActivityManager( 4375): Process com.google.android.gms (pid 8737) has died: fg  BFGS
+12-17 20:03:20.012 W/ActivityThread( 9009): Package uses different ABI(s) than its instrumentation: package[dev.androidcode.app.sideload]: x86_64, null instrumentation[dev.androidcode.app.sideload.test]: null, null
+12-17 20:03:20.074 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 8645) has died: vis BFGS
+12-17 20:03:20.492 I/ActivityManager( 4375): Process com.google.android.apps.wellbeing (pid 9038) has died: cch CEM 
+12-17 20:03:20.541 I/ActivityManager( 4375): Process com.google.android.dialer (pid 9017) has died: vis IMPF
+12-17 20:03:20.574 I/ActivityManager( 4375): Process com.android.settings (pid 8638) has died: fg  TOP 
+12-17 20:03:20.584 I/lowmemorykiller(  315): Kill 'dev.androidcode.app.sideload' (9009), uid 10231, oom_score_adj 0 to free 120824kB rss, 30068kB anon rss, 32072kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: min watermark is breached and swap is low (928kB < 28032kB)
+12-17 20:03:20.674 I/ActivityManager( 4375): Process dev.androidcode.app.sideload (pid 9009) has died: fg  CEM 
+12-17 20:03:20.690 W/ActivityManager( 4375): Crash of app dev.androidcode.app.sideload running instrumentation ComponentInfo{dev.androidcode.app.sideload.test/androidx.test.runner.AndroidJUnitRunner}
+12-17 20:03:20.692 I/ActivityManager( 4375): Force stopping dev.androidcode.app.sideload appid=10231 user=0: finished inst
+12-17 20:03:20.694 I/AndroidRuntime( 8978): VM exiting with result code 0.
+12-17 20:03:20.695 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9052) has died: fg  CEM 
+12-17 20:03:21.075 I/ActivityManager( 4375): Process com.android.settings (pid 9097) has died: fg  TOP 
+12-17 20:03:21.401 I/ActivityManager( 4375): Process com.google.android.dialer (pid 9096) has died: vis IMPF
+12-17 20:03:21.506 E/ContentProviderHelper( 4375): Existing provider com.google.android.gms/.phenotype.provider.ConfigurationProvider is crashing; detaching ProcessRecord{b089050 9161:com.google.android.gms/u0a206}
+12-17 20:03:21.532 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9124) has died: fg  BFGS
+12-17 20:03:21.560 I/ActivityManager( 4375): Process com.google.android.gms (pid 9161) has died: fg  SVC 
+12-17 20:03:21.605 I/ActivityManager( 4375): Process com.android.settings (pid 9170) has died: fg  TOP 
+12-17 20:03:22.240 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9236) has died: fg  BFGS
+12-17 20:03:22.590 I/ActivityManager( 4375): Process com.google.android.inputmethod.latin (pid 9233) has died: fg  IMPB
+12-17 20:03:22.672 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9316) has died: fg  BFGS
+12-17 20:03:22.689 I/ActivityManager( 4375): Process com.android.settings (pid 9257) has died: fg  TOP 
+12-17 20:03:22.727 I/ActivityManager( 4375): Process com.google.android.gms (pid 9366) has died: fg  CEM 
+12-17 20:03:22.872 I/ActivityManager( 4375): Process com.android.settings (pid 9378) has died: fg  TOP 
+12-17 20:03:23.031 I/ActivityManager( 4375): Process com.android.settings (pid 9402) has died: fg  TOP 
+12-17 20:03:23.200 I/ActivityManager( 4375): Process com.android.settings (pid 9423) has died: fg  TOP 
+12-17 20:03:23.285 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9440) has died: fg  CEM 
+12-17 20:03:23.301 I/ActivityManager( 4375): Process com.google.android.permissioncontroller (pid 9437) has died: fg  CEM 
+12-17 20:03:23.412 I/ActivityManager( 4375): Process com.android.settings (pid 9459) has died: fg  TOP 
+12-17 20:03:23.413 W/ActivityTaskManager( 4375): ProcessRecord{ba87284 9459:com.android.settings/1000} is removed with pending start ActivityRecord{267046692 u0 com.android.settings/.FallbackHome t39}
+12-17 20:03:23.517 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9467) has died: fg  CEM 
+12-17 20:03:23.662 I/ActivityManager( 4375): Process com.android.settings (pid 9486) has died: fg  TOP 
+12-17 20:03:23.695 I/ActivityManager( 4375): Process com.google.android.inputmethod.latin (pid 9511) has died: fg  CEM 
+12-17 20:03:24.028 I/ActivityManager( 4375): Process com.android.settings (pid 9525) has died: fg  TOP 
+12-17 20:03:24.190 I/ActivityManager( 4375): Process com.android.settings (pid 9549) has died: fg  TOP 
+12-17 20:03:24.497 I/ActivityManager( 4375): Process com.android.settings (pid 9566) has died: fg  TOP 
+12-17 20:03:25.023 I/ActivityManager( 4375): Process com.android.settings (pid 9590) has died: fg  TOP 
+12-17 20:03:25.773 I/ActivityManager( 4375): Process com.google.android.inputmethod.latin (pid 9615) has died: fg  IMPB
+12-17 20:03:25.894 I/ActivityManager( 4375): Process com.android.settings (pid 9626) has died: fg  TOP 
+12-17 20:03:26.086 I/ActivityManager( 4375): Process com.google.android.apps.wellbeing (pid 9665) has died: fg  SVC 
+12-17 20:03:26.554 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9686) has died: fg  BFGS
+12-17 20:03:26.741 I/ActivityManager( 4375): Process com.google.android.gms (pid 9756) has died: fg  SVC 
+12-17 20:03:26.754 I/ActivityManager( 4375): Process com.android.settings (pid 9709) has died: fg  TOP 
+12-17 20:03:26.784 I/ActivityManager( 4375): Process com.google.android.gms.persistent (pid 9790) has died: fg  CEM 
+12-17 20:03:26.942 I/ActivityManager( 4375): Process com.android.settings (pid 9821) has died: fg  TOP 
+--- device alive?
+List of devices attached
+emulator-5554	device
+emulator-5562	device
+emulator-5580	offline
+
+4375
+4274
+1
+0
+--- live logcat dump (last 300, filtered)
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 21873ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 483344ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 31872ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 1116320ms for start-requested
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 314254741520ms for start-requested
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 327835664ms for start-requested
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 1276324ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 41872ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 335226277908ms for start-requested
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.frp.FrpService in 51872ms for connection
+12-17 20:03:28.772  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 61872ms for connection
+12-17 20:03:28.773  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 377169317908ms for start-requested
+12-17 20:03:28.773  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.dtdi.lifecycle.LifecycleService in 398140837908ms for start-requested
+12-17 20:03:28.773  4375  5170 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 203356ms for connection
+12-17 20:03:28.783  4375  4390 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.SharingTileService in 71862ms for connection
+12-17 20:03:28.783  4375  4390 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.icing.service.IndexWorkerService in 89344ms for start-requested
+12-17 20:03:28.784  4375  4390 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 173342ms for start-requested
+12-17 20:03:29.092  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME in 1553ms for other
+12-17 20:03:29.092  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.icing.service.IndexWorkerService in 89036ms for other
+12-17 20:03:29.092  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 160008ms for other
+12-17 20:03:29.092  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService in 989448ms for other
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 198695747632ms for start-requested
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 366470266928ms for start-requested
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.systemserviceacl.service.AclProviderService in 653424ms for connection
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 1293440ms for connection
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentInternalBoundBrokerService in 3185344ms for connection
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 585912451136ms for start-requested
+12-17 20:03:29.270  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 669798547520ms for start-requested
+12-17 20:03:29.271  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.location.gnssassistance.GnssAssistanceService in 3825280ms for connection
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.play.integrity.api.service.IntegrityApiPersistentService in 753684693056ms for start-requested
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.advancedprotection.service.AdvancedProtectionSyncService in 921465962560ms for start-requested
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 11372ms for connection
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 1933376ms for connection
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 4465280ms for start-requested
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 1257018966080ms for start-requested
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 1311342656ms for start-requested
+12-17 20:03:29.272  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 5105296ms for connection
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 169826ms for connection
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 1340905111632ms for start-requested
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 247488ms for connection
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 1508677271632ms for start-requested
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.dtdi.lifecycle.LifecycleService in 1592563351632ms for start-requested
+12-17 20:03:29.273  4375  4391 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 813424ms for connection
+12-17 20:03:29.609  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME in 1035ms for other
+12-17 20:03:29.609  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.icing.service.IndexWorkerService in 88518ms for other
+12-17 20:03:29.610  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 159490ms for other
+12-17 20:03:29.610  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService in 988930ms for other
+12-17 20:03:30.110  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME in 534ms for other
+12-17 20:03:30.110  4375  4477 W ActivityManager: Rescheduling restart of crashed service com.google.android.dialer/com.android.voicemail.impl.DialerVisualVoicemailService in 988429ms for other
+12-17 20:03:31.974 10271 10371 D nativeloader: Load /product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk!/lib/x86_64/libnative_crash_handler_jni.so using class loader ns product-clns-9 (caller=/product/app/LatinIMEGooglePrebuilt/LatinIMEGooglePrebuilt.apk): ok
+--- tombstones
+-rw-rw-r--  1 tombstoned system 224441 2026-12-17 20:01 tombstone_00
+-rw-rw-r--  1 tombstoned system 139203 2026-12-17 20:01 tombstone_00.pb
+-rw-rw-r--  1 tombstoned system 238064 2026-12-17 20:01 tombstone_01
+-rw-rw-r--  1 tombstoned system 151198 2026-12-17 20:01 tombstone_01.pb
+-rw-rw-r--  1 tombstoned system 235329 2026-12-17 20:01 tombstone_02
+-rw-rw-r--  1 tombstoned system 149717 2026-12-17 20:01 tombstone_02.pb
+-rw-rw-r--  1 tombstoned system 234273 2026-12-17 20:02 tombstone_03
+-rw-rw-r--  1 tombstoned system 148085 2026-12-17 20:02 tombstone_03.pb
+--- host df
+D:              932G  922G  9.8G  99% /d

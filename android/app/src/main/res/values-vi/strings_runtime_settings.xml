@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_runtime_environments">Môi trường chạy</string>
+    <string name="settings_storage">Dung lượng</string>
+    <string name="runtime_settings_subtitle">Trạng thái thật do daemon trên máy báo cho từng backend thực thi.</string>
+    <string name="runtime_settings_refresh">Làm mới</string>
+    <string name="runtime_settings_back">Quay lại</string>
+    <string name="runtime_settings_status_unavailable">Không đọc được trạng thái runtime từ daemon: %1$s</string>
+    <string name="runtime_settings_no_backends">Daemon không báo backend nào cho bản build này.</string>
+    <string name="runtime_settings_loading">Đang đọc trạng thái…</string>
+
+    <string name="runtime_kind_instant">Instant</string>
+    <string name="runtime_kind_avf_linux">AVF Linux</string>
+    <string name="runtime_kind_remote_ssh">Remote SSH</string>
+    <string name="runtime_kind_cloud_sandbox">Cloud sandbox</string>
+
+    <string name="runtime_state_ready">Sẵn sàng</string>
+    <string name="runtime_state_needs_setup">Cần thiết lập</string>
+    <string name="runtime_state_installing">Đang cài</string>
+    <string name="runtime_state_degraded">Suy giảm</string>
+    <string name="runtime_state_unavailable">Không khả dụng</string>
+    <string name="runtime_state_error">Lỗi</string>
+    <string name="runtime_state_unknown">Không rõ</string>
+
+    <string name="runtime_banner_phantom_title">Tiến trình nền có thể bị hệ thống dừng</string>
+    <string name="runtime_banner_phantom_body">Android có dấu hiệu đang dừng tiến trình nền (Phantom Process Killer). Hãy đóng các terminal nhàn rỗi hoặc chuyển tác vụ nặng sang môi trường remote hoặc cloud.</string>
+    <string name="runtime_banner_storage_low_title">Dung lượng trống thấp</string>
+    <string name="runtime_banner_storage_low_body">Còn dưới 500 MB trống. Hãy xóa cache hoặc bớt dự án trước khi cài thêm.</string>
+    <string name="runtime_banner_switch_title">Có môi trường khác đã sẵn sàng</string>
+    <string name="runtime_banner_switch_body">Môi trường ưu tiên của bạn chưa sẵn sàng nhưng %1$s thì có. Chuyển sang để tiếp tục làm việc.</string>
+    <string name="runtime_banner_switch_action">Chuyển sang %1$s</string>
+
+    <string name="storage_group_pnpm_store">Kho gói</string>
+    <string name="storage_group_esm_cache">Cache ESM</string>
+    <string name="storage_group_projects">Dự án</string>
+    <string name="storage_settings_subtitle">Đo từ các thư mục thật trên thiết bị này.</string>
+    <string name="storage_free_of">Còn trống %1$s trên tổng %2$s</string>
+    <string name="storage_free_unknown">Thiết bị này không báo dung lượng trống.</string>
+    <string name="storage_group_missing">Chưa được tạo</string>
+    <string name="storage_clear_action">Dọn</string>
+    <string name="storage_clear_confirm_title">Dọn %1$s?</string>
+    <string name="storage_clear_confirm_body">Thao tác này xóa các tệp cache của nhóm này. Chúng được dựng lại khi cần. Dự án của bạn không bị đụng tới.</string>
+    <string name="storage_clear_confirm_yes">Dọn cache</string>
+    <string name="storage_clear_confirm_no">Hủy</string>
+    <string name="storage_clearing">Đang dọn…</string>
+    <string name="storage_cleared">Đã dọn %1$s.</string>
+    <string name="storage_clear_failed">Không dọn được: %1$s</string>
+    <string name="storage_read_failed">Không đọc được dung lượng từ daemon: %1$s</string>
+</resources>

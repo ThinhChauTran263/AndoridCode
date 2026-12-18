@@ -1,0 +1,14 @@
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-10\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.18s
+     Running tests\p2_10_wiring_tests.rs (D:/VibeCodeProject/AndroidCode/.worktrees/_shared-target\debug\build\ac-daemon/a64d6b14316d8bc1\out\p2_10_wiring_tests-a64d6b14316d8bc1.exe)
+
+running 5 tests
+test connect_as_external_termux_is_sideload_only_and_executes_over_ssh ... ok
+test connect_detects_forwards_and_publishes_ports_e2e ... ok
+test sync_run_pushes_pulls_and_resolves_conflicts_over_the_connected_host ... ok
+test sync_run_refuses_remote_first_workspace_and_unconnected_host ... ok
+test termux_setup_rpc_is_sideload_only_and_returns_one_tap_command ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.79s
+
+EXIT=0

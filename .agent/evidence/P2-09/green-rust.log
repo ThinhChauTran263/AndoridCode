@@ -1,0 +1,33 @@
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-protocol)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-09\rust\crates\ac-daemon)
+warning: unused import: `ExecutionBackend`
+  --> crates\ac-daemon\src\runtime_settings.rs:11:31
+   |
+11 | use ac_backend::{BackendKind, ExecutionBackend, RuntimeBackendStatus};
+   |                               ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-daemon` (lib) generated 1 warning
+warning: unused import: `ExecutionBackend`
+  --> crates\ac-daemon\tests\p2_09_runtime_settings_tests.rs:11:52
+   |
+11 | use ac_backend::{AndroidRuntimePaths, BackendKind, ExecutionBackend, RuntimeBackendStatus};
+   |                                                    ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-daemon` (test "p2_09_runtime_settings_tests") generated 1 warning
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s
+     Running tests\p2_09_runtime_settings_tests.rs (target\debug\build\ac-daemon/9780484c838c011a\out\p2_09_runtime_settings_tests-9780484c838c011a.exe)
+
+running 5 tests
+test storage_clear_only_removes_esm_cache ... ok
+test storage_usage_measures_real_directories ... ok
+test play_flavor_never_lists_proot_local_pack_or_termux ... ok
+test runtime_status_exposes_supervisor_thresholds ... ok
+test sideload_reports_real_status_proot_unavailable_avf_matches_backend ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+

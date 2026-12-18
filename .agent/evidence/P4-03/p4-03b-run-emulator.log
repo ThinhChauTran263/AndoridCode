@@ -1,0 +1,63 @@
+[21:34:35] emulator lock acquired
+[21:34:35] pre-state
+PRE_APP=0
+[21:34:39] keyguard-state
+    mShowingDream=false mDreamingLockscreen=true
+    isKeyguardShowing=true
+[21:34:39] termux-install
+[21:34:41] termux-version
+[21:34:42] app-install
+[21:34:44] test-apk-install
+[21:34:45] grant-run-command
+[21:34:45] dumpsys-permission
+[21:34:45] termux-launch
+bootstrap_ready=0
+[21:40:23] termux-properties-before
+[21:40:23] termux-properties-write
+[21:40:23] termux-provision-openssh
+run-as: exec failed for /data/data/com.termux/files/usr/bin/env: No such file or directory
+[21:40:24] instrumentation-list
+[21:40:24] instrument-termux-live
+
+dev.androidcode.app.termux.TermuxRunCommandLiveTest:
+Error in runCommandExecutesInRealTermux(dev.androidcode.app.termux.TermuxRunCommandLiveTest):
+java.lang.AssertionError: stdout was: 
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.runCommandExecutesInRealTermux(TermuxRunCommandLiveTest.kt:94)
+
+Error in startSshdOpensPort8022WithSshBanner(dev.androidcode.app.termux.TermuxRunCommandLiveTest):
+java.lang.AssertionError: expected:<0> but was:<-1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:105)
+.
+
+Time: 0.568
+There were 2 failures:
+1) runCommandExecutesInRealTermux(dev.androidcode.app.termux.TermuxRunCommandLiveTest)
+java.lang.AssertionError: stdout was: 
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.runCommandExecutesInRealTermux(TermuxRunCommandLiveTest.kt:94)
+2) startSshdOpensPort8022WithSshBanner(dev.androidcode.app.termux.TermuxRunCommandLiveTest)
+java.lang.AssertionError: expected:<0> but was:<-1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:105)
+
+FAILURES!!!
+Tests run: 3,  Failures: 2
+
+
+[21:40:26] logcat-p403live
+[21:40:26] sshd-listener-8022
+[21:40:27] termux-uninstall
+[21:40:27] test-apk-uninstall
+[21:40:27] app-uninstall
+[21:40:28] pm-list-packages-after-uninstall
+[21:40:28] emulator lock released

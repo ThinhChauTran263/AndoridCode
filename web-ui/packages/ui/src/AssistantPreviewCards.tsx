@@ -19,6 +19,7 @@ import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import { isAbsoluteFilePath, joinFilePath, toFileUrl } from "@/lib/path.js";
 import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay.js";
 import { OpenSplitButton } from "@/OpenSplitButton.js";
+import { InstantPreviewButton } from "@/InstantPreviewButton.js";
 
 export interface AssistantPreviewCardValidationResult {
   visibleCards: AssistantPreviewCard[];
@@ -356,7 +357,17 @@ function AssistantPreviewCardRow({
               {subtitle}
             </div>
           </div>
-          <div className="relative z-10 shrink-0">{button}</div>
+          <div className="relative z-10 flex shrink-0 items-center gap-1.5">
+            {filePath ? (
+              <InstantPreviewButton
+                workspacePath={workspacePath}
+                filePath={filePath}
+                onOpenBrowserUrl={onOpenBrowserUrl}
+                compact={true}
+              />
+            ) : null}
+            {button}
+          </div>
         </div>
       )}
       target={

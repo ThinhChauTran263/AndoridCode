@@ -32,12 +32,14 @@ android {
     productFlavors {
         create("sideload") {
             dimension = "distribution"
+            applicationId = "dev.androidcode.app.sideload"
             targetSdk = 28
             buildConfigField("String", "DISTRIBUTION_FLAVOR", "\"sideload\"")
             buildConfigField("boolean", "LOCAL_PACKS_ENABLED", "true")
         }
         create("play") {
             dimension = "distribution"
+            applicationId = "dev.androidcode.app"
             targetSdk = 35
             buildConfigField("String", "DISTRIBUTION_FLAVOR", "\"play\"")
             buildConfigField("boolean", "LOCAL_PACKS_ENABLED", "false")

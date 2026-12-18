@@ -1,0 +1,23 @@
+    Building arm64-v8a (aarch64-linux-android)
+warning: unused variable: `utc_secs`
+   --> crates\ac-ported-kirocrew\src\work_ledger.rs:992:13
+    |
+992 |         let utc_secs = local_dt.timestamp();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_utc_secs`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-ported-kirocrew` (lib) generated 1 warning (run `cargo fix --lib -p ac-ported-kirocrew` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 1.83s
+    Building x86_64 (x86_64-linux-android)
+warning: unused variable: `utc_secs`
+   --> crates\ac-ported-kirocrew\src\work_ledger.rs:992:13
+    |
+992 |         let utc_secs = local_dt.timestamp();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_utc_secs`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-ported-kirocrew` (lib) generated 1 warning (run `cargo fix --lib -p ac-ported-kirocrew` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 1.12s
+     Copying libraries to D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs

@@ -4,5 +4,8 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:textSelectHandle">@drawable/empty_text_handle</item>
+        <item name="colorAccent">#141413</item>
+        <item name="colorControlActivated">#141413</item>
     </style>
 </resources>

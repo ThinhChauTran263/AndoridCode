@@ -1,0 +1,20 @@
+fmt-regressions=0
+cargo-fmt-check=1
+cargo-clippy-workspace-keepgoing=101
+cargo-test-workspace=101
+ndk-jni=0
+ndk-pty=0
+verify-16kb=0
+pnpm-install=0
+webui-test=0
+webui-build=0
+gradle=0
+gradle-sideload-release=0
+sideload-release-entries=0
+sideload-release-so-count=6 sideload-release-proot-count=0 apk=D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
+check-play-compliance=0
+check-anti-fake=0
+stub-grep=0
+token_grep_exit=1 (1 = no match)
+pem_body_grep_exit=1 (1 = no match)
+DONE

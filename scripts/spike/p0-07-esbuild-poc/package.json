@@ -1,0 +1,9 @@
+{
+  "name": "androidcode-p0-07-esbuild-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "esbuild-wasm": "0.28.2"
+  }
+}

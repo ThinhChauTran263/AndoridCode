@@ -1,0 +1,12 @@
+# FIX-1 — tự rà I-1..I-11 + luật mục 2
+- I-1/I-2: không đụng manifest/jniLibs/flavor; check-play-compliance PASS (play + sideloadRelease, forbidden_so=0).
+- I-3: không thêm .so mới; rebuild 16KB, verify-16kb 4/4 PASS.
+- I-4: không thêm secret; quét regex evidence + diff = 0 (log fmt toàn workspace chỉ giữ header `Diff in` để không chứa chuỗi PEM fixture).
+- I-5: không thêm lời gọi std::fs mới. git.rs: 2 lời gọi nhóm (a) có sẵn (create_dir_all/copy cho .worktreeinclude) được tách thành helper cấp hàm, vẫn mang ALLOWLIST(runtime-4-tier) (a) P2-03 fs; tổng số site allowlist không đổi về ý nghĩa; clippy disallowed_methods vẫn bật.
+- I-6..I-8, I-10: không đụng WsPath / tải mạng / known_hosts / router.
+- I-9: không đổi chữ ký trait ExecutionBackend (chỉ khoảng trắng do rustfmt).
+- I-11: không đổi applicationId/flavor/targetSdk/khóa ký.
+- Luật 2.2/2.3: không sửa/xóa/skip test; không thêm #[allow(clippy::...)] mới (2 attribute ở git.rs chuyển chỗ, cùng mã ALLOWLIST); anti-fake 0 vi phạm.
+- Luật 2.4: không todo!/unimplemented!.
+- Luật 2.6: hành vi rustfmt stdin (exit 0 kể cả có diff) đã xác minh thực nghiệm trên rustfmt 1.11.0 và 1.9.0, ghi D-006.
+- Lỗi ngoài phạm vi phát hiện được: BUG-1 (S2, unused #[allow(deprecated)] trên assert_eq! ở ac-backend test, từ P1-01) — đã mở, không sửa lẫn.

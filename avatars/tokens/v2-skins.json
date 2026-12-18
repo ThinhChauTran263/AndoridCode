@@ -1,0 +1,1306 @@
+{
+ "doi-hinh": {
+  "tier": "core",
+  "colors": [
+   "#FF7F6E",
+   "#1F9EA8",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#9DF7FF",
+  "material": "gloss",
+  "pattern": "stripes",
+  "hats": [],
+  "emblems": []
+ },
+ "ban-ve": {
+  "tier": "free",
+  "colors": [
+   "#2F6FD6",
+   "#F2B53C",
+   "#5C6B7A"
+  ],
+  "visor": "#151A22",
+  "glow": "#BFE3FF",
+  "material": "paper",
+  "pattern": "check",
+  "hats": [
+   "beret",
+   "visorcap",
+   "headband",
+   "cap",
+   "goggles",
+   "antenna"
+  ],
+  "emblems": [
+   "pencil",
+   "ruler"
+  ]
+ },
+ "den-long": {
+  "tier": "free",
+  "colors": [
+   "#E23B3B",
+   "#F2B53C",
+   "#B0306A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE08A",
+  "material": "paper",
+  "pattern": "hoops",
+  "hats": [
+   "lantern",
+   "star",
+   "moon",
+   "flame",
+   "crown",
+   "bow"
+  ],
+  "emblems": [
+   "sun",
+   "star"
+  ]
+ },
+ "giay-xep": {
+  "tier": "free",
+  "colors": [
+   "#4AA3DF",
+   "#F28C28",
+   "#6FBF73"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "paper",
+  "pattern": "sash",
+  "hats": [
+   "wings",
+   "crest",
+   "cat_ears",
+   "horns",
+   "flag",
+   "cone"
+  ],
+  "emblems": [
+   "arrow",
+   "leaf"
+  ]
+ },
+ "gom-lam": {
+  "tier": "free",
+  "colors": [
+   "#2F5DA8",
+   "#3E7CC4",
+   "#6A8CC2"
+  ],
+  "visor": "#151A22",
+  "glow": "#D6ECFF",
+  "material": "ceramic",
+  "pattern": "plain",
+  "hats": [
+   "bun",
+   "lantern",
+   "crown",
+   "halo",
+   "sprout",
+   "cone"
+  ],
+  "emblems": [
+   "flower",
+   "wave"
+  ]
+ },
+ "h-ascii": {
+  "tier": "free",
+  "colors": [
+   "#2BA84A",
+   "#1E7A3A",
+   "#5BC26A"
+  ],
+  "visor": "#050806",
+  "glow": "#7CFF9B",
+  "material": "pixel",
+  "pattern": "plain",
+  "hats": [
+   "antenna",
+   "mohawk",
+   "headphones",
+   "twin_antenna",
+   "keycap",
+   "goggles"
+  ],
+  "emblems": [
+   "terminal",
+   "bug"
+  ]
+ },
+ "mach-sang": {
+  "tier": "free",
+  "colors": [
+   "#1F9EA8",
+   "#7B4FD6",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#7CF5FF",
+  "material": "neon",
+  "pattern": "stripes",
+  "hats": [
+   "cat_ears",
+   "twin_antenna",
+   "wings",
+   "horns",
+   "antenna",
+   "halo"
+  ],
+  "emblems": [
+   "chip",
+   "bolt"
+  ]
+ },
+ "the-thao": {
+  "tier": "free",
+  "colors": [
+   "#F28C28",
+   "#2F6FD6",
+   "#2E9E5B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "stripes",
+  "hats": [
+   "headband",
+   "cap",
+   "visorcap",
+   "goggles",
+   "helmet",
+   "flag"
+  ],
+  "emblems": [
+   "target",
+   "star"
+  ]
+ },
+ "thi-nghiem": {
+  "tier": "free",
+  "colors": [
+   "#6C5CE7",
+   "#2E9E5B",
+   "#1F9EA8"
+  ],
+  "visor": "#151A22",
+  "glow": "#B8FFDA",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "goggles",
+   "cone",
+   "antenna",
+   "mortar",
+   "sprout",
+   "bolt"
+  ],
+  "emblems": [
+   "drop",
+   "spark"
+  ]
+ },
+ "thoi-tiet": {
+  "tier": "free",
+  "colors": [
+   "#5AB0F2",
+   "#F2B53C",
+   "#7A8CA3"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "clay",
+  "pattern": "plain",
+  "hats": [
+   "sun",
+   "cloud",
+   "bolt",
+   "drop",
+   "moon",
+   "beanie"
+  ],
+  "emblems": [
+   "sun",
+   "cloud"
+  ]
+ },
+ "a-nvg": {
+  "tier": "premium",
+  "colors": [
+   "#5B6B4E",
+   "#8A6F45",
+   "#4E6E8E"
+  ],
+  "visor": "#151A22",
+  "glow": "#9CFF7A",
+  "material": "matte",
+  "pattern": "plain",
+  "hats": [
+   "goggles",
+   "helmet",
+   "headphones",
+   "radar",
+   "cap",
+   "antenna"
+  ],
+  "emblems": [
+   "compass",
+   "eye"
+  ]
+ },
+ "a-patch": {
+  "tier": "premium",
+  "colors": [
+   "#6B7F4F",
+   "#B5833C",
+   "#4E6E8E"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFD86B",
+  "material": "fabric",
+  "pattern": "plain",
+  "hats": [
+   "cap",
+   "beret",
+   "headband",
+   "helmet",
+   "flag",
+   "star"
+  ],
+  "emblems": [
+   "arrow",
+   "shield"
+  ]
+ },
+ "co": {
+  "tier": "premium",
+  "colors": [
+   "#3A3F47",
+   "#C9A46A",
+   "#8E2F45"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "lacquer",
+  "pattern": "check",
+  "hats": [
+   "crown",
+   "crest",
+   "tophat",
+   "halo",
+   "flag",
+   "cone"
+  ],
+  "emblems": [
+   "pawn",
+   "rook"
+  ]
+ },
+ "h-keycap": {
+  "tier": "premium",
+  "colors": [
+   "#7B4FD6",
+   "#F06CA8",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "keycap"
+  ],
+  "emblems": [
+   "arrow",
+   "bolt"
+  ]
+ },
+ "h-mask": {
+  "tier": "premium",
+  "colors": [
+   "#4A5260",
+   "#1F9EA8",
+   "#8E2F45"
+  ],
+  "visor": "#0A0C10",
+  "glow": "#FF6B8A",
+  "material": "matte",
+  "pattern": "plain",
+  "hats": [
+   "horns",
+   "cat_ears",
+   "mohawk",
+   "crest",
+   "antenna",
+   "halo"
+  ],
+  "emblems": [
+   "mask",
+   "hex"
+  ]
+ },
+ "khoi-voxel": {
+  "tier": "premium",
+  "colors": [
+   "#4CAF50",
+   "#F2B53C",
+   "#5AB0F2"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "pixel",
+  "pattern": "check",
+  "hats": [
+   "ears_round",
+   "cat_ears",
+   "sprout",
+   "twin_antenna",
+   "horns",
+   "wings"
+  ],
+  "emblems": [
+   "box",
+   "leaf"
+  ]
+ },
+ "roi-nuoc": {
+  "tier": "premium",
+  "colors": [
+   "#C8553D",
+   "#2E86AB",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFF1C2",
+  "material": "lacquer",
+  "pattern": "hoops",
+  "hats": [
+   "nonla",
+   "bun",
+   "headband",
+   "flower",
+   "fedora",
+   "flag"
+  ],
+  "emblems": [
+   "wave",
+   "flower"
+  ]
+ },
+ "son-mai": {
+  "tier": "premium",
+  "colors": [
+   "#9A2232",
+   "#3A2E2A",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFD86B",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "cat_ears",
+   "wings",
+   "horns",
+   "crest",
+   "ears_round",
+   "flower"
+  ],
+  "emblems": [
+   "moon",
+   "flower"
+  ]
+ },
+ "tem-thu": {
+  "tier": "premium",
+  "colors": [
+   "#D96C4A",
+   "#3F8EA8",
+   "#6A9F4A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "paper",
+  "pattern": "dots",
+  "hats": [
+   "wings",
+   "cat_ears",
+   "ears_round",
+   "horns",
+   "crest",
+   "sprout"
+  ],
+  "emblems": [
+   "star",
+   "heart"
+  ]
+ },
+ "tham-tu": {
+  "tier": "premium",
+  "colors": [
+   "#8B5E3C",
+   "#5C6B7A",
+   "#B08D57"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "matte",
+  "pattern": "check",
+  "hats": [
+   "fedora",
+   "beret",
+   "tophat",
+   "cap",
+   "goggles",
+   "lantern"
+  ],
+  "emblems": [
+   "magnifier",
+   "key"
+  ]
+ },
+ "via-he": {
+  "tier": "premium",
+  "colors": [
+   "#F2B53C",
+   "#E2553B",
+   "#2E9E5B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "stripes",
+  "hats": [
+   "nonla",
+   "cap",
+   "headband",
+   "beanie",
+   "chef",
+   "bun"
+  ],
+  "emblems": [
+   "bowl",
+   "cup"
+  ]
+ },
+ "vo-thuat": {
+  "tier": "premium",
+  "colors": [
+   "#C0392B",
+   "#3A3F47",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "matte",
+  "pattern": "sash",
+  "hats": [
+   "headband",
+   "bun",
+   "crest",
+   "nonla",
+   "mohawk",
+   "halo"
+  ],
+  "emblems": [
+   "star",
+   "shield"
+  ]
+ },
+ "vu-tru": {
+  "tier": "premium",
+  "colors": [
+   "#3D5A98",
+   "#F28C28",
+   "#7A8CA3"
+  ],
+  "visor": "#151A22",
+  "glow": "#9DF7FF",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "dome",
+   "radar",
+   "antenna",
+   "propeller",
+   "star",
+   "twin_antenna"
+  ],
+  "emblems": [
+   "rocket",
+   "planet"
+  ]
+ },
+ "xuc-xac": {
+  "tier": "premium",
+  "colors": [
+   "#7B4FD6",
+   "#C0392B",
+   "#2E9E5B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE08A",
+  "material": "gloss",
+  "pattern": "dots",
+  "hats": [
+   "die",
+   "cone",
+   "crest",
+   "fedora",
+   "lantern",
+   "halo"
+  ],
+  "emblems": [
+   "pips",
+   "shield"
+  ]
+ },
+ "a-convoy": {
+  "tier": "seasonal",
+  "colors": [
+   "#6B7F4F",
+   "#A8763E",
+   "#3F6E8F"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFD86B",
+  "material": "matte",
+  "pattern": "plain",
+  "hats": [
+   "helmet",
+   "radar",
+   "propeller",
+   "cap",
+   "antenna",
+   "headphones"
+  ],
+  "emblems": [
+   "wheel",
+   "box"
+  ]
+ },
+ "a-dogtag": {
+  "tier": "seasonal",
+  "colors": [
+   "#7D8792",
+   "#5B6B4E",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#BFFFD0",
+  "material": "metal",
+  "pattern": "plain",
+  "hats": [
+   "cap",
+   "helmet",
+   "headband",
+   "antenna",
+   "goggles",
+   "beret"
+  ],
+  "emblems": [
+   "arrow",
+   "shield"
+  ]
+ },
+ "a-kit": {
+  "tier": "seasonal",
+  "colors": [
+   "#5B6B4E",
+   "#B08A3A",
+   "#3F6E8F"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "fabric",
+  "pattern": "plain",
+  "hats": [
+   "helmet",
+   "radar",
+   "goggles",
+   "cap",
+   "lantern",
+   "headband"
+  ],
+  "emblems": [
+   "compass",
+   "box"
+  ]
+ },
+ "a-poster": {
+  "tier": "seasonal",
+  "colors": [
+   "#B5533C",
+   "#3F5E4A",
+   "#C7A23A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFF1C2",
+  "material": "paper",
+  "pattern": "sash",
+  "hats": [
+   "cap",
+   "helmet",
+   "beret",
+   "headphones",
+   "goggles",
+   "star"
+  ],
+  "emblems": [
+   "star",
+   "arrow"
+  ]
+ },
+ "bep": {
+  "tier": "seasonal",
+  "colors": [
+   "#E2553B",
+   "#D9A33A",
+   "#2E9E5B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "check",
+  "hats": [
+   "chef",
+   "bun",
+   "headband",
+   "beanie",
+   "flame",
+   "cap"
+  ],
+  "emblems": [
+   "bowl",
+   "flame"
+  ]
+ },
+ "cong-truong": {
+  "tier": "seasonal",
+  "colors": [
+   "#E8A317",
+   "#F28C28",
+   "#5C6B7A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "hoops",
+  "hats": [
+   "hardhat"
+  ],
+  "emblems": [
+   "wrench",
+   "gear"
+  ]
+ },
+ "cuu-ho": {
+  "tier": "seasonal",
+  "colors": [
+   "#D7263D",
+   "#E8A317",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "hoops",
+  "hats": [
+   "helmet",
+   "hardhat",
+   "cap",
+   "radar",
+   "headphones",
+   "antenna"
+  ],
+  "emblems": [
+   "drop",
+   "shield"
+  ]
+ },
+ "dan-nhac": {
+  "tier": "seasonal",
+  "colors": [
+   "#7B4FD6",
+   "#B08A3A",
+   "#1F9EA8"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "note",
+   "headphones",
+   "tophat",
+   "beret",
+   "bow",
+   "star"
+  ],
+  "emblems": [
+   "note",
+   "star"
+  ]
+ },
+ "dua-xe": {
+  "tier": "seasonal",
+  "colors": [
+   "#D7263D",
+   "#2F6FD6",
+   "#E8A317"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "check",
+  "hats": [
+   "helmet",
+   "visorcap",
+   "headphones",
+   "cap",
+   "flag",
+   "goggles"
+  ],
+  "emblems": [
+   "wheel",
+   "bolt"
+  ]
+ },
+ "h-bbs": {
+  "tier": "seasonal",
+  "colors": [
+   "#3E8E7E",
+   "#B08A3A",
+   "#7A8CA3"
+  ],
+  "visor": "#06100C",
+  "glow": "#FFB347",
+  "material": "pixel",
+  "pattern": "plain",
+  "hats": [
+   "antenna",
+   "radar",
+   "headphones",
+   "twin_antenna",
+   "keycap",
+   "goggles"
+  ],
+  "emblems": [
+   "terminal",
+   "chip"
+  ]
+ },
+ "h-glitch": {
+  "tier": "seasonal",
+  "colors": [
+   "#F06CA8",
+   "#1F9EA8",
+   "#7B4FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "neon",
+  "pattern": "stripes",
+  "hats": [
+   "crest",
+   "mohawk",
+   "horns",
+   "halo",
+   "star",
+   "bolt"
+  ],
+  "emblems": [
+   "hex",
+   "spark"
+  ]
+ },
+ "h-heist": {
+  "tier": "seasonal",
+  "colors": [
+   "#4A5260",
+   "#5C6B7A",
+   "#C0392B"
+  ],
+  "visor": "#0A0C10",
+  "glow": "#FFD86B",
+  "material": "matte",
+  "pattern": "plain",
+  "hats": [
+   "beanie",
+   "headphones",
+   "goggles",
+   "cap",
+   "fedora",
+   "antenna"
+  ],
+  "emblems": [
+   "key",
+   "lock"
+  ]
+ },
+ "hang-khong": {
+  "tier": "seasonal",
+  "colors": [
+   "#2F6FD6",
+   "#7A8CA3",
+   "#F28C28"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "stripes",
+  "hats": [
+   "goggles",
+   "propeller",
+   "cap",
+   "wings",
+   "radar",
+   "headphones"
+  ],
+  "emblems": [
+   "arrow",
+   "cloud"
+  ]
+ },
+ "kien-truc": {
+  "tier": "seasonal",
+  "colors": [
+   "#B08D57",
+   "#5C6B7A",
+   "#C0392B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "matte",
+  "pattern": "check",
+  "hats": [
+   "hardhat",
+   "beret",
+   "tophat",
+   "crest",
+   "flag",
+   "radar"
+  ],
+  "emblems": [
+   "house",
+   "ruler"
+  ]
+ },
+ "len-soi": {
+  "tier": "seasonal",
+  "colors": [
+   "#E07A5F",
+   "#5E9C84",
+   "#C79A4B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "fabric",
+  "pattern": "hoops",
+  "hats": [
+   "beanie",
+   "cat_ears",
+   "ears_round",
+   "twin_antenna",
+   "bow",
+   "sprout"
+  ],
+  "emblems": [
+   "heart",
+   "bug"
+  ]
+ },
+ "mecha": {
+  "tier": "seasonal",
+  "colors": [
+   "#5C6B7A",
+   "#F28C28",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#9DF7FF",
+  "material": "metal",
+  "pattern": "plain",
+  "hats": [
+   "helmet",
+   "radar",
+   "twin_antenna",
+   "crest",
+   "antenna",
+   "gear"
+  ],
+  "emblems": [
+   "gear",
+   "bolt"
+  ]
+ },
+ "phim": {
+  "tier": "seasonal",
+  "colors": [
+   "#C0392B",
+   "#4A5260",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFF1C2",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "beret",
+   "headphones",
+   "visorcap",
+   "tophat",
+   "star",
+   "cap"
+  ],
+  "emblems": [
+   "film",
+   "camera"
+  ]
+ },
+ "quan-su": {
+  "tier": "seasonal",
+  "colors": [
+   "#5B6B4E",
+   "#9C7A45",
+   "#4E6E8E"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFD86B",
+  "material": "matte",
+  "pattern": "plain",
+  "hats": [
+   "helmet",
+   "cap",
+   "beret",
+   "headphones",
+   "radar",
+   "goggles"
+  ],
+  "emblems": [
+   "star",
+   "compass"
+  ]
+ },
+ "rap-xiec": {
+  "tier": "seasonal",
+  "colors": [
+   "#D7263D",
+   "#E8A317",
+   "#2F6FD6"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "stripes",
+  "hats": [
+   "tophat",
+   "cone",
+   "star",
+   "bow",
+   "crown",
+   "propeller"
+  ],
+  "emblems": [
+   "star",
+   "spark"
+  ]
+ },
+ "tarot": {
+  "tier": "seasonal",
+  "colors": [
+   "#5B3FA6",
+   "#B08A3A",
+   "#2C4A7A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "star",
+   "moon",
+   "sun",
+   "crown",
+   "halo",
+   "lantern"
+  ],
+  "emblems": [
+   "eye",
+   "moon"
+  ]
+ },
+ "tau-ngam": {
+  "tier": "seasonal",
+  "colors": [
+   "#E8A317",
+   "#1F6F8B",
+   "#5C6B7A"
+  ],
+  "visor": "#151A22",
+  "glow": "#9DF7FF",
+  "material": "metal",
+  "pattern": "plain",
+  "hats": [
+   "periscope",
+   "dome",
+   "radar",
+   "lantern",
+   "antenna",
+   "helmet"
+  ],
+  "emblems": [
+   "anchor",
+   "compass"
+  ]
+ },
+ "than-thoai": {
+  "tier": "seasonal",
+  "colors": [
+   "#C0392B",
+   "#2E86AB",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFF1C2",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "crest",
+   "bun",
+   "halo",
+   "crown",
+   "nonla",
+   "flower"
+  ],
+  "emblems": [
+   "wave",
+   "spark"
+  ]
+ },
+ "vuon": {
+  "tier": "seasonal",
+  "colors": [
+   "#2E9E5B",
+   "#8B5E3C",
+   "#C79A4B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "clay",
+  "pattern": "plain",
+  "hats": [
+   "sprout",
+   "flower",
+   "nonla",
+   "sun",
+   "beanie",
+   "drop"
+  ],
+  "emblems": [
+   "leaf",
+   "flower"
+  ]
+ },
+ "mu-quy-do": {
+  "tier": "internal",
+  "colors": [
+   "#C62828",
+   "#2B2B2B",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [],
+  "emblems": []
+ },
+ "mu-huy-hieu": {
+  "tier": "internal",
+  "colors": [
+   "#C62828",
+   "#2B2B2B",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE08A",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "horns",
+   "crown",
+   "cap",
+   "headband",
+   "flame",
+   "star"
+  ],
+  "emblems": [
+   "star",
+   "whistle"
+  ]
+ },
+ "mu-chuong-trinh": {
+  "tier": "internal",
+  "colors": [
+   "#C62828",
+   "#3A3F47",
+   "#D9A33A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "paper",
+  "pattern": "hoops",
+  "hats": [],
+  "emblems": []
+ },
+ "s-comic": {
+  "tier": "internal",
+  "colors": [
+   "#2F6FD6",
+   "#D7263D",
+   "#2E9E5B"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "crest",
+   "halo",
+   "horns",
+   "goggles",
+   "bolt",
+   "star"
+  ],
+  "emblems": [
+   "shield",
+   "bolt"
+  ]
+ },
+ "s-emblem": {
+  "tier": "internal",
+  "colors": [
+   "#7B4FD6",
+   "#B08A3A",
+   "#1F9EA8"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "metal",
+  "pattern": "plain",
+  "hats": [
+   "crest",
+   "crown",
+   "helmet",
+   "horns",
+   "halo",
+   "star"
+  ],
+  "emblems": [
+   "hex",
+   "star"
+  ]
+ },
+ "s-vinyl": {
+  "tier": "internal",
+  "colors": [
+   "#1F9EA8",
+   "#7B4FD6",
+   "#E8A317"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFFFFF",
+  "material": "clay",
+  "pattern": "plain",
+  "hats": [
+   "crest",
+   "goggles",
+   "halo",
+   "helmet",
+   "horns",
+   "antenna"
+  ],
+  "emblems": [
+   "hex",
+   "shield"
+  ]
+ },
+ "w-chibi": {
+  "tier": "internal",
+  "colors": [
+   "#5B3FA6",
+   "#8E2F45",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "clay",
+  "pattern": "plain",
+  "hats": [
+   "cone",
+   "mortar",
+   "fedora",
+   "crown",
+   "goggles",
+   "flower"
+  ],
+  "emblems": [
+   "star",
+   "moon"
+  ]
+ },
+ "w-grimoire": {
+  "tier": "internal",
+  "colors": [
+   "#3D3270",
+   "#8E2F45",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "lacquer",
+  "pattern": "plain",
+  "hats": [
+   "cone",
+   "mortar",
+   "fedora",
+   "crown",
+   "goggles",
+   "flower"
+  ],
+  "emblems": [
+   "scroll",
+   "moon"
+  ]
+ },
+ "w-objects": {
+  "tier": "internal",
+  "colors": [
+   "#5B3FA6",
+   "#2E86AB",
+   "#B08A3A"
+  ],
+  "visor": "#151A22",
+  "glow": "#FFE7A3",
+  "material": "gloss",
+  "pattern": "plain",
+  "hats": [
+   "cone",
+   "crown",
+   "lantern",
+   "star",
+   "moon",
+   "propeller"
+  ],
+  "emblems": [
+   "scroll",
+   "key"
+  ]
+ }
+}

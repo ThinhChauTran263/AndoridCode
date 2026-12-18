@@ -7,6 +7,7 @@ import dev.androidcode.app.data.preferences.UiShellMode
 import dev.androidcode.app.domain.catalog.BuiltinPluginsCatalog
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
+import dev.androidcode.app.domain.gateway.RuntimeSettingsGateway
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
 import dev.androidcode.app.domain.model.BuiltinPluginItem
@@ -27,6 +28,7 @@ import dev.androidcode.app.domain.model.SessionStatus
 import dev.androidcode.app.domain.model.SideChatMessage
 import dev.androidcode.app.domain.model.ToolExecutionCard
 import dev.androidcode.app.domain.security.SecretMasker
+import dev.androidcode.app.presentation.settings.RuntimeSettingsController
 import dev.androidcode.terminal.ExternalFdTerminalSession
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +65,8 @@ class AdeViewModel(
     private val onPersistUiShellMode: (UiShellMode) -> Unit = {},
     private val onPersistDisabledBuiltinPlugins: (Set<String>) -> Unit = {},
     private val onPersistPreferredRuntimeBackend: (String) -> Unit = {},
+    /** P2-09: `play` hoac `sideload` (BuildConfig.DISTRIBUTION_FLAVOR); mac dinh `play` = an PRoot/LocalPack/Termux. */
+    private val runtimeFlavor: String = "play",
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -88,6 +92,10 @@ class AdeViewModel(
         ),
     )
     val uiState: StateFlow<AdeUiState> = _uiState.asStateFlow()
+
+    /** P2-09: dieu phoi Settings -> Runtime Environments / Storage; null neu gateway khong doc duoc daemon that. */
+    val runtimeSettings: RuntimeSettingsController? = (gateway as? RuntimeSettingsGateway)
+        ?.let { RuntimeSettingsController(it, viewModelScope, runtimeFlavor) }
 
     private val _effects = MutableSharedFlow<AdeEffect>(extraBufferCapacity = 32)
     val effects: SharedFlow<AdeEffect> = _effects.asSharedFlow()
@@ -1731,8 +1739,71 @@ class AdeViewModel(
             it.copy(
                 previewUrl = "",
                 previewOpenNonce = it.previewOpenNonce + 1,
+                pendingVaultAutofill = null,
             )
         }
+    }
+
+    fun openPreviewWithVaultAutofill(rawUrl: String?, vaultJson: String?): Boolean {
+        val candidate = rawUrl?.trim().orEmpty()
+        val normalized = if (candidate.isEmpty()) "" else (normalizeBrowserInput(candidate) ?: return false)
+        val parsedVault = parseVaultAutofillState(vaultJson, nextNonce = _uiState.value.previewOpenNonce + 1)
+        _uiState.update {
+            it.copy(
+                previewUrl = normalized,
+                previewOpenNonce = it.previewOpenNonce + 1,
+                pendingVaultAutofill = parsedVault,
+            )
+        }
+        return true
+    }
+
+    fun clearPendingVaultAutofill() {
+        _uiState.update { it.copy(pendingVaultAutofill = null) }
+    }
+
+    private fun parseVaultAutofillState(vaultJson: String?, nextNonce: Int): VaultBrowserAutofillState? {
+        val raw = vaultJson?.trim().orEmpty()
+        if (raw.isEmpty()) return null
+        return runCatching {
+            val obj = org.json.JSONObject(raw)
+            val domains = mutableListOf<String>()
+            val arr = obj.optJSONArray("allowedDomains")
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val d = arr.optString(i, "").trim()
+                    if (d.isNotEmpty()) domains.add(d)
+                }
+            }
+            val singleDomain = obj.optString("allowedDomain", "").trim()
+            if (singleDomain.isNotEmpty() && singleDomain !in domains) {
+                domains.add(singleDomain)
+            }
+            VaultBrowserAutofillState(
+                vaultId = obj.optString("vaultId", "").trim(),
+                keystoreRef = obj.optString("keystoreRef", "").trim(),
+                kind = obj.optString("kind", "login").trim().lowercase(),
+                label = obj.optString("label", "Vault Entry").trim().ifEmpty { "Vault Entry" },
+                allowedDomains = domains,
+                targetOrigin = obj.optString("targetOrigin", "").trim(),
+                originApproved = obj.optBoolean("originApproved", true),
+                requiresOriginApproval = obj.optBoolean("requiresOriginApproval", false),
+                isPunycodeWarning = obj.optBoolean("isPunycodeWarning", false),
+                visionDuringFill = obj.optString("visionDuringFill", "blocked").trim(),
+                username = obj.optString("username", "").trim(),
+                cardholderName = obj.optString("cardholderName", "").trim(),
+                expiry = obj.optString("expiry", "").trim(),
+                contactJson = obj.optString("contactJson", "").trim(),
+                orderSummary = obj.optString("orderSummary", "").trim(),
+                requiresConfirmation = obj.optBoolean("requiresConfirmation", false),
+                biometricRequired = obj.optBoolean("biometricRequired", false),
+                biometricPromptTitle = obj.optString("biometricPromptTitle", "").trim(),
+                autoTriggerBiometric = obj.optBoolean("autoTriggerBiometric", false),
+                maskSensitiveDom = obj.optBoolean("maskSensitiveDom", true),
+                botName = obj.optString("botName", "").trim(),
+                nonce = nextNonce,
+            )
+        }.getOrNull()
     }
 
     fun recordPreviewConsoleEvent(level: String, message: String, sourceUrl: String, lineNumber: Int) {

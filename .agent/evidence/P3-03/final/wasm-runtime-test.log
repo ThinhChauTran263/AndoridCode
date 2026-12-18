@@ -1,0 +1,13 @@
+
+> @androidcode/wasm-runtime@0.1.0 test D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\web-ui\packages\wasm-runtime
+> vitest run --config vitest.config.ts
+
+
+ RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/web-ui/packages/wasm-runtime
+
+
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Start at  23:13:46
+   Duration  11.14s (transform 75ms, setup 0ms, import 121ms, tests 10.66s, environment 0ms)
+

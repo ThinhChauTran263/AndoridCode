@@ -1,0 +1,59 @@
+      1 crates\ac-agent\src\lib.rs | error: very complex type used. Consider factoring parts into `type` definitions
+      2 crates\ac-agent\src\tools_dispatch.rs | error: very complex type used. Consider factoring parts into `type` definitions
+      1 crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: unused attribute `allow`
+      1 crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+     23 crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: used `expect()` on a `Result` value
+      7 crates\ac-backend\tests\kiri_router_e2e_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-backend\tests\p1_03_project_detector_tests.rs | error: very complex type used. Consider factoring parts into `type` definitions
+     46 crates\ac-backend\tests\p2_02_sftp_fs_tests.rs | error: used `expect()` on a `Result` value
+     20 crates\ac-backend\tests\pack_installer_tests.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-backend\tests\pack_installer_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-backend\tests\pack_installer_tests.rs | error: used `expect_err()` on a `Result` value
+      3 crates\ac-backend\tests\phase3_backends_tests.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-backend\tests\phase3_backends_tests.rs | error: used `expect()` on an `Option` value
+     35 crates\ac-backend\tests\ssh_core_tests.rs | error: used `expect()` on a `Result` value
+      5 crates\ac-backend\tests\ssh_core_tests.rs | error: used `expect_err()` on a `Result` value
+      6 crates\ac-mcp\src\oauth.rs | error: used `expect()` on a `Result` value
+      1 crates\ac-mcp\src\oauth.rs | error: used `expect()` on an `Option` value
+     32 crates\ac-mcp\tests\mcp_tests.rs | error: used `expect()` on a `Result` value
+      1 crates\ac-mcp\tests\mcp_tests.rs | error: used `expect()` on an `Option` value
+      3 crates\ac-mcp\tests\mcp_tests.rs | error: used `unwrap_err()` on a `Result` value
+      5 crates\ac-ported-economizer\src\gated\accounting.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-ported-economizer\tests\parity_tests.rs | error: used `expect()` on a `Result` value
+      1 crates\ac-ported-economizer\tests\parity_tests.rs | error: used `expect()` on an `Option` value
+      7 crates\ac-protocol\tests\framing_tests.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-protocol\tests\framing_tests.rs | error: used `expect_err()` on a `Result` value
+      3 crates\ac-providers\tests\provider_tests.rs | error: used `expect()` on a `Result` value
+      6 crates\ac-pty\tests\port_detector_tests.rs | error: used `expect()` on a `Result` value
+      3 crates\ac-pty\tests\pty_soak_tests.rs | error: used `expect()` on a `Result` value
+     31 crates\ac-sandbox\tests\security_tests.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-sandbox\tests\wave_b_sandbox_tests.rs | error: used `expect()` on a `Result` value
+      5 crates\ac-sandbox\tests\wave_b_sandbox_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-sandbox\tests\wave_cd_security_tests.rs | error: this assertion has a constant value
+      2 crates\ac-sandbox\tests\wave_cd_security_tests.rs | error: used `assert_eq!` with a literal bool
+     14 crates\ac-sandbox\tests\wave_cd_security_tests.rs | error: used `expect()` on a `Result` value
+      4 crates\ac-sandbox\tests\wave_cd_security_tests.rs | error: used `expect_err()` on a `Result` value
+     65 crates\ac-storage\tests\storage_tests.rs | error: used `expect()` on a `Result` value
+      3 crates\ac-storage\tests\storage_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-storage\tests\storage_tests.rs | error: used `expect_err()` on a `Result` value
+      2 crates\ac-tools\tests\checkpoint_tests.rs | error: use of a disallowed method `std::fs::create_dir_all`
+      3 crates\ac-tools\tests\checkpoint_tests.rs | error: use of a disallowed method `std::fs::read_to_string`
+      1 crates\ac-tools\tests\checkpoint_tests.rs | error: use of a disallowed method `std::fs::remove_file`
+      5 crates\ac-tools\tests\checkpoint_tests.rs | error: use of a disallowed method `std::fs::write`
+     20 crates\ac-tools\tests\checkpoint_tests.rs | error: used `expect()` on a `Result` value
+      1 crates\ac-tools\tests\checkpoint_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-tools\tests\p1_05_remote_safe_tests.rs | error: used `expect_err()` on a `Result` value
+      1 crates\ac-tools\tests\upgrade_tests.rs | error: use of a disallowed method `std::fs::create_dir_all`
+      4 crates\ac-tools\tests\upgrade_tests.rs | error: use of a disallowed method `std::fs::write`
+     13 crates\ac-tools\tests\upgrade_tests.rs | error: used `expect()` on a `Result` value
+      2 crates\ac-tools\tests\upgrade_tests.rs | error: used `expect()` on an `Option` value
+      1 crates\ac-tools\tests\upgrade_tests.rs | error: used `expect_err()` on a `Result` value
+      1 crates\ac-tools\tests\wave_b_tools_tests.rs | error: use of a disallowed method `std::fs::create_dir_all`
+      1 crates\ac-tools\tests\wave_b_tools_tests.rs | error: use of a disallowed method `std::fs::read_to_string`
+      3 crates\ac-tools\tests\wave_b_tools_tests.rs | error: use of a disallowed method `std::fs::write`
+      3 crates\ac-tools\tests\wave_cd_tools_tests.rs | error: use of a disallowed method `std::fs::create_dir_all`
+      1 crates\ac-tools\tests\wave_cd_tools_tests.rs | error: use of a disallowed method `std::fs::read_to_string`
+     11 crates\ac-tools\tests\wave_cd_tools_tests.rs | error: use of a disallowed method `std::fs::write`
+      1 crates\ac-tools\tests\wave_cd_tools_tests.rs | error: used `expect_err()` on a `Result` value
+      5 crates\ac-zcode-bridge\src\v4_protocol.rs | error: used `expect()` on a `Result` value
+     15 crates\ac-zcode-bridge\tests\p1_11_security_isolation_tests.rs | error: used `expect()` on a `Result` value

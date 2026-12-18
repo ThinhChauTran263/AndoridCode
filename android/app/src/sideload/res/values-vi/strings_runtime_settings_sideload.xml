@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runtime_kind_local_pack">Gói runtime cục bộ</string>
+    <string name="runtime_kind_external_termux">Termux bên ngoài</string>
+    <string name="runtime_kind_proot_linux">PRoot Linux</string>
+    <string name="storage_group_rootfs">Hệ thống tệp gốc Linux</string>
+    <string name="storage_group_oci_image">Ảnh OCI</string>
+    <string name="storage_group_packs">Gói runtime</string>
+</resources>

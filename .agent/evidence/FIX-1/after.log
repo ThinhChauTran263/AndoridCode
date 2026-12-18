@@ -1,0 +1,23 @@
+# FIX-1 after.log — G-FULL on fixed tree (HEAD 9a837169 + FIX-1 working changes), 2026-12-17 ~12:47 +07
+# Each line = command -> exit code (raw logs in gfull/ and FIX-1/)
+check-fmt-regressions.ps1 (vs e164df20)          -> 0  PASS 0 new drift, 55 files checked      gfull/check-fmt-regressions.log
+rustfmt (20 branch-touched files, Diff-in count)  -> 0 hunks each                              attribution.log (worktree_hunks=0 x20)
+cargo fmt --all -- --check                        -> 1  pre-existing B-02 only (0 branch-touched files)   fmt-all-after.log
+cargo check --workspace --all-targets             -> 0                                         cargo-check-workspace.log (BUG-1 warning opened)
+cargo clippy -p ac-backend --lib -D warnings      -> 0                                         gfull/clippy-ac-backend.log
+cargo clippy -p ac-tools --lib -D warnings        -> 0                                         gfull/clippy-ac-tools.log
+cargo clippy -p ac-zcode-bridge --lib -D warnings -> 0                                         gfull/clippy-ac-zcode-bridge.log
+cargo clippy -p ac-pty --lib -D warnings          -> 0                                         gfull/clippy-ac-pty.log
+cargo clippy -p ac-agent / ac-daemon --lib        -> 101 pre-existing B-03 type_complexity x3 (same 3 sites as P0-02)   clippy-ac-agent.log, clippy-ac-daemon.log
+cargo test --workspace --no-fail-fast             -> 101 622 passed / 1 failed = pre-existing B-04 only   gfull/cargo-test-workspace.log
+cargo ndk arm64-v8a+x86_64 ac-android-jni (16KB)  -> 0                                         gfull/cargo-ndk-jni.log
+cargo ndk arm64-v8a+x86_64 ac-pty-helper (16KB)   -> 0                                         gfull/cargo-ndk-pty-helper.log
+verify-16kb.ps1                                   -> 0  4/4 ELF 16KB                           gfull/verify-16kb.log
+pnpm build (web-ui)                               -> 0                                         gfull/webui-build.log
+pnpm --filter @androidcode/preview-engine test    -> 0  15/15                                  gfull/webui-preview-engine-test.log
+gradlew test{Sideload,Play}DebugUnitTest assemble{Sideload,Play}Debug -> 0                      gfull/gradle-gfull.log
+gradlew assembleSideloadRelease                   -> 0  forbidden_so=0 (no libproot*/libtalloc*)          gfull/gradle-sideload-release.log, gfull/sideload-release-libproot.log
+check-play-compliance.ps1 (play + sideloadRelease)-> 0  0 violations                           gfull/check-play-compliance.log, gfull/check-play-compliance-with-release.log
+check-anti-fake.ps1 -BaseRef bots                 -> 0  0 violations                           gfull/check-anti-fake.log
+secret scan (regex, evidence + diff)              -> evidence_hits=0 diff_hits=0 positive_control=1       gfull/secret-scan.log
+emulator-5554 smoke (sideload debug, cold start)  -> start ok, pid alive after 20s, REAL_CRASH_LINES=0   gfull/emulator-smoke.log, gfull/emulator-logcat.log

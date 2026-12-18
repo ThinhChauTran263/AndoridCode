@@ -1,0 +1,61 @@
+baseline: total=402 distinct=58 by_level={'error': 402}
+  top lints: [('clippy::expect_used', 351), ('clippy::disallowed_methods', 36), ('clippy::type_complexity', 7), ('clippy::unwrap_used', 3), ('clippy::bool_assert_comparison', 2), ('unused_attributes', 1), ('deprecated', 1), ('clippy::assertions_on_constants', 1)]
+head: total=385 distinct=55 by_level={'error': 385}
+  top lints: [('clippy::expect_used', 336), ('clippy::disallowed_methods', 36), ('clippy::type_complexity', 7), ('clippy::unwrap_used', 3), ('clippy::bool_assert_comparison', 2), ('clippy::assertions_on_constants', 1)]
+new_distinct=0 gone_distinct=3
+--- NEW (head not in baseline):
+--- GONE (first 10):
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/pack_installer_tests.rs | used `expect_err()` on a `Result` value
+   ac-backend | deprecated | crates/ac-backend/tests/kiri_router_e2e_tests.rs | use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   ac-backend | unused_attributes | crates/ac-backend/tests/kiri_router_e2e_tests.rs | unused attribute `allow`
+--- HEAD errors rendered (first 4 unique):
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\port_detector_tests.rs:51:20
+   |
+51 |     let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+
+error: used `expect()` on a `Result` value
+  --> crates\ac-pty\tests\pty_soak_tests.rs:30:15
+   |
+30 |     let tmp = tempdir().expect("tmp");
+   |               ^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: if this value is an `Err`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+   = note: `-D clippy::expect-used` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+
+error: used `expect()` on a `Result` value
+ --> crates\ac-storage\tests\storage_tests.rs:9:15
+  |
+9 |     let dir = tempdir().expect("tempdir");
+  |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = note: if this value is an `Err`, it will panic
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+  = note: `-D clippy::expect-used` implied by `-D warnings`
+  = help: to override `-D warnings` add `#[allow(clippy::expect_used)]`
+
+
+error: used `expect()` on an `Option` value
+  --> crates\ac-storage\tests\storage_tests.rs:81:23
+   |
+81 |       let got_session = reopened
+   |  _______________________^
+82 | |         .get_session(&session.id)
+83 | |         .expect("get session")
+84 | |         .expect("exists");
+   | |_________________________^
+   |
+   = note: if this value is `None`, it will panic
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#expect_used
+
+

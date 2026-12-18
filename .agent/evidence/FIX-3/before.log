@@ -1,0 +1,23 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
+     Running tests\fix_3_remote_use_skill_tests.rs (target\debug\build\ac-agent/eb4d575ad0fe8fbd\out\fix_3_remote_use_skill_tests-eb4d575ad0fe8fbd.exe)
+
+running 2 tests
+test use_skill_stays_remote_safe ... ok
+test live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder ... FAILED
+
+failures:
+
+---- live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder stdout ----
+
+thread 'live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder' (33508) panicked at crates\ac-agent\tests\fix_3_remote_use_skill_tests.rs:202:5:
+use_skill remote-skill failed: use_skill failed: skill 'remote-skill' not found in workspace or built-in plugins
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+error: test failed, to rerun pass `-p ac-agent --test fix_3_remote_use_skill_tests`

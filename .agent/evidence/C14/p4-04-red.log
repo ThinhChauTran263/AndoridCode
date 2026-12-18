@@ -1,0 +1,158 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error[E0599]: no method named `set_distribution_flavor` found for struct `Arc<BackendRouter>` in the current scope
+  --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:68:16
+   |
+68 |         router.set_distribution_flavor(f);
+   |                ^^^^^^^^^^^^^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:82:10
+    |
+ 80 |     let backend = fx
+ 81 |         .router
+ 82 |         .routed_backend_in(BackendKind::LocalPack, fx.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+  --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:95:29
+   |
+95 |     let pending = fx.router.escalations().pending();
+   |                             ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:109:10
+    |
+107 |     let backend = fx
+108 |         .router
+109 |         .routed_backend_in(BackendKind::LocalPack, fx.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:119:29
+    |
+119 |     let pending = fx.router.escalations().pending();
+    |                             ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:129:10
+    |
+127 |     let b = sideload
+128 |         .router
+129 |         .routed_backend_in(BackendKind::LocalPack, sideload.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:142:29
+    |
+142 |     assert!(sideload.router.escalations().pending().is_empty());
+    |                             ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:148:10
+    |
+146 |     let b = play
+147 |         .router
+148 |         .routed_backend_in(BackendKind::LocalPack, play.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:155:25
+    |
+155 |     assert!(play.router.escalations().pending().is_empty());
+    |                         ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:163:10
+    |
+161 |     let backend = fx
+162 |         .router
+163 |         .routed_backend_in(BackendKind::LocalPack, fx.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:176:10
+    |
+174 |     let done = fx
+175 |         .router
+176 |         .escalations()
+    |          ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:186:23
+    |
+186 |     assert!(fx.router.escalations().pending().is_empty());
+    |                       ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:191:10
+    |
+189 |     let err = fx
+190 |         .router
+191 |         .escalations()
+    |          ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `routed_backend_in` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:203:10
+    |
+201 |     let backend = fx
+202 |         .router
+203 |         .routed_backend_in(BackendKind::LocalPack, fx.root.clone());
+    |          ^^^^^^^^^^^^^^^^^
+    |
+help: there is a method `routed_backend` with a similar name, but with different arguments
+   --> crates\ac-backend\src\router.rs:814:5
+    |
+814 |     pub fn routed_backend(self: &Arc<Self>, kind: BackendKind) -> Arc<dyn ExecutionBackend> {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:211:23
+    |
+211 |     assert!(fx.router.escalations().dismiss(&fx.root, ""));
+    |                       ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:212:23
+    |
+212 |     assert!(fx.router.escalations().pending().is_empty());
+    |                       ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+error[E0599]: no method named `escalations` found for struct `Arc<BackendRouter>` in the current scope
+   --> crates\ac-backend\tests\c14_p4_04_escalation_wiring_tests.rs:214:24
+    |
+214 |     assert!(!fx.router.escalations().dismiss(&fx.root, ""));
+    |                        ^^^^^^^^^^^ method not found in `Arc<BackendRouter>`
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `ac-backend` (test "c14_p4_04_escalation_wiring_tests") due to 17 previous errors
+EXIT_CODE=101

@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+knockout = []
+v21_2_d2_test_harness = []
+
 [[bin]]
 name = "androidcode-cored"
 path = "src/main.rs"
@@ -13,6 +18,7 @@ ac-agent = { path = "../ac-agent" }
 ac-backend = { path = "../ac-backend" }
 ac-mcp = { path = "../ac-mcp" }
 ac-ported-economizer = { path = "../ac-ported-economizer" }
+ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 ac-protocol = { path = "../ac-protocol" }
 ac-providers = { path = "../ac-providers" }
@@ -26,17 +32,26 @@ async-trait.workspace = true
 base64.workspace = true
 chrono.workspace = true
 flate2.workspace = true
+futures.workspace = true
+globset.workspace = true
 hex.workspace = true
 prost.workspace = true
+regex.workspace = true
 reqwest.workspace = true
+ring.workspace = true
+rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
+thiserror.workspace = true
 tokio.workspace = true
+tokio-tungstenite.workspace = true
 tokio-util.workspace = true
+toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 uuid.workspace = true
+zeroize.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
@@ -44,6 +59,7 @@ libc.workspace = true
 [dev-dependencies]
 ed25519-dalek.workspace = true
 futures.workspace = true
+rusqlite.workspace = true
 tar.workspace = true
 tempfile.workspace = true
 tokio-tungstenite.workspace = true

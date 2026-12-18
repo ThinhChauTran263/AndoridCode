@@ -1,9 +1,12 @@
 package dev.androidcode.app.core
 
 import android.content.Context
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import android.security.keystore.StrongBoxUnavailableException
 import android.util.Base64
 import java.io.File
 import java.security.KeyStore
@@ -11,6 +14,7 @@ import java.security.UnrecoverableKeyException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 
 /**
@@ -50,18 +54,52 @@ class KeystoreSecretStore(context: Context) {
         }
         if (existing != null) return existing
 
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
-        val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setRandomizedEncryptionRequired(true)
-            .build()
-        generator.init(spec)
-        return generator.generateKey()
+        fun generateKey(strongBox: Boolean): SecretKey {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
+            val builder = KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .setRandomizedEncryptionRequired(true)
+            if (strongBox && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                builder.setIsStrongBoxBacked(true)
+            }
+            generator.init(builder.build())
+            return generator.generateKey()
+        }
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) generateKey(strongBox = true) else generateKey(strongBox = false)
+        } catch (_: StrongBoxUnavailableException) {
+            generateKey(strongBox = false)
+        } catch (_: Throwable) {
+            generateKey(strongBox = false)
+        }
+    }
+
+    /**
+     * WS8.5 (RT-25): Queries real Android Keystore [KeyInfo.getSecurityLevel] (API 31+) or
+     * `isInsideSecureHardware` (API < 31) so emulators honestly report `Software` instead of
+     * claiming Hardware Keystore backing.
+     */
+    fun inspectKeySecurityLevel(): String {
+        return runCatching {
+            val key = getOrCreateKey(recreateOnInvalid = false)
+            val factory = SecretKeyFactory.getInstance(key.algorithm, ANDROID_KEYSTORE)
+            val info = factory.getKeySpec(key, KeyInfo::class.java) as KeyInfo
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                when (info.securityLevel) {
+                    KeyProperties.SECURITY_LEVEL_STRONGBOX -> "StrongBox"
+                    KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "TEE"
+                    else -> "Software"
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                if (info.isInsideSecureHardware) "TEE" else "Software"
+            }
+        }.getOrDefault("Software")
     }
 
     private fun initEncryptCipher(): Cipher {
@@ -118,7 +156,13 @@ class KeystoreSecretStore(context: Context) {
         val refs = linkedSetOf<String>()
         for (dir in listOf(secretDir, legacySecretDir)) {
             dir.listFiles { file -> file.isFile && file.name.endsWith(".enc") }
-                ?.forEach { refs.add(it.name.removeSuffix(".enc")) }
+                ?.forEach {
+                    val ref = it.name.removeSuffix(".enc")
+                    // V21.3 H1: keep internal WS bridge endpoint sealed in Kotlin (never push to daemon SecretStore)
+                    if (ref != "__ac_v21_3_ws_bridge_endpoint") {
+                        refs.add(ref)
+                    }
+                }
         }
         return refs.sorted()
     }
@@ -168,20 +212,32 @@ class KeystoreSecretStore(context: Context) {
         }
     }
 
+    /** Provisions (once) and pushes the SSH key-store master secret to the daemon as `ssh:master`. */
+    fun ensureSshMasterAndPush(): Int = SshMasterSecret.ensureAndPush(
+        has = { hasSecret(SshMasterSecret.REF) },
+        put = { ref, chars -> putSecret(ref, chars) },
+        push = { ref -> pushSecretToNative(ref) },
+    )
+
     fun pushAllSecretsToNative(): Int {
         var pushed = 0
         for (ref in listCredentialRefs()) {
+            // The master file name is sanitized (`ssh_master`); it is pushed below under its real ref.
+            if (SshMasterSecret.isMasterFileRef(ref)) continue
             val code = pushSecretToNative(ref)
             if (code == CoreNativeBridge.RESULT_OK) {
                 pushed++
             }
+        }
+        if (ensureSshMasterAndPush() == CoreNativeBridge.RESULT_OK) {
+            pushed++
         }
         return pushed
     }
 
     companion object {
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-        private const val KEY_ALIAS = "dev.androidcode.app.secrets.aes256gcm"
+        private val KEY_ALIAS: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.secrets.aes256gcm"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val GCM_TAG_BITS = 128
         private const val SECRET_DIR_NAME = "keystore_secrets"

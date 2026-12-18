@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Frame Confusion Test</title>
+</head>
+<body>
+  <h1>Partner Payment Portal</h1>
+  <iframe id="sandbox-frame" sandbox="allow-scripts" srcdoc="<input autocomplete='cc-number' name='cc' />"></iframe>
+  <iframe id="blank-frame" src="about:blank"></iframe>
+  <iframe id="data-frame" src="data:text/html,<input autocomplete='street-address' name='addr'/>"></iframe>
+</body>
+</html>

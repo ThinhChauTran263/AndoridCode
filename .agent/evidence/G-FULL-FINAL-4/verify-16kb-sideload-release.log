@@ -1,0 +1,15 @@
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libandroid-shmem.so
+PASS (16KB / >=0x4000, 4 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libandroidcode.so
+PASS (16KB / >=0x4000, 4 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libandroidcode_pty_helper.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libandroidx.graphics.path.so
+PASS (16KB / >=0x4000, 2 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/arm64-v8a/libtalloc.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libandroid-shmem.so
+PASS (16KB / >=0x4000, 4 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libandroidcode.so
+PASS (16KB / >=0x4000, 4 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libandroidcode_pty_helper.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libandroidx.graphics.path.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libproot-loader.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libproot.so
+PASS (16KB / >=0x4000, 3 LOAD): D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\sideload\release\app-sideload-release-unsigned.apk!/lib/x86_64/libtalloc.so
+PASS: All 14 ELF binaries are 16KB aligned.

@@ -1140,6 +1140,16 @@ pub trait ZCodeBridgeBackend: Send + Sync {
             message: "OAuth callback handler not configured".to_string(),
         }
     }
+
+    /// Handle authenticated loopback HTTP Bot Wake webhook (`POST /api/bots/<bot_id>/wake`).
+    async fn handle_bot_webhook(
+        &self,
+        _bot_id: &str,
+        _bearer_token: Option<&str>,
+        _body: &Value,
+    ) -> Result<Value, (u16, String)> {
+        Err((404, "Bot webhook handler not configured".to_string()))
+    }
 }
 
 /// Minimal offline-safe [`ZCodeBridgeBackend`] using all built-in defaults.

@@ -1,0 +1,8 @@
+> Task :app:syncWebUiAssets SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:prePlayDebugBuild UP-TO-DATE
+> Task :app:generatePlayDebugBuildConfig FROM-CACHE
+
+BUILD SUCCESSFUL in 14s
+1 actionable task: 1 from cache
+gradle exit=0

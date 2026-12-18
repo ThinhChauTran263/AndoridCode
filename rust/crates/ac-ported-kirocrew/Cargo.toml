@@ -5,8 +5,10 @@ edition = "2024"
 license.workspace = true
 
 [dependencies]
+base64.workspace = true
 chrono.workspace = true
 fancy-regex.workspace = true
+flate2.workspace = true
 hex.workspace = true
 regex.workspace = true
 serde.workspace = true

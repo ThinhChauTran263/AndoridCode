@@ -1,0 +1,12 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.49s
+     Running tests\wave_b_runtime_tests.rs (target\debug\build\ac-agent/55e9fce917b93075\out\wave_b_runtime_tests-55e9fce917b93075.exe)
+
+running 4 tests
+test plan_mode_tool_search_form_engine_present_read_image_and_web_tools ... ok
+test actor_replay_theater_token_weather_action_cards_undo_redo_fork_and_session_fts ... ok
+test compaction_image_offload_auto_resume_read_aloud_action_cards_and_cron ... ok
+test tool_input_repair_fs_observation_shell_ast_blast_radius_and_jobs_cd_cancel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+

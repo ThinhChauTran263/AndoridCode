@@ -26,6 +26,8 @@ object AccessibilityConnectorBridge {
             "android.ui.type" -> svc.typeIntoNode(args.optString("node_id", ""), args.optString("text", ""))
             "android.ui.scroll" -> svc.scrollNode(args.optString("node_id", ""), args.optString("direction", "forward"))
             "android.ui.back" -> svc.navigateBack()
+            "android.ui.record_start" -> svc.startRecording()
+            "android.ui.record_stop" -> svc.stopRecording()
             else -> throw IllegalArgumentException("Unsupported UI tool '$toolName'")
         }
     }

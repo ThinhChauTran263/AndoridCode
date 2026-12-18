@@ -1,0 +1,40 @@
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-pty)
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-mcp)
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-economizer)
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-storage)
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-providers)
+    Checking ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-sandbox)
+    Checking ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-protocol)
+    Checking ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-zcode-bridge)
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+warning: unused attribute `allow`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:102:5
+    |
+102 |     #[allow(deprecated)]
+    |     ^^^^^^^^^^^^^^^^^^^^
+    |
+note: the built-in attribute `allow` will be ignored, since it's applied to the macro invocation `assert_eq`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:5
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |     ^^^^^^^^^
+    = note: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+warning: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:50
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |                                                  ^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+warning: `ac-backend` (test "kiri_router_e2e_tests") generated 2 warnings (run `cargo fix --test "kiri_router_e2e_tests" -p ac-backend` to apply 1 suggestion)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Checking ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.69s

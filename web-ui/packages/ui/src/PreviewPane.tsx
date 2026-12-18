@@ -40,6 +40,7 @@ import { FileDisplayIcon, resolveFileDisplayDescriptor } from "@/lib/fileDisplay
 import { getPathLeaf, isAbsoluteFilePath } from "@/lib/path.js";
 import { decodeBase64ToArrayBuffer, getOfficeFilePreviewKind } from "@/lib/officeFilePreview.js";
 import { OpenSplitButton } from "@/OpenSplitButton.js";
+import { InstantPreviewButton } from "@/InstantPreviewButton.js";
 import { logger } from "@/logger.js";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import { useCodeCommentPreviewStore } from "@/store/codeCommentPreviewStore.js";
@@ -1735,6 +1736,13 @@ export function PreviewPane({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
+        {source.path && !readSource && (
+          <InstantPreviewButton
+            workspacePath={sourceWorkspacePath}
+            filePath={source.path}
+            onOpenBrowserUrl={onOpenBrowserUrl}
+          />
+        )}
         {source.path && !readSource && (
           <OpenSplitButton
             openDefaultOnPrimary

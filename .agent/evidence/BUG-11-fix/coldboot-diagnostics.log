@@ -1,0 +1,11 @@
+# BUG-11 fix: cold boot -wipe-data (D-035 C13)
+Fri Dec 18 00:24:50 SEAST 2026
+List of devices attached
+emulator-5554	device
+
+androidcode_api35
+OK
+Filesystem       Size Used Avail Use% Mounted on
+/dev/block/dm-46  12G 604M   11G   6% /data/user/0
+  mCurrentFocus=null
+    isKeyguardShowing=false

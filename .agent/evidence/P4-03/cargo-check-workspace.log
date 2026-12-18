@@ -1,0 +1,204 @@
+   Compiling syn v3.0.10
+    Checking futures-channel v0.3.34
+    Checking slab v0.4.12
+    Checking regex v1.13.2
+    Checking smallvec v1.16.6
+    Checking log v0.4.35
+   Compiling zerocopy v0.8.66
+    Checking bit-vec v0.8.0
+   Compiling ahash v0.8.16
+    Checking stable_deref_trait v1.2.1
+    Checking http v1.6.0
+    Checking chrono v0.4.45
+    Checking tracing-core v0.1.36
+   Compiling httparse v1.10.1
+   Compiling tracing-attributes v0.1.31
+    Checking uuid v1.29.3
+    Checking litemap v0.8.3
+    Checking writeable v0.6.4
+    Checking globset v0.4.22
+    Checking utf_types v1.0.0
+    Checking parking_lot_core v0.9.12
+    Checking bit-set v0.8.0
+    Checking grep-searcher v0.1.18
+    Checking fancy-regex v0.19.2
+    Checking grep-regex v0.1.15
+   Compiling icu_normalizer_data v2.4.0
+    Checking utf8_iter v1.1.0
+    Checking ignore v0.4.35
+   Compiling icu_properties_data v2.4.0
+    Checking percent-encoding v2.3.2
+    Checking rustls-pki-types v1.16.0
+   Compiling libc v0.2.191
+    Checking atomic-waker v1.1.2
+    Checking tower-service v0.3.3
+    Checking fnv v1.0.7
+   Compiling rustls v0.23.48
+    Checking try-lock v0.2.5
+    Checking form_urlencoded v1.2.3
+    Checking want v0.3.2
+   Compiling anyhow v1.0.105
+    Checking compression-core v0.4.34
+    Checking sync_wrapper v1.0.3
+    Checking ipnet v2.12.3
+    Checking base64 v0.23.1
+    Checking tower-layer v0.3.3
+    Checking ryu v1.0.23
+    Checking compression-codecs v0.4.49
+    Checking rustls-webpki v0.103.17
+    Checking http-body v1.1.0
+    Checking webpki-roots v1.0.12
+   Compiling either v1.19.0
+    Checking http-body-util v0.1.5
+   Compiling equivalent v1.0.3
+   Compiling regex-syntax v0.8.12
+   Compiling windows-link v0.2.1
+   Compiling prettyplease v0.2.37
+   Compiling hashbrown v0.17.2
+   Compiling bytes v1.12.2
+   Compiling windows-sys v0.61.2
+   Compiling vcpkg v0.2.15
+   Compiling itertools v0.14.0
+   Compiling fixedbitset v0.5.9
+   Compiling fastrand v2.5.0
+   Compiling protoc-bin-vendored-linux-ppcle_64 v3.3.0
+    Checking tracing v0.1.44
+   Compiling protoc-bin-vendored-win32 v3.3.0
+   Compiling protoc-bin-vendored-macos-x86_64 v3.3.0
+   Compiling protoc-bin-vendored-linux-s390_64 v3.3.0
+   Compiling protoc-bin-vendored-linux-x86_64 v3.3.0
+   Compiling indexmap v2.14.2
+   Compiling multimap v0.10.1
+   Compiling protoc-bin-vendored-linux-x86_32 v3.3.0
+   Compiling protoc-bin-vendored-macos-aarch_64 v3.3.0
+   Compiling heck v0.5.0
+   Compiling libsqlite3-sys v0.30.1
+   Compiling protoc-bin-vendored-linux-aarch_64 v3.3.0
+    Checking minimal-lexical v0.2.1
+    Checking fallible-streaming-iterator v0.1.9
+   Compiling protoc-bin-vendored v3.3.0
+    Checking fallible-iterator v0.3.0
+   Compiling getrandom v0.3.4
+    Checking sha1 v0.10.7
+    Checking utf-8 v0.7.6
+   Compiling tempfile v3.27.0
+    Checking lazy_static v1.5.1
+    Checking tracing-log v0.2.0
+    Checking matchers v0.2.0
+    Checking nu-ansi-term v0.50.3
+    Checking nom v7.1.3
+    Checking sharded-slab v0.1.7
+    Checking thread_local v1.1.10
+   Compiling ac-android-jni v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-android-jni)
+   Compiling regex-automata v0.4.19
+   Compiling petgraph v0.7.1
+    Checking ac-pty-helper v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-pty-helper)
+    Checking rand_core v0.9.5
+    Checking tracing-subscriber v0.3.23
+   Compiling prost-derive v0.13.5
+   Compiling synstructure v0.14.0
+    Checking eventsource-stream v0.2.3
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+   Compiling tokio-macros v2.7.2
+   Compiling futures-macro v0.3.34
+   Compiling ssh-derive v0.4.2
+   Compiling zerovec-derive v0.11.7
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling async-trait v0.1.92
+   Compiling displaydoc v0.2.7
+    Checking ppv-lite86 v0.2.21
+    Checking hashbrown v0.14.5
+   Compiling prost v0.13.5
+    Checking rand_chacha v0.9.0
+    Checking tokio v1.54.1
+    Checking dashmap v6.2.1
+   Compiling prost-types v0.13.5
+    Checking hashlink v0.9.1
+    Checking futures-util v0.3.34
+    Checking ssh-encoding v0.4.2
+    Checking rand v0.9.5
+    Checking zerofrom v0.1.8
+    Checking thiserror v2.0.21
+    Checking ssh-cipher v0.4.0
+    Checking russh-cryptovec v0.66.2
+    Checking serde v1.0.229
+    Checking yoke v0.8.4
+    Checking rusqlite v0.32.1
+    Checking ssh-key v0.7.0
+    Checking russh-util v0.66.0
+    Checking async-compression v0.4.54
+    Checking tokio-rustls v0.26.6
+    Checking ac-pty v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-pty)
+    Checking tungstenite v0.26.2
+    Checking zerovec v0.11.9
+    Checking zerotrie v0.2.5
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-ported-zcode)
+    Checking serde_spanned v0.6.9
+    Checking toml_datetime v0.6.11
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-ported-opencode)
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-ported-kirocrew)
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-ported-deepseek)
+    Checking serde_urlencoded v0.7.1
+    Checking ac-ported-economizer v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-ported-economizer)
+    Checking toml_edit v0.22.27
+   Compiling prost-build v0.13.5
+    Checking ac-storage v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-storage)
+    Checking tinystr v0.8.5
+    Checking potential_utf v0.1.6
+    Checking icu_collections v2.4.0
+    Checking icu_locale_core v2.4.0
+    Checking toml v0.8.23
+   Compiling ac-protocol v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-protocol)
+    Checking tokio-util v0.7.20
+    Checking futures-executor v0.3.34
+    Checking tower v0.5.3
+    Checking futures v0.3.34
+    Checking pageant v0.2.5
+    Checking tokio-tungstenite v0.26.2
+    Checking icu_provider v2.4.0
+    Checking russh v0.66.2
+    Checking russh-sftp v4.0.0
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+    Checking h2 v0.4.21
+    Checking ac-zcode-bridge v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-zcode-bridge)
+    Checking idna_adapter v1.2.2
+    Checking idna v1.1.0
+    Checking url v2.5.9
+    Checking tower-http v0.6.11
+    Checking hyper v1.13.1
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-backend)
+    Checking hyper-util v0.1.21
+    Checking ac-sandbox v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-sandbox)
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking ac-mcp v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-mcp)
+    Checking ac-providers v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-providers)
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-tools)
+warning: unused attribute `allow`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:102:5
+    |
+102 |     #[allow(deprecated)]
+    |     ^^^^^^^^^^^^^^^^^^^^
+    |
+note: the built-in attribute `allow` will be ignored, since it's applied to the macro invocation `assert_eq`
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:5
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |     ^^^^^^^^^
+    = note: `#[warn(unused_attributes)]` (part of `#[warn(unused)]`) on by default
+
+warning: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   --> crates\ac-backend\tests\kiri_router_e2e_tests.rs:103:50
+    |
+103 |     assert_eq!(kiri_backend.kind(), BackendKind::LocalKiri);
+    |                                                  ^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: `ac-backend` (test "kiri_router_e2e_tests") generated 2 warnings (run `cargo fix --test "kiri_router_e2e_tests" -p ac-backend` to apply 1 suggestion)
+    Checking ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-agent)
+    Checking ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p4-03\rust\crates\ac-daemon)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 47.74s

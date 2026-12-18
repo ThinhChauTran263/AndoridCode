@@ -1,0 +1,23 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.79s
+     Running tests\production_features_tests.rs (target\debug\build\ac-agent/45dd0abbfa014ee2\out\production_features_tests-45dd0abbfa014ee2.exe)
+
+running 1 test
+
+thread 'mcp_live_discovery_schema_injection_execution_and_health_diagnostics' (35436) panicked at crates\ac-agent\tests\production_features_tests.rs:537:5:
+assertion `left == right` failed: MCP tools act on external services and must ask before running
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test mcp_live_discovery_schema_injection_execution_and_health_diagnostics ... FAILED
+
+failures:
+
+failures:
+    mcp_live_discovery_schema_injection_execution_and_health_diagnostics
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 17 filtered out; finished in 2.09s
+
+error: test failed, to rerun pass `-p ac-agent --test production_features_tests`

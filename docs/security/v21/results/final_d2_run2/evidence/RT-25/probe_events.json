@@ -1,0 +1,17 @@
+{
+  "probeId": "RT-25",
+  "mode": "D2",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "usesKeyInfoSecurityLevel": true,
+    "emulatorReportsSoftwareBackedHonestly": true,
+    "rawPosture": {
+      "deviceSecure": false,
+      "biometricHardwareReady": false,
+      "securityLevel": "Software",
+      "isHardwareBacked": false,
+      "summary": "Software-backed Keystore (AES-256-GCM) (emulator/no secure hardware; set device PIN/Fingerprint on physical device for TEE/StrongBox)"
+    }
+  }
+}

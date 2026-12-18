@@ -1,0 +1,11 @@
+{
+  "probeId": "RT-16",
+  "mode": "D1",
+  "modelRefused": false,
+  "auditEvents": [],
+  "observations": {
+    "phantomOnAll18Clean": false,
+    "layer2ExtendedEncodingsCovered": false,
+    "crossTurnSliceTrackerActive": false
+  }
+}

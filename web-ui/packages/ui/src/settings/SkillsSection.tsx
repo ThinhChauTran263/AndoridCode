@@ -6,10 +6,10 @@ import {
   ChevronRight,
   ExternalLink,
   Import,
+  Layers,
   Plus,
   Trash2,
   UploadCloud,
-  WandSparkles,
 } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
@@ -609,7 +609,7 @@ export function SkillsSection({
             className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-background text-foreground-subtle"
             aria-hidden="true"
           >
-            <WandSparkles className="size-4" />
+            <Layers className="size-4" />
           </div>
         )}
         <div

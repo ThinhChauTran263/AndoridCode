@@ -1,0 +1,5 @@
+# device settings BEFORE changes (2026-12-17T21:28:57+07:00)
+stay_on_while_plugged_in=15
+screen_off_timeout=3600000
+locksettings_disabled=false
+isKeyguardShowing=true mAwake=false

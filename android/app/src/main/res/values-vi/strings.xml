@@ -5,6 +5,8 @@
     <string name="notification_listener_label">Cầu nối Thông báo &amp; Nhạc AndroidCode</string>
     <string name="accessibility_service_label">Tự động hóa giao diện AndroidCode (Sideload)</string>
     <string name="accessibility_service_desc">Cho phép Agent AndroidCode đọc và thao tác trên các ứng dụng bạn cho phép. Chặn cứng hoàn toàn ứng dụng ngân hàng, ví điện tử và trình quản lý mật khẩu.</string>
+    <string name="qs_tile_bots_label">AndroidCode Bots</string>
+    <string name="floating_popup_point_and_chat">Hỏi màn hình (Point &amp; Chat)</string>
     <string name="notification_channel_core_name">Tiến trình Lõi Workspace</string>
     <string name="notification_channel_core_desc">Giữ AI Agent, phiên Terminal và máy chủ phát triển cục bộ chạy ổn định ở nền.</string>
     <string name="notification_core_title">AndroidCode Core đang chạy</string>
@@ -233,6 +235,7 @@
     <string name="packs_reinstall">Cài lại</string>
     <string name="packs_installed">Đã cài đặt</string>
     <string name="packs_not_installed">Chưa cài đặt</string>
+    <string name="packs_secondary_user_warning">Gói runtime chỉ cài được từ người dùng Android chính (đây là người dùng %1$d). Hãy chuyển sang người dùng chính để cài.</string>
     <string name="packs_desc_base">Công cụ lõi: bash, coreutils, Git, OpenSSH, curl, chứng chỉ CA và termux-exec.</string>
     <string name="packs_desc_node">Node.js LTS, npm, pnpm và esbuild ARM64 cho ứng dụng Vite và TypeScript.</string>
     <string name="packs_desc_python">Python 3.12, pip, pytest và ruff cho dịch vụ API và script.</string>
@@ -265,13 +268,13 @@
     <!-- Onboarding & OEM Battery Guidance -->
     <string name="onboarding_title">Sẵn sàng lập trình trong 60 giây</string>
     <string name="onboarding_subtitle">Khám phá ngay dự án mẫu trong khi thiết lập khóa API và quyền chạy nền.</string>
-    <string name="onboarding_step1_title">1. Kết nối nhà cung cấp AI</string>
+    <string name="onboarding_step_title_format">%1$d. %2$s</string>
+    <string name="onboarding_step1_title">Kết nối nhà cung cấp AI</string>
     <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
     <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
-    <string name="onboarding_step2_title">2. Cài đặt Gói Runtime cục bộ</string>
     <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
     <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
-    <string name="onboarding_step3_title">3. Chống hệ điều hành tắt tiến trình con</string>
+    <string name="onboarding_step3_title">Chống hệ điều hành tắt tiến trình con</string>
     <string name="onboarding_step3_api33_body">Trên Android 13+, mở Tùy chọn nhà phát triển và bật \"Tắt giới hạn tiến trình con\".</string>
     <string name="onboarding_step3_api32_body">Trên Android 12 trở xuống, chạy qua ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
     <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Đặt Tiết kiệm pin sang \"Không hạn chế\" và bật Tự khởi chạy cho AndroidCode.</string>
@@ -400,7 +403,6 @@
     <string name="hub_tab_plugins">Plugin &amp; Hook</string>
     <string name="hub_tab_subagents">Agent phụ</string>
     <string name="hub_tab_memory">Bộ nhớ</string>
-    <string name="hub_tab_runtime">Runtime / Kiri</string>
 
     <string name="hub_files_search_placeholder">Lọc tệp trong dự án…</string>
     <string name="hub_files_empty">Chưa có tệp nào trong dự án này.</string>
@@ -449,7 +451,6 @@
     <string name="runtime_avf_kiri_title">AVF + Kiri</string>
     <string name="runtime_avf_kiri_desc">Máy ảo Debian trên Android Virtualization Framework kèm cô lập micro-container Kiri OCI.</string>
     <string name="runtime_termux_title">Termux</string>
-    <string name="runtime_termux_desc">Kết nối bộ công cụ Termux ngoài để tái sử dụng các gói Linux có sẵn trên Android.</string>
     <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
     <string name="runtime_ssh_kiri_desc">Máy trạm Linux từ xa qua SSH chạy biên dịch cô lập bằng container Kiri.</string>
     <string name="runtime_packs_section_title">Gói công cụ cục bộ</string>
@@ -542,13 +543,10 @@
     <string name="web_shell_unavailable_title">Giao diện Web ZCode chưa sẵn sàng</string>
     <string name="web_shell_missing_assets_body">Không tìm thấy gói giao diện Web ngoại tuyến trong bản dựng này.</string>
     <string name="web_shell_waiting_bridge_body">Đang chờ cầu nối WebSocket cục bộ từ tiến trình :core.</string>
-    <string name="web_shell_switch_classic">Chuyển sang giao diện cổ điển</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Xem trước trực tiếp</string>
     <string name="shell_mode_title">Chế độ giao diện</string>
     <string name="shell_mode_zcode_web">ZCode Web (Mặc định)</string>
-    <string name="shell_mode_classic">Compose cổ điển</string>
-    <string name="shell_mode_classic_short">Cổ điển</string>
     <string name="share_file_chooser_title">Chia sẻ tệp dự án</string>
     <string name="share_file_unavailable">Không thể chia sẻ tệp đã chọn</string>
     <string name="open_browser_unavailable">Không thể mở tệp trong trình duyệt</string>

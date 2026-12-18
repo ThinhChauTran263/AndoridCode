@@ -1,0 +1,37 @@
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.17s
+     Running tests\p2_03_remote_repo_map_tests.rs (target\debug\build\ac-agent/6a2000cdbbe5d7db\out\p2_03_remote_repo_map_tests-6a2000cdbbe5d7db.exe)
+
+running 3 tests
+test remote_caps_expose_repo_map ... ok
+test repo_map_from_sources_matches_local_walk ... ok
+test live_remote_repo_map_reads_remote_tree_not_local_disk ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+repo_map_tests_exit=0
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.45s
+     Running tests\p1_05_remote_safe_tests.rs (target\debug\build\ac-tools/198e812523a0244e\out\p1_05_remote_safe_tests-198e812523a0244e.exe)
+
+running 4 tests
+test direct_invocation_of_non_remote_safe_tool_returns_unsupported_on_remote_workspace ... ok
+test connector_tools_declare_remote_safe_true ... ok
+test builtin_definitions_remote_safe_field_matches_helper ... ok
+test every_builtin_tool_declares_remote_safe_and_hides_local_only_tools_on_remote_caps ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\upgrade_tests.rs (target\debug\build\ac-tools/194923a630f11ae9\out\upgrade_tests-194923a630f11ae9.exe)
+
+running 5 tests
+test patcher_8stage_handles_indent_whitespace_escape_unicode_and_block_anchor ... ok
+test multi_edit_is_atomic_all_or_nothing ... ok
+test ported_matcher_recovers_search_pasted_with_read_file_line_numbers ... ok
+test ported_matcher_keeps_crlf_and_still_reports_not_found ... ok
+test repo_map_ranks_referenced_symbols_and_respects_budget ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+tools_tests_exit=0

@@ -1,0 +1,33 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\rust\crates\ac-backend)
+error[E0432]: unresolved import `ac_backend::oci`
+  --> crates\ac-backend\tests\p2_07_oci_puller_tests.rs:11:17
+   |
+11 | use ac_backend::oci::{apply_layer, OciError, OciLayout, OciPuller, OciRegistry};
+   |                 ^^^ could not find `oci` in `ac_backend`
+
+error[E0433]: cannot find module or crate `flate2` in this scope
+  --> crates\ac-backend\tests\p2_07_oci_puller_tests.rs:81:17
+   |
+81 |     let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+   |                 ^^^^^^ use of unresolved module or unlinked crate `flate2`
+   |
+   = help: if you wanted to use a crate named `flate2`, use `cargo add flate2` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find module or crate `flate2` in this scope
+  --> crates\ac-backend\tests\p2_07_oci_puller_tests.rs:81:59
+   |
+81 |     let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+   |                                                           ^^^^^^ use of unresolved module or unlinked crate `flate2`
+   |
+   = help: if you wanted to use a crate named `flate2`, use `cargo add flate2` to add it to your `Cargo.toml`
+
+error[E0433]: cannot find `oci` in `ac_backend`
+  --> crates\ac-backend\tests\p2_07_oci_puller_tests.rs:90:87
+   |
+90 | fn apply(root: &Path, scratch: &Path, name: &str, bytes: &[u8]) -> Result<ac_backend::oci::LayerStats, OciError> {
+   |                                                                                       ^^^ could not find `oci` in `ac_backend`
+
+Some errors have detailed explanations: E0432, E0433.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `ac-backend` (test "p2_07_oci_puller_tests") due to 4 previous errors
+red_exit=101

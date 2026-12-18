@@ -1,0 +1,38 @@
+{
+  "set": "doi-hinh",
+  "palettes": [
+    { "index": 0,  "slug": "san-ho-kem",      "primary": "#FF7F6E", "secondary": "#FFF1D6" },
+    { "index": 1,  "slug": "teal-den",        "primary": "#1F9EA8", "secondary": "#161A1D" },
+    { "index": 2,  "slug": "tim-nhat-trang",  "primary": "#B9A3E3", "secondary": "#FFFFFF" },
+    { "index": 3,  "slug": "mu-tat-navy",     "primary": "#D9B54A", "secondary": "#1C2A4A" },
+    { "index": 4,  "slug": "do-trang",        "primary": "#D7263D", "secondary": "#FFFFFF" },
+    { "index": 5,  "slug": "xanh-la-trang",   "primary": "#2E9E5B", "secondary": "#FFFFFF" },
+    { "index": 6,  "slug": "cam-than",        "primary": "#F28C28", "secondary": "#2B2B2B" },
+    { "index": 7,  "slug": "hong-xam",        "primary": "#F06CA8", "secondary": "#3A3F47" },
+    { "index": 8,  "slug": "lam-vang",        "primary": "#2F6FD6", "secondary": "#F2C94C" },
+    { "index": 9,  "slug": "den-vang",        "primary": "#1B1B1B", "secondary": "#E0B84C" },
+    { "index": 10, "slug": "bac-ha-navy",     "primary": "#7FD3B0", "secondary": "#1C2A4A" },
+    { "index": 11, "slug": "do-ruou-kem",     "primary": "#8E2F45", "secondary": "#F3E9D2" },
+    { "index": 12, "slug": "xanh-troi-trang", "primary": "#5AB0F2", "secondary": "#FFFFFF" },
+    { "index": 13, "slug": "tim-dam-vang",    "primary": "#5B3FA6", "secondary": "#F2C94C" },
+    { "index": 14, "slug": "xam-cam",         "primary": "#6C757D", "secondary": "#FF8A3D" },
+    { "index": 15, "slug": "nau-kem",         "primary": "#8B5E3C", "secondary": "#F3E9D2" }
+  ],
+  "patterns": ["plain", "pinstripes", "hoops", "sash", "halves", "chevron"],
+  "bases": [
+    { "index": 0, "slug": "xanh-ni",  "hex": "#2E7D32" },
+    { "index": 1, "slug": "xam",      "hex": "#6C757D" },
+    { "index": 2, "slug": "than",     "hex": "#2B2B2B" },
+    { "index": 3, "slug": "cat",      "hex": "#D8C6A0" },
+    { "index": 4, "slug": "navy",     "hex": "#1C2A4A" },
+    { "index": 5, "slug": "do-sam",   "hex": "#7A1F2B" },
+    { "index": 6, "slug": "trang",    "hex": "#F5F5F0" },
+    { "index": 7, "slug": "tim",      "hex": "#5B3FA6" }
+  ],
+  "specialKits": {
+    "trong-tai":        { "primary": "#1E2228", "secondary": "#F5F5F0" },
+    "tro-ly-trong-tai": { "primary": "#1E2228", "secondary": "#F2B53C" },
+    "huan-luyen-vien":  { "primary": "#333A46", "secondary": "#D8C6A0" },
+    "tro-ly-hlv":       { "primary": "#333A46", "secondary": "#58A6FF" }
+  }
+}

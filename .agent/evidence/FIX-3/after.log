@@ -1,0 +1,10 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.48s
+     Running tests\fix_3_remote_use_skill_tests.rs (target\debug\build\ac-agent/eb4d575ad0fe8fbd\out\fix_3_remote_use_skill_tests-eb4d575ad0fe8fbd.exe)
+
+running 2 tests
+test use_skill_stays_remote_safe ... ok
+test live_remote_use_skill_reads_the_host_and_ignores_the_local_placeholder ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+

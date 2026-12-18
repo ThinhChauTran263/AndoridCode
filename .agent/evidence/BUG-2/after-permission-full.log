@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.64s
+     Running tests\production_features_tests.rs (target\debug\build\ac-agent/45dd0abbfa014ee2\out\production_features_tests-45dd0abbfa014ee2.exe)
+
+running 1 test
+test permission_full_session_ask_readonly_and_effort_extra_high_enforce_safety_hooks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.77s
+

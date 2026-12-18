@@ -1,0 +1,46 @@
+# DRAFT for the coordinator to merge into .agent/tasks.yaml. Not applied by this branch (swarm/clippy).
+- id: BUG-S3
+  type: bug
+  severity: S3
+  title: "clippy --workspace --all-targets: pre-existing lint baseline from before be7c09da (ACCEPTED_BASELINE)"
+  description: >-
+    `cargo clippy --workspace --all-targets -- -D warnings` still fails on lints that already existed at
+    be7c09da. The human approved this baseline. Gate rule: 0 new clippy findings and 0 new rustfmt drift
+    versus the baseline. Set-diff key is (crate, lint, file, normalised message without line numbers).
+  root_cause: >-
+    Pre-existing lints: clippy::expect_used and unwrap_used in test code, disallowed_methods, and
+    type_complexity (7 instances reported in the -D run, in ac-agent src/lib.rs and src/tools_dispatch.rs,
+    in both baseline and HEAD), plus doc_lazy_continuation and bool_assert_comparison. Fixing them is
+    out of scope for the current phase. Note: the human-quoted figure "445" was NOT reproduced exactly.
+    Measured with the method below: -D warnings baseline 402 errors / 58 distinct; plain run 825 warnings /
+    92 distinct. The mapping of 445 to these counts is UNVERIFIED.
+  status: ACCEPTED_BASELINE
+  phase: 2
+  depends: []
+  gate: null
+  fix_summary: >-
+    HEAD before the fix had new_distinct=10 versus baseline, all in test files added after be7c09da
+    (expect_used, doc_lazy_continuation, dead_code, unused imports, expect_err). They were fixed at the
+    cause with no new #[allow]. After the fix: new_distinct=0 on the plain run and on the -D warnings run;
+    gone_distinct=3. check-fmt-regressions.ps1 -Base be7c09da gives PASS (0 new drift, 96 files checked).
+    Per-crate `--lib -D warnings`: ac-backend clean. ac-daemon and ac-agent are NOT clean because of the
+    ac-agent type_complexity lints (baseline, accepted). ac-daemon fails only through its ac-agent
+    dependency, and the log shows no ac-daemon source lint.
+  dod:
+    - "set-diff HEAD vs be7c09da: new_distinct = 0 (plain and -D warnings)"
+    - "check-fmt-regressions.ps1 -Base be7c09da: PASS"
+    - "no new #[allow(clippy::...)], #[ignore], todo!, unimplemented!, -A warnings in added lines"
+  evidence:
+    - ".agent/evidence/BUG-S3-clippy-baseline/baseline-be7c09da-clippy.json"
+    - ".agent/evidence/BUG-S3-clippy-baseline/baseline-be7c09da-clippy-Dwarnings.json"
+    - ".agent/evidence/BUG-S3-clippy-baseline/head-clippy.json"
+    - ".agent/evidence/BUG-S3-clippy-baseline/head-final-clippy.json"
+    - ".agent/evidence/BUG-S3-clippy-baseline/head-final-clippy-Dwarnings.json"
+    - ".agent/evidence/BUG-S3-clippy-baseline/set-diff-final-summary.txt"
+    - ".agent/evidence/BUG-S3-clippy-baseline/set-diff-final-D-summary.txt"
+    - ".agent/evidence/BUG-S3-clippy-baseline/fmt-regressions.log"
+    - ".agent/evidence/BUG-S3-clippy-baseline/clippy_setdiff.py"
+    - ".agent/evidence/BUG-S3-clippy-baseline/shas.txt"
+  notes:
+    - "No clippy-set-diff script exists in scripts/ (only check-fmt-regressions.ps1). clippy_setdiff.py was written for this task, so the method is UNVERIFIED against any earlier human-run tool."
+    - "The first run on _shared-target was contaminated (stale artefacts) and discarded. It is kept in invalid-shared-target-run/. Valid runs used isolated target dirs."

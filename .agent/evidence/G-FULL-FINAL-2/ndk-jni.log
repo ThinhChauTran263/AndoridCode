@@ -1,0 +1,64 @@
+﻿cargo :     Building arm64-v8a (aarch64-linux-android)
+At D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\.agent\tmp\gfull-final2.ps1:42 char:44
++ ... "$wt\rust"; cargo ndk --platform 28 -t arm64-v8a -t x86_64 -o ..\andr ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Building ar...-linux-android):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Downloading crates ...
+  Downloaded android_log-sys v0.3.2
+  Downloaded android_logger v0.14.1
+  Downloaded env_filter v0.1.4
+  Downloaded android_system_properties v0.1.7
+  Downloaded jni-sys v0.3.1
+  Downloaded windows-targets v0.42.2
+  Downloaded thiserror v1.0.69
+  Downloaded jni-sys v0.4.1
+  Downloaded combine v4.6.9
+  Downloaded iana-time-zone v0.1.65
+  Downloaded thiserror-impl v1.0.69
+  Downloaded jni v0.21.1
+  Downloaded cesu8 v1.1.0
+  Downloaded jni-sys-macros v0.4.1
+  Downloaded windows-sys v0.45.0
+  Downloaded windows_x86_64_gnullvm v0.42.2
+warning: unused variable: `utc_secs`
+   --> crates\ac-ported-kirocrew\src\work_ledger.rs:992:13
+    |
+992 |         let utc_secs = local_dt.timestamp();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_utc_secs`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-ported-kirocrew` (lib) generated 1 warning (run `cargo fix --lib -p ac-ported-kirocrew` to apply 1 
+suggestion)
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling jni-sys v0.3.1
+   Compiling jni v0.21.1
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+   Compiling ac-android-jni v0.1.0 
+(D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Finished `release` profile [optimized] target(s) in 1m 22s
+    Building x86_64 (x86_64-linux-android)
+warning: unused variable: `utc_secs`
+   --> crates\ac-ported-kirocrew\src\work_ledger.rs:992:13
+    |
+992 |         let utc_secs = local_dt.timestamp();
+    |             ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_utc_secs`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `ac-ported-kirocrew` (lib) generated 1 warning (run `cargo fix --lib -p ac-ported-kirocrew` to apply 1 
+suggestion)
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling jni-sys v0.3.1
+   Compiling jni v0.21.1
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+   Compiling ac-android-jni v0.1.0 
+(D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-android-jni)
+    Finished `release` profile [optimized] target(s) in 1m 23s
+     Copying libraries to D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs

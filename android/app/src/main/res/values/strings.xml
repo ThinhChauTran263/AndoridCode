@@ -5,6 +5,8 @@
     <string name="notification_listener_label">AndroidCode Notification &amp; Media Bridge</string>
     <string name="accessibility_service_label">AndroidCode UI Automation (Sideload)</string>
     <string name="accessibility_service_desc">Allows AndroidCode Agent to inspect and interact with approved apps. Banking, wallet, and password manager apps are strictly blocked.</string>
+    <string name="qs_tile_bots_label">AndroidCode Bots</string>
+    <string name="floating_popup_point_and_chat">Point &amp; Chat (capture foreground screen)</string>
     <string name="notification_channel_core_name">Workspace Core Runtime</string>
     <string name="notification_channel_core_desc">Keeps background coding agents, terminal sessions, and local dev servers alive.</string>
     <string name="notification_core_title">AndroidCode Core Active</string>
@@ -233,6 +235,7 @@
     <string name="packs_reinstall">Reinstall</string>
     <string name="packs_installed">Installed</string>
     <string name="packs_not_installed">Not installed</string>
+    <string name="packs_secondary_user_warning">Runtime packs can only be installed from the primary Android user (this is user %1$d). Switch to the primary user to install them.</string>
     <string name="packs_desc_base">Core shell, bash, coreutils, Git, OpenSSH, curl, CA certificates, and termux-exec.</string>
     <string name="packs_desc_node">Node.js LTS, npm, pnpm, and ARM64 esbuild binary for Vite and TypeScript apps.</string>
     <string name="packs_desc_python">Python 3.12, pip, pytest, and ruff for API services and scripts.</string>
@@ -265,13 +268,13 @@
     <!-- Onboarding & OEM Battery Guidance -->
     <string name="onboarding_title">Ready to code in 60 seconds</string>
     <string name="onboarding_subtitle">Explore the sample workspace immediately while configuring credentials and background permissions.</string>
-    <string name="onboarding_step1_title">1. Connect an AI Model Provider</string>
+    <string name="onboarding_step_title_format">%1$d. %2$s</string>
+    <string name="onboarding_step1_title">Connect an AI Model Provider</string>
     <string name="onboarding_step1_body">Choose from 37 ZCode presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
     <string name="onboarding_step1_action">Open Provider Settings</string>
-    <string name="onboarding_step2_title">2. Install Local Runtime Packs</string>
     <string name="onboarding_step2_body">Download base tools, Node.js, and Python in the background with Ed25519 signature checks.</string>
     <string name="onboarding_step2_action">Manage Runtime Packs</string>
-    <string name="onboarding_step3_title">3. Prevent Android Process Kills</string>
+    <string name="onboarding_step3_title">Prevent Android Process Kills</string>
     <string name="onboarding_step3_api33_body">On Android 13+, open Developer Options and enable \"Disable child process restrictions\".</string>
     <string name="onboarding_step3_api32_body">On Android 12 or earlier, run via ADB: adb shell settings put global settings_enable_monitor_phantom_procs false</string>
     <string name="onboarding_oem_tip_xiaomi">Xiaomi / MIUI: Set Battery Saver to \"No restrictions\" and enable Autostart for AndroidCode.</string>
@@ -400,7 +403,6 @@
     <string name="hub_tab_plugins">Plugins &amp; Hooks</string>
     <string name="hub_tab_subagents">Subagents</string>
     <string name="hub_tab_memory">Memory</string>
-    <string name="hub_tab_runtime">Runtime / Kiri</string>
 
     <string name="hub_files_search_placeholder">Filter workspace files…</string>
     <string name="hub_files_empty">No files found in this workspace yet.</string>
@@ -449,7 +451,6 @@
     <string name="runtime_avf_kiri_title">AVF + Kiri</string>
     <string name="runtime_avf_kiri_desc">Android Virtualization Framework Debian VM with Kiri OCI micro-container isolation.</string>
     <string name="runtime_termux_title">Termux</string>
-    <string name="runtime_termux_desc">External Termux prefix toolchain bridge for existing Android Linux packages.</string>
     <string name="runtime_ssh_kiri_title">Remote SSH + Kiri</string>
     <string name="runtime_ssh_kiri_desc">Remote Linux workstation over SSH running isolated Kiri container builds.</string>
     <string name="runtime_packs_section_title">Curated On-Device Packs</string>
@@ -542,13 +543,10 @@
     <string name="web_shell_unavailable_title">ZCode Web Shell Unavailable</string>
     <string name="web_shell_missing_assets_body">Bundled offline Web UI assets were not found in this build.</string>
     <string name="web_shell_waiting_bridge_body">Waiting for the local loopback WebSocket bridge from :core.</string>
-    <string name="web_shell_switch_classic">Switch to Classic UI</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Live Preview</string>
     <string name="shell_mode_title">Workspace Interface</string>
     <string name="shell_mode_zcode_web">ZCode Web (Default)</string>
-    <string name="shell_mode_classic">Classic Compose</string>
-    <string name="shell_mode_classic_short">Classic UI</string>
     <string name="share_file_chooser_title">Share workspace file</string>
     <string name="share_file_unavailable">Unable to share selected file</string>
     <string name="open_browser_unavailable">Unable to open file in browser</string>

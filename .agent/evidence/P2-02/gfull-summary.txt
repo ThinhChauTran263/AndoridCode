@@ -1,0 +1,28 @@
+# P2-02 G-FULL summary (raw exit codes from logs)
+cargo test --workspace exit: exit=101
+test mcp_live_discovery_schema_injection_execution_and_health_diagnostics ... FAILED
+workspace totals: passed=627 failed=1 ignored=1
+ndk jni tail:
+     Copying libraries to D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs
+ndk pty tail:
+    Finished `release` profile [optimized] target(s) in 0.11s
+verify-16kb tail:
+PASS (16KB / >=0x4000): D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\src\main\jniLibs\x86_64\libandroidcode_pty_helper.so
+PASS: All 4 ELF binaries are 16KB aligned.
+compliance tail:
+PASS: check-play-compliance.ps1 verified 'D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\play\debug\app-play-debug.apk' (6 native libs, aapt2=True, 0 violations).
+anti-fake tail:
+PASS: check-anti-fake.ps1 scanned 146 file(s) -- 0 violations.
+gradle:
+.agent/evidence/P2-02/gfull-gradle.log:BUILD SUCCESSFUL in 58s
+.agent/evidence/P2-02/gfull-gradle-sideload-release.log:BUILD SUCCESSFUL in 18s
+webui test/build tail:
+==> .agent/evidence/P2-02/gfull-webui-test.log <==
+   Duration  3.07s (transform 1.57s, setup 0ms, import 3.72s, tests 5.50s, environment 1ms)
+
+
+==> .agent/evidence/P2-02/gfull-webui-build.log <==
+[39m
+[32m✓ built in 17.94s[39m
+sideloadRelease libproot/libtalloc entries:
+0

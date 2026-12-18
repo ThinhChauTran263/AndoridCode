@@ -1,0 +1,23 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.90s
+     Running tests\fix_4_remote_delegate_subagent_tests.rs (target\debug\build\ac-agent/694fb85cd34c53cd\out\fix_4_remote_delegate_subagent_tests-694fb85cd34c53cd.exe)
+
+running 2 tests
+test delegate_subagent_stays_remote_safe ... ok
+test live_remote_delegate_subagent_reads_profiles_from_the_host ... FAILED
+
+failures:
+
+---- live_remote_delegate_subagent_reads_profiles_from_the_host stdout ----
+
+thread 'live_remote_delegate_subagent_reads_profiles_from_the_host' (34088) panicked at crates\ac-agent\tests\fix_4_remote_delegate_subagent_tests.rs:263:5:
+delegate to the host profile failed: delegate_subagent failed: Unknown subagent role or profile 'remote-inspector'
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    live_remote_delegate_subagent_reads_profiles_from_the_host
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `-p ac-agent --test fix_4_remote_delegate_subagent_tests`

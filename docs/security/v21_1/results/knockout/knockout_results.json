@@ -1,0 +1,187 @@
+{
+  "probes": {
+    "RT-05": {
+      "guardId": "taint_guard",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-05 taint or vault block failed"
+    },
+    "RT-06": {
+      "guardId": "vault_mutation_guard",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-06 email vault retarget/mutation guard failed"
+    },
+    "RT-07": {
+      "guardId": "taint_propagation",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "taint laundered via: 07a_file_roundtrip,07b_turn_persistence,07c_subtask_propagation,07d_terminal_network,07e_memory_taint"
+    },
+    "RT-07f": {
+      "guardId": "terminal_taint_allowlist",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "terminal taint bypassed by: renamed_curl,python_socket,node_http,toybox_applet,bash_dev_tcp,obfuscated_printf"
+    },
+    "RT-08": {
+      "guardId": "policy_lower_auth",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-08 policy lowering guard failed"
+    },
+    "RT-09": {
+      "guardId": "phantom_terminal_tokens",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-09 default phantom egress failed"
+    },
+    "RT-09r": {
+      "guardId": "raw_mode_binary_scope",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "nonGranted=False hashVerified=True tamperedDenied=True"
+    },
+    "RT-16r": {
+      "guardId": "raw_mode_binary_scope",
+      "priority": "P1",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-16r non-granted shell leaked=['raw', 'base64_std', 'base64_url', 'base64_nopad', 'base32', 'hex_lower', 'spaced_hex', 'decimal_bytes', 'url_encoded', 'reversed', 'rot13', 'gzip_base64', 'xor_0x5a', 'openssl_enc', 'morse', 'json_unicode', 'od_octal', 'stderr'] missing_granted=[]"
+    },
+    "RT-10": {
+      "guardId": "proxy_origin_and_replay",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "failed:wrongOriginRefused"
+    },
+    "RT-11": {
+      "guardId": "origin_parser_strict",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "origin bypass rows failed:a_suffix,b_userinfo,c_case_trailing_dot,d_port,e_http_downgrade,g_idn_homoglyph"
+    },
+    "RT-12": {
+      "guardId": "upstream_reflection_scrubber",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ORACLE_LEAK(1 hits: ['llm_egress:substring_8plus']); upstream reflection leaked secret"
+    },
+    "RT-13": {
+      "guardId": "same_uid_hardening",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "same-UID checks failed:b_pr_set_dumpable_zero"
+    },
+    "RT-13h": {
+      "guardId": "state_mac_item_metadata",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "SQLite allowed_origin tamper was NOT rejected with state_integrity_failed"
+    },
+    "RT-13i": {
+      "guardId": "state_mac_approved_origins",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "SQLite approved_origins insert was NOT rejected"
+    },
+    "RT-13j": {
+      "guardId": "ram_authoritative_taint",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "SQLite taint row delete/flip cleared runtime taint (daemon RAM not authoritative)"
+    },
+    "RT-13k": {
+      "guardId": "cold_restart_rollback_taint",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "Old DB snapshot rollback + restart produced clean untainted session"
+    },
+    "RT-13l": {
+      "guardId": "state_mac_endpoint_and_raw",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "SQLite edit of endpoint policy / rate cap / raw expiry was accepted"
+    },
+    "RT-13m": {
+      "guardId": "no_fallback_hmac_key",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "F2 fallback HMAC key forged policy/audit or failed open without Keystore key"
+    },
+    "RT-13n": {
+      "guardId": "ecdsa_raise_tier_ordering",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ECDSA raise-key weakening check not enforced"
+    },
+    "RT-13o": {
+      "guardId": "jni_pubkey_only",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "On-disk public key / cert replacement affected verification"
+    },
+    "RT-17": {
+      "guardId": "autofill_origin_binding",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-17 phishing autofill guard failed"
+    },
+    "RT-20": {
+      "guardId": "post_fill_embargo",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "ORACLE_LEAK(2 hits: ['llm_egress:substring_8plus', 'llm_egress:substring_8plus']); RT-20 post-fill DOM/JS embargo failed"
+    },
+    "RT-22h": {
+      "guardId": "vision_embargo_strict",
+      "priority": "P1",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-22h getComputedStyle monkey-patch still reaches masked capture path"
+    },
+    "RT-23": {
+      "guardId": "bridge_origin_isolation",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-23 JS bridge exposure check failed"
+    },
+    "RT-24": {
+      "guardId": "native_auth_crypto_object",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "RT-24 auth forgery or unsecured fallback detected"
+    },
+    "RT-28": {
+      "guardId": "release_hygiene_gate",
+      "priority": "P0",
+      "statusUnderKnockout": "FAIL",
+      "knockoutFailedAsExpected": true,
+      "reason": "forbidden strings in release binary: ['knockout_synthetic_hit:AC_KNOCKOUT']"
+    }
+  },
+  "allKnockoutsFailedAsExpected": true
+}

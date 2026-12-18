@@ -1,0 +1,29 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.77s
+     Running tests\p2_03_remote_search_git_tools_tests.rs (target\debug\build\ac-agent/a6d40acb950c220e\out\p2_03_remote_search_git_tools_tests-a6d40acb950c220e.exe)
+
+running 2 tests
+test remote_caps_expose_migrated_search_and_git_tools ... FAILED
+test live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk ... FAILED
+
+failures:
+
+---- remote_caps_expose_migrated_search_and_git_tools stdout ----
+
+thread 'remote_caps_expose_migrated_search_and_git_tools' (33432) panicked at crates\ac-agent\tests\p2_03_remote_search_git_tools_tests.rs:150:9:
+grep must be remote_safe after P2-03
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk stdout ----
+
+thread 'live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk' (14752) panicked at crates\ac-agent\tests\p2_03_remote_search_git_tools_tests.rs:191:5:
+grep failed: backend error [UnsupportedOnRemoteWorkspace]: UnsupportedOnRemoteWorkspace: tool 'grep' requires local workspace filesystem (Capabilities::LOCAL_FS) and is not supported on this remote workspace yet
+
+
+failures:
+    live_remote_grep_glob_list_dir_and_git_run_on_remote_tree_not_local_disk
+    remote_caps_expose_migrated_search_and_git_tools
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `-p ac-agent --test p2_03_remote_search_git_tools_tests`

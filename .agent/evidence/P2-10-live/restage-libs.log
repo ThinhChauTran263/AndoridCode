@@ -1,0 +1,17 @@
+files/spike_proot/libs:
+total 444
+drwxrwxrwx 2 u0_a229 u0_a229   4096 2026-12-18 09:59 .
+drwxrwxrwx 4 u0_a229 u0_a229   4096 2026-12-18 09:59 ..
+-rwx------ 1 u0_a229 u0_a229  14368 2026-12-18 09:59 libandroid-shmem.so
+-rwx------ 1 u0_a229 u0_a229  18368 2026-12-18 09:59 libproot-loader.so
+-rwx------ 1 u0_a229 u0_a229 313816 2026-12-18 09:59 libproot.so
+-rwx------ 1 u0_a229 u0_a229  32536 2026-12-18 09:59 libtalloc.so
+-rwx------ 1 u0_a229 u0_a229  32536 2026-12-18 09:59 libtalloc.so.2
+
+files/spike_proot/stage:
+total 105348
+drwxrwxrwx 2 u0_a229 u0_a229     4096 2026-12-18 09:59 .
+drwxrwxrwx 4 u0_a229 u0_a229     4096 2026-12-18 09:59 ..
+-rw-rw-rw- 1 u0_a229 u0_a229       65 2026-12-18 09:59 debian-amd64-rootfs.sha256
+-rw-rw-rw- 1 u0_a229 u0_a229 77940224 2026-12-18 09:59 debian-amd64-rootfs.tar
+-rw-rw-rw- 1 u0_a229 u0_a229 29893360 2026-12-18 09:59 node-v22.14.0-linux-x64.tar.xz

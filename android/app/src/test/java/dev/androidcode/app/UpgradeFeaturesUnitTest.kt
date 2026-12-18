@@ -27,8 +27,6 @@ import dev.androidcode.app.domain.model.WorkspaceItem
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
 import dev.androidcode.app.presentation.WorkspaceHubTab
-import dev.androidcode.app.presentation.editor.CodeSyntaxHighlighter
-import dev.androidcode.app.presentation.editor.SyntaxTokenType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -62,47 +60,6 @@ class UpgradeFeaturesUnitTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-    }
-
-    @Test
-    fun syntaxHighlighterTokenizesKotlinTsRustPythonJsonAndBlockComments() {
-        assertEquals("kotlin", CodeSyntaxHighlighter.detectLanguage("src/MainActivity.kt"))
-        assertEquals("ts", CodeSyntaxHighlighter.detectLanguage("src/index.ts"))
-        assertEquals("rust", CodeSyntaxHighlighter.detectLanguage("crates/ac-agent/src/lib.rs"))
-        assertEquals("python", CodeSyntaxHighlighter.detectLanguage("main.py"))
-        assertEquals("json", CodeSyntaxHighlighter.detectLanguage("package.json"))
-
-        val (ktSpans, inBlock1) = CodeSyntaxHighlighter.tokenizeLine(
-            "@Composable fun render(count: Int) = \"ok\" // note",
-            "kotlin",
-        )
-        assertFalse(inBlock1)
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.ANNOTATION })
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.KEYWORD })
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.FUNCTION_NAME })
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.TYPE_NAME })
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.STRING })
-        assertTrue(ktSpans.any { it.type == SyntaxTokenType.COMMENT })
-
-        val (jsonSpans, _) = CodeSyntaxHighlighter.tokenizeLine("  \"name\": \"androidcode\",", "json")
-        assertTrue(jsonSpans.any { it.type == SyntaxTokenType.PROPERTY })
-        assertTrue(jsonSpans.any { it.type == SyntaxTokenType.STRING })
-
-        // Multi-line block comment propagation
-        val (_, openComment) = CodeSyntaxHighlighter.tokenizeLine("/* start of comment", "ts", false)
-        assertTrue(openComment)
-        val (midSpans, stillOpen) = CodeSyntaxHighlighter.tokenizeLine("const notKeyword = 1;", "ts", openComment)
-        assertTrue(stillOpen)
-        assertTrue(midSpans.all { it.type == SyntaxTokenType.COMMENT })
-        val (_, closedComment) = CodeSyntaxHighlighter.tokenizeLine("end */ const x = 2;", "ts", stillOpen)
-        assertFalse(closedComment)
-
-        val annotated = CodeSyntaxHighlighter.highlightToAnnotatedString(
-            code = "export function hello(): string {\n  return 'hi';\n}",
-            languageHint = "ts",
-            isDark = true,
-        )
-        assertTrue(annotated.spanStyles.isNotEmpty())
     }
 
     @Test

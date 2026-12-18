@@ -11,7 +11,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use thiserror::Error;
-use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::io::{
+    AsyncBufRead, AsyncBufReadExt, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader,
+};
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 
 /// Maximum single LSP JSON-RPC payload accepted from a language server (8 MiB).
@@ -243,8 +245,8 @@ pub async fn read_lsp_frame<R: AsyncBufRead + Unpin>(reader: &mut R) -> Result<V
         }
     }
 
-    let len = content_length
-        .ok_or_else(|| LspError::Protocol("missing Content-Length header".into()))?;
+    let len =
+        content_length.ok_or_else(|| LspError::Protocol("missing Content-Length header".into()))?;
     let mut payload = vec![0u8; len];
     reader.read_exact(&mut payload).await?;
     serde_json::from_slice(&payload)
@@ -540,6 +542,7 @@ impl LspClient {
         workspace_root: &Path,
         timeout: Duration,
     ) -> Result<Self, LspError> {
+        #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 spawn
         let mut cmd = Command::new(&config.program);
         cmd.args(&config.args)
             .current_dir(workspace_root)
@@ -554,12 +557,14 @@ impl LspClient {
             detail: e.to_string(),
         })?;
 
-        let stdout = child.stdout.take().ok_or_else(|| {
-            LspError::Protocol("failed to capture language server stdout".into())
-        })?;
-        let stdin = child.stdin.take().ok_or_else(|| {
-            LspError::Protocol("failed to capture language server stdin".into())
-        })?;
+        let stdout = child
+            .stdout
+            .take()
+            .ok_or_else(|| LspError::Protocol("failed to capture language server stdout".into()))?;
+        let stdin = child
+            .stdin
+            .take()
+            .ok_or_else(|| LspError::Protocol("failed to capture language server stdin".into()))?;
 
         let mut session = LspSession::new(BufReader::new(stdout), stdin, timeout);
         let root_uri = path_to_file_uri(workspace_root);
@@ -651,7 +656,11 @@ pub struct LspResult {
 }
 
 /// Formats a concise human/LLM-readable summary for any LSP result payload.
-pub fn format_lsp_summary(operation: LspOperation, result: &Value, diagnostics: &[Value]) -> String {
+pub fn format_lsp_summary(
+    operation: LspOperation,
+    result: &Value,
+    diagnostics: &[Value],
+) -> String {
     match operation {
         LspOperation::Diagnostics => {
             if diagnostics.is_empty() {
@@ -799,6 +808,7 @@ pub async fn run_lsp_operation(req: &LspRequest) -> Result<LspResult, LspError> 
         None => find_server_for_path(&req.file_path, &[])
             .ok_or_else(|| LspError::UnsupportedLanguage(req.file_path.display().to_string()))?,
     };
+    #[allow(clippy::disallowed_methods)] // ALLOWLIST(runtime-4-tier): (a) P2-03 fs
     let text = tokio::fs::read_to_string(&req.file_path).await?;
     let timeout = Duration::from_millis(req.timeout_ms.clamp(500, 60_000));
     let mut client = LspClient::spawn(config.clone(), &req.workspace_root, timeout).await?;

@@ -1,0 +1,162 @@
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_container_runtime_tests.rs:509:
+ fn kiri_is_not_a_v1_runtime_c8() -> TestResult {
+     for name in ["kiri", "Kiri", "KIRI"] {
+         let parsed = serde_json::from_str::<ContainerRuntime>(&format!("\"{name}\""));
+[31m-        assert!(parsed.is_err(), "{name:?} must not parse as a runtime: {parsed:?}");
+[0m[32m+        assert!(
+[0m[32m+            parsed.is_err(),
+[0m[32m+            "{name:?} must not parse as a runtime: {parsed:?}"
+[0m[32m+        );
+[0m     }
+     for (rt, expect) in [
+         (ContainerRuntime::None, "none"),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_container_runtime_tests.rs:518:
+     ] {
+         assert_eq!(rt.as_str(), expect);
+         assert_eq!(serde_json::to_string(&rt)?, format!("\"{expect}\""));
+[31m-        assert_eq!(serde_json::from_str::<ContainerRuntime>(&format!("\"{expect}\""))?, rt);
+[0m[32m+        assert_eq!(
+[0m[32m+            serde_json::from_str::<ContainerRuntime>(&format!("\"{expect}\""))?,
+[0m[32m+            rt
+[0m[32m+        );
+[0m     }
+     Ok(())
+ }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:97:
+         return Err(format!("docker not ready: {probe:?}").into());
+     };
+     println!("docker client version reported by the host: {version}");
+[31m-    assert!(version.starts_with(|c: char| c.is_ascii_digit()), "{version:?}");
+[0m[32m+    assert!(
+[0m[32m+        version.starts_with(|c: char| c.is_ascii_digit()),
+[0m[32m+        "{version:?}"
+[0m[32m+    );
+[0m     assert_eq!(probe.preferred(), DOCKER);
+     Ok(())
+ }
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:110:
+     let out = live.host.pull(DOCKER, &live.image).await?;
+     let want = live.image.digest().ok_or("image is not pinned")?;
+     assert!(out.digest_verified, "{out:?}");
+[31m-    assert!(out.repo_digests.iter().any(|r| r.ends_with(want)), "{out:?}");
+[0m[32m+    assert!(
+[0m[32m+        out.repo_digests.iter().any(|r| r.ends_with(want)),
+[0m[32m+        "{out:?}"
+[0m[32m+    );
+[0m 
+     // A mutable tag is refused by default, before the engine is touched.
+     let tag = ImageRef::parse("alpine:3.20")?;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:173:
+         // Exit code, stdout and stderr are reported exactly.
+         let o = ex(&live, &name, &["cat", "/workspace/hello.txt"]).await?;
+         ensure_eq!(triple(&o), (0, "host-wrote", ""));
+[31m-        let o = ex(&live, &name, &["sh", "-c", "echo out; echo err >&2; exit 7"]).await?;
+[0m[32m+        let o = ex(
+[0m[32m+            &live,
+[0m[32m+            &name,
+[0m[32m+            &["sh", "-c", "echo out; echo err >&2; exit 7"],
+[0m[32m+        )
+[0m[32m+        .await?;
+[0m         ensure_eq!(triple(&o), (7, "out\n", "err\n"));
+         let o = ex(&live, &name, &["pwd"]).await?;
+         ensure_eq!(triple(&o), (0, "/workspace\n", ""));
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:204:
+         let script = "ls /sys/class/net; echo ---; cat /proc/net/route";
+         let o = ex(&live, &name, &["sh", "-c", script]).await?;
+         ensure_eq!(o.exit_code, 0, "{o:?}");
+[31m-        let (ifaces, routes) = o.stdout.split_once("---\n").ok_or("no separator in output")?;
+[0m[32m+        let (ifaces, routes) = o
+[0m[32m+            .stdout
+[0m[32m+            .split_once("---\n")
+[0m[32m+            .ok_or("no separator in output")?;
+[0m         let names: Vec<&str> = ifaces.split_whitespace().collect();
+         ensure!(names.contains(&"lo"), "{names:?}");
+         ensure!(
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:211:
+[31m-            !names.iter().any(|n| n.starts_with("eth") || n.starts_with("en") || n.starts_with("wl")),
+[0m[32m+            !names
+[0m[32m+                .iter()
+[0m[32m+                .any(|n| n.starts_with("eth") || n.starts_with("en") || n.starts_with("wl")),
+[0m             "{names:?}"
+         );
+[31m-        ensure_eq!(routes.lines().count(), 1, "only the header line is expected: {routes:?}");
+[0m[32m+        ensure_eq!(
+[0m[32m+            routes.lines().count(),
+[0m[32m+            1,
+[0m[32m+            "only the header line is expected: {routes:?}"
+[0m[32m+        );
+[0m 
+         // The engine's own view: exactly the three declared bind mounts, nothing else.
+         let mounts = inspect(&live, &name, "{{json .Mounts}}").await?;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:221:
+             let rw = m.get("RW").and_then(Value::as_bool).unwrap_or(false);
+             got.insert((s("Type"), s("Source"), s("Destination"), rw));
+         }
+[31m-        let bind = |src: String, dst: &str, rw: bool| ("bind".to_string(), src, dst.to_string(), rw);
+[0m[32m+        let bind =
+[0m[32m+            |src: String, dst: &str, rw: bool| ("bind".to_string(), src, dst.to_string(), rw);
+[0m         let want = BTreeSet::from([
+             bind(root.clone(), "/workspace", true),
+             bind(format!("{root}/data"), "/data", false),
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:291:
+             .ok_or("no binding for the requested port")?;
+         ensure_eq!(list.len(), 1, "{list:?}");
+         ensure_eq!(list[0]["HostIp"].as_str(), Some("127.0.0.1"));
+[31m-        ensure_eq!(list[0]["HostPort"].as_str(), Some(port.to_string().as_str()));
+[0m[32m+        ensure_eq!(
+[0m[32m+            list[0]["HostPort"].as_str(),
+[0m[32m+            Some(port.to_string().as_str())
+[0m[32m+        );
+[0m         ensure!(
+             matches!(hc["NetworkMode"].as_str(), Some("default" | "bridge")),
+             "{}",
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_engine_tests.rs:333:
+         // the message is looked for in both; the exit code is the contract.
+         let o = ex(&live, &name, &["definitely-not-a-binary"]).await?;
+         ensure!(matches!(o.exit_code, 126 | 127), "{o:?}");
+[31m-        ensure!(format!("{}{}", o.stdout, o.stderr).contains("not found"), "{o:?}");
+[0m[32m+        ensure!(
+[0m[32m+            format!("{}{}", o.stdout, o.stderr).contains("not found"),
+[0m[32m+            "{o:?}"
+[0m[32m+        );
+[0m 
+         let ghost = "ac-p3-01-does-not-exist";
+         let o = ex(&live, ghost, &["true"]).await?;
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_support\mod.rs:111:
+         .parse()
+         .map_err(|e| format!("ANDROIDCODE_TEST_DOCKER_SSH_PORT is not a port: {e}"))?;
+     let need = |name: &str| {
+[31m-        get(name)
+[0m[31m-            .filter(|v| !v.is_empty())
+[0m[31m-            .ok_or_else(|| format!("{name} is missing while ANDROIDCODE_TEST_DOCKER_SSH_PORT is set"))
+[0m[32m+        get(name).filter(|v| !v.is_empty()).ok_or_else(|| {
+[0m[32m+            format!("{name} is missing while ANDROIDCODE_TEST_DOCKER_SSH_PORT is set")
+[0m[32m+        })
+[0m     };
+     Ok(Some(DockerEnv {
+         port,
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_support\mod.rs:143:
+ /// Unique name used for BOTH the container and its workspace directory (prefix `ac-p3-01-`).
+ pub fn unique(tag: &str) -> String {
+     static N: AtomicU32 = AtomicU32::new(0);
+[31m-    format!("ac-p3-01-{}-{}-{tag}", nanos(), N.fetch_add(1, Ordering::Relaxed))
+[0m[32m+    format!(
+[0m[32m+        "ac-p3-01-{}-{}-{tag}",
+[0m[32m+        nanos(),
+[0m[32m+        N.fetch_add(1, Ordering::Relaxed)
+[0m[32m+    )
+[0m }
+ 
+ /// Single-quotes a word for the remote POSIX shell (test-side helper for raw verification commands).
+Diff in \\?\D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p301\rust\crates\ac-backend\tests\p3_01_docker_support\mod.rs:209:
+             )
+             .into());
+         }
+[31m-        eprintln!("SKIPPED (this is not a PASS): Docker not ready: {:?}", probe.docker);
+[0m[32m+        eprintln!(
+[0m[32m+            "SKIPPED (this is not a PASS): Docker not ready: {:?}",
+[0m[32m+            probe.docker
+[0m[32m+        );
+[0m         return Ok(None);
+     }
+     let image = ImageRef::parse(&env.image)?;

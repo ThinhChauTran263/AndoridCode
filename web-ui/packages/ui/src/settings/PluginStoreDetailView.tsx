@@ -6,13 +6,13 @@ import {
   Bot,
   ChevronRight,
   ExternalLink,
+  Layers,
   LoaderCircle,
   MessagesSquare,
   RefreshCw,
   Server,
   Terminal,
   TriangleAlert,
-  WandSparkles,
   Maximize2,
   RotateCcw,
 } from "lucide-react";
@@ -76,7 +76,7 @@ const SECTION_TITLE_IDS: Record<ZCodePluginComponentKind, string> = {
 // 与各资源设置列表共用同一图标语义，避免详情页用近似图标造成识别不一致。
 const SECTION_ICONS: Record<ZCodePluginComponentKind, typeof Server> = {
   mcp: Server,
-  skill: WandSparkles,
+  skill: Layers,
   command: Terminal,
   agent: Bot,
   hook: Anchor,

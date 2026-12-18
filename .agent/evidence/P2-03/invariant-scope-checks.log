@@ -1,0 +1,26 @@
+# stub/disabled-check grep on untracked new test file
+untracked_stub_grep_exit=1 (1 = no match)
+# files touched (I-1/I-2/I-3/I-9/I-11 scope check)
+ M .agent/DECISIONS.md
+ M rust/crates/ac-agent/src/tools_dispatch.rs
+ M rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs
+ M rust/crates/ac-tools/src/git.rs
+ M rust/crates/ac-tools/src/lib.rs
+ M rust/crates/ac-tools/src/search.rs
+ M rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs
+?? .agent/evidence/P2-03/
+?? rust/crates/ac-agent/tests/p2_03_remote_search_git_tools_tests.rs
+# trait / manifest / gradle / so changes
+warning: in the working copy of '.agent/DECISIONS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/src/tools_dispatch.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-agent/tests/p1_05_remote_tool_gate_tests.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'rust/crates/ac-tools/tests/p1_05_remote_safe_tests.rs', LF will be replaced by CRLF the next time Git touches it
+scope_grep_exit=1 (1 = none touched)
+# known_hosts / HostKeyMismatch handling in new test
+15:    EncryptedSshKeyStore, ExecutionBackend, HostKeyPolicy, KnownHostsStore, RemoteSshBackend,
+56:    let known_hosts =
+57:        Arc::new(KnownHostsStore::open(dir.path().join("known_hosts")).ctx("known_hosts")?);
+61:    known_hosts
+82:        known_hosts,
+84:    .with_policy(HostKeyPolicy::Strict);
+hostkey_grep_exit=0

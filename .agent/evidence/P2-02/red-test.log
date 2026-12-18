@@ -1,0 +1,9 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+error[E0432]: unresolved import `ac_backend::SftpFs`
+  --> crates\ac-backend\tests\p2_02_sftp_fs_tests.rs:15:36
+   |
+15 |     RemoteSshBackend, SearchQuery, SftpFs, SshAuth, SshConnectConfig, SshCore, WorkspaceFs,
+   |                                    ^^^^^^ no `SftpFs` in the root
+
+For more information about this error, try `rustc --explain E0432`.
+error: could not compile `ac-backend` (test "p2_02_sftp_fs_tests") due to 1 previous error

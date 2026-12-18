@@ -1,0 +1,37 @@
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug8\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 18s
+     Running tests\bug_8_pack_wiring_tests.rs (C:/cargo-target-bug8\debug\build\ac-daemon/79772122721ac1c7\out\bug_8_pack_wiring_tests-79772122721ac1c7.exe)
+
+running 9 tests
+test rpc_blocks_archive_with_wrong_sha256 ... ok
+test rpc_detects_dependency_cycle_and_missing_dependency_without_downloading ... ok
+test rpc_discards_oversized_partial_file_and_downloads_fresh ... ok
+test rpc_downloads_over_http_verifies_and_installs ... ok
+test rpc_rejects_corrupted_partial_file_and_recovers_on_retry ... ok
+test rpc_rejects_insufficient_space_before_any_download ... ok
+test rpc_installs_dependencies_in_order_once_each ... ok
+test rpc_rejects_unsigned_depends_tampering ... ok
+test rpc_resumes_interrupted_download_with_range ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests\kiri_and_daemon_bugs_tests.rs (C:/cargo-target-bug8\debug\build\ac-daemon/629bf4895a923a32\out\kiri_and_daemon_bugs_tests-629bf4895a923a32.exe)
+
+running 4 tests
+test daemon_concurrent_ensure_session_handle_spawns_single_actor ... ok
+test daemon_pty_clamps_dimensions_closes_on_shutdown_and_rejects_mismatched_pack_name ... ok
+test daemon_resubscribe_deduplicates_events_and_abrupt_disconnect_stays_healthy ... ok
+test daemon_routes_workspace_commands_via_backend_router_and_real_mock_kiri ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests\wiring_upgrade_tests.rs (C:/cargo-target-bug8\debug\build\ac-daemon/64924d7718e3d445\out\wiring_upgrade_tests-64924d7718e3d445.exe)
+
+running 3 tests
+test live_pty_output_broadcasts_dev_server_ports_over_ipc ... ok
+test starter_workspace_provisioning_is_idempotent ... ok
+test pack_install_rpc_verifies_ed25519_extracts_and_rejects_tampered ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+final exit=0

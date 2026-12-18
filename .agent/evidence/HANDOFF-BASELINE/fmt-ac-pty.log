@@ -1,0 +1,9 @@
+# fmt -p ac-pty --check on be7c09da (headers only)
+diff_hunks=7
+rust/crates/ac-pty/src/lib.rs:95:
+rust/crates/ac-pty/src/lib.rs:549:
+rust/crates/ac-pty/src/lib.rs:802:
+rust/crates/ac-pty/src/port_detector.rs:6:
+rust/crates/ac-pty/tests/port_detector_tests.rs:1:
+rust/crates/ac-pty/tests/port_detector_tests.rs:79:
+rust/crates/ac-pty/tests/pty_soak_tests.rs:1:

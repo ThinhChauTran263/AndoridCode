@@ -1,0 +1,11 @@
+== before install
+Thu Dec 17 23:23:43 SEAST 2026
+termux_before_rc=1
+== install official Termux v0.119.0-beta.3 (android-7, x86_64), SHA-256 verified
+Performing Streamed Install
+Success
+install_rc=0
+== after install
+package:com.termux
+    versionCode=1022 minSdk=24 targetSdk=28
+    versionName=0.119.0-beta.3

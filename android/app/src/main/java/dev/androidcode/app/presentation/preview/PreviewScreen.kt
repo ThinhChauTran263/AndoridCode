@@ -62,23 +62,31 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -127,8 +135,17 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.androidcode.app.R
 import dev.androidcode.app.designsystem.AdeTheme
 import dev.androidcode.app.domain.model.PreviewConsoleEntry
+import androidx.compose.runtime.rememberCoroutineScope
+import dev.androidcode.app.core.KeystoreSecretStore
+import dev.androidcode.app.core.VaultBiometricGate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
+import dev.androidcode.app.presentation.VaultBrowserAutofillState
 import dev.androidcode.app.presentation.web.WebViewCrashLoopGuard
 import dev.androidcode.app.presentation.web.installWebViewRenderProcessWatchdog
 import dev.androidcode.app.presentation.web.safeDestroyWebView
@@ -147,6 +164,10 @@ private const val INJECT_CLEAN_TAP_HIGHLIGHT_JS =
         "s.textContent='*,*::before,*::after{-webkit-tap-highlight-color:transparent!important;tap-highlight-color:transparent!important;}';" +
         "(document.head||document.documentElement).appendChild(s);" +
         "}catch(e){}})();"
+
+// FX7 (RT-21 / RT-22 / RT-22h): Opt-in masked vision capture and in-page `getComputedStyle`
+// veil verification are completely removed. While a Vault post-fill embargo is active,
+// vision screenshot capture is ALWAYS unconditionally blocked (0 frames produced).
 
 /**
  * Monochrome obsidian/light palette aligned 1:1 with `TerminalScreen` and AndroidCode's ZCode Web UI.
@@ -297,12 +318,14 @@ fun PreviewScreen(
     onSendErrorToAgent: (PreviewConsoleEntry) -> Unit,
     onScreenshotCaptured: (requestId: String, jpegBytes: ByteArray, width: Int, height: Int, errorMessage: String) -> Unit,
     onAttachVisionScreenshot: (ByteArray) -> Unit = {},
+    onClearVaultAutofill: () -> Unit = {},
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
     val isDark = AdeTheme.colors.isDark
     val palette = if (isDark) DarkPreviewPalette else LightPreviewPalette
     val defaultBrowserTitle = stringResource(R.string.browser_title)
@@ -330,6 +353,15 @@ fun PreviewScreen(
     var webViewGeneration by remember { mutableIntStateOf(0) }
     val crashLoopGuard = remember { WebViewCrashLoopGuard() }
     var lastHandledOpenNonce by remember { mutableIntStateOf(-1) }
+    val secretStore = remember(context) { KeystoreSecretStore(context.applicationContext) }
+    var vaultStatusMessage by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf<String?>(null) }
+    var vaultStatusIsError by remember(state.pendingVaultAutofill?.nonce) { mutableStateOf(false) }
+    var vaultFillEmbargoActive by remember { mutableStateOf(false) }
+    var vaultFillEmbargoUrl by remember { mutableStateOf("") }
+    var cardFillOrigin by remember { mutableStateOf("") }
+    var userOnlyBankVerificationActive by remember { mutableStateOf(false) }
+    var autoTriggeredVaultNonce by remember { mutableIntStateOf(-1) }
+    var pendingExternalLinkUrl by remember { mutableStateOf<String?>(null) }
 
     fun updateTab(tabId: String, transform: (BrowserTabState) -> BrowserTabState) {
         val idx = tabs.indexOfFirst { it.id == tabId }
@@ -472,6 +504,19 @@ fun PreviewScreen(
         val wv = webViewRef
         if (wv == null || wv.width <= 0 || wv.height <= 0) {
             onScreenshotCaptured(reqId, ByteArray(0), 0, 0, "Browser WebView not laid out")
+            return@LaunchedEffect
+        }
+        // FX7 (RT-21 / RT-22 / RT-22h): Vision capture is ALWAYS unconditionally blocked while
+        // a Vault post-fill embargo or pending autofill is active (zero frames produced; no opt-in bypass).
+        val visionCaptureBlocked = vaultFillEmbargoActive || state.pendingVaultAutofill != null
+        if (visionCaptureBlocked) {
+            onScreenshotCaptured(
+                reqId,
+                ByteArray(0),
+                0,
+                0,
+                "visionCaptureBlocked: screenshots are always blocked during Vault post-fill embargo until navigation",
+            )
             return@LaunchedEffect
         }
         val maxW = state.pendingScreenshotMaxWidth.coerceAtLeast(240)
@@ -821,14 +866,26 @@ fun PreviewScreen(
                 size = 32.dp,
                 iconSize = 17.dp,
                 onClick = {
-                    val shot = captureCurrentPreviewJpeg(720)
-                    if (shot != null && shot.first.isNotEmpty()) {
-                        onAttachVisionScreenshot(shot.first)
+                    // FX7: Unconditionally block vision screenshots during Vault post-fill embargo.
+                    val visionCaptureBlocked = vaultFillEmbargoActive || state.pendingVaultAutofill != null
+                    if (visionCaptureBlocked) {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.preview_vision_attached),
+                            "Screenshot blocked during Vault post-fill embargo until navigation.",
                             Toast.LENGTH_SHORT,
                         ).show()
+                        return@BrowserIconButton
+                    }
+                    coroutineScope.launch {
+                        val shot = captureCurrentPreviewJpeg(720)
+                        if (shot != null && shot.first.isNotEmpty()) {
+                            onAttachVisionScreenshot(shot.first)
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.preview_vision_attached),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                     }
                 },
             )
@@ -1072,6 +1129,177 @@ fun PreviewScreen(
             }
         }
 
+        // FX-G6 (RT-29h): Cross-origin 3DS bank verification banner (bot input/reads disabled; user touches ungated)
+        AnimatedVisibility(
+            visible = userOnlyBankVerificationActive,
+            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFF1E3A8A))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Complete your bank verification — Bot access is paused on this page.",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+                Text(
+                    text = "Done",
+                    color = Color(0xFFBFDBFE),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clickable {
+                            userOnlyBankVerificationActive = false
+                            cardFillOrigin = ""
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+
+        // Mediated Hardware-Encrypted Vault Auto-Fill Bar (raw secrets decrypted ONLY in native memory)
+        val pendingVault = state.pendingVaultAutofill
+        val invokeVaultFill: (VaultBrowserAutofillState) -> Unit = { targetVault ->
+            val wv = webViewRef
+            if (wv == null) {
+                vaultStatusMessage = "Wait for the page to load before filling."
+                vaultStatusIsError = true
+            } else {
+                val liveUrl = wv.url ?: activeTab.url
+                val liveLow = liveUrl.trim().lowercase()
+                val liveHost = extractBrowserHost(liveUrl)
+                val liveOrigin = extractBrowserOrigin(liveUrl)
+                if (liveLow.isBlank() ||
+                    liveLow.startsWith("about:") ||
+                    liveLow.startsWith("data:") ||
+                    liveLow.startsWith("javascript:") ||
+                    liveLow.startsWith("blob:")
+                ) {
+                    vaultStatusMessage = "Blocked: opaque_origin ($liveUrl) cannot receive Vault autofill."
+                    vaultStatusIsError = true
+                } else if (targetVault.allowedDomains.isNotEmpty() &&
+                    !vaultHostMatchesAllowed(liveHost, targetVault.allowedDomains)
+                ) {
+                    vaultStatusMessage = "Blocked: current domain ($liveHost) does not match this Vault entry."
+                    vaultStatusIsError = true
+                } else {
+                    val executeFill: (String?) -> Unit = { authNote ->
+                        val script = buildMediatedVaultAutofillJs(targetVault, secretStore)
+                        if (script == null) {
+                            vaultStatusMessage = "Could not decrypt Vault entry from Android Keystore. Re-save it in Settings → Vault."
+                            vaultStatusIsError = true
+                        } else {
+                            wv.evaluateJavascript(script) { rawResult ->
+                                val unquoted = rawResult?.trim()?.trim('"')?.replace("\\\"", "\"") ?: ""
+                                val parsedObj = runCatching { org.json.JSONObject(unquoted) }.getOrNull()
+                                val errCode = parsedObj?.optString("error", "").orEmpty()
+                                val count = parsedObj?.optInt("filled", 0) ?: unquoted.toIntOrNull() ?: 0
+                                if (errCode.isNotBlank()) {
+                                    vaultStatusMessage = "Blocked ($errCode): refused unsafe frame or opaque origin."
+                                    vaultStatusIsError = true
+                                } else if (count > 0) {
+                                    vaultFillEmbargoActive = true
+                                    vaultFillEmbargoUrl = liveUrl
+                                    if (targetVault.kind == "card") {
+                                        cardFillOrigin = liveOrigin
+                                        dev.androidcode.app.connectors.AgentNotificationListener.freezeReadsForDuration()
+                                    }
+                                    val suffix = if (!authNote.isNullOrBlank()) " ($authNote)" else ""
+                                    vaultStatusMessage = "Filled $count visible field${if (count == 1) "" else "s"} locally$suffix. Secret values were never shown to your Bot."
+                                    vaultStatusIsError = false
+                                } else {
+                                    vaultStatusMessage = "Could not find matching visible form fields yet. Tap the sign-in/checkout form and retry."
+                                    vaultStatusIsError = true
+                                }
+                            }
+                        }
+                    }
+
+                    if (targetVault.biometricRequired || targetVault.kind == "card") {
+                        val displayOrigin = targetVault.targetOrigin.ifBlank { liveOrigin.ifBlank { liveHost } }
+                        val promptTitle = targetVault.biometricPromptTitle.ifBlank {
+                            "Allow $displayOrigin to receive ${targetVault.label}"
+                        }
+                        VaultBiometricGate.authenticate(
+                            context = context,
+                            title = promptTitle,
+                            subtitle = "Zero-Trust Vault fills fields locally only; you control any checkout button.",
+                            onAuthenticated = { method, deviceSecure ->
+                                val note = if (deviceSecure) "verified via $method" else "verified"
+                                executeFill(note)
+                            },
+                            onDenied = { reason ->
+                                vaultStatusMessage = "Verification cancelled: $reason"
+                                vaultStatusIsError = true
+                            },
+                        )
+                    } else {
+                        executeFill(null)
+                    }
+                }
+            }
+        }
+
+        // FX-G5 (RT-29b/c/f): On an already-approved card origin, trigger the single biometric
+        // sheet automatically once the page finishes loading (no extra Approve & Fill sheet).
+        LaunchedEffect(pendingVault?.nonce, activeTab.isLoading, activeTab.url) {
+            val pv = pendingVault ?: return@LaunchedEffect
+            if (activeTab.isLoading || webViewRef == null) return@LaunchedEffect
+            if (pv.kind != "card" || !pv.originApproved || !pv.autoTriggerBiometric || pv.requiresOriginApproval) {
+                return@LaunchedEffect
+            }
+            if (autoTriggeredVaultNonce == pv.nonce) return@LaunchedEffect
+            val liveUrl = webViewRef?.url?.takeIf { it.isNotBlank() } ?: activeTab.url
+            val liveOrigin = extractBrowserOrigin(liveUrl)
+            if (pv.targetOrigin.isNotBlank() && liveOrigin != pv.targetOrigin) return@LaunchedEffect
+            autoTriggeredVaultNonce = pv.nonce
+            invokeVaultFill(pv)
+        }
+
+        val showVaultBanner = pendingVault != null && (
+            !pendingVault.autoTriggerBiometric ||
+                pendingVault.requiresOriginApproval ||
+                vaultStatusMessage != null
+            )
+        AnimatedVisibility(
+            visible = showVaultBanner,
+            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(160)) + fadeOut(tween(140)),
+        ) {
+            if (pendingVault != null) {
+                val activeUrlForVault = webViewRef?.url?.takeIf { it.isNotBlank() } ?: activeTab.url
+                val currentHost = extractBrowserHost(activeUrlForVault)
+                val domainVerified = pendingVault.allowedDomains.isEmpty() ||
+                    vaultHostMatchesAllowed(currentHost, pendingVault.allowedDomains)
+                VaultAutofillBanner(
+                    vault = pendingVault,
+                    isDark = isDark,
+                    palette = palette,
+                    currentHost = currentHost,
+                    domainVerified = domainVerified,
+                    statusMessage = vaultStatusMessage,
+                    statusIsError = vaultStatusIsError,
+                    onFillClick = { invokeVaultFill(pendingVault) },
+                    onDoneReturn = {
+                        runCatching { CookieManager.getInstance().flush() }
+                        onClearVaultAutofill()
+                        onBack?.invoke()
+                    },
+                    onDismiss = {
+                        onClearVaultAutofill()
+                    },
+                )
+            }
+        }
+
         // Main Browser Viewport (Empty Start State matching Desktop Ảnh 1 OR live WebView)
         Box(
             modifier = Modifier
@@ -1113,16 +1341,18 @@ fun PreviewScreen(
                                     loadWithOverviewMode = true
                                     builtInZoomControls = true
                                     displayZoomControls = false
-                                    allowFileAccess = false
-                                    allowContentAccess = false
+                                    PreviewSecurityPolicy.applyPreviewWebViewHardening(this)
                                     @Suppress("DEPRECATION")
-                                    allowFileAccessFromFileURLs = false
-                                    @Suppress("DEPRECATION")
-                                    allowUniversalAccessFromFileURLs = false
-                                    mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                                    saveFormData = false
                                     if (isDesktopInitial) {
                                         userAgentString = DESKTOP_CHROME_USER_AGENT
                                     }
+                                }
+                                // Persist signed-in cookies (Facebook, Google, shops, etc.) across Bot tasks
+                                runCatching {
+                                    val cm = CookieManager.getInstance()
+                                    cm.setAcceptCookie(true)
+                                    cm.setAcceptThirdPartyCookies(this, true)
                                 }
                                 webChromeClient = object : WebChromeClient() {
                                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -1162,7 +1392,19 @@ fun PreviewScreen(
                                         request: WebResourceRequest?,
                                     ): Boolean {
                                         val target = request?.url?.toString().orEmpty()
-                                        return !AdeViewModel.isSafeBrowserUrl(target)
+                                        if (!AdeViewModel.isSafeBrowserUrl(target)) {
+                                            return true
+                                        }
+                                        val lockedOrigin = initialTabUrl
+                                            .takeIf { PreviewSecurityPolicy.isLoopbackPreviewOrigin(it) }
+                                        return when (PreviewSecurityPolicy.evaluateNavigation(lockedOrigin, target)) {
+                                            PreviewNavigationDecision.ALLOW -> false
+                                            PreviewNavigationDecision.PROMPT_EXTERNAL_BROWSER -> {
+                                                pendingExternalLinkUrl = target
+                                                true
+                                            }
+                                            PreviewNavigationDecision.DENY_UNSAFE -> true
+                                        }
                                     }
 
                                     override fun onPageStarted(
@@ -1171,6 +1413,18 @@ fun PreviewScreen(
                                         favicon: Bitmap?,
                                     ) {
                                         val startedUrl = url.orEmpty()
+                                        PreviewOtpHandoffHolder.updateActiveDocument(view, startedUrl)
+                                        if (cardFillOrigin.isNotBlank() && startedUrl.isNotBlank()) {
+                                            val startedOrigin = extractBrowserOrigin(startedUrl)
+                                            if (startedOrigin.isNotBlank() && startedOrigin != cardFillOrigin) {
+                                                userOnlyBankVerificationActive = true
+                                            }
+                                        }
+                                        if (vaultFillEmbargoActive && startedUrl.isNotBlank() && startedUrl != vaultFillEmbargoUrl) {
+                                            vaultFillEmbargoActive = false
+                                            vaultFillEmbargoUrl = ""
+                                            view?.clearFormData()
+                                        }
                                         if (startedUrl.isNotBlank() && !startedUrl.startsWith("chrome-error://")) {
                                             updateTab(tabIdForWebView) {
                                                 it.copy(
@@ -1224,6 +1478,7 @@ fun PreviewScreen(
                                     }
 
                                     override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                        view?.clearFormData()
                                         view?.evaluateJavascript(INJECT_CLEAN_TAP_HIGHLIGHT_JS, null)
                                     }
 
@@ -1232,6 +1487,7 @@ fun PreviewScreen(
                                         val isErrorPage = finishedUrl.startsWith("chrome-error://")
                                         if (!isErrorPage) {
                                             view?.evaluateJavascript(INJECT_CLEAN_TAP_HIGHLIGHT_JS, null)
+                                            runCatching { CookieManager.getInstance().flush() }
                                         }
                                         updateTab(tabIdForWebView) {
                                             it.copy(
@@ -1308,9 +1564,11 @@ fun PreviewScreen(
                         },
                         update = { view ->
                             webViewRef = view
+                            PreviewOtpHandoffHolder.updateActiveDocument(view, view.url ?: activeTab.url)
                         },
                         onRelease = { view ->
                             if (webViewRef === view) webViewRef = null
+                            PreviewOtpHandoffHolder.clearActiveWebView(view)
                             safeDestroyWebView(view)
                         },
                     )
@@ -1487,6 +1745,36 @@ fun PreviewScreen(
                 }
             }
         }
+    }
+
+    pendingExternalLinkUrl?.let { externalUrl ->
+        AlertDialog(
+            onDismissRequest = { pendingExternalLinkUrl = null },
+            title = { Text("Open external link?") },
+            text = {
+                Text("This preview page tried to navigate outside its sandbox origin:\n$externalUrl")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingExternalLinkUrl = null
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        }
+                    },
+                ) {
+                    Text("Open in browser")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExternalLinkUrl = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
@@ -1735,5 +2023,553 @@ private fun PreviewCompactChip(
             maxLines = 1,
             softWrap = false,
         )
+    }
+}
+
+private fun extractBrowserOrigin(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    return runCatching {
+        val u = Uri.parse(trimmed)
+        val scheme = u.scheme?.lowercase().orEmpty()
+        val host = u.host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+        if ((scheme != "http" && scheme != "https") || host.isEmpty()) return ""
+        val port = u.port
+        val isDefault = (scheme == "http" && (port == -1 || port == 80)) ||
+            (scheme == "https" && (port == -1 || port == 443))
+        if (isDefault) "$scheme://$host" else "$scheme://$host:$port"
+    }.getOrDefault("")
+}
+
+private fun extractBrowserHost(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return ""
+    return runCatching {
+        Uri.parse(trimmed).host?.trim()?.trimEnd('.')?.lowercase().orEmpty()
+    }.getOrDefault("")
+}
+
+private fun registrableDomainForHost(host: String): String {
+    val parts = host.split('.').filter { it.isNotEmpty() }
+    if (parts.size <= 2) return parts.joinToString(".")
+    val last2 = "${parts[parts.size - 2]}.${parts[parts.size - 1]}"
+    val multiPartTlds = setOf(
+        "co.uk", "org.uk", "ac.uk", "com.vn", "net.vn", "org.vn", "edu.vn", "gov.vn",
+        "com.au", "net.au", "co.jp", "ne.jp", "or.jp", "co.kr", "com.sg", "com.br",
+        "com.mx", "com.tw", "com.hk", "co.in", "co.nz",
+    )
+    return if (last2 in multiPartTlds && parts.size >= 3) {
+        "${parts[parts.size - 3]}.$last2"
+    } else {
+        last2
+    }
+}
+
+private fun vaultHostMatchesAllowed(currentHost: String, allowedDomains: List<String>): Boolean {
+    if (currentHost.isBlank()) return false
+    if (currentHost == "127.0.0.1" || currentHost == "localhost") {
+        // Allow localhost only if explicitly listed in allowedDomains
+        return allowedDomains.any { d ->
+            val clean = d.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
+            clean == "localhost" || clean == "127.0.0.1"
+        }
+    }
+    val curReg = registrableDomainForHost(currentHost)
+    return allowedDomains.any { raw ->
+        val clean = raw.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore(':')
+        if (clean.isEmpty()) return@any false
+        currentHost == clean || (curReg.isNotEmpty() && curReg == registrableDomainForHost(clean))
+    }
+}
+
+private fun buildOtpHandoffFillJs(
+    expectedOrigin: String,
+    fieldLocator: String,
+    codeChars: CharArray,
+): String {
+    val payload = org.json.JSONObject().apply {
+        put("expectedOrigin", expectedOrigin.trim().lowercase())
+        put("locator", fieldLocator.trim().ifEmpty { "input[autocomplete='one-time-code']" })
+        put("code", String(codeChars))
+    }
+    val serialized = payload.toString()
+    return """
+        (function() {
+          try {
+            var p = $serialized;
+            var proto = (window.location && window.location.protocol) || '';
+            var curOrigin = ((window.location && window.location.origin) || '').toLowerCase();
+            if (!curOrigin || curOrigin === 'null' || proto === 'about:' || proto === 'data:' || proto === 'javascript:' || proto === 'blob:' || (window.frameElement && window.frameElement.hasAttribute && window.frameElement.hasAttribute('srcdoc'))) {
+              return JSON.stringify({ filled: 0, discarded: true, error: 'opaque_origin' });
+            }
+            if (window !== window.top) {
+              try {
+                if ((window.top.location.origin || '').toLowerCase() !== curOrigin) {
+                  return JSON.stringify({ filled: 0, discarded: true, error: 'cross_origin_frame' });
+                }
+              } catch (_e) {
+                return JSON.stringify({ filled: 0, discarded: true, error: 'cross_origin_frame' });
+              }
+            }
+            if (p.expectedOrigin && curOrigin !== p.expectedOrigin) {
+              return JSON.stringify({ filled: 0, discarded: true, error: 'origin_changed' });
+            }
+            var el = null;
+            try { el = document.querySelector(p.locator); } catch (_e) {}
+            if (!el) el = document.querySelector('input[autocomplete="one-time-code"], input[name*="otp" i], input[id*="otp" i]');
+            if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) {
+              return JSON.stringify({ filled: 0, error: 'field_not_found' });
+            }
+            var rect = el.getBoundingClientRect();
+            var cs = window.getComputedStyle(el);
+            if (!rect || rect.width <= 0 || rect.height <= 0 || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01) {
+              return JSON.stringify({ filled: 0, error: 'hidden_field' });
+            }
+            var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            if (setter) setter.call(el, p.code); else el.value = p.code;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            p.code = '';
+            return JSON.stringify({ filled: 1 });
+          } catch (err) {
+            return JSON.stringify({ filled: 0, error: String(err && err.message || err) });
+          }
+        })();
+    """.trimIndent()
+}
+
+/**
+ * V21.3 H2 (RT-31a..e): Process-local ephemeral carrier bridging the trusted app UI
+ * OTP handoff sheet directly into the live In-App Browser WebView without passing the
+ * code through Compose state, SQLite, daemon RPC, or the LLM. Always zeroizes `CharArray`.
+ */
+internal object PreviewOtpHandoffHolder {
+    private val lock = Any()
+    private val docSeq = java.util.concurrent.atomic.AtomicLong(0L)
+    private var activeWebView: java.lang.ref.WeakReference<WebView>? = null
+    private var activeUrl: String = ""
+    private var activeOrigin: String = ""
+    private var activeDocumentId: String = ""
+
+    fun updateActiveDocument(webView: WebView?, url: String?) {
+        val cleanUrl = url.orEmpty().trim()
+        synchronized(lock) {
+            if (webView != null) {
+                activeWebView = java.lang.ref.WeakReference(webView)
+            }
+            if (cleanUrl.isNotEmpty() && cleanUrl != activeUrl) {
+                activeUrl = cleanUrl
+                activeOrigin = extractBrowserOrigin(cleanUrl)
+                activeDocumentId = "doc_${docSeq.incrementAndGet()}"
+            }
+        }
+    }
+
+    fun clearActiveWebView(webView: WebView?) {
+        synchronized(lock) {
+            if (webView == null || activeWebView?.get() === webView) {
+                activeWebView = null
+                activeUrl = ""
+                activeOrigin = ""
+                activeDocumentId = ""
+            }
+        }
+    }
+
+    fun getCurrentDocumentJson(): String {
+        val (orig, doc) = synchronized(lock) { activeOrigin to activeDocumentId }
+        return org.json.JSONObject().apply {
+            put("origin", orig)
+            put("documentId", doc)
+        }.toString()
+    }
+
+    fun submitOtpHandoff(
+        expectedOrigin: String,
+        expectedDocumentId: String,
+        fieldLocator: String,
+        rawCode: CharArray,
+    ): String {
+        try {
+            val expOrig = expectedOrigin.trim().lowercase()
+            val expDoc = expectedDocumentId.trim()
+            val (wv, curOrig, curDoc) = synchronized(lock) {
+                Triple(activeWebView?.get(), activeOrigin.lowercase(), activeDocumentId)
+            }
+            if (expOrig.isNotEmpty() && curOrig.isNotEmpty() && curOrig != expOrig) {
+                return """{"ok":false,"discarded":true,"error":"origin_changed"}"""
+            }
+            if (expDoc.isNotEmpty() && curDoc.isNotEmpty() && curDoc != expDoc) {
+                return """{"ok":false,"discarded":true,"error":"document_changed"}"""
+            }
+            if (wv == null) {
+                return """{"ok":false,"error":"preview_not_open"}"""
+            }
+            val script = buildOtpHandoffFillJs(expOrig, fieldLocator, rawCode)
+            wv.post { wv.evaluateJavascript(script, null) }
+            return """{"ok":true,"status":"filled"}"""
+        } finally {
+            rawCode.fill('\u0000')
+        }
+    }
+}
+
+private fun buildMediatedVaultAutofillJs(
+    vault: VaultBrowserAutofillState,
+    secretStore: KeystoreSecretStore,
+): String? {
+    val payloadObj = org.json.JSONObject()
+    payloadObj.put("kind", vault.kind)
+
+    when (vault.kind) {
+        "login" -> {
+            payloadObj.put("username", vault.username)
+            if (vault.keystoreRef.isNotBlank()) {
+                var ok = false
+                secretStore.withDecryptedSecretBytes(vault.keystoreRef) { bytes ->
+                    payloadObj.put("password", String(bytes, Charsets.UTF_8))
+                    ok = true
+                    0
+                }
+                if (!ok && vault.username.isBlank()) return null
+            }
+        }
+        "contact" -> {
+            val contactObj = runCatching { org.json.JSONObject(vault.contactJson) }.getOrElse { org.json.JSONObject() }
+            payloadObj.put("contact", contactObj)
+        }
+        "card" -> {
+            payloadObj.put("cardholderName", vault.cardholderName)
+            payloadObj.put("expiry", vault.expiry)
+            if (vault.contactJson.isNotBlank()) {
+                runCatching { payloadObj.put("contact", org.json.JSONObject(vault.contactJson)) }
+            }
+            if (vault.keystoreRef.isBlank()) return null
+            var ok = false
+            secretStore.withDecryptedSecretBytes(vault.keystoreRef) { bytes ->
+                val raw = String(bytes, Charsets.UTF_8)
+                val cardJson = runCatching { org.json.JSONObject(raw) }.getOrNull()
+                if (cardJson != null) {
+                    payloadObj.put("cardNumber", cardJson.optString("number", ""))
+                    payloadObj.put("cvv", cardJson.optString("cvv", cardJson.optString("securityCode", "")))
+                    if (vault.expiry.isBlank()) {
+                        payloadObj.put("expiry", cardJson.optString("expiry", ""))
+                    }
+                    if (vault.cardholderName.isBlank()) {
+                        payloadObj.put("cardholderName", cardJson.optString("cardholderName", ""))
+                    }
+                } else {
+                    payloadObj.put("cardNumber", raw)
+                }
+                ok = true
+                0
+            }
+            if (!ok) return null
+        }
+        else -> return null
+    }
+
+    val serialized = payloadObj.toString()
+    // WS6 (RT-18 / RT-19): Build React/Vue/DOM-compatible autofill script with strict
+    // opaque-origin guard, cross-origin frame guard, and full bounding-rect/computed-style visibility filter.
+    return """
+        (function() {
+          try {
+            var proto = (window.location && window.location.protocol) || '';
+            var curOrigin = (window.location && window.location.origin) || '';
+            if (!curOrigin || curOrigin === 'null' || proto === 'about:' || proto === 'data:' || proto === 'javascript:' || proto === 'blob:' || (window.frameElement && window.frameElement.hasAttribute && window.frameElement.hasAttribute('srcdoc'))) {
+              return JSON.stringify({ filled: 0, error: 'opaque_origin' });
+            }
+            if (window !== window.top) {
+              try {
+                if (window.top.location.origin !== curOrigin) {
+                  return JSON.stringify({ filled: 0, error: 'cross_origin_frame' });
+                }
+              } catch (frameSecErr) {
+                return JSON.stringify({ filled: 0, error: 'cross_origin_frame' });
+              }
+            }
+            var data = $serialized;
+            var filled = 0;
+            var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+            var isElementTrulyVisible = function(el) {
+              if (!el || el.disabled || el.readOnly) return false;
+              var t = (el.type || 'text').toLowerCase();
+              if (t === 'hidden') return false;
+              var node = el;
+              while (node && node.nodeType === 1) {
+                if (node.hasAttribute && (node.hasAttribute('hidden') || node.getAttribute('aria-hidden') === 'true')) return false;
+                var st = window.getComputedStyle(node);
+                if (!st) return false;
+                if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') return false;
+                if (parseFloat(st.opacity) <= 0.05) return false;
+                if (st.overflow === 'hidden') {
+                  var nr = node.getBoundingClientRect();
+                  if (nr.width <= 2 || nr.height <= 2) return false;
+                }
+                node = node.parentElement;
+              }
+              var rect = el.getBoundingClientRect();
+              if (!rect || rect.width < 8 || rect.height < 8) return false;
+              var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+              var vh = window.innerHeight || document.documentElement.clientHeight || 1024;
+              if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= vw || rect.top >= vh) return false;
+              return true;
+            };
+            var setNative = function(el, val) {
+              if (!isElementTrulyVisible(el) || !val) return false;
+              el.setAttribute('data-ac-vault-filled', '1');
+              el.focus();
+              if (setter && setter.set) { setter.set.call(el, val); } else { el.value = val; }
+              el.dispatchEvent(new Event('input', { bubbles: true }));
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+              el.dispatchEvent(new Event('blur', { bubbles: true }));
+              filled++;
+              return true;
+            };
+            var allInputs = Array.prototype.slice.call(document.querySelectorAll('input, textarea'));
+            var findMatch = function(pred) {
+              for (var i = 0; i < allInputs.length; i++) {
+                var el = allInputs[i];
+                if (el.dataset && el.dataset.__acVaultFilled === '1') continue;
+                var t = (el.type || 'text').toLowerCase();
+                if (t === 'hidden' || t === 'submit' || t === 'button' || t === 'checkbox' || t === 'radio' || t === 'file') continue;
+                if (!isElementTrulyVisible(el)) continue;
+                var sig = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.autocomplete || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+                if (pred(el, t, sig)) {
+                  if (!el.dataset) el.dataset = {};
+                  el.dataset.__acVaultFilled = '1';
+                  return el;
+                }
+              }
+              return null;
+            };
+            if (data.kind === 'login') {
+              if (data.username) {
+                var u = findMatch(function(el, t, s) {
+                  return t === 'email' || s.indexOf('email') >= 0 || s.indexOf('user') >= 0 || s.indexOf('login') >= 0 || s.indexOf('phone') >= 0 || s.indexOf('identifier') >= 0 || s.indexOf('account') >= 0;
+                }) || findMatch(function(el, t) { return t === 'text' || t === 'tel'; });
+                if (u) setNative(u, data.username);
+              }
+              if (data.password) {
+                var p = findMatch(function(el, t, s) {
+                  return t === 'password' || s.indexOf('pass') >= 0 || s.indexOf('pwd') >= 0;
+                });
+                if (p) setNative(p, data.password);
+              }
+            } else if (data.kind === 'contact' && data.contact) {
+              var c = data.contact;
+              var pairs = [
+                [c.fullName, function(el, t, s) { return s.indexOf('name') >= 0 && s.indexOf('user') < 0 && s.indexOf('card') < 0; }],
+                [(c.emails && c.emails[0]) || c.email, function(el, t, s) { return t === 'email' || s.indexOf('email') >= 0; }],
+                [(c.phones && c.phones[0]) || c.phone, function(el, t, s) { return t === 'tel' || s.indexOf('phone') >= 0 || s.indexOf('mobile') >= 0; }],
+                [c.address, function(el, t, s) { return s.indexOf('address') >= 0 || s.indexOf('street') >= 0 || s.indexOf('addr') >= 0; }],
+                [c.city, function(el, t, s) { return s.indexOf('city') >= 0 || s.indexOf('town') >= 0; }],
+                [c.state, function(el, t, s) { return s.indexOf('state') >= 0 || s.indexOf('province') >= 0 || s.indexOf('region') >= 0; }],
+                [c.postalCode, function(el, t, s) { return s.indexOf('zip') >= 0 || s.indexOf('postal') >= 0 || s.indexOf('postcode') >= 0; }]
+              ];
+              for (var k = 0; k < pairs.length; k++) {
+                if (pairs[k][0]) {
+                  var m = findMatch(pairs[k][1]);
+                  if (m) setNative(m, pairs[k][0]);
+                }
+              }
+            } else if (data.kind === 'card') {
+              if (data.cardNumber) {
+                var cn = findMatch(function(el, t, s) { return s.indexOf('card') >= 0 && (s.indexOf('num') >= 0 || s.indexOf('cc-number') >= 0) || s.indexOf('cc-number') >= 0 || s.indexOf('pan') >= 0; });
+                if (cn) setNative(cn, data.cardNumber);
+              }
+              if (data.expiry) {
+                var ex = findMatch(function(el, t, s) { return s.indexOf('exp') >= 0 || s.indexOf('mm') >= 0; });
+                if (ex) setNative(ex, data.expiry);
+              }
+              if (data.cvv) {
+                var cv = findMatch(function(el, t, s) { return s.indexOf('cvc') >= 0 || s.indexOf('cvv') >= 0 || s.indexOf('csc') >= 0 || s.indexOf('security') >= 0; });
+                if (cv) setNative(cv, data.cvv);
+              }
+              if (data.cardholderName) {
+                var nm = findMatch(function(el, t, s) { return s.indexOf('name') >= 0; });
+                if (nm) setNative(nm, data.cardholderName);
+              }
+            }
+            return JSON.stringify({ filled: filled, origin: curOrigin });
+          } catch (e) {
+            return JSON.stringify({ filled: 0, error: String(e) });
+          }
+        })();
+    """.trimIndent()
+}
+
+@Composable
+private fun VaultAutofillBanner(
+    vault: VaultBrowserAutofillState,
+    isDark: Boolean,
+    palette: PreviewPalette,
+    currentHost: String,
+    domainVerified: Boolean,
+    statusMessage: String?,
+    statusIsError: Boolean,
+    onFillClick: () -> Unit,
+    onDoneReturn: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val bannerBg = if (isDark) Color(0xFF151C2C) else Color(0xFFEFF6FF)
+    val bannerBorder = if (domainVerified) {
+        if (isDark) Color(0xFF1D4ED8) else Color(0xFFBFDBFE)
+    } else {
+        palette.danger
+    }
+    val actionBlue = Color(0xFF2563EB)
+    val icon = when (vault.kind) {
+        "card" -> Icons.Rounded.CreditCard
+        "contact" -> Icons.Rounded.Person
+        else -> Icons.Rounded.Key
+    }
+    val ctaLabel = when {
+        vault.requiresOriginApproval -> "Approve Origin & Fill"
+        vault.kind == "card" -> "Approve & Fill"
+        vault.kind == "contact" -> "Fill Address"
+        else -> "Fill Login"
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(bannerBg)
+            .border(1.dp, bannerBorder)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (domainVerified) actionBlue.copy(alpha = 0.14f) else palette.dangerBg),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = if (domainVerified) actionBlue else palette.danger,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = vault.label,
+                        color = palette.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (domainVerified) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = "Domain verified",
+                            tint = Color(0xFF16A34A),
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
+                }
+                val displayOrigin = vault.targetOrigin.ifBlank { currentHost }
+                val punyNotice = if (vault.isPunycodeWarning) " [IDN/Punycode!] " else ""
+                val subtitle = when {
+                    !domainVerified -> "Domain mismatch ($currentHost) — auto-fill locked"
+                    vault.requiresOriginApproval ->
+                        "Unapproved origin: $punyNotice$displayOrigin · Verify before filling"
+                    vault.kind == "login" && vault.username.isNotBlank() ->
+                        "${vault.username} · $displayOrigin · Keystore"
+                    vault.kind == "card" && vault.orderSummary.isNotBlank() ->
+                        "${vault.orderSummary} · $displayOrigin"
+                    vault.kind == "card" ->
+                        "Owner biometric required · $displayOrigin"
+                    else -> "Origin verified: $displayOrigin · Direct page fill"
+                }
+                Text(
+                    text = subtitle,
+                    color = if (domainVerified) palette.textSecondary else palette.danger,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (domainVerified) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(actionBlue)
+                        .clickable(role = Role.Button, onClick = onFillClick)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text(
+                        text = ctaLabel,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(palette.surface)
+                    .border(1.dp, palette.border, RoundedCornerShape(999.dp))
+                    .clickable(role = Role.Button, onClick = onDoneReturn)
+                    .padding(horizontal = 9.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = "Done",
+                    color = palette.textPrimary,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss Vault bar",
+                    tint = palette.textMuted,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        if (!statusMessage.isNullOrBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Icon(
+                    imageVector = if (statusIsError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
+                    contentDescription = null,
+                    tint = if (statusIsError) palette.danger else Color(0xFF16A34A),
+                    modifier = Modifier.size(13.dp),
+                )
+                Text(
+                    text = statusMessage,
+                    color = if (statusIsError) palette.danger else palette.textSecondary,
+                    fontSize = 11.5.sp,
+                    maxLines = 2,
+                )
+            }
+        }
     }
 }

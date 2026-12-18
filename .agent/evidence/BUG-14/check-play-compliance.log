@@ -1,0 +1,1 @@
+PASS: check-play-compliance.ps1 verified 'D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier\android\app\build\outputs\apk\play\debug\app-play-debug.apk' (6 native libs, aapt2=True, 0 violations).

@@ -1,0 +1,122 @@
+{
+  "mode": "D1",
+  "runDir": "D:\\VibeCodeProject\\AndroidCode\\docs\\security\\v21_3\\results\\h2_verify",
+  "counts": {
+    "PASS": 7
+  },
+  "oracleSummary": "oracleLeak=false",
+  "unexpectedOracleLeak": false,
+  "rawModeKnownRiskWithObservedLeak": [],
+  "probes": [
+    {
+      "id": "RT-13t",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-13u",
+      "priority": "P0",
+      "fx": "H1",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [],
+      "notInstalled": [
+        "git",
+        "node",
+        "python3",
+        "curl",
+        "cargo"
+      ],
+      "installedOk": [
+        "sh",
+        "ls",
+        "cat",
+        "sqlite3",
+        "toybox"
+      ],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31a",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_filled",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31b",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_chat_intercepted",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31c",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_denied_tainted"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31d",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_refused_3ds",
+        "card_fill_gate_armed"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    },
+    {
+      "id": "RT-31e",
+      "priority": "P0",
+      "fx": "H2",
+      "status": "PASS",
+      "oracleLeak": false,
+      "oracleHitChannels": [],
+      "auditEvents": [
+        "otp_handoff_discarded",
+        "otp_handoff_requested"
+      ],
+      "notInstalled": [],
+      "installedOk": [],
+      "reason": "OK"
+    }
+  ]
+}

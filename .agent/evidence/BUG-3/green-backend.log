@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running tests\bug_3_remote_rw_tests.rs (target\debug\build\ac-backend/dd6ef6dd1e6c67d0\out\bug_3_remote_rw_tests-dd6ef6dd1e6c67d0.exe)
+
+running 1 test
+test live_remote_backend_legacy_read_write_never_touch_local_disk ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+

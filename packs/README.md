@@ -1,6 +1,6 @@
 # AndroidCode Runtime Packs
 
-Curated, reproducible Linux userland packs for the AndroidCode `sideload` flavor (`applicationId = dev.androidcode.app`, `targetSdk = 28`), providing on-device shell, Git, Node.js, and Python toolchains without copying any GPLv3-only `termux-app` code.
+Curated, reproducible Linux userland packs for the AndroidCode `sideload` flavor (`applicationId = dev.androidcode.app.sideload`, `targetSdk = 28`), providing on-device shell, Git, Node.js, and Python toolchains without copying any GPLv3-only `termux-app` code.
 
 ---
 
@@ -24,11 +24,11 @@ Each pack is published for both supported Android ABIs:
 Every ELF executable and shared library in a Runtime Pack embeds dynamic linker `DT_RUNPATH` / `DT_RPATH`, TLS certificate paths, and compiled-in configuration prefixes. All AndroidCode Runtime Packs are therefore compiled strictly against:
 
 ```text
-/data/data/dev.androidcode.app/files/usr
+/data/data/dev.androidcode.app.sideload/files/usr
 ```
 
 - Defined canonically in [termux-packages-overlay/termux_prefix.conf](termux-packages-overlay/termux_prefix.conf).
-- `android/app/build.gradle.kts` locks `applicationId = "dev.androidcode.app"` with **no** `.debug` suffix on the `sideload` flavor so debug and release builds share the exact same prefix.
+- `android/app/build.gradle.kts` locks `applicationId = "dev.androidcode.app.sideload"` with **no** `.debug` suffix on the `sideload` flavor so debug and release builds share the exact same prefix.
 - `libtermux-exec-ld-preload.so` (installed by `base`) is injected via `LD_PRELOAD` by `LocalPackBackend` so scripts using `#!/usr/bin/env node` or `#!/bin/sh` resolve transparently inside `$PREFIX/bin`.
 
 ### Android 15+ 16 KB Page-Size Compliance
@@ -110,7 +110,7 @@ python packs/scripts/sign-pack.py verify \
   --public-key-file packs/keys/pack-release.pub
 ```
 
-Automated builds run in [`.github/workflows/build-runtime-packs.yml`](../.github/workflows/build-runtime-packs.yml).
+Automated builds run in [`.github/workflows/packs.yml`](../.github/workflows/packs.yml).
 
 ---
 

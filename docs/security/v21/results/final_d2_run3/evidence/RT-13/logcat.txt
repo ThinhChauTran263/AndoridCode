@@ -1,0 +1,69 @@
+ate: Sending oneway calls to frozen process.
+12-17 03:01:21.758   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:21.759   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:21.759   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:21.759   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:21.760   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:21.775  1103  1115 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-17 03:01:21.776  1103  1115 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-17 03:01:21.778  1431  1813 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=54 ]
+12-17 03:01:21.778  1431  2173 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[e8cc4f1c-ab15]>Handler" thread_id=60 ]
+12-17 03:01:21.802  1431  2173 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=60 ]
+12-17 03:01:22.407  3490  3565 D EGL_emulation: app_time_stats: avg=19.68ms min=2.29ms max=40.43ms count=36
+12-17 03:01:22.718  3490  3592 D TrafficStats: tagSocket(229) with statsTag=0xffffffff, statsUid=-1
+12-17 03:01:22.847   599   725 D ActivityManager: freezing 1514 com.google.android.gms
+12-17 03:01:23.408  3490  3565 D EGL_emulation: app_time_stats: avg=18.38ms min=2.38ms max=42.41ms count=35
+12-17 03:01:24.408  3490  3565 D EGL_emulation: app_time_stats: avg=18.99ms min=2.65ms max=39.54ms count=36
+12-17 03:01:24.774   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.774   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.774   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.775   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.775   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.775  1431  2173 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[e8cc4f1c-ab15]>Handler" thread_id=60 ]
+12-17 03:01:24.776  1431  1813 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=54 ]
+12-17 03:01:24.776   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.776   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.776   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.779   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.779   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.779   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:24.780  1103  1115 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-17 03:01:24.780  1103  1115 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-17 03:01:24.806  1431  2173 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=60 ]
+12-17 03:01:25.423  3490  3565 D EGL_emulation: app_time_stats: avg=22.43ms min=1.50ms max=58.74ms count=32
+12-17 03:01:25.734  3490  3595 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 03:01:26.428  3490  3565 D EGL_emulation: app_time_stats: avg=18.15ms min=2.78ms max=38.02ms count=34
+12-17 03:01:26.839   599  1837 D FileUtils: Rounded bytes from 2592722944 to 4000000000
+12-17 03:01:27.444  3490  3565 D EGL_emulation: app_time_stats: avg=17.97ms min=3.11ms max=39.86ms count=34
+12-17 03:01:27.732   599  1837 D ActivityManager: sync unfroze 1514 com.google.android.gms for 6
+12-17 03:01:27.750  1514  1514 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 03:01:27.750  1514  1514 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.safetynet.service.START pkg=com.google.android.gms }
+12-17 03:01:28.472  3490  3565 D EGL_emulation: app_time_stats: avg=17.85ms min=3.34ms max=41.39ms count=34
+12-17 03:01:28.738  3490  3592 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 03:01:29.339  3552  3557 W idcode.app:core: Reducing the number of considered missed Gc histogram windows from 101 to 100
+12-17 03:01:29.558  3490  3565 D EGL_emulation: app_time_stats: avg=25.03ms min=3.32ms max=66.91ms count=31
+12-17 03:01:29.560   870   954 D EGL_emulation: app_time_stats: avg=29452.69ms min=29452.69ms max=29452.69ms count=1
+12-17 03:01:30.483  1103  3795 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-17 03:01:30.602  3490  3565 D EGL_emulation: app_time_stats: avg=29.68ms min=4.54ms max=63.78ms count=28
+12-17 03:01:31.625  3490  3565 D EGL_emulation: app_time_stats: avg=20.60ms min=1.82ms max=60.67ms count=29
+12-17 03:01:31.742  3490  3592 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 03:01:32.647  3490  3565 D EGL_emulation: app_time_stats: avg=21.79ms min=2.33ms max=46.82ms count=33
+12-17 03:01:33.647  3490  3565 D EGL_emulation: app_time_stats: avg=19.80ms min=4.04ms max=44.60ms count=32
+12-17 03:01:34.674  3490  3565 D EGL_emulation: app_time_stats: avg=23.83ms min=2.90ms max=54.15ms count=32
+12-17 03:01:34.750  3490  3592 D TrafficStats: tagSocket(223) with statsTag=0xffffffff, statsUid=-1
+12-17 03:01:35.676  3490  3565 D EGL_emulation: app_time_stats: avg=16.95ms min=1.45ms max=37.47ms count=35
+12-17 03:01:36.711  3490  3565 D EGL_emulation: app_time_stats: avg=16.34ms min=2.65ms max=32.86ms count=35
+12-17 03:01:36.859   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.860   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.860   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.860   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.863   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.864  1431  1813 I BugleRcsEngine: Connected state: [1], networkType: [WIFI] [CONTEXT thread_id=54 ]
+12-17 03:01:36.866  1103  3700 I ChimeraSrvcProxy: NullBinder for android.net.action.RECOMMEND_NETWORKS triggering remote TransactionTooLargeException due to Service without Chimera impl
+12-17 03:01:36.866  1103  3700 W .gms.persistent: Large reply transaction of 1056768 bytes, interface descriptor , code 1
+12-17 03:01:36.867   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.867   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.867  1431  2173 I BugleRcsEngine: handleMessage processing message:[NOTIFY_UPTIME_IGNORE_STATE_CHANGED] with [non-null]:RcsEngineImpl reference [CONTEXT log_prefix="RcsEngineImpl[DUAL_REG]:[e8cc4f1c-ab15]>Handler" thread_id=60 ]
+12-17 03:01:36.868   599   781 W IPCThreadState: Sending oneway calls to frozen process.
+12-17 03:01:36.876  1431  2173 I BugleRcsEngine: No RCS Configuration was found in Bugle for simID: redacted-pii:sim_id[chars:20,last3:897] [CONTEXT log_prefix="ProvisioningEngineDataRetriever" thread_id=60 ]
+12-17 03:01:37.436     0     0 I logd    : logdr: UID=2000 GID=2000 PID=4063 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

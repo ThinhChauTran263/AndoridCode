@@ -2,6 +2,7 @@ package dev.androidcode.app.connectors
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.SearchManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -22,6 +23,8 @@ import android.os.StatFs
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.ContactsContract
+import android.provider.MediaStore
+import android.provider.Settings
 import androidx.annotation.Keep
 import androidx.core.content.ContextCompat
 import dev.androidcode.app.core.KeystoreSecretStore
@@ -115,6 +118,8 @@ class DeviceConnectorHost(
                 "android.tiktok.open" -> openTikTok(args)
                 "android.spotify.search" -> openSpotifySearch(args)
                 "android.spotify.control" -> mediaControl(args)
+                "android.app.open" -> openInstalledApp(args)
+                "android.browser.open_external" -> openExternalUrl(args)
                 "android.media.status" -> mediaStatus()
                 "android.media.control" -> mediaControl(args)
                 "android.ui.snapshot",
@@ -122,6 +127,8 @@ class DeviceConnectorHost(
                 "android.ui.type",
                 "android.ui.scroll",
                 "android.ui.back",
+                "android.ui.record_start",
+                "android.ui.record_stop",
                 -> AccessibilityConnectorBridge.invoke(context, toolName, args)
                 else -> return errJson("unavailable", null, "Unknown Android connector tool '$toolName'")
             }
@@ -504,20 +511,217 @@ class DeviceConnectorHost(
 
     private fun openYouTubeSearch(args: JSONObject): String {
         val query = args.optString("query", "").trim()
-        if (query.isEmpty()) throw IllegalArgumentException("query is required")
-        val appIntent = Intent(Intent.ACTION_SEARCH).apply {
+        val autoPlay = args.optBoolean("auto_play", true)
+        if (query.isEmpty()) {
+            // Bare "open YouTube" with no search query: launch YouTube home directly
+            val homeIntent = context.packageManager
+                .getLaunchIntentForPackage("com.google.android.youtube")
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(homeIntent)
+            return JSONObject()
+                .put("openedYouTube", true)
+                .put("query", "")
+                .put("launchMode", "app_home")
+                .toString()
+        }
+
+        // 1. Auto-play search intent directly inside native YouTube app (starts playback automatically)
+        if (autoPlay) {
+            val playIntent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+                setPackage("com.google.android.youtube")
+                putExtra(SearchManager.QUERY, query)
+                putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(playIntent) }.isSuccess) {
+                return JSONObject()
+                    .put("openedYouTube", true)
+                    .put("query", query)
+                    .put("autoPlay", true)
+                    .put("launchMode", "media_play_from_search")
+                    .toString()
+            }
+        }
+
+        // 2. Native YouTube app search screen
+        val appSearchIntent = Intent(Intent.ACTION_SEARCH).apply {
             setPackage("com.google.android.youtube")
             putExtra("query", query)
+            putExtra(SearchManager.QUERY, query)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        runCatching { context.startActivity(appIntent) }.onFailure {
-            val webIntent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://www.youtube.com/results?search_query=${Uri.encode(query)}"),
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(webIntent)
+        if (runCatching { context.startActivity(appSearchIntent) }.isSuccess) {
+            return JSONObject()
+                .put("openedYouTube", true)
+                .put("query", query)
+                .put("autoPlay", false)
+                .put("launchMode", "youtube_search")
+                .toString()
         }
-        return JSONObject().put("openedYouTube", true).put("query", query).toString()
+
+        // 3. Fallback to YouTube web URL (still routes to YouTube app if registered as App Link)
+        val url = "https://www.youtube.com/results?search_query=${Uri.encode(query)}"
+        val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(webIntent)
+        return JSONObject()
+            .put("openedYouTube", true)
+            .put("query", query)
+            .put("url", url)
+            .put("launchMode", "web_fallback")
+            .toString()
+    }
+
+    private fun openInstalledApp(args: JSONObject): String {
+        val rawName = args.optString("app_name", "").trim()
+        val explicitPkg = args.optString("package_name", "").trim()
+        val url = args.optString("url", "").trim()
+        val query = args.optString("query", "").trim()
+        val lower = rawName.lowercase()
+
+        // Fast-path specialized deep links when query is supplied for media/search apps
+        if (query.isNotEmpty()) {
+            if (lower.contains("youtube")) {
+                return openYouTubeSearch(JSONObject().put("query", query).put("auto_play", true))
+            }
+            if (lower.contains("spotify")) {
+                return openSpotifySearch(JSONObject().put("query", query))
+            }
+            if (lower.contains("tiktok")) {
+                return openTikTok(JSONObject().put("query_or_handle", query))
+            }
+            if (lower.contains("map") || lower.contains("bản đồ")) {
+                return openMap(JSONObject().put("query", query))
+            }
+        }
+
+        // System Settings direct shortcut
+        if (lower == "settings" || lower == "cài đặt" || lower == "android settings") {
+            val settingsIntent = Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(settingsIntent)
+            return JSONObject()
+                .put("openedApp", true)
+                .put("appName", "Settings")
+                .put("packageName", "com.android.settings")
+                .toString()
+        }
+
+        val knownPackages = mapOf(
+            "youtube" to listOf("com.google.android.youtube"),
+            "youtube music" to listOf("com.google.android.apps.youtube.music"),
+            "yt music" to listOf("com.google.android.apps.youtube.music"),
+            "spotify" to listOf("com.spotify.music"),
+            "tiktok" to listOf("com.ss.android.ugc.trill", "com.zhiliaoapp.musically"),
+            "facebook" to listOf("com.facebook.katana"),
+            "messenger" to listOf("com.facebook.orca"),
+            "instagram" to listOf("com.instagram.android"),
+            "zalo" to listOf("com.zing.zalo"),
+            "telegram" to listOf("org.telegram.messenger", "org.telegram.messenger.web"),
+            "whatsapp" to listOf("com.whatsapp", "com.whatsapp.w4b"),
+            "chrome" to listOf("com.android.chrome"),
+            "gmail" to listOf("com.google.android.gm"),
+            "maps" to listOf("com.google.android.apps.maps"),
+            "google maps" to listOf("com.google.android.apps.maps"),
+            "bản đồ" to listOf("com.google.android.apps.maps"),
+            "calendar" to listOf("com.google.android.calendar"),
+            "lịch" to listOf("com.google.android.calendar"),
+            "clock" to listOf("com.google.android.deskclock", "com.android.deskclock"),
+            "đồng hồ" to listOf("com.google.android.deskclock", "com.android.deskclock"),
+            "camera" to listOf("com.android.camera", "com.google.android.GoogleCamera"),
+            "calculator" to listOf("com.google.android.calculator", "com.android.calculator2"),
+            "play store" to listOf("com.android.vending"),
+            "google drive" to listOf("com.google.android.apps.docs"),
+            "drive" to listOf("com.google.android.apps.docs"),
+            "docs" to listOf("com.google.android.apps.docs.editors.docs"),
+            "sheets" to listOf("com.google.android.apps.docs.editors.sheets"),
+            "notion" to listOf("notion.id"),
+            "slack" to listOf("com.Slack"),
+            "github" to listOf("com.github.android"),
+            "x" to listOf("com.twitter.android"),
+            "twitter" to listOf("com.twitter.android"),
+            "discord" to listOf("com.discord"),
+            "shopee" to listOf("com.shopee.vn", "com.shopee.app"),
+            "grab" to listOf("com.grabtaxi.passenger"),
+            "threads" to listOf("com.instagram.barcelona"),
+        )
+
+        val pm = context.packageManager
+        var resolvedPkg: String? = null
+        var resolvedLabel: String = rawName.ifEmpty { explicitPkg }
+
+        if (explicitPkg.isNotEmpty() && pm.getLaunchIntentForPackage(explicitPkg) != null) {
+            resolvedPkg = explicitPkg
+        } else if (lower.isNotEmpty()) {
+            val candidates = knownPackages[lower]
+                ?: knownPackages.entries.firstOrNull { (k, _) -> lower.contains(k) }?.value
+                ?: emptyList()
+            for (pkg in candidates) {
+                if (pm.getLaunchIntentForPackage(pkg) != null) {
+                    resolvedPkg = pkg
+                    break
+                }
+            }
+            // Dynamic scan across all launchable Android apps by label if not in alias map
+            if (resolvedPkg == null) {
+                val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                val activities = runCatching { pm.queryIntentActivities(mainIntent, 0) }.getOrDefault(emptyList())
+                val matched = activities.firstOrNull { ri ->
+                    val label = ri.loadLabel(pm)?.toString()?.lowercase().orEmpty()
+                    label == lower || label.contains(lower) || lower.contains(label)
+                }
+                if (matched != null) {
+                    resolvedPkg = matched.activityInfo.packageName
+                    resolvedLabel = matched.loadLabel(pm)?.toString() ?: resolvedLabel
+                }
+            }
+        }
+
+        if (url.startsWith("http://") || url.startsWith("https://")) {
+            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                if (!resolvedPkg.isNullOrBlank()) setPackage(resolvedPkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(viewIntent) }.onFailure {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+            return JSONObject()
+                .put("openedApp", true)
+                .put("appName", resolvedLabel)
+                .put("packageName", resolvedPkg ?: "")
+                .put("url", url)
+                .toString()
+        }
+
+        if (resolvedPkg != null) {
+            val launchIntent = pm.getLaunchIntentForPackage(resolvedPkg)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ?: throw IllegalStateException("Cannot launch package '$resolvedPkg'")
+            context.startActivity(launchIntent)
+            return JSONObject()
+                .put("openedApp", true)
+                .put("appName", resolvedLabel)
+                .put("packageName", resolvedPkg)
+                .toString()
+        }
+
+        throw IllegalStateException("App '${rawName.ifEmpty { explicitPkg }}' is not installed on this device.")
+    }
+
+    private fun openExternalUrl(args: JSONObject): String {
+        val url = args.optString("url", "").trim()
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            throw IllegalArgumentException("url must start with http:// or https://")
+        }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+        return JSONObject().put("openedExternalBrowser", true).put("url", url).toString()
     }
 
     private fun openYouTubeVideo(args: JSONObject): String {

@@ -334,7 +334,7 @@ from the date of distribution of the corresponding Runtime Pack release, a
 complete machine-readable copy of the corresponding source code, patches,
 configuration overlays (`packs/termux-packages-overlay/`), and reproducible
 build scripts (`packs/scripts/build-packs.sh`,
-`.github/workflows/build-runtime-packs.yml`).
+`.github/workflows/packs.yml`).
 
 Complete corresponding source code tarballs and build recipes are published
 alongside each Runtime Pack release at:

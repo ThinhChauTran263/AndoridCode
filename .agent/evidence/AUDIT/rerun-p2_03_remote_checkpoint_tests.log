@@ -1,0 +1,11 @@
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-audit\rust\crates\ac-agent)
+    Finished `test` profile [unoptimized] target(s) in 9.59s
+     Running tests\p2_03_remote_checkpoint_tests.rs (target\debug\build\ac-agent/05f0cd4b2c292dee\out\p2_03_remote_checkpoint_tests-05f0cd4b2c292dee.exe)
+
+running 3 tests
+test live_remote_checkpoint_snapshot_diff_rollback_and_revert_use_remote_tree ... ok
+test live_remote_restore_file_rejects_escape ... ok
+test remote_caps_expose_revert_tools ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
+

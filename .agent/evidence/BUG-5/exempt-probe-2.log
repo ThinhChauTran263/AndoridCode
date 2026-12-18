@@ -1,0 +1,13 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.81s
+     Running tests\p2_05_hosts_probe_tests.rs (target\debug\build\ac-backend/486db4dd1151a815\out\p2_05_hosts_probe_tests-486db4dd1151a815.exe)
+
+running 6 tests
+test hosts_config_rejects_secrets_and_bad_fields ... ok
+test hosts_toml_roundtrip_contains_only_key_refs ... ok
+test jump_chain_resolves_and_cycles_are_rejected ... ok
+test live_host_key_mismatch_is_hard_blocked ... ok
+test live_probe_one_command_matches_independent_checks ... ok
+test parse_probe_output_maps_capabilities ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+

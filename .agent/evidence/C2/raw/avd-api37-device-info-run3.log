@@ -1,0 +1,20 @@
+booted after ~63s
+pm ok, test pkg present (~3s)
+ro.build.version.sdk=37
+PAGESIZE=4096
+ro.product.cpu.abi=x86_64
+uname=Linux localhost 6.12.81-android16-6-g4f69fc7b210c-ab16167562 #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 Toybox
+package:dev.androidcode.app.sideload
+package:dev.androidcode.app.sideload.test
+files/spike_proot/libs:
+libandroid-shmem.so
+libproot-loader.so
+libproot.so
+libtalloc.so
+libtalloc.so.2
+
+files/spike_proot/stage:
+debian-amd64-rootfs.sha256
+debian-amd64-rootfs.tar
+node-v22.14.0-linux-x64.tar.xz
+/dev/block/dm-6 3.8G 1.2G  2.5G  34% /data/user/0

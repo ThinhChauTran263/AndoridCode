@@ -1,0 +1,17 @@
+﻿[11:21:07] === P1-13 Đợt 1 Acceptance on RF8M718CK6F (SCV41_RF8M718CK6F) ===
+[11:21:07] release=12
+[11:21:07] sdk=31
+[11:21:07] abi=arm64-v8a
+[11:21:07] pagesize=4096
+[11:21:07] model=SCV41
+[11:21:07] ram_kb=MemTotal:        7640532 kB
+[11:21:07] --- Installing sideload APK (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\sideload\debug\app-sideload-debug.apk, package=dev.androidcode.app.sideload) ---
+[11:22:13] install(sideload): Performing Streamed Install
+Success
+[11:22:23] REAL_CRASH_LINES(sideload)=0
+[11:22:23] --- Installing play APK (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\android\app\build\outputs\apk\play\debug\app-play-debug.apk, package=dev.androidcode.app) ---
+[11:23:22] install(play): Performing Streamed Install
+Success
+[11:23:32] REAL_CRASH_LINES(play)=0
+[11:23:32] --- Running live browser Tier 0 acceptance via adb reverse ---
+[11:23:38] LIVE_BROWSER_T0_EXIT=0

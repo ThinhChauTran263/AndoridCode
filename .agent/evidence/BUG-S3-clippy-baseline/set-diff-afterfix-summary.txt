@@ -1,0 +1,12 @@
+baseline: total=825 distinct=92 by_level={'warning': 825}
+  top lints: [('clippy::expect_used', 756), ('clippy::disallowed_methods', 36), ('clippy::unwrap_used', 16), ('clippy::type_complexity', 8), ('clippy::doc_lazy_continuation', 3), ('clippy::bool_assert_comparison', 2), ('clippy::assertions_on_constants', 1), ('unused_attributes', 1)]
+head: total=809 distinct=90 by_level={'warning': 809}
+  top lints: [('clippy::expect_used', 741), ('clippy::disallowed_methods', 36), ('clippy::unwrap_used', 16), ('clippy::type_complexity', 8), ('clippy::doc_lazy_continuation', 3), ('clippy::bool_assert_comparison', 2), ('clippy::assertions_on_constants', 1), ('clippy::cloned_ref_to_slice_refs', 1)]
+new_distinct=1 gone_distinct=3
+--- NEW (head not in baseline):
+   ac-agent | unused_imports | crates/ac-agent/tests/p2_03_remote_worktree_tests.rs | unused imports: `SftpFs`, `WorkspaceFs`, and `WsPath`
+--- GONE (first 10):
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/pack_installer_tests.rs | used `expect_err()` on a `Result` value
+   ac-backend | deprecated | crates/ac-backend/tests/kiri_router_e2e_tests.rs | use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   ac-backend | unused_attributes | crates/ac-backend/tests/kiri_router_e2e_tests.rs | unused attribute `allow`
+--- HEAD errors rendered (first 4 unique):

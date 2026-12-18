@@ -1,0 +1,22 @@
+# FIX-1 attribution (signal = count of 'Diff in' hunks via stdin; stdin exit code is always 0)
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+rust/crates/ac-agent/src/subagents.rs base_hunks=4 head_hunks=4 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-agent/src/tools_dispatch.rs base_hunks=73 head_hunks=76 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-daemon/src/handlers.rs base_hunks=9 head_hunks=9 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-daemon/src/lib.rs base_hunks=1 head_hunks=2 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-daemon/src/main.rs base_hunks=2 head_hunks=2 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-daemon/src/zcode_bridge_adapter.rs base_hunks=308 head_hunks=313 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-daemon/tests/kiri_and_daemon_bugs_tests.rs base_hunks=4 head_hunks=4 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-tools/src/checkpoint.rs base_hunks=3 head_hunks=14 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/connectors.rs base_hunks=50 head_hunks=50 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-tools/src/document.rs base_hunks=4 head_hunks=6 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/formatters.rs base_hunks=2 head_hunks=4 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/git.rs base_hunks=4 head_hunks=9 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/jobs.rs base_hunks=0 head_hunks=1 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/lib.rs base_hunks=3 head_hunks=3 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-tools/src/lsp.rs base_hunks=4 head_hunks=6 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/repo_map.rs base_hunks=1 head_hunks=3 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/search.rs base_hunks=0 head_hunks=3 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-tools/src/spill.rs base_hunks=0 head_hunks=1 worktree_hunks=0 class=REGRESSED
+rust/crates/ac-zcode-bridge/src/lib.rs base_hunks=1 head_hunks=1 worktree_hunks=0 class=preexisting_only
+rust/crates/ac-zcode-bridge/src/server.rs base_hunks=8 head_hunks=10 worktree_hunks=0 class=REGRESSED

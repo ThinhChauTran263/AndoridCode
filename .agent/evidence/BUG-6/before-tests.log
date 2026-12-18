@@ -1,0 +1,22 @@
+ok     - SearchDir: valid 16KB ELF passes
+ok     - SearchDir: one 4096-aligned .so fails and is named
+ok     - SearchDir: one bad LOAD segment among good ones fails
+ok     - SearchDir: non-ELF .so fails
+ok     - SearchDir: ELF32 with 0x4000 passes
+ok     - SearchDir: ELF32 with 0x1000 fails
+ok     - ApkPath: valid APK (deflated + zip-aligned stored .so) passes
+NOT OK - ApkPath: 4096-aligned third-party .so inside APK fails and is named (exit=0, expectPass=False, mustContain=libthird.so)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+NOT OK - ApkPath: stored .so not 16KB zip-aligned fails (exit=0, expectPass=False, mustContain=libstored.so)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+NOT OK - ApkPath: APK without any .so fails (nothing was verified) (exit=0, expectPass=False, mustContain=)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+NOT OK - ApkPath: missing APK file fails (exit=0, expectPass=False, mustContain=)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+NOT OK - ApkPath: corrupt APK fails (exit=0, expectPass=False, mustContain=)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+NOT OK - ApkPath: two APKs given, one bad, fails (exit=0, expectPass=False, mustContain=libthird.so)
+INFO: SearchDir 'D:\VibeCodeProject\AndroidCode\.worktrees\swarm-bug67\android\app\src\main\jniLibs' does not exist yet -- skipping 16KB check.
+ok     - ApkPath: two valid APKs pass
+14 case(s), 6 failure(s).
+exit=1

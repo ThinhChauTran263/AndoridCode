@@ -1,0 +1,10 @@
+﻿cargo :     Building arm64-v8a (aarch64-linux-android)
+At D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\.agent\tmp\gfull-final2.ps1:45 char:5
++     cargo ndk --platform 28 -t arm64-v8a -t x86_64 build --release -- ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (    Building ar...-linux-android):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    Finished `release` profile [optimized] target(s) in 0.28s
+    Building x86_64 (x86_64-linux-android)
+    Finished `release` profile [optimized] target(s) in 0.11s

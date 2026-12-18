@@ -10,6 +10,12 @@ import dev.androidcode.app.domain.catalog.ZCodeCatalogDefaults
 import dev.androidcode.app.domain.gateway.CoreDomainEvent
 import dev.androidcode.app.domain.gateway.CoreGateway
 import dev.androidcode.app.domain.gateway.PtyAttachResult
+import dev.androidcode.app.domain.gateway.RuntimeSettingsGateway
+import dev.androidcode.app.domain.runtime.RuntimeBackendInfo
+import dev.androidcode.app.domain.runtime.RuntimeState
+import dev.androidcode.app.domain.runtime.RuntimeStatusSnapshot
+import dev.androidcode.app.domain.runtime.StorageGroupUsage
+import dev.androidcode.app.domain.runtime.StorageUsage
 import dev.androidcode.app.domain.model.AgentMode
 import dev.androidcode.app.domain.model.ApprovalChoice
 import dev.androidcode.app.domain.model.DevServerEndpoint
@@ -32,6 +38,9 @@ import dev.androidcode.app.domain.model.WorkspaceItem
 import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.proto.ApprovalRespondRequest
 import dev.androidcode.app.proto.PromptEditRequest
+import dev.androidcode.app.proto.RuntimeStatusRequest
+import dev.androidcode.app.proto.StorageClearRequest
+import dev.androidcode.app.proto.StorageUsageRequest
 import dev.androidcode.app.proto.QuestionAnswer
 import dev.androidcode.app.proto.QuestionAnswerRequest
 import dev.androidcode.app.proto.BackendKind
@@ -100,7 +109,7 @@ class CoreGatewayImpl(
     private val context: Context,
     private val ipcClient: CoreIpcClient = CoreIpcClient { CoreForegroundService.socketFile(context) },
     private val secretStore: KeystoreSecretStore = KeystoreSecretStore(context),
-) : CoreGateway {
+) : CoreGateway, RuntimeSettingsGateway {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _events = MutableSharedFlow<CoreDomainEvent>(extraBufferCapacity = 256)
@@ -1009,6 +1018,59 @@ class CoreGatewayImpl(
             )
         }
         return Result.success(Unit)
+    }
+
+    // P2-09: trang thai backend + dung luong that tu daemon. Khong co fallback gia: loi thi tra Result.failure.
+    override suspend fun getRuntimeStatus(flavor: String): Result<RuntimeStatusSnapshot> {
+        val remote = ipcClient.request { reqId ->
+            ClientEnvelope(request_id = reqId, runtime_status = RuntimeStatusRequest(flavor = flavor))
+        }
+        return remote.mapCatching { env ->
+            val resp = env.runtime_status ?: error("Missing RuntimeStatusResponse")
+            RuntimeStatusSnapshot(
+                backends = resp.backends.map {
+                    RuntimeBackendInfo(
+                        kind = it.kind,
+                        state = RuntimeState.parse(it.state),
+                        detail = it.detail,
+                        steps = it.steps,
+                        stage = it.stage,
+                        progress = it.progress,
+                    )
+                },
+                uidProcessCount = resp.uid_process_count,
+                processWarnThreshold = resp.process_warn_threshold,
+                processBlockThreshold = resp.process_block_threshold,
+                externalKillCount = resp.external_kill_count,
+            )
+        }
+    }
+
+    override suspend fun getStorageUsage(): Result<StorageUsage> {
+        val remote = ipcClient.request { reqId ->
+            ClientEnvelope(request_id = reqId, storage_usage = StorageUsageRequest())
+        }
+        return remote.mapCatching { env ->
+            val resp = env.storage_usage ?: error("Missing StorageUsageResponse")
+            StorageUsage(
+                groups = resp.groups.map {
+                    StorageGroupUsage(it.group_id, it.bytes, it.exists, it.clearable)
+                },
+                freeBytes = resp.free_bytes,
+                totalBytes = resp.total_bytes,
+                freeKnown = resp.free_known,
+            )
+        }
+    }
+
+    override suspend fun clearStorageGroup(groupId: String): Result<Unit> {
+        val remote = ipcClient.request { reqId ->
+            ClientEnvelope(request_id = reqId, storage_clear = StorageClearRequest(group_id = groupId))
+        }
+        return remote.mapCatching { env ->
+            val ack = env.ack ?: error("Missing AckResponse")
+            if (!ack.ok) error(ack.detail.ifBlank { "clear rejected" })
+        }
     }
 
     override suspend fun listMcpServers(workspaceId: String): Result<List<McpServerItem>> {

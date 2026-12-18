@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.56s
+     Running tests\zcode_bridge_daemon_tests.rs (target\debug\build\ac-daemon/b7cabe7dd298fc13\out\zcode_bridge_daemon_tests-b7cabe7dd298fc13.exe)
+
+running 1 test
+test ws_bridge_terminal_spawn_write_data_and_close ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 24 filtered out; finished in 0.29s
+

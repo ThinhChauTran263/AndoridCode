@@ -1,0 +1,10 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.67s
+     Running tests\p2_02_sftp_fs_tests.rs (rust\target\debug\build\ac-backend/ad33d0a132382bc9\out\p2_02_sftp_fs_tests-ad33d0a132382bc9.exe)
+
+running 2 tests
+test live_sftp_fs_read_write_list_stat_remove_rename_and_path_guards ... ok
+test live_sftp_fs_search_text_git_exec_and_watch_on_host ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+

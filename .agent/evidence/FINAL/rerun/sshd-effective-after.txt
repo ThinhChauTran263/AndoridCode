@@ -1,0 +1,3 @@
+persourcepenaltyexemptlist none
+maxstartups 100:30:200
+persourcepenalties no

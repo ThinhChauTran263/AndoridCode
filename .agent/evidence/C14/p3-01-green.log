@@ -1,0 +1,29 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+warning: unused macro definition: `ensure`
+  --> crates\ac-backend\tests\p3_01_docker_support\mod.rs:13:14
+   |
+13 | macro_rules! ensure {
+   |              ^^^^^^
+   |
+   = note: `#[warn(unused_macros)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused macro definition: `ensure_eq`
+  --> crates\ac-backend\tests\p3_01_docker_support\mod.rs:31:14
+   |
+31 | macro_rules! ensure_eq {
+   |              ^^^^^^^^^
+
+warning: `ac-backend` (test "c14_p3_01_container_spawn_tests") generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.54s
+     Running tests\c14_p3_01_container_spawn_tests.rs (target\debug\build\ac-backend/c5d6cd32cea4dcd2\out\c14_p3_01_container_spawn_tests-c5d6cd32cea4dcd2.exe)
+
+running 5 tests
+test without_a_container_there_is_no_container_argv ... ok
+test remote_container_requires_a_digest_pinned_image_and_a_real_runtime ... ok
+test container_exec_argv_runs_in_the_container_workspace_and_hides_host_paths_and_secrets ... ok
+test configured_but_not_started_container_is_refused_not_run_on_the_host ... ok
+test live_exec_runs_inside_the_container_not_on_the_ssh_host ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+EXIT_CODE=0

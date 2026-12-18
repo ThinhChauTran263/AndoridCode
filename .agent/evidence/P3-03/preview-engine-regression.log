@@ -1,0 +1,13 @@
+
+> @androidcode/preview-engine@0.1.0 test D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p3-03\web-ui\packages\preview-engine
+> vitest run --config vitest.config.ts
+
+
+ RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p3-03/web-ui/packages/preview-engine
+
+
+ Test Files  4 passed (4)
+      Tests  15 passed (15)
+   Start at  15:40:42
+   Duration  1.38s (transform 450ms, setup 0ms, import 1.53s, tests 2.64s, environment 0ms)
+

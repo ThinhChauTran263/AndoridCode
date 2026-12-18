@@ -1,0 +1,159 @@
+12-17 19:55:26.020 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:55:26.021 W/lowmemorykiller(21668): lmkd already handled boot-completed operations
+12-17 19:55:26.021 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:55:26.021 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:55:31.487 I/lowmemorykiller(  315): Kill 'com.google.android.dialer' (21411), uid 10159, oom_score_adj 915 to free 123252kB rss, 41620kB anon rss, 11152kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.536 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (21293), uid 10229, oom_score_adj 905 to free 98172kB rss, 35176kB anon rss, 14492kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.550 E/lowmemorykiller(  315): process_mrelease 21293 failed: No such process
+12-17 19:55:31.559 I/lowmemorykiller(  315): Kill 'com.android.carrierdefaultapp' (21462), uid 10144, oom_score_adj 905 to free 93712kB rss, 35300kB anon rss, 12852kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.654 I/lowmemorykiller(  315): Kill 'com.google.android.permissioncontroller' (21171), uid 10226, oom_score_adj 905 to free 104076kB rss, 33380kB anon rss, 17676kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.678 I/lowmemorykiller(  315): Kill 'com.google.android.ext.services' (21164), uid 10216, oom_score_adj 905 to free 94968kB rss, 35652kB anon rss, 12332kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.685 W/lowmemorykiller(  315): Failed to open /proc/21171/task; errno=2: process pid(21171) might have died
+12-17 19:55:31.770 W/lowmemorykiller(  315): Failed to open /proc/21164/task; errno=2: process pid(21164) might have died
+12-17 19:55:31.948 I/lowmemorykiller(  315): Kill 'com.android.devicelockcontroller' (21664), uid 10213, oom_score_adj 905 to free 91612kB rss, 33156kB anon rss, 14928kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:31.984 I/lowmemorykiller(  315): Kill 'com.android.keychain' (21895), uid 1000, oom_score_adj 905 to free 91916kB rss, 32416kB anon rss, 15516kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:32.005 I/lowmemorykiller(  315): Kill 'com.google.android.apps.wellbeing' (21833), uid 10160, oom_score_adj 905 to free 127408kB rss, 39488kB anon rss, 15500kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:32.005 E/lowmemorykiller(  315): process_mrelease 21833 failed: No such process
+12-17 19:55:47.265 I/lowmemorykiller(  315): Kill 'com.google.android.photopicker' (21979), uid 10232, oom_score_adj 975 to free 76640kB rss, 19700kB anon rss, 29084kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:48.667 I/lowmemorykiller(  315): Kill 'com.android.printspooler' (21822), uid 10130, oom_score_adj 995 to free 71688kB rss, 19432kB anon rss, 28584kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:48.683 I/lowmemorykiller(  315): Kill 'com.android.localtransport' (22006), uid 1000, oom_score_adj 995 to free 70984kB rss, 19580kB anon rss, 28376kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:48.703 W/lowmemorykiller(  315): Failed to open /proc/21822/task; errno=2: process pid(21822) might have died
+12-17 19:55:48.785 I/lowmemorykiller(  315): Kill 'com.android.managedprovisioning' (21941), uid 10104, oom_score_adj 985 to free 69264kB rss, 19468kB anon rss, 29424kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:48.814 I/lowmemorykiller(  315): Kill 'com.android.externalstorage' (22021), uid 10113, oom_score_adj 985 to free 69284kB rss, 19660kB anon rss, 28328kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:48.818 W/lowmemorykiller(  315): Failed to open /proc/21941/task; errno=2: process pid(21941) might have died
+12-17 19:55:48.872 I/lowmemorykiller(  315): Kill 'com.google.android.cellbroadcastreceiver' (22341), uid 10229, oom_score_adj 975 to free 71168kB rss, 19528kB anon rss, 29616kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.029 I/lowmemorykiller(  315): Kill 'com.android.imsserviceentitlement' (22289), uid 10148, oom_score_adj 975 to free 69204kB rss, 19628kB anon rss, 29080kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.308 I/lowmemorykiller(  315): Kill 'com.google.android.apps.restore' (22038), uid 10149, oom_score_adj 965 to free 74488kB rss, 20396kB anon rss, 31572kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.315 E/lowmemorykiller(  315): process_mrelease 22038 failed: No such process
+12-17 19:55:49.334 I/lowmemorykiller(  315): Kill 'com.android.traceur' (22391), uid 10143, oom_score_adj 965 to free 68068kB rss, 20356kB anon rss, 27912kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.349 W/lowmemorykiller(  315): Failed to open /proc/22038/task; errno=2: process pid(22038) might have died
+12-17 19:55:49.436 I/lowmemorykiller(  315): Kill 'com.android.devicediagnostics' (22486), uid 10122, oom_score_adj 955 to free 67332kB rss, 20312kB anon rss, 27924kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.464 I/lowmemorykiller(  315): Kill 'com.android.camera2' (22455), uid 10186, oom_score_adj 955 to free 68112kB rss, 19964kB anon rss, 28256kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:49.470 E/lowmemorykiller(  315): process_mrelease 22455 failed: No such process
+12-17 19:55:49.489 I/lowmemorykiller(  315): Kill 'com.android.dynsystem' (22525), uid 1000, oom_score_adj 945 to free 67424kB rss, 20604kB anon rss, 27392kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:56.596 I/lowmemorykiller(  315): Kill 'com.android.dynsystem:dynsystem' (22556), uid 1000, oom_score_adj 975 to free 60892kB rss, 18256kB anon rss, 29708kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:56.598 E/lowmemorykiller(  315): process_mrelease 22556 failed: No such process
+12-17 19:55:56.630 W/lowmemorykiller(  315): Failed to open /proc/22556/task; errno=2: process pid(22556) might have died
+12-17 19:55:58.896 I/TestRunner(22957): run started: 2 tests
+12-17 19:55:58.898 I/TestRunner(22957): started: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): P004_PROOT_VERSION exit=0 noSeccomp=false out=_____ _____              ___
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): |  __ \  __ \_____  _____|   |_
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): |   __/     /  _  \/  _  \    _|
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): |__|  |__|__\_____/\_____/\____| 5.1.107.105
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): 
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): built-in accelerators: process_vm = yes, seccomp_filter = yes
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): 
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): Visit https://github.com/termux/proot/issues for help, bug reports, etc...
+12-17 19:55:59.057 I/S10_PROOT_SPIKE(22957): Copyright (C) 2015 STMicroelectronics, licensed under GPL v2 or later.
+12-17 19:55:59.498 I/lowmemorykiller(  315): Kill 'com.android.chrome' (22365), uid 10184, oom_score_adj 965 to free 66896kB rss, 17936kB anon rss, 41572kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:55:59.519 I/lowmemorykiller(  315): Kill 'com.android.shell' (22586), uid 2000, oom_score_adj 965 to free 60224kB rss, 18048kB anon rss, 30032kB swap, 0kB dmabuf_pss, 0kB dmabuf_rss; reason: low watermark is breached
+12-17 19:56:20.371 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:56:20.394 I/lowmemorykiller(  315): Wakeup counter is reset from 1600 to 0
+12-17 19:56:20.394 I/lowmemorykiller(  315): Using psi monitors for memory pressure detection
+12-17 19:56:20.394 I/lowmemorykiller(  315): Properties reinitilized
+12-17 19:56:20.394 I/lowmemorykiller(23348): lmkd updated properties successfully
+12-17 19:56:20.394 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:56:20.394 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:56:28.534 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:56:28.551 I/lowmemorykiller(  315): Wakeup counter is reset from 0 to 0
+12-17 19:56:28.552 I/lowmemorykiller(  315): Using psi monitors for memory pressure detection
+12-17 19:56:28.552 I/lowmemorykiller(  315): Properties reinitilized
+12-17 19:56:28.552 I/lowmemorykiller(23424): lmkd updated properties successfully
+12-17 19:56:28.552 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:56:28.552 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:56:40.922 I/S10_PROOT_SPIKE(22957): P004_DEBIAN_BASIC exit=0 out=Linux localhost 6.1.0-androidcode #1 SMP PREEMPT Tue Aug 25 07:36:40 UTC 2026 x86_64 GNU/Linux
+12-17 19:56:40.922 I/S10_PROOT_SPIKE(22957): PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+12-17 19:56:40.922 I/S10_PROOT_SPIKE(22957): NAME="Debian GNU/Linux"
+12-17 19:56:40.922 I/S10_PROOT_SPIKE(22957): uid=0(root) gid=0(root) groups=0(root),3003,9997,20234,50234
+12-17 19:56:40.939 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:56:40.959 I/lowmemorykiller(  315): Wakeup counter is reset from 18 to 0
+12-17 19:56:40.959 I/lowmemorykiller(  315): Using psi monitors for memory pressure detection
+12-17 19:56:40.959 I/lowmemorykiller(  315): Properties reinitilized
+12-17 19:56:40.959 I/lowmemorykiller(23497): lmkd updated properties successfully
+12-17 19:56:40.959 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:56:40.959 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:56:50.041 I/lowmemorykiller(  315): lmkd data connection established
+12-17 19:56:50.062 I/lowmemorykiller(  315): Wakeup counter is reset from 4 to 0
+12-17 19:56:50.062 I/lowmemorykiller(  315): Using psi monitors for memory pressure detection
+12-17 19:56:50.062 I/lowmemorykiller(  315): Properties reinitilized
+12-17 19:56:50.064 I/lowmemorykiller(23590): lmkd updated properties successfully
+12-17 19:56:50.064 I/lowmemorykiller(  315): lmkd data connection dropped
+12-17 19:56:50.064 I/lowmemorykiller(  315): closing lmkd data connection
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): P004_APT exit=0 tail=4 (2:4.0.2-3) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Setting up libncursesw6:amd64 (6.4-4) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Setting up procps (2:4.0.2-3) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Setting up openssl (3.0.22-1~deb12u2) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Setting up ca-certificates (20250419~deb12u2) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Updating certificates in /etc/ssl/certs...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): 148 added, 0 removed; done.
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Processing triggers for libc-bin (2.36-9+deb12u14) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Processing triggers for ca-certificates (20250419~deb12u2) ...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Updating certificates in /etc/ssl/certs...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): 0 added, 0 removed; done.
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): Running hooks in /etc/ca-certificates/update.d...
+12-17 19:58:05.267 I/S10_PROOT_SPIKE(22957): done.
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): P004_NODE_PNPM exit=0 out=v22.14.0
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): added 1 package in 6s
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): npm notice
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): npm notice New major version of npm available! 10.9.2 -> 12.2.3
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): npm notice To update run: npm install -g npm@12.2.3
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): npm notice
+12-17 19:58:22.514 I/S10_PROOT_SPIKE(22957): 9.15.4
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): P004_PNPM_LINK2SYMLINK exit=0 ms=5988 tail=wnloaded 10, added 0
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): Packages: +14
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): ++++++++++++++
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): Progress: resolved 63, reused 0, downloaded 14, added 14, done
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): dependencies:
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): + react 19.0.0 (19.3.1 is available)
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): + react-dom 19.0.0 (19.3.1 is available)
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): devDependencies:
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): + vite 6.0.11 (8.4.4 is available)
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:28.505 I/S10_PROOT_SPIKE(22957): Done in 5.7s
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): P004_PNPM_COPY exit=0 ms=6646 tail=0
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): Progress: resolved 14, reused 0, downloaded 10, added 7
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): Progress: resolved 14, reused 0, downloaded 13, added 13
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): Progress: resolved 14, reused 0, downloaded 14, added 14, done
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): .../esbuild@0.24.2/node_modules/esbuild postinstall$ node install.js
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): .../esbuild@0.24.2/node_modules/esbuild postinstall: Done
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): dependencies:
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): + react 19.0.0
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): + react-dom 19.0.0
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): devDependencies:
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): + vite 6.0.11
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:35.151 I/S10_PROOT_SPIKE(22957): Done in 5.7s
+12-17 19:58:35.174 I/S10_PROOT_SPIKE(22957): P0_04_RESULT={"scope":"Android_17_API37_pagesize4096_x86_64","model":"sdk_gphone64_x86_64","uid":10234,"pid":22957,"usedNoSeccomp":false,"prootVersionExit":0,"aptExit":0,"nodePnpmExit":0,"pnpmLink2SymlinkExit":0,"pnpmLink2SymlinkMs":5988,"pnpmCopyExit":0,"pnpmCopyMs":6646}
+12-17 19:58:35.190 I/TestRunner(22957): finished: p004ProotDebianNodePnpmSmokeInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 19:58:35.265 I/TestRunner(22957): started: p006PhantomProcessKillerBenchmarkInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): P006_DEV_WORKLOAD mode=default noSeccomp=false exit=0 peak=8 ms=5886 tail=Lockfile is up to date, resolution step is skipped
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): Progress: resolved 1, reused 0, downloaded 0, added 0
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): Packages: +14
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): ++++++++++++++
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): Progress: resolved 14, reused 14, downloaded 0, added 8
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): Progress: resolved 14, reused 14, downloaded 0, added 14, done
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): dependencies:
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): + react 19.0.0
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): + react-dom 19.0.0
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): devDependencies:
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): + vite 6.0.11
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): Done in 2.4s
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): VITE_READY=1 VITE_HTTP=200
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957):   VITE v6.0.11  ready in 492 ms
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957): 
+12-17 19:58:41.466 I/S10_PROOT_SPIKE(22957):   ➜  Local:   http://127.0.0.1:5179/
+12-17 19:59:07.007 I/S10_PROOT_SPIKE(22957): P0_06_RESULT={"mode":"default","model":"sdk_gphone64_x86_64","sdkInt":37,"uid":10234,"appPid":22957,"devWorkloadExit":0,"devWorkloadDurationMs":5886,"devWorkloadPeakProcs":8,"devWorkloadKilledExternally":0,"stressSpawned":45,"stressPeakProcs":91,"stressAliveAfter8s":45,"stressKilledExternally":0,"stressExitCodes":{}}
+12-17 19:59:17.038 I/TestRunner(22957): finished: p006PhantomProcessKillerBenchmarkInAppSandbox(dev.androidcode.app.spike.S10ProotPhantomSpikeTest)
+12-17 19:59:17.040 I/TestRunner(22957): run finished: 2 tests, 0 failed, 0 ignored

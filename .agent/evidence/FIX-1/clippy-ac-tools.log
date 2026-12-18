@@ -1,0 +1,17 @@
+    Checking h2 v0.4.21
+    Checking dashmap v6.2.1
+    Checking pageant v0.2.5
+    Checking russh-cryptovec v0.66.2
+    Checking ac-ported-kirocrew v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-kirocrew)
+    Checking ac-ported-opencode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-opencode)
+    Checking ac-ported-zcode v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-zcode)
+    Checking ac-ported-deepseek v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-ported-deepseek)
+    Checking russh v0.66.2
+    Checking russh-sftp v4.0.0
+    Checking hyper v1.13.1
+    Checking hyper-util v0.1.21
+    Checking ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+    Checking hyper-rustls v0.27.10
+    Checking reqwest v0.12.28
+    Checking ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.26s

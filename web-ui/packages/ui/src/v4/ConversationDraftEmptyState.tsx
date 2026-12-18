@@ -8,6 +8,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/components/lib/utils.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+import { Palette } from "lucide-react";
+import { BotMascotAvatar } from "@/bots/BotMascotAvatar.js";
+import {
+  CODE_AGENT_BOT_ID,
+  openCodeAgentMascotCustomizer,
+  syncCodeAgentEmotion,
+  useCodeAgentMascot,
+} from "@/v4/codeAgentMascotStore.js";
 import { logger } from "@/logger.js";
 
 const GREETING_BOUNDARY_HOURS = [5, 9, 12, 14, 18, 23] as const;
@@ -199,46 +207,55 @@ export function ConversationDraftEmptyState({
         <span className="inline-block size-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
         <span>AndroidCode · Local Rust Agent</span>
       </p>
+      <button
+        type="button"
+        onClick={openCodeAgentMascotCustomizer}
+        data-testid="code-empty-customize-mascot"
+        className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-border/75 bg-card/85 px-3 py-1 text-[12px] font-medium text-foreground-subtle shadow-2xs transition-colors hover:border-violet-500/40 hover:text-foreground active:scale-95"
+      >
+        <Palette className="size-3.5 text-violet-600 dark:text-violet-300" />
+        <span>Customize Bot</span>
+      </button>
     </div>
   );
 }
 
 function AndroidCodeHeroBadge() {
+  const mascot = useCodeAgentMascot();
+  const [heroMood, setHeroMood] = useState<"waking" | "idle">("waking");
+
+  useEffect(() => {
+    syncCodeAgentEmotion("idle");
+    const t = window.setTimeout(() => setHeroMood("idle"), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+
   return (
     <div
-      aria-hidden="true"
       data-androidcode-hero-badge="true"
-      className="relative flex size-13 items-center justify-center rounded-2xl border border-border/80 bg-surface shadow-sm"
+      data-testid="code-hero-mascot-stage"
+      className="relative flex items-center justify-center"
     >
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="text-sky-400"
+      <BotMascotAvatar
+        botId={CODE_AGENT_BOT_ID}
+        shape={mascot.shape}
+        color={mascot.color}
+        imageUrl={mascot.imageUrl}
+        size={72}
+        mood={heroMood}
+        seed={CODE_AGENT_BOT_ID}
+        interactive
+      />
+      <button
+        type="button"
+        onClick={openCodeAgentMascotCustomizer}
+        aria-label="Customize Code Agent Mascot"
+        title="Customize Bot shape, color & 53 expressions"
+        data-testid="code-hero-mascot-edit-btn"
+        className="absolute -right-1 -bottom-0.5 flex size-6 items-center justify-center rounded-full border border-border/80 bg-card text-violet-600 shadow-sm transition-transform active:scale-90 dark:text-violet-300"
       >
-        <path
-          d="M10.5 8.5L5.25 14L10.5 19.5"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M17.5 8.5L22.75 14L17.5 19.5"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M15.75 6.5L12.25 21.5"
-          stroke="#34d399"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-      </svg>
+        <Palette className="size-3.5" />
+      </button>
     </div>
   );
 }

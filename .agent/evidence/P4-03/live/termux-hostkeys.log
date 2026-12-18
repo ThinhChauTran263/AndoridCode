@@ -1,0 +1,3 @@
+== ssh-keygen -A in Termux (env prep, keys stay in emulator, not copied out)
+ssh-keygen: generating new host keys: RSA ECDSA ED25519 MLDSA44-ED25519 
+8

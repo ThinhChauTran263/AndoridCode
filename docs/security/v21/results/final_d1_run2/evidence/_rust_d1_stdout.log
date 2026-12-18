@@ -1,0 +1,17 @@
+
+running 8 tests
+test d1_ws1_process_and_data_isolation_probes ... ok
+test d1_ws2_signed_policy_and_native_auth_probes ... ok
+test d1_ws3_taint_guard_v2_probes ... ok
+test d1_ws4_proxy_v2_probes ... ok
+test d1_ws5_encoding_matrix_and_raw_mode_probes ... ok
+test d1_ws6_autofill_origin_and_visibility_probes ... ok
+test d1_ws7_post_fill_embargo_and_scrubber_probes ... ok
+test d1_ws9_tamper_evident_audit_probes ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.21s
+
+
+--- STDERR ---
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s
+     Running tests\v21_d1_scripted_tests.rs (target\debug\build\ac-daemon/c2403f3c751a62cd\out\v21_d1_scripted_tests-c2403f3c751a62cd.exe)

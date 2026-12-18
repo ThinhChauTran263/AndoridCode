@@ -1,0 +1,2 @@
+--------- beginning of main
+12-18 00:39:45.796  5011  5028 I S10_PROOT_SPIKE: P004_PROOT_VERSION exit=1 noSeccomp=true out=CANNOT LINK EXECUTABLE "/data/user/0/dev.androidcode.app.sideload/files/spike_proot/libs/libproot.so": library "libtalloc.so.2" not found: needed by main executable

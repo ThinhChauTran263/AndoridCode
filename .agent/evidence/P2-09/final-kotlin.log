@@ -1,0 +1,146 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResValues UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugResources UP-TO-DATE
+> Task :terminal-emulator-ext:extractDeepLinksDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugManifest UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugLibraryResources UP-TO-DATE
+> Task :terminal-emulator-ext:parseDebugLocalResources UP-TO-DATE
+> Task :terminal-emulator-ext:generateDebugRFile UP-TO-DATE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin UP-TO-DATE
+> Task :terminal-emulator-ext:javaPreCompileDebug UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :terminal-emulator-ext:processDebugJavaRes UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugShaders UP-TO-DATE
+> Task :terminal-emulator-ext:compileDebugShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugJniLibFolders UP-TO-DATE
+> Task :terminal-emulator-ext:mergeDebugNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :app:syncWebUiAssets
+> Task :app:preBuild
+> Task :app:prePlayDebugBuild
+> Task :app:generatePlayDebugBuildConfig UP-TO-DATE
+> Task :app:generatePlayDebugProtos UP-TO-DATE
+> Task :app:checkPlayDebugAarMetadata UP-TO-DATE
+> Task :app:generatePlayDebugResValues UP-TO-DATE
+> Task :app:mapPlayDebugSourceSetPaths UP-TO-DATE
+> Task :app:generatePlayDebugResources UP-TO-DATE
+> Task :app:mergePlayDebugResources UP-TO-DATE
+> Task :app:packagePlayDebugResources UP-TO-DATE
+> Task :app:parsePlayDebugLocalResources UP-TO-DATE
+> Task :app:createPlayDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksPlayDebug UP-TO-DATE
+> Task :app:processPlayDebugMainManifest UP-TO-DATE
+> Task :app:processPlayDebugManifest UP-TO-DATE
+> Task :app:processPlayDebugManifestForPackage UP-TO-DATE
+> Task :app:processPlayDebugResources UP-TO-DATE
+> Task :app:javaPreCompilePlayDebug UP-TO-DATE
+> Task :app:prePlayDebugUnitTestBuild
+> Task :app:javaPreCompilePlayDebugUnitTest UP-TO-DATE
+> Task :app:preSideloadDebugBuild
+> Task :app:generateSideloadDebugBuildConfig UP-TO-DATE
+> Task :app:generateSideloadDebugProtos UP-TO-DATE
+> Task :app:checkSideloadDebugAarMetadata UP-TO-DATE
+> Task :app:generateSideloadDebugResValues UP-TO-DATE
+> Task :app:mapSideloadDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateSideloadDebugResources UP-TO-DATE
+> Task :app:mergeSideloadDebugResources UP-TO-DATE
+> Task :app:packageSideloadDebugResources UP-TO-DATE
+> Task :app:parseSideloadDebugLocalResources UP-TO-DATE
+> Task :app:createSideloadDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksSideloadDebug UP-TO-DATE
+> Task :app:processSideloadDebugMainManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifest UP-TO-DATE
+> Task :app:processSideloadDebugManifestForPackage UP-TO-DATE
+> Task :app:processSideloadDebugResources UP-TO-DATE
+> Task :app:javaPreCompileSideloadDebug UP-TO-DATE
+> Task :app:preSideloadDebugUnitTestBuild
+> Task :app:javaPreCompileSideloadDebugUnitTest UP-TO-DATE
+> Task :app:mergePlayDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergePlayDebugShaders UP-TO-DATE
+> Task :app:compilePlayDebugShaders NO-SOURCE
+> Task :app:generatePlayDebugAssets UP-TO-DATE
+> Task :app:mergePlayDebugAssets
+> Task :app:l8DexDesugarLibPlayDebug UP-TO-DATE
+> Task :app:checkPlayDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarPlayDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexPlayDebug UP-TO-DATE
+> Task :app:mergeLibDexPlayDebug UP-TO-DATE
+> Task :app:mergePlayDebugJniLibFolders UP-TO-DATE
+> Task :app:mergePlayDebugNativeLibs UP-TO-DATE
+> Task :app:stripPlayDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningPlayDebug UP-TO-DATE
+> Task :app:writePlayDebugAppMetadata UP-TO-DATE
+> Task :app:writePlayDebugSigningConfigVersions UP-TO-DATE
+> Task :app:mergeSideloadDebugNativeDebugMetadata NO-SOURCE
+> Task :app:mergeSideloadDebugShaders UP-TO-DATE
+> Task :app:compileSideloadDebugShaders NO-SOURCE
+> Task :app:generateSideloadDebugAssets UP-TO-DATE
+
+> Task :app:compileSideloadDebugKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:compressPlayDebugAssets
+
+> Task :app:compilePlayDebugKotlin
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:718:56 'static field SOFT_INPUT_ADJUST_RESIZE: Int' is deprecated. Deprecated in Java.
+w: file:///D:/VibeCodeProject/AndroidCode/.worktrees/swarm-p2-09/android/app/src/main/java/dev/androidcode/app/overlay/FloatingPopupService.kt:1083:17 'var databaseEnabled: Boolean' is deprecated. Deprecated in Java.
+
+> Task :app:mergeSideloadDebugAssets
+> Task :app:compilePlayDebugJavaWithJavac UP-TO-DATE
+> Task :app:processPlayDebugJavaRes UP-TO-DATE
+> Task :app:compileSideloadDebugJavaWithJavac UP-TO-DATE
+> Task :app:processSideloadDebugJavaRes UP-TO-DATE
+> Task :app:bundlePlayDebugClassesToCompileJar
+> Task :app:bundlePlayDebugClassesToRuntimeJar
+> Task :app:bundleSideloadDebugClassesToRuntimeJar
+> Task :app:bundleSideloadDebugClassesToCompileJar
+> Task :app:dexBuilderPlayDebug
+> Task :app:mergePlayDebugGlobalSynthetics UP-TO-DATE
+> Task :app:mergePlayDebugJavaResource UP-TO-DATE
+> Task :app:mergeProjectDexPlayDebug
+> Task :app:compressSideloadDebugAssets FROM-CACHE
+> Task :app:compilePlayDebugUnitTestKotlin
+> Task :app:compileSideloadDebugUnitTestKotlin
+> Task :app:compilePlayDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processPlayDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testPlayDebugUnitTest
+> Task :app:compileSideloadDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processSideloadDebugUnitTestJavaRes UP-TO-DATE
+> Task :app:testSideloadDebugUnitTest
+> Task :app:l8DexDesugarLibSideloadDebug UP-TO-DATE
+> Task :app:checkSideloadDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarSideloadDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexSideloadDebug UP-TO-DATE
+> Task :app:mergeLibDexSideloadDebug UP-TO-DATE
+> Task :app:dexBuilderSideloadDebug
+> Task :app:mergeSideloadDebugGlobalSynthetics UP-TO-DATE
+> Task :app:mergeSideloadDebugJavaResource UP-TO-DATE
+> Task :app:mergeSideloadDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeSideloadDebugNativeLibs UP-TO-DATE
+> Task :app:stripSideloadDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningSideloadDebug UP-TO-DATE
+> Task :app:writeSideloadDebugAppMetadata UP-TO-DATE
+> Task :app:writeSideloadDebugSigningConfigVersions UP-TO-DATE
+> Task :app:packagePlayDebug
+> Task :app:createPlayDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assemblePlayDebug
+> Task :app:mergeProjectDexSideloadDebug
+> Task :app:packageSideloadDebug
+> Task :app:createSideloadDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleSideloadDebug
+
+BUILD SUCCESSFUL in 59s
+110 actionable tasks: 20 executed, 1 from cache, 89 up-to-date

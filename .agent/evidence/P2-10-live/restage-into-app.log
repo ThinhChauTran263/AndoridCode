@@ -1,0 +1,4 @@
+cp: bad '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A/x86_64/libproot.so': No such file or directory
+cp: bad '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A/x86_64/libproot-loader.so': No such file or directory
+cp: bad '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A/x86_64/libtalloc.so': No such file or directory
+cp: bad '/data/app/~~Ys8K6Gqe2LJGuwmpq8r83A/x86_64/libandroid-shmem.so': No such file or directory

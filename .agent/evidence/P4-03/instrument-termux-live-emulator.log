@@ -1,0 +1,36 @@
+
+dev.androidcode.app.termux.TermuxRunCommandLiveTest:
+Error in runCommandExecutesInRealTermux(dev.androidcode.app.termux.TermuxRunCommandLiveTest):
+java.lang.AssertionError: stdout was: 
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.runCommandExecutesInRealTermux(TermuxRunCommandLiveTest.kt:94)
+
+Error in startSshdOpensPort8022WithSshBanner(dev.androidcode.app.termux.TermuxRunCommandLiveTest):
+java.lang.AssertionError: expected:<0> but was:<-1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:105)
+.
+
+Time: 0.568
+There were 2 failures:
+1) runCommandExecutesInRealTermux(dev.androidcode.app.termux.TermuxRunCommandLiveTest)
+java.lang.AssertionError: stdout was: 
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.runCommandExecutesInRealTermux(TermuxRunCommandLiveTest.kt:94)
+2) startSshdOpensPort8022WithSshBanner(dev.androidcode.app.termux.TermuxRunCommandLiveTest)
+java.lang.AssertionError: expected:<0> but was:<-1>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotEquals(Assert.java:835)
+	at org.junit.Assert.assertEquals(Assert.java:120)
+	at org.junit.Assert.assertEquals(Assert.java:146)
+	at dev.androidcode.app.termux.TermuxRunCommandLiveTest.startSshdOpensPort8022WithSshBanner(TermuxRunCommandLiveTest.kt:105)
+
+FAILURES!!!
+Tests run: 3,  Failures: 2
+
+

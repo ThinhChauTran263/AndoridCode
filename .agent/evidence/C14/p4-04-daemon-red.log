@@ -1,0 +1,40 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-backend)
+   Compiling ac-tools v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-tools)
+   Compiling ac-agent v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-agent)
+   Compiling ac-daemon v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\rust\crates\ac-daemon)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.34s
+     Running tests\c14_p4_04_escalation_rpc_tests.rs (target\debug\build\ac-daemon/647e8aa9fa7b8499\out\c14_p4_04_escalation_rpc_tests-647e8aa9fa7b8499.exe)
+
+running 3 tests
+test dismiss_and_unknown_confirm_never_write ... FAILED
+test play_daemon_never_lists_proposals ... FAILED
+test failing_command_becomes_a_proposal_and_confirm_writes_compat_json ... FAILED
+
+failures:
+
+---- dismiss_and_unknown_confirm_never_write stdout ----
+
+thread 'dismiss_and_unknown_confirm_never_write' (13952) panicked at crates\ac-daemon\tests\c14_p4_04_escalation_rpc_tests.rs:156:5:
+Method not found: escalation.confirm
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- play_daemon_never_lists_proposals stdout ----
+
+thread 'play_daemon_never_lists_proposals' (38360) panicked at crates\ac-daemon\tests\c14_p4_04_escalation_rpc_tests.rs:194:67:
+called `Result::unwrap()` on an `Err` value: "Method not found: escalation.list"
+
+---- failing_command_becomes_a_proposal_and_confirm_writes_compat_json stdout ----
+
+thread 'failing_command_becomes_a_proposal_and_confirm_writes_compat_json' (29948) panicked at crates\ac-daemon\tests\c14_p4_04_escalation_rpc_tests.rs:101:67:
+called `Result::unwrap()` on an `Err` value: "Method not found: escalation.list"
+
+
+failures:
+    dismiss_and_unknown_confirm_never_write
+    failing_command_becomes_a_proposal_and_confirm_writes_compat_json
+    play_daemon_never_lists_proposals
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `-p ac-daemon --test c14_p4_04_escalation_rpc_tests`
+EXIT_CODE=101

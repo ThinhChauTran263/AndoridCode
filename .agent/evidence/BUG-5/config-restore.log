@@ -1,0 +1,20 @@
+--- diff_orig_vs_current
+--- /config/sshd/sshd_config.orig
++++ /config/sshd/sshd_config
+@@ -121,3 +121,7 @@
+ #	AllowTcpForwarding no
+ #	PermitTTY no
+ #	ForceCommand cvs server
++
++# test-only (P2-03 FINAL gate): loopback test client; avoid per-source penalties on repeated host-key probes
++PerSourcePenalties no
++MaxStartups 100:30:200
+diff_exit=1
+restored_exit=0
+--- diff_after_restore
+identical_to_orig
+--- syntax
+bin=/usr/sbin/sshd.pam
+syntax_ok
+--- listener_candidates
+    198      38 sshd.pam: /usr/sbin/sshd.pam -D -e -f /config/sshd/sshd_config -h /config/ssh_host_keys/ssh_host_ecdsa_key -h /config/ssh_ho

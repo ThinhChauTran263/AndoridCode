@@ -1115,11 +1115,13 @@ class FloatingPopupService : Service() {
                             runCatching {
                                 assets.open(assetPath)
                             }.getOrNull()?.let { stream ->
-                                return WebResourceResponse(
-                                    guessAssetMimeType(assetPath),
-                                    "utf-8",
-                                    stream,
-                                )
+                                val mime = guessAssetMimeType(assetPath)
+                                val enc = if (mime.startsWith("text/") || mime == "application/javascript" || mime == "image/svg+xml") {
+                                    "utf-8"
+                                } else {
+                                    null
+                                }
+                                return WebResourceResponse(mime, enc, stream)
                             }
                         }
                     }
@@ -1481,12 +1483,12 @@ class FloatingPopupService : Service() {
     }
 
     companion object {
-        const val ACTION_SHOW_BUBBLE: String = "dev.androidcode.app.overlay.ACTION_SHOW_BUBBLE"
-        const val ACTION_OPEN_POPUP: String = "dev.androidcode.app.overlay.ACTION_OPEN_POPUP"
-        const val ACTION_HIDE_ALL: String = "dev.androidcode.app.overlay.ACTION_HIDE_ALL"
+        val ACTION_SHOW_BUBBLE: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_SHOW_BUBBLE"
+        val ACTION_OPEN_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_OPEN_POPUP"
+        val ACTION_HIDE_ALL: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.ACTION_HIDE_ALL"
 
-        private const val BROADCAST_EXPAND_POPUP: String = "dev.androidcode.app.overlay.BROADCAST_EXPAND_POPUP"
-        private const val BROADCAST_HIDE_ALL: String = "dev.androidcode.app.overlay.BROADCAST_HIDE_ALL"
+        private val BROADCAST_EXPAND_POPUP: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.BROADCAST_EXPAND_POPUP"
+        private val BROADCAST_HIDE_ALL: String = "${dev.androidcode.app.BuildConfig.APPLICATION_ID}.overlay.BROADCAST_HIDE_ALL"
         private const val LOG_TAG: String = "FloatingPopupService"
 
         fun showBubble(context: Context) {

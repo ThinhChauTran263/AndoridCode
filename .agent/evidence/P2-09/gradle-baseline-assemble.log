@@ -1,0 +1,116 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :terminal-emulator-ext:preBuild UP-TO-DATE
+> Task :terminal-emulator-ext:preDebugBuild UP-TO-DATE
+> Task :terminal-emulator-ext:writeDebugAarMetadata
+> Task :terminal-emulator-ext:generateDebugResValues FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:packageDebugResources FROM-CACHE
+> Task :terminal-emulator-ext:extractDeepLinksDebug FROM-CACHE
+> Task :terminal-emulator-ext:processDebugManifest FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugLibraryResources FROM-CACHE
+> Task :terminal-emulator-ext:parseDebugLocalResources FROM-CACHE
+> Task :terminal-emulator-ext:generateDebugRFile FROM-CACHE
+> Task :terminal-emulator-ext:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :terminal-emulator-ext:compileDebugKotlin FROM-CACHE
+> Task :terminal-emulator-ext:javaPreCompileDebug FROM-CACHE
+> Task :terminal-emulator-ext:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:syncWebUiAssets
+> Task :app:preBuild
+> Task :app:preSideloadDebugBuild
+> Task :app:mergeSideloadDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateSideloadDebugBuildConfig FROM-CACHE
+> Task :terminal-emulator-ext:bundleLibCompileToJarDebug
+> Task :terminal-emulator-ext:mergeDebugShaders
+> Task :terminal-emulator-ext:compileDebugShaders NO-SOURCE
+> Task :terminal-emulator-ext:generateDebugAssets UP-TO-DATE
+> Task :terminal-emulator-ext:packageDebugAssets
+> Task :terminal-emulator-ext:bundleLibRuntimeToDirDebug
+> Task :terminal-emulator-ext:bundleLibRuntimeToJarDebug
+> Task :terminal-emulator-ext:processDebugJavaRes
+> Task :terminal-emulator-ext:mergeDebugJniLibFolders
+> Task :terminal-emulator-ext:mergeDebugNativeLibs NO-SOURCE
+> Task :terminal-emulator-ext:copyDebugJniLibsProjectOnly
+> Task :app:generateSideloadDebugProtos
+> Task :app:generateSideloadDebugResValues FROM-CACHE
+> Task :app:checkSideloadDebugAarMetadata
+> Task :app:mapSideloadDebugSourceSetPaths
+> Task :app:generateSideloadDebugResources FROM-CACHE
+> Task :app:mergeSideloadDebugResources FROM-CACHE
+> Task :app:packageSideloadDebugResources FROM-CACHE
+> Task :app:parseSideloadDebugLocalResources FROM-CACHE
+> Task :app:createSideloadDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksSideloadDebug FROM-CACHE
+> Task :app:processSideloadDebugMainManifest FROM-CACHE
+> Task :app:processSideloadDebugManifest FROM-CACHE
+> Task :app:processSideloadDebugManifestForPackage FROM-CACHE
+> Task :app:processSideloadDebugResources FROM-CACHE
+> Task :app:compileSideloadDebugKotlin FROM-CACHE
+> Task :app:javaPreCompileSideloadDebug FROM-CACHE
+> Task :app:compileSideloadDebugJavaWithJavac FROM-CACHE
+> Task :app:mergeSideloadDebugShaders
+> Task :app:compileSideloadDebugShaders NO-SOURCE
+> Task :app:generateSideloadDebugAssets UP-TO-DATE
+> Task :app:mergeSideloadDebugAssets
+> Task :app:compressSideloadDebugAssets FROM-CACHE
+> Task :app:l8DexDesugarLibSideloadDebug FROM-CACHE
+> Task :app:desugarSideloadDebugFileDependencies FROM-CACHE
+> Task :app:dexBuilderSideloadDebug FROM-CACHE
+> Task :app:checkSideloadDebugDuplicateClasses
+> Task :app:mergeSideloadDebugGlobalSynthetics FROM-CACHE
+> Task :app:mergeExtDexSideloadDebug FROM-CACHE
+> Task :app:mergeLibDexSideloadDebug FROM-CACHE
+> Task :app:mergeProjectDexSideloadDebug FROM-CACHE
+> Task :app:processSideloadDebugJavaRes
+> Task :app:mergeSideloadDebugJniLibFolders
+> Task :app:mergeSideloadDebugNativeLibs
+
+> Task :app:stripSideloadDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidcode.so, libandroidcode_pty_helper.so, libandroidx.graphics.path.so.
+
+> Task :app:validateSigningSideloadDebug
+> Task :app:writeSideloadDebugAppMetadata
+> Task :app:writeSideloadDebugSigningConfigVersions
+> Task :app:bundleSideloadDebugClassesToCompileJar
+> Task :app:preSideloadDebugAndroidTestBuild SKIPPED
+> Task :app:processSideloadDebugAndroidTestManifest
+> Task :app:generateSideloadDebugAndroidTestBuildConfig FROM-CACHE
+> Task :app:checkSideloadDebugAndroidTestAarMetadata
+> Task :app:generateSideloadDebugAndroidTestResValues FROM-CACHE
+> Task :app:mapSideloadDebugAndroidTestSourceSetPaths
+> Task :app:generateSideloadDebugAndroidTestResources FROM-CACHE
+> Task :app:mergeSideloadDebugAndroidTestResources FROM-CACHE
+> Task :app:processSideloadDebugAndroidTestResources FROM-CACHE
+> Task :app:mergeSideloadDebugJavaResource
+> Task :app:compileSideloadDebugAndroidTestKotlin
+> Task :app:javaPreCompileSideloadDebugAndroidTest FROM-CACHE
+> Task :app:compileSideloadDebugAndroidTestJavaWithJavac
+> Task :app:mergeSideloadDebugAndroidTestShaders
+> Task :app:compileSideloadDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateSideloadDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeSideloadDebugAndroidTestAssets
+> Task :app:compressSideloadDebugAndroidTestAssets FROM-CACHE
+> Task :app:checkSideloadDebugAndroidTestDuplicateClasses
+> Task :app:packageSideloadDebug
+> Task :app:createSideloadDebugApkListingFileRedirect
+> Task :app:assembleSideloadDebug
+> Task :app:desugarSideloadDebugAndroidTestFileDependencies FROM-CACHE
+> Task :app:mergeExtDexSideloadDebugAndroidTest FROM-CACHE
+> Task :app:mergeLibDexSideloadDebugAndroidTest FROM-CACHE
+> Task :app:dexBuilderSideloadDebugAndroidTest FROM-CACHE
+> Task :app:mergeProjectDexSideloadDebugAndroidTest FROM-CACHE
+> Task :app:mergeSideloadDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :app:processSideloadDebugAndroidTestJavaRes
+> Task :app:mergeSideloadDebugAndroidTestJniLibFolders
+> Task :app:mergeSideloadDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripSideloadDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningSideloadDebugAndroidTest
+> Task :app:writeSideloadDebugAndroidTestSigningConfigVersions
+> Task :app:mergeSideloadDebugAndroidTestJavaResource
+> Task :app:packageSideloadDebugAndroidTest
+> Task :app:createSideloadDebugAndroidTestApkListingFileRedirect
+> Task :app:assembleSideloadDebugAndroidTest
+
+BUILD SUCCESSFUL in 1m 42s
+88 actionable tasks: 43 executed, 45 from cache

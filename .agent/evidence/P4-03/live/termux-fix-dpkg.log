@@ -1,0 +1,14 @@
+== dpkg configure -a (force-confold, noninteractive)
+Setting up openssl (1:4.1.1) ...
+
+Configuration file '/data/data/com.termux/files/usr/etc/tls/openssl.cnf'
+ ==> File on system created by you or by a script.
+ ==> File also in package provided by package maintainer.
+ ==> Using current old file as you requested.
+Reading package lists...
+Building dependency tree...
+Reading state information...
+0 upgraded, 0 newly installed, 0 to remove and 74 not upgraded.
+audit_done
+== sshd -V
+OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026

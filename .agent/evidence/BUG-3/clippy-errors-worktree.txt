@@ -1,0 +1,14 @@
+    368 error: used `expect()` on a `Result` value
+     25 error: used `expect()` on an `Option` value
+     23 error: use of a disallowed method `std::fs::write`
+     16 error: used `expect_err()` on a `Result` value
+      7 error: use of a disallowed method `std::fs::create_dir_all`
+      5 error: use of a disallowed method `std::fs::read_to_string`
+      4 error: very complex type used. Consider factoring parts into `type` definitions
+      3 error: used `unwrap_err()` on a `Result` value
+      2 error: used `assert_eq!` with a literal bool
+      1 warning: build failed, waiting for other jobs to finish...
+      1 error: use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+      1 error: use of a disallowed method `std::fs::remove_file`
+      1 error: unused attribute `allow`
+      1 error: this assertion has a constant value

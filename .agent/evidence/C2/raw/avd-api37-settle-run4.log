@@ -1,0 +1,5 @@
+--- run4: wait for system to settle after surfaceflinger RegionSampling abort (mapper.ranchu hasReadColorBufferDma), host GPU
+2026-12-17T19:34:54+07:00
+settled=0
+2026-12-17T19:43:56+07:00
+sf aborts so far in logcat=34

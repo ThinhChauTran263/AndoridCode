@@ -1,0 +1,21 @@
+baseline: total=825 distinct=92 by_level={'warning': 825}
+  top lints: [('clippy::expect_used', 756), ('clippy::disallowed_methods', 36), ('clippy::unwrap_used', 16), ('clippy::type_complexity', 8), ('clippy::doc_lazy_continuation', 3), ('clippy::bool_assert_comparison', 2), ('clippy::assertions_on_constants', 1), ('unused_attributes', 1)]
+head: total=893 distinct=99 by_level={'warning': 893}
+  top lints: [('clippy::expect_used', 819), ('clippy::disallowed_methods', 36), ('clippy::unwrap_used', 16), ('clippy::type_complexity', 8), ('clippy::doc_lazy_continuation', 7), ('dead_code', 3), ('clippy::bool_assert_comparison', 2), ('clippy::assertions_on_constants', 1)]
+new_distinct=10 gone_distinct=3
+--- NEW (head not in baseline):
+   ac-agent | clippy::doc_lazy_continuation | crates/ac-agent/tests/bug_4_remote_shell_exec_tests.rs | doc list item without indentation
+   ac-agent | clippy::doc_lazy_continuation | crates/ac-agent/tests/p2_03_remote_jobs_tests.rs | doc list item without indentation
+   ac-agent | clippy::expect_used | crates/ac-agent/tests/bug_3_remote_read_write_tool_tests.rs | used `expect()` on a `Result` value
+   ac-agent | clippy::expect_used | crates/ac-agent/tests/p2_03_remote_checkpoint_tests.rs | used `expect_err()` on a `Result` value
+   ac-agent | dead_code | crates/ac-agent/tests/p2_03_remote_cd_tests.rs | function `remote_text` is never used
+   ac-agent | dead_code | crates/ac-agent/tests/p2_03_remote_worktree_tests.rs | function `remote_text` is never used
+   ac-agent | dead_code | crates/ac-agent/tests/p2_03_remote_worktree_tests.rs | function `ws` is never used
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/p2_02_sftp_fs_tests.rs | used `expect()` on a `Result` value
+   ac-daemon | clippy::expect_used | crates/ac-daemon/tests/p2_09_runtime_settings_tests.rs | used `expect()` on a `Result` value
+   ac-daemon | clippy::expect_used | crates/ac-daemon/tests/p2_09_runtime_settings_tests.rs | used `expect()` on an `Option` value
+--- GONE (first 10):
+   ac-backend | clippy::expect_used | crates/ac-backend/tests/pack_installer_tests.rs | used `expect_err()` on a `Result` value
+   ac-backend | deprecated | crates/ac-backend/tests/kiri_router_e2e_tests.rs | use of deprecated unit variant `ac_backend::BackendKind::LocalKiri`: kiri requires Linux namespaces/cgroups/pivot_root unavailable on unrooted Android; use ContainerRuntime::Kiri on T2B/T3 hosts
+   ac-backend | unused_attributes | crates/ac-backend/tests/kiri_router_e2e_tests.rs | unused attribute `allow`
+--- HEAD errors rendered (first 4 unique):

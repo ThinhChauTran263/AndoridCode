@@ -338,7 +338,7 @@ class ZCodeWebViewShellTest {
     fun `keeps web shell host mounted during cold boot and bounds render process crash loops`() {
         assertTrue(ZCodeWebShellContract.shouldRenderWebShellHost(UiShellMode.ZCODE_WEB, assetsAvailable = true))
         assertFalse(ZCodeWebShellContract.shouldRenderWebShellHost(UiShellMode.ZCODE_WEB, assetsAvailable = false))
-        assertFalse(ZCodeWebShellContract.shouldRenderWebShellHost(UiShellMode.NATIVE_COMPOSE, assetsAvailable = true))
+        assertEquals(UiShellMode.ZCODE_WEB, UiShellMode.fromPref("native_compose"))
 
         val guard = WebViewCrashLoopGuard(maxAutoRecoveries = 3, windowMs = 60_000L)
         assertTrue(guard.recordCrash(1_000L))
@@ -373,14 +373,14 @@ class ZCodeWebViewShellTest {
     fun `app preferences persists shell mode builtin plugins runtime backend and stable device id`() {
         val prefs = AppPreferences(InMemorySharedPreferences())
 
-        // Defaults
+        // Defaults and legacy native_compose coercion
         assertEquals(UiShellMode.ZCODE_WEB, prefs.getUiShellMode())
         assertEquals(emptySet<String>(), prefs.getDisabledBuiltinPlugins())
         assertEquals("", prefs.getPreferredRuntimeBackend())
 
-        // Persist shell mode
-        prefs.setUiShellMode(UiShellMode.NATIVE_COMPOSE)
-        assertEquals(UiShellMode.NATIVE_COMPOSE, prefs.getUiShellMode())
+        // Persist shell mode (always resolves to ZCODE_WEB)
+        prefs.setUiShellMode(UiShellMode.ZCODE_WEB)
+        assertEquals(UiShellMode.ZCODE_WEB, prefs.getUiShellMode())
 
         // Persist disabled builtin plugins
         prefs.setDisabledBuiltinPlugins(setOf("pdf", "presentations"))

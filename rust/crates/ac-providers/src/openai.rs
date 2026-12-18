@@ -233,9 +233,14 @@ pub fn build_openai_responses_payload(req: &ProviderRequest) -> Value {
             CanonicalRole::System => "developer",
         };
         let mut text_joined = String::new();
+        let mut images: Vec<(&str, &str)> = Vec::new();
         for b in &msg.blocks {
             match b {
                 CanonicalContentBlock::Text(t) => text_joined.push_str(t),
+                CanonicalContentBlock::ImageBase64 {
+                    media_type,
+                    data_b64,
+                } => images.push((media_type.as_str(), data_b64.as_str())),
                 CanonicalContentBlock::ToolResult {
                     tool_use_id,
                     content,
@@ -258,7 +263,19 @@ pub fn build_openai_responses_payload(req: &ProviderRequest) -> Value {
                 _ => {}
             }
         }
-        if !text_joined.is_empty() {
+        if !images.is_empty() {
+            let mut parts = Vec::new();
+            if !text_joined.is_empty() {
+                parts.push(json!({ "type": "input_text", "text": text_joined }));
+            }
+            for (mt, b64) in images {
+                parts.push(json!({
+                    "type": "input_image",
+                    "image_url": format!("data:{mt};base64,{b64}")
+                }));
+            }
+            input.push(json!({ "role": role, "content": parts }));
+        } else if !text_joined.is_empty() {
             input.push(json!({ "role": role, "content": text_joined }));
         }
     }
@@ -455,6 +472,7 @@ fn append_openai_chat_message(out: &mut Vec<Value>, msg: &CanonicalMessage) {
     match msg.role {
         CanonicalRole::User => {
             let mut text = String::new();
+            let mut images: Vec<(&str, &str)> = Vec::new();
             for b in &msg.blocks {
                 match b {
                     CanonicalContentBlock::ToolResult {
@@ -469,10 +487,26 @@ fn append_openai_chat_message(out: &mut Vec<Value>, msg: &CanonicalMessage) {
                         }));
                     }
                     CanonicalContentBlock::Text(t) => text.push_str(t),
+                    CanonicalContentBlock::ImageBase64 {
+                        media_type,
+                        data_b64,
+                    } => images.push((media_type.as_str(), data_b64.as_str())),
                     _ => {}
                 }
             }
-            if !text.is_empty() {
+            if !images.is_empty() {
+                let mut parts = Vec::new();
+                if !text.is_empty() {
+                    parts.push(json!({ "type": "text", "text": text }));
+                }
+                for (mt, b64) in images {
+                    parts.push(json!({
+                        "type": "image_url",
+                        "image_url": { "url": format!("data:{mt};base64,{b64}") }
+                    }));
+                }
+                out.push(json!({ "role": "user", "content": parts }));
+            } else if !text.is_empty() {
                 out.push(json!({ "role": "user", "content": text }));
             }
         }

@@ -145,6 +145,7 @@ import {
   type SavedWorkflowsOpenTarget,
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import { AutomationTemplateSkeletonGrid } from "@/settings/AutomationTemplateSkeletonGrid.js";
+import { UnifiedBotSchedulesSection } from "@/bots/UnifiedBotSchedulesSection.js";
 
 interface AutomationsSectionProps {
   workspacePath?: string | null;
@@ -1988,6 +1989,8 @@ export function AutomationsSection({
               )}
             </section>
           ) : null}
+
+          <UnifiedBotSchedulesSection />
 
           {/* Scheduled task template：Client Scenes 候选目录；点击只预填新建整页。闲时任务 tab 不显示。 */}
           {showScheduledTemplates ? (

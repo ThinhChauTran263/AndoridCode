@@ -34,6 +34,8 @@ packs/cache/
 *.pem
 *.key
 !packs/keys/*.pub
+# Public verifying keys only (P4-02); a private key never matches this pattern's name.
+!rust/crates/ac-backend/keys/pack-*.pub.pem
 
 # Web UI build caches / dependencies
 node_modules/
@@ -46,3 +48,7 @@ android/app/src/main/assets/ui/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Automation loop temporary test keys / spike artifacts (NEVER commit — I-4)
+.agent/tmp/
+android/app/src/sideloadDebug/jniLibs/

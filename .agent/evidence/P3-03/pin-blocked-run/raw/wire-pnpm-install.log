@@ -1,0 +1,6 @@
+Scope: all 13 workspace projects
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\web-ui\apps\android-shell:
+ ERR_PNPM_NO_OFFLINE_META  Failed to resolve @tailwindcss/vite@4.3.5 in package mirror C:\Users\User\AppData\Local\pnpm-cache\metadata-v1.3\registry.npmjs.org\@tailwindcss\vite.json
+
+This error happened while installing a direct dependency of D:\VibeCodeProject\AndroidCode\.worktrees\swarm-ui\web-ui\apps\android-shell
+EXIT_CODE=1

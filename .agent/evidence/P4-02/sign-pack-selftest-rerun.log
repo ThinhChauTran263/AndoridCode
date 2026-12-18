@@ -1,0 +1,1 @@
+PASS: sign-pack.py self-test succeeded (backends verified: pure, cryptography).

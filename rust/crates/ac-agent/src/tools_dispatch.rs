@@ -20,15 +20,15 @@ use ac_ported_deepseek::repeat_guard::{
     canonicalize_tool_arguments, RepeatToolGuard, RepeatToolGuardConfig,
 };
 use ac_ported_economizer::{
-    approx_tokens, EnvelopeTracker, EnvFactsDistiller, GuardAction, LoopGuardLevel, SpiralState,
+    approx_tokens, EnvFactsDistiller, EnvelopeTracker, GuardAction, LoopGuardLevel, SpiralState,
     ToolPruneConfig, ToolPruneState, TurnGuard,
 };
 use ac_ported_opencode::patch::{bom_join, derive_typed, Hunk};
 use ac_protocol::v1::{
     session_event, ApprovalDecision, ApprovalRequested, ApprovalResolved, CheckpointCreated,
-    FileDiffStat as ProtoFileDiffStat, QuestionPrompt, QuestionRequested, RiskLevel as ProtoRiskLevel,
-    SessionEvent, SessionState,
-    SessionStateChanged, ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
+    FileDiffStat as ProtoFileDiffStat, QuestionPrompt, QuestionRequested,
+    RiskLevel as ProtoRiskLevel, SessionEvent, SessionState, SessionStateChanged,
+    ToolCallCompleted, ToolCallOutputDelta, ToolCallStarted,
 };
 use ac_providers::{CanonicalContentBlock, ToolSchema};
 use ac_sandbox::{
@@ -43,17 +43,18 @@ use ac_tools::{
     apply_multi_edit, apply_search_replace, build_repo_map, builtin_tool_definitions,
     classify_connector_tool_risk, connector_tool_definitions_for_enabled,
     evaluate_connector_policy, execute_google_rest_tool, execute_microsoft_graph_tool,
-    execute_social_api_tool, gated_classify_artifact,
-    gated_language_for_path, gated_parse_apply_patch, gated_rank_workspace_files, git_diff,
-    git_status, git_worktree_create, git_worktree_remove, glob_files, grep_workspace,
-    is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, redact_audit_args,
-    retain_or_spill, run_lsp_operation, search_document_content, sha256_args_hex,
-    tool_produces_untrusted_content, web_fetch, web_search, web_search_with_config,
-    BackgroundJobInfo, CheckpointStore, ConnectorPolicyDecision, ConnectorRisk, DeviceBridge,
-    DeviceBridgeError, JobRegistry, JobStatus, LspOperation, LspRequest, PreviewFeedbackStore,
-    SearchReplaceEdit, TurnTaintTracker, WebFetchRequest, WebSearchConfig, WebSearchRequest,
-    WorktreeCreateOptions, WorktreeRemovalGate, WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS,
-    DEFAULT_MAX_INLINE_CHARS,
+    execute_social_api_tool, gated_classify_artifact, gated_language_for_path,
+    gated_parse_apply_patch, gated_rank_workspace_files, git_diff, git_diff_args, git_status,
+    git_status_args, git_worktree_create, git_worktree_create_remote, git_worktree_remove,
+    git_worktree_remove_remote, glob_files, glob_match_paths,
+    grep_workspace, is_concurrency_safe_tool, list_workspace_tree, open_document_anchor, open_document_bytes,
+    parse_git_status_porcelain_v2, redact_audit_args, retain_or_spill, run_lsp_operation,
+    search_document_bytes, search_document_content, sha256_args_hex, tool_produces_untrusted_content, web_fetch,
+    web_search, web_search_with_config, BackgroundJobInfo, CheckpointStore,
+    ConnectorPolicyDecision, ConnectorRisk, DeviceBridge, DeviceBridgeError, JobRegistry,
+    JobStatus, LspOperation, LspRequest, PreviewFeedbackStore, SearchReplaceEdit, TurnTaintTracker,
+    WebFetchRequest, WebSearchConfig, WebSearchRequest, WorktreeCreateOptions, WorktreeRemovalGate,
+    WorktreeRemoveOptions, DEFAULT_LSP_TIMEOUT_MS, DEFAULT_MAX_INLINE_CHARS,
 };
 use base64::Engine;
 use chrono::Utc;
@@ -63,13 +64,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
+
+use crate::remote_jobs::all_job_infos;
 use uuid::Uuid;
 
 use crate::crew::{list_change_card_kinds, CrewCoordinator};
 use crate::memory::MemoryStore;
 use crate::plugins::{HookContext, HookEvent, PluginHookEngine, UserCommandHook};
 use crate::ported_engines;
-use crate::skills::load_skill_content_with_extra_dirs;
+use crate::skills::{load_skill_content_remote, load_skill_content_with_extra_dirs};
 use crate::subagents::{
     ExploreSubagentConfig, SubagentRequest, SubagentRunner, MAX_SUBAGENT_DEPTH,
 };
@@ -276,6 +279,8 @@ fn floor_char_boundary_str(s: &str, max_bytes: usize) -> &str {
 
 /// Answers to an `ask_user` form, one list per question; `None` means the user dismissed it.
 pub type QuestionAnswers = Option<Vec<Vec<String>>>;
+/// Live OAuth access-token resolver injected by the Android JNI bridge (connector name -> token).
+pub type ConnectorTokenResolver = Arc<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
 /// Thread-safe async interaction broker bridging `SessionActor` pauses and the client RPCs
 /// `ApprovalRespond` (tool approvals) and `QuestionAnswer` (`ask_user` forms).
@@ -485,7 +490,12 @@ pub struct EventEmitter {
 }
 
 impl EventEmitter {
-    pub fn emit(&self, turn_id: &str, event_kind: &str, detail: session_event::Detail) -> SessionEvent {
+    pub fn emit(
+        &self,
+        turn_id: &str,
+        event_kind: &str,
+        detail: session_event::Detail,
+    ) -> SessionEvent {
         if let session_event::Detail::UserPrompt(ref u) = detail {
             let _ = self.storage.index_session_event_text(
                 &self.session_id,
@@ -522,7 +532,9 @@ impl EventEmitter {
             SessionState::Error => "error",
             SessionState::Unspecified => "idle",
         };
-        let _ = self.storage.update_session_state(&self.session_id, state_str);
+        let _ = self
+            .storage
+            .update_session_state(&self.session_id, state_str);
         self.emit(
             turn_id,
             "state_changed",
@@ -587,6 +599,8 @@ pub struct ToolDispatcher {
     pub backend: Arc<dyn ExecutionBackend>,
     pub checkpoint_store: Arc<CheckpointStore>,
     pub job_registry: JobRegistry,
+    /// P2-03: background jobs running on a remote workspace host (never in `job_registry`).
+    pub remote_jobs: crate::remote_jobs::RemoteJobTable,
     pub approval_broker: ApprovalBroker,
     pub preview_store: PreviewFeedbackStore,
     pub screenshot_requester: Option<Arc<dyn PreviewScreenshotRequester>>,
@@ -638,7 +652,7 @@ pub struct ToolDispatcher {
     pub active_worktree: Option<PathBuf>,
     pub pre_worktree_cwd: Option<PathBuf>,
     pub device_bridge: Option<Arc<dyn DeviceBridge>>,
-    pub connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+    pub connector_token_resolver: Option<ConnectorTokenResolver>,
     pub taint_tracker: TurnTaintTracker,
     pub session_approved_connector_writes: BTreeSet<String>,
     forbidden_roots: Vec<PathBuf>,
@@ -730,6 +744,7 @@ impl ToolDispatcher {
             backend,
             checkpoint_store,
             job_registry: JobRegistry::new(),
+            remote_jobs: crate::remote_jobs::RemoteJobTable::default(),
             approval_broker,
             preview_store,
             screenshot_requester: None,
@@ -797,7 +812,7 @@ impl ToolDispatcher {
     pub fn with_connector_bridges(
         mut self,
         device_bridge: Option<Arc<dyn DeviceBridge>>,
-        connector_token_resolver: Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>>,
+        connector_token_resolver: Option<ConnectorTokenResolver>,
     ) -> Self {
         self.device_bridge = device_bridge;
         self.connector_token_resolver = connector_token_resolver;
@@ -873,7 +888,162 @@ impl ToolDispatcher {
     fn emit_background_jobs_changed(&self) {
         self.emit_agent_event(AgentEvent::BackgroundJobsChanged {
             session_id: self.emitter.session_id.clone(),
-            jobs: self.job_registry.list_jobs(),
+            jobs: all_job_infos(&self.job_registry, &self.remote_jobs),
+        });
+    }
+
+    /// P2-03: runs a short control script on the workspace host through the backend.
+    async fn remote_exec_script(
+        &self,
+        script: &str,
+        cancel: CancellationToken,
+    ) -> Result<ac_backend::CommandOutput, String> {
+        let (program, args) = self.shell_invocation(script, false);
+        let spec = CommandSpec {
+            program,
+            args,
+            cwd: self.current_cwd.clone(),
+            extra_env: BTreeMap::new(),
+            timeout: Duration::from_secs(30),
+            limits: ProcessLimits::default(),
+        };
+        self.backend
+            .exec_command(spec, cancel)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    /// P2-03 (I-5): `shell_exec run_in_background` on a remote workspace starts the job on the
+    /// remote host (see `remote_jobs`), never through the local `JobRegistry`.
+    async fn remote_job_start(
+        &self,
+        command: &str,
+        workdir_rel: Option<&str>,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
+        let job_id = crate::remote_jobs::new_job_id();
+        let script = crate::remote_jobs::start_script(&job_id, workdir_rel, command);
+        match self.remote_exec_script(&script, cancel).await {
+            Ok(out) if out.exit_code == 0 => {
+                let cwd = workdir_rel
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or(".")
+                    .to_string();
+                self.remote_jobs
+                    .insert(crate::remote_jobs::RemoteJobEntry::new(
+                        job_id.clone(),
+                        command.to_string(),
+                        cwd.clone(),
+                    ));
+                self.emit_background_jobs_changed();
+                self.spawn_remote_job_watcher(job_id.clone());
+                (
+                    format!(
+                        "Started background job {job_id} on the remote host (status=running, cwd={cwd}). Poll with job_output(job_id=\"{job_id}\") or stop with job_kill."
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Ok(out) => (
+                format!(
+                    "shell_exec background spawn failed on the remote host (exit {}): {}",
+                    out.exit_code,
+                    out.stderr.trim()
+                ),
+                true,
+                1,
+            ),
+            Err(e) => (format!("shell_exec background spawn failed: {e}"), true, 1),
+        }
+    }
+
+    /// Returns the known remote job or a `not found` error; ids are validated first (I-6).
+    fn known_remote_job(&self, job_id: &str) -> Result<(), String> {
+        if crate::remote_jobs::is_valid_job_id(job_id) && self.remote_jobs.get(job_id).is_some() {
+            Ok(())
+        } else {
+            Err(format!("background job '{job_id}' not found"))
+        }
+    }
+
+    async fn remote_job_kill(&self, job_id: &str) -> Result<BackgroundJobInfo, String> {
+        self.known_remote_job(job_id)?;
+        let fs = self.active_workspace_fs();
+        let entry = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id)
+            .await
+            .ok_or_else(|| format!("background job '{job_id}' not found"))?;
+        if entry.status != JobStatus::Running {
+            return Ok(entry.info());
+        }
+        let out = self
+            .remote_exec_script(
+                &crate::remote_jobs::kill_script(job_id),
+                CancellationToken::new(),
+            )
+            .await?;
+        if out.exit_code != 0 {
+            return Err(format!(
+                "remote kill failed (exit {}): {}",
+                out.exit_code,
+                out.stderr.trim()
+            ));
+        }
+        let updated = if out.stdout.contains("already_exited") {
+            crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id).await
+        } else {
+            self.remote_jobs.update(job_id, |e| {
+                e.finish(
+                    JobStatus::Killed,
+                    Some(crate::remote_jobs::KILLED_EXIT_CODE),
+                )
+            })
+        };
+        updated
+            .map(|e| e.info())
+            .ok_or_else(|| format!("background job '{job_id}' not found"))
+    }
+
+    /// Kills every running remote job of this session; returns how many were terminated.
+    pub async fn kill_all_remote_jobs(&self) -> usize {
+        let mut killed = 0usize;
+        for job_id in self.remote_jobs.running_ids() {
+            if matches!(self.remote_job_kill(&job_id).await, Ok(info) if info.status == JobStatus::Killed)
+            {
+                killed += 1;
+            }
+        }
+        if killed > 0 {
+            self.emit_background_jobs_changed();
+        }
+        killed
+    }
+
+    fn spawn_remote_job_watcher(&self, job_id: String) {
+        let Some(tx) = self.agent_tx.clone() else {
+            return;
+        };
+        let fs = self.active_workspace_fs();
+        let table = self.remote_jobs.clone();
+        let registry = self.job_registry.clone();
+        let session_id = self.emitter.session_id.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(2)).await;
+                if tx.receiver_count() == 0 {
+                    break;
+                }
+                let still_running =
+                    match crate::remote_jobs::refresh(fs.as_ref(), &table, &job_id).await {
+                        Some(e) => e.status == JobStatus::Running,
+                        None => false,
+                    };
+                if !still_running {
+                    let jobs = all_job_infos(&registry, &table);
+                    let _ = tx.send(AgentEvent::BackgroundJobsChanged { session_id, jobs });
+                    break;
+                }
+            }
         });
     }
 
@@ -1032,7 +1202,10 @@ impl ToolDispatcher {
                 continue;
             }
             let mut env = BTreeMap::new();
-            env.insert("ANDROIDCODE_HOOK_EVENT".to_string(), event.as_str().to_string());
+            env.insert(
+                "ANDROIDCODE_HOOK_EVENT".to_string(),
+                event.as_str().to_string(),
+            );
             env.insert(
                 "ANDROIDCODE_WORKSPACE".to_string(),
                 self.workspace_root.to_string_lossy().to_string(),
@@ -1061,16 +1234,8 @@ impl ToolDispatcher {
 
             let (program, args) = if hook.hook_type == "process" {
                 (hook.command.clone(), hook.args.clone())
-            } else if cfg!(windows) {
-                (
-                    "cmd".to_string(),
-                    vec!["/C".to_string(), hook.command.clone()],
-                )
             } else {
-                (
-                    "sh".to_string(),
-                    vec!["-c".to_string(), hook.command.clone()],
-                )
+                self.shell_invocation(&hook.command, false)
             };
 
             let spec = CommandSpec {
@@ -1092,12 +1257,7 @@ impl ToolDispatcher {
                             format!("Blocked by user hook '{}'", hook.id)
                         };
                         let safe_reason = redact_secrets(&reason_raw);
-                        self.log_sel(
-                            "user_hook_denied",
-                            &hook.id,
-                            &safe_reason,
-                            "denied",
-                        );
+                        self.log_sel("user_hook_denied", &hook.id, &safe_reason, "denied");
                         return (false, Some(hook.id.clone()), Some(safe_reason), injected);
                     } else if out.exit_code == 0 {
                         let trimmed = out.stdout.trim();
@@ -1331,8 +1491,16 @@ impl ToolDispatcher {
             return;
         };
         let intent = attrs.get("intent").and_then(Value::as_str).unwrap_or("");
-        let form = attrs.get("form").and_then(Value::as_str).unwrap_or("").trim();
-        let head = attrs.get("head").and_then(Value::as_str).unwrap_or("").trim();
+        let form = attrs
+            .get("form")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let head = attrs
+            .get("head")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
         let outcome = attrs.get("outcome").and_then(Value::as_str);
         let not_found = attrs
             .get("not_found")
@@ -1381,12 +1549,11 @@ impl ToolDispatcher {
         if self.env_distiller.forgotten.contains(&fact_id) {
             return;
         }
-        let lint_pass = ac_ported_economizer::gated::microskills::lint_ok(Value::String(
-            claim.clone(),
-        ))
-        .ok()
-        .and_then(|v| v.as_bool())
-        .unwrap_or(false);
+        let lint_pass =
+            ac_ported_economizer::gated::microskills::lint_ok(Value::String(claim.clone()))
+                .ok()
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
         if !lint_pass {
             return;
         }
@@ -1488,10 +1655,8 @@ impl ToolDispatcher {
         let cum_turns = self.turn_guard.whole.turns;
         let unresolved_verify =
             self.last_verify_failed && self.last_verify_step > self.last_edit_step;
-        let resolved = !self.turn_aborted
-            && !self.turn_had_fatal_error
-            && cum_turns > 0
-            && !unresolved_verify;
+        let resolved =
+            !self.turn_aborted && !self.turn_had_fatal_error && cum_turns > 0 && !unresolved_verify;
         if resolved {
             let snap = self.turn_guard.whole.snapshot();
             self.envelope_tracker.record_resolved(cum_turns, snap);
@@ -1547,6 +1712,111 @@ impl ToolDispatcher {
         Ok((canonical, rel))
     }
 
+    /// True when the active backend has no local workspace disk (e.g. `RemoteSshBackend`): workspace
+    /// files must then be accessed only through `ExecutionBackend::workspace_fs` (I-5, BUG-3).
+    pub(crate) fn uses_remote_workspace_fs(&self) -> bool {
+        !self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS)
+    }
+
+    /// BUG-4: the shell is chosen from where the command RUNS, not from the device OS. A remote
+    /// workspace (no `LOCAL_FS`) always runs on a POSIX host, so it gets `sh -c` even on Windows.
+    fn shell_invocation(&self, script: &str, login: bool) -> (String, Vec<String>) {
+        if cfg!(windows) && !self.uses_remote_workspace_fs() {
+            (
+                "cmd".to_string(),
+                vec!["/C".to_string(), script.to_string()],
+            )
+        } else {
+            let flag = if login { "-lc" } else { "-c" };
+            ("sh".to_string(), vec![flag.to_string(), script.to_string()])
+        }
+    }
+
+    /// FIX-5 (I-5): the SSH backend ignores `CommandSpec::cwd` and starts at the workspace root, so
+    /// the directory chosen with `cd` must be applied inside the remote shell. `None` on local
+    /// workspaces and when the cwd is the workspace root.
+    fn remote_cwd_rel(&self) -> Option<String> {
+        if !self.uses_remote_workspace_fs() {
+            return None;
+        }
+        self.current_cwd
+            .strip_prefix(&self.workspace_root)
+            .or_else(|_| self.current_cwd.strip_prefix(self.jail.workspace_root()))
+            .ok()
+            .map(|r| r.to_string_lossy().replace('\\', "/"))
+            .filter(|r| !r.is_empty())
+    }
+
+    fn active_workspace_fs(&self) -> Arc<dyn ac_backend::WorkspaceFs> {
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
+        self.backend.workspace_fs(&ws_ref)
+    }
+
+    /// P2-03 lát 5: reads a tool-addressed file's bytes. Remote workspaces (no `LOCAL_FS`) go
+    /// through `WorkspaceFs` (I-5, path checked by `WsPath`, I-6); local workspaces keep the jailed
+    /// local read. Outer `Err` = path rejected; inner `Err` = read failure (message only).
+    async fn read_tool_file_bytes(
+        &self,
+        raw_path: &str,
+    ) -> Result<(Result<Vec<u8>, String>, String), String> {
+        if self.uses_remote_workspace_fs() {
+            let wp = self.resolve_ws_path_from_cwd(raw_path)?;
+            let rel = wp.as_str().to_string();
+            let read = self
+                .active_workspace_fs()
+                .read(&wp)
+                .await
+                .map_err(|e| e.to_string());
+            Ok((read, rel))
+        } else {
+            let (canonical, rel) = self.resolve_path_from_cwd(raw_path)?;
+            Ok((std::fs::read(&canonical).map_err(|e| e.to_string()), rel))
+        }
+    }
+
+    /// Resolves a tool path to a workspace-relative [`ac_backend::WsPath`] WITHOUT touching the
+    /// local disk. `..` escapes are rejected by `WsPath::parse` (I-6); absolute paths are accepted
+    /// only when they point inside the local workspace placeholder root.
+    fn resolve_ws_path_from_cwd(&self, raw_path: &str) -> Result<ac_backend::WsPath, String> {
+        let normalized = raw_path.replace('\\', "/");
+        let roots = [
+            self.jail.workspace_root().to_path_buf(),
+            self.workspace_root.clone(),
+        ];
+        let rel_of = |p: &Path| {
+            roots.iter().find_map(|r| {
+                p.strip_prefix(r)
+                    .ok()
+                    .map(|rel| rel.to_string_lossy().replace('\\', "/"))
+            })
+        };
+        let rel_str = if Path::new(raw_path).is_absolute() {
+            rel_of(Path::new(raw_path)).ok_or_else(|| {
+                format!(
+                    "path error: absolute path '{raw_path}' is outside the remote workspace; use a workspace-relative path"
+                )
+            })?
+        } else if normalized.starts_with('/') {
+            return Err(format!(
+                "path error: absolute path '{raw_path}' is not allowed on a remote workspace"
+            ));
+        } else if normalized == ".androidcode" || normalized.starts_with(".androidcode/") {
+            normalized
+        } else {
+            let cwd_rel = rel_of(&self.current_cwd).unwrap_or_default();
+            if cwd_rel.is_empty() {
+                normalized
+            } else {
+                format!("{cwd_rel}/{normalized}")
+            }
+        };
+        ac_backend::WsPath::parse(&rel_str).map_err(|e| format!("path error: {e}"))
+    }
+
     fn lookup_tool_schema(&self, tool_name: &str) -> Option<Value> {
         if let Some(def) = builtin_tool_definitions()
             .into_iter()
@@ -1562,7 +1832,11 @@ impl ToolDispatcher {
         None
     }
 
-    fn repair_incoming_call(&self, raw_name: &str, raw_arguments: &str) -> ported_engines::RepairedToolCall {
+    fn repair_incoming_call(
+        &self,
+        raw_name: &str,
+        raw_arguments: &str,
+    ) -> ported_engines::RepairedToolCall {
         // Resolve alias first so schema lookup finds the canonical built-in tool schema (e.g. bash -> shell_exec)
         let probe = ported_engines::repair_tool_call_input(raw_name, "{}", None);
         let schema = self.lookup_tool_schema(&probe.effective_name);
@@ -1594,6 +1868,24 @@ impl ToolDispatcher {
         canonical: &Path,
         op_kind: &str, // "write" | "edit" | "delete"
     ) -> Result<Option<String>, String> {
+        self.check_fs_observation_with(
+            rel_path,
+            op_kind,
+            || std::fs::read(canonical).ok(),
+            || canonical.exists(),
+        )
+    }
+
+    /// Backend-agnostic core of [`Self::check_fs_observation_before_mutate`]: `current` yields the
+    /// file's present bytes (None = unreadable/absent) and `exists` whether it exists, so remote
+    /// (`WorkspaceFs`) workspaces hash the REMOTE file instead of the local placeholder (BUG-3).
+    fn check_fs_observation_with(
+        &self,
+        rel_path: &str,
+        op_kind: &str, // "write" | "edit" | "delete"
+        current: impl FnOnce() -> Option<Vec<u8>>,
+        exists: impl FnOnce() -> bool,
+    ) -> Result<Option<String>, String> {
         let prior = self
             .fs_observations
             .lock()
@@ -1610,8 +1902,8 @@ impl ToolDispatcher {
             let kind = obs.get("kind").and_then(Value::as_str).unwrap_or("");
             if kind == "present" {
                 if let Some(expected_sha) = obs.get("version").and_then(Value::as_str) {
-                    match std::fs::read(canonical) {
-                        Ok(bytes) => {
+                    match current() {
+                        Some(bytes) => {
                             let current_sha = sha256_hex(&bytes);
                             if current_sha != expected_sha {
                                 return Err(format!(
@@ -1619,14 +1911,14 @@ impl ToolDispatcher {
                                 ));
                             }
                         }
-                        Err(_) => {
+                        None => {
                             return Err(format!(
                                 "FS_STALE_VERSION: '{rel_path}' was removed externally since last read_file. Re-read before modifying."
                             ));
                         }
                     }
                 }
-            } else if kind == "absent" && op_kind == "write" && canonical.exists() {
+            } else if kind == "absent" && op_kind == "write" && exists() {
                 return Err(format!(
                     "FS_STALE_VERSION: '{rel_path}' was observed absent but now exists on disk. Re-read '{rel_path}' before overwriting."
                 ));
@@ -1647,7 +1939,13 @@ impl ToolDispatcher {
         }
     }
 
-    fn record_replay_edit(&mut self, tool_kind: &str, rel_path: &str, before: String, after: String) {
+    fn record_replay_edit(
+        &mut self,
+        tool_kind: &str,
+        rel_path: &str,
+        before: String,
+        after: String,
+    ) {
         if ac_ported_deepseek::replay_theater::is_edit_tool(tool_kind.to_string()).unwrap_or(false)
         {
             if tool_kind == "Write" {
@@ -1744,9 +2042,16 @@ impl ToolDispatcher {
             .map(|g| g.clone())
             .unwrap_or_default();
 
+        let has_local_fs = self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS);
         let mut schemas: Vec<ToolSchema> = builtin_tool_definitions()
             .into_iter()
             .filter(|t| {
+                if !has_local_fs && !t.remote_safe {
+                    return false;
+                }
                 if read_only && Self::is_mutating_tool(&t.name) {
                     return false;
                 }
@@ -1895,29 +2200,80 @@ impl ToolDispatcher {
         }
     }
 
+    // ── P2-03 lát 4 (Thiết kế §0.3: `checkpoint.rs`): checkpoint snapshot / diff / rollback /
+    // restore of a workspace without LOCAL_FS go through WorkspaceFs; blobs and manifests stay in
+    // the app-private CheckpointStore (allowlist (b)).
+
+    /// Snapshot of the ACTIVE workspace (local walk on `LOCAL_FS`, `WorkspaceFs` otherwise).
+    pub async fn checkpoint_snapshot(
+        &self,
+        turn_id: &str,
+    ) -> std::io::Result<ac_tools::CheckpointManifest> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store
+                .create_snapshot_fs(fs.as_ref(), turn_id)
+                .await
+        } else {
+            self.checkpoint_store
+                .create_snapshot(&self.workspace_root, turn_id)
+        }
+    }
+
+    /// Diff of checkpoint `cp_id` against the ACTIVE workspace.
+    pub async fn checkpoint_diff(
+        &self,
+        cp_id: &str,
+    ) -> std::io::Result<ac_tools::CheckpointDiffReport> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store.diff_against_fs(cp_id, fs.as_ref()).await
+        } else {
+            self.checkpoint_store
+                .diff_against_workspace(cp_id, &self.workspace_root)
+        }
+    }
+
+    /// Rolls the ACTIVE workspace back to checkpoint `cp_id`.
+    pub async fn checkpoint_rollback(&self, cp_id: &str) -> std::io::Result<u32> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store.rollback_fs(cp_id, fs.as_ref()).await
+        } else {
+            self.checkpoint_store.rollback(cp_id, &self.workspace_root)
+        }
+    }
+
+    async fn checkpoint_restore_file(&self, cp_id: &str, file: &str) -> std::io::Result<bool> {
+        if self.uses_remote_workspace_fs() {
+            let fs = self.active_workspace_fs();
+            self.checkpoint_store
+                .restore_file_fs(cp_id, file, fs.as_ref())
+                .await
+        } else {
+            self.checkpoint_store
+                .restore_file(cp_id, file, &self.workspace_root)
+        }
+    }
+
     /// Captures a shadow checkpoint before the first mutating tool call in the active turn.
-    fn ensure_turn_checkpoint(&mut self, turn_id: &str) {
+    async fn ensure_turn_checkpoint(&mut self, turn_id: &str) {
         if self.active_turn_checkpoint.is_some() {
             return;
         }
-        if let Ok(manifest) = self
-            .checkpoint_store
-            .create_snapshot(&self.workspace_root, turn_id)
-        {
+        if let Ok(manifest) = self.checkpoint_snapshot(turn_id).await {
             self.active_turn_checkpoint = Some(manifest.checkpoint_id);
         }
     }
 
     /// Finalizes the turn checkpoint (if any mutating tool ran), stores it in SQLite,
     /// and emits `CheckpointCreated`.
-    pub fn finalize_turn_checkpoint(&mut self, turn_id: &str) -> Option<String> {
+    pub async fn finalize_turn_checkpoint(&mut self, turn_id: &str) -> Option<String> {
         let cp_id = self.active_turn_checkpoint.take()?;
-        let report = self
-            .checkpoint_store
-            .diff_against_workspace(&cp_id, &self.workspace_root)
-            .ok()?;
+        let report = self.checkpoint_diff(&cp_id).await.ok()?;
 
-        let diff_summary_json = serde_json::to_string(&report.files).unwrap_or_else(|_| "[]".into());
+        let diff_summary_json =
+            serde_json::to_string(&report.files).unwrap_or_else(|_| "[]".into());
         let rec = CheckpointRecord {
             id: cp_id.clone(),
             session_id: self.emitter.session_id.clone(),
@@ -2004,6 +2360,25 @@ impl ToolDispatcher {
             }),
         );
 
+        // Enforce P1-05 remote-workspace guard: tools not yet migrated to WorkspaceFs / spawn()
+        // must fail explicitly with UnsupportedOnRemoteWorkspace instead of touching local disk.
+        if let Err(err) = ac_tools::check_tool_remote_safety(&eff_name, self.backend.capabilities())
+        {
+            return self.finish_tool(
+                turn_id,
+                call_id,
+                &eff_name,
+                &target_summary,
+                None,
+                &parsed_args,
+                &repaired_args_json,
+                err.to_string(),
+                true,
+                126,
+                Vec::new(),
+            );
+        }
+
         // Evaluate PreToolUse plugin & built-in safety hooks
         let pre_hook_ctx = HookContext {
             event: HookEvent::PreToolUse,
@@ -2052,8 +2427,8 @@ impl ToolDispatcher {
             )
             .await;
         if !user_pre_ok {
-            let reason = user_pre_reason
-                .unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
+            let reason =
+                user_pre_reason.unwrap_or_else(|| "denied by user PreToolUse hook".to_string());
             let hook_name = user_pre_hook_id.unwrap_or_else(|| "user-hook".to_string());
             return self.finish_tool(
                 turn_id,
@@ -2072,6 +2447,63 @@ impl ToolDispatcher {
         pre_injected_contexts.extend(user_pre_injected);
         if let Some(note) = repair_note {
             pre_injected_contexts.push(note);
+        }
+
+        // BUG-3 (I-6): on a remote (WorkspaceFs) workspace a path that `WsPath` rejects can never
+        // be served, even if approved, so fail fast instead of parking on an approval that is
+        // meaningless (and would block the turn until a human answers).
+        // P2-03: the migrated search/git tools resolve `path` through WsPath too, so they get the
+        // same fast-fail (otherwise e.g. `list_dir {"path":"../etc"}` parks on an approval).
+        if self.uses_remote_workspace_fs()
+            && matches!(
+                eff_name.as_str(),
+                "read_file" | "write_file" | "list_dir" | "grep" | "glob" | "git_diff"
+            )
+        {
+            if let Some(raw) = parsed_args.get("path").and_then(Value::as_str) {
+                if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
+                    return self.finish_tool(
+                        turn_id,
+                        call_id,
+                        &eff_name,
+                        &target_summary,
+                        None,
+                        &parsed_args,
+                        &repaired_args_json,
+                        e,
+                        true,
+                        1,
+                        Vec::new(),
+                    );
+                }
+            }
+        }
+
+        // BUG-4 (I-6): same fast-fail for `shell_exec` `workdir` on a remote workspace, so a `..`
+        // escape is rejected immediately instead of parking on a meaningless approval.
+        if self.uses_remote_workspace_fs() && eff_name == "shell_exec" {
+            if let Some(raw) = parsed_args
+                .get("workdir")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+            {
+                if let Err(e) = self.resolve_ws_path_from_cwd(raw) {
+                    return self.finish_tool(
+                        turn_id,
+                        call_id,
+                        &eff_name,
+                        &target_summary,
+                        None,
+                        &parsed_args,
+                        &repaired_args_json,
+                        format!("shell_exec workdir {e}"),
+                        true,
+                        1,
+                        Vec::new(),
+                    );
+                }
+            }
         }
 
         // Determine if candidate path escapes workspace
@@ -2102,14 +2534,24 @@ impl ToolDispatcher {
             let session_approved = self
                 .session_approved_connector_writes
                 .contains(&connector_id);
+            // `/permission full` is stored in `full_access_mode`, not in `active_mode`;
+            // pass it through so Write-level connector/MCP actions honor it (External/Money
+            // and the taint guard still require approval inside the evaluator).
+            let connector_mode = if self.full_access_mode && !self.permission_read_only {
+                "full"
+            } else {
+                policy_mode.as_str()
+            };
             match evaluate_connector_policy(
                 connector_risk,
                 turn_tainted,
-                &policy_mode,
+                connector_mode,
                 session_approved,
             ) {
                 ConnectorPolicyDecision::AutoAllow => ApprovalRequirement::AutoApprove,
-                ConnectorPolicyDecision::Deny { reason } => ApprovalRequirement::Forbidden { reason },
+                ConnectorPolicyDecision::Deny { reason } => {
+                    ApprovalRequirement::Forbidden { reason }
+                }
                 ConnectorPolicyDecision::RequireApproval {
                     risk,
                     require_biometric,
@@ -2211,7 +2653,8 @@ impl ToolDispatcher {
                 self.log_sel("approval_requested", &eff_name, &safe_reason, "pending");
 
                 let rx = self.approval_broker.register(req_id.clone());
-                self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
+                self.emitter
+                    .emit_state(turn_id, SessionState::WaitingApproval);
                 self.emitter.emit(
                     turn_id,
                     "approval_requested",
@@ -2348,11 +2791,12 @@ impl ToolDispatcher {
             );
         }
 
-        self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+        self.emitter
+            .emit_state(turn_id, SessionState::ExecutingTool);
         self.turn_step_counter = self.turn_step_counter.saturating_add(1);
 
         if Self::is_mutating_tool(&eff_name) {
-            self.ensure_turn_checkpoint(turn_id);
+            self.ensure_turn_checkpoint(turn_id).await;
         }
 
         let edited_basename = extract_edited_basename(&eff_name, &parsed_args);
@@ -2410,7 +2854,12 @@ impl ToolDispatcher {
             .await;
         pre_injected_contexts.extend(user_post_injected);
 
-        if !is_error && matches!(eff_name.as_str(), "write_file" | "apply_patch" | "multi_edit") {
+        if !is_error
+            && matches!(
+                eff_name.as_str(),
+                "write_file" | "apply_patch" | "multi_edit"
+            )
+        {
             self.last_edit_step = self.turn_step_counter;
             if let Some(path_str) = parsed_args.get("path").and_then(Value::as_str) {
                 self.append_economizer_transcript_line(json!({
@@ -2515,20 +2964,31 @@ impl ToolDispatcher {
                     let repaired = self.repair_incoming_call(name, raw_args);
                     let eff_name = repaired.effective_name;
                     let parsed_args = repaired.parsed_args;
-                    let repaired_args_json = serde_json::to_string(&parsed_args)
-                        .unwrap_or_else(|_| raw_args.clone());
+                    let repaired_args_json =
+                        serde_json::to_string(&parsed_args).unwrap_or_else(|_| raw_args.clone());
                     let target_summary = extract_target_summary(&eff_name, &parsed_args);
+                    if let Err(err) =
+                        ac_tools::check_tool_remote_safety(&eff_name, self.backend.capabilities())
+                    {
+                        plans.push(BatchItemPlan::ShortCircuit {
+                            call_id: cid.clone(),
+                            tool_name: eff_name,
+                            raw_args: repaired_args_json,
+                            parsed_args,
+                            target_summary,
+                            output: err.to_string(),
+                            exit_code: 126,
+                        });
+                        continue;
+                    }
                     let outside_workspace = check_path_outside_workspace(
                         &self.jail,
                         &self.current_cwd,
                         &eff_name,
                         &parsed_args,
                     );
-                    let extra_rules: &[PermissionRule] = if outside_workspace {
-                        &[]
-                    } else {
-                        &saved_rules
-                    };
+                    let extra_rules: &[PermissionRule] =
+                        if outside_workspace { &[] } else { &saved_rules };
                     let req = self.policy.evaluate_with_mode_and_rules(
                         &eff_name,
                         &target_summary,
@@ -2605,7 +3065,9 @@ impl ToolDispatcher {
                             raw_args: repaired_args_json,
                             parsed_args,
                             target_summary,
-                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            output: format!(
+                                "Hook '{hook_name}' denied tool '{eff_name}': {reason}"
+                            ),
                             exit_code: 126,
                         });
                         continue;
@@ -2664,7 +3126,9 @@ impl ToolDispatcher {
                             raw_args: repaired_args_json,
                             parsed_args,
                             target_summary,
-                            output: format!("Hook '{hook_name}' denied tool '{eff_name}': {reason}"),
+                            output: format!(
+                                "Hook '{hook_name}' denied tool '{eff_name}': {reason}"
+                            ),
                             exit_code: 126,
                         });
                         continue;
@@ -2685,7 +3149,8 @@ impl ToolDispatcher {
                 }
 
                 if any_concurrent {
-                    self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                    self.emitter
+                        .emit_state(turn_id, SessionState::ExecutingTool);
                 }
 
                 // Execute all concurrent read-only tools simultaneously using immutable `&self`
@@ -2730,9 +3195,10 @@ impl ToolDispatcher {
                             pre_injected,
                         } => {
                             self.turn_step_counter = self.turn_step_counter.saturating_add(1);
-                            let (raw_output, is_error, exit_code, extra_blocks) = outputs_by_plan
-                                .remove(&i)
-                                .unwrap_or_else(|| ("tool execution missing".into(), true, 1, Vec::new()));
+                            let (raw_output, is_error, exit_code, extra_blocks) =
+                                outputs_by_plan.remove(&i).unwrap_or_else(|| {
+                                    ("tool execution missing".into(), true, 1, Vec::new())
+                                });
                             let mut all_injected = pre_injected;
                             let (_, _, _, user_post_injected) = self
                                 .evaluate_user_command_hooks(
@@ -2792,7 +3258,13 @@ impl ToolDispatcher {
                             raw_args,
                         } => {
                             let out = self
-                                .execute_tool(turn_id, &call_id, &tool_name, &raw_args, cancel.clone())
+                                .execute_tool(
+                                    turn_id,
+                                    &call_id,
+                                    &tool_name,
+                                    &raw_args,
+                                    cancel.clone(),
+                                )
                                 .await;
                             results.push((call_id, out));
                         }
@@ -2834,7 +3306,10 @@ impl ToolDispatcher {
                         Vec::new(),
                     );
                 };
-                match requester.request_screenshot(&self.workspace_id, max_w).await {
+                match requester
+                    .request_screenshot(&self.workspace_id, max_w)
+                    .await
+                {
                     Ok(res) if !res.jpeg_bytes.is_empty() => {
                         let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
                         let summary = format!(
@@ -2872,27 +3347,39 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "list_dir" => {
-                let (t, e, c) = self.exec_list_dir(args);
+                let (t, e, c) = self.run_list_dir(args).await;
                 (t, e, c, Vec::new())
             }
             "repo_map" => {
-                let (t, e, c) = self.exec_repo_map(args);
+                let (t, e, c) = self.run_repo_map(args).await;
                 (t, e, c, Vec::new())
             }
             "glob" => {
-                let (t, e, c) = self.exec_glob(args);
+                let (t, e, c) = self.run_glob(args).await;
                 (t, e, c, Vec::new())
             }
             "grep" => {
-                let (t, e, c) = self.exec_grep(args);
+                let (t, e, c) = self.run_grep(args).await;
                 (t, e, c, Vec::new())
             }
             "git_status" => {
-                let (t, e, c) = self.exec_git_status().await;
+                let (t, e, c) = self.run_git_status().await;
                 (t, e, c, Vec::new())
             }
             "git_diff" => {
-                let (t, e, c) = self.exec_git_diff(args).await;
+                let (t, e, c) = self.run_git_diff(args).await;
+                (t, e, c, Vec::new())
+            }
+            "preview" => {
+                let (t, e, c) = self.exec_preview(args).await;
+                (t, e, c, Vec::new())
+            }
+            "get_preview_errors" => {
+                let (t, e, c) = self.exec_get_preview_errors(args);
+                (t, e, c, Vec::new())
+            }
+            "runtime_status" => {
+                let (t, e, c) = self.exec_runtime_status(args).await;
                 (t, e, c, Vec::new())
             }
             "preview_console_logs" => {
@@ -2924,18 +3411,18 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "job_output" => {
-                let (t, e, c) = self.exec_job_output(args);
+                let (t, e, c) = self.exec_job_output(args).await;
                 (t, e, c, Vec::new())
             }
             "job_list" => {
-                let (t, e, c) = self.exec_job_list();
+                let (t, e, c) = self.exec_job_list().await;
                 (t, e, c, Vec::new())
             }
             "tool_search" => {
                 let (t, e, c) = self.exec_tool_search(args).await;
                 (t, e, c, Vec::new())
             }
-            "read_image" => self.exec_read_image(args),
+            "read_image" => self.exec_read_image(args).await,
             "session_search" => {
                 let (t, e, c) = self.exec_session_search(args);
                 (t, e, c, Vec::new())
@@ -2949,11 +3436,11 @@ impl ToolDispatcher {
                 (t, e, c, Vec::new())
             }
             "open_document" => {
-                let (t, e, c) = self.exec_open_document(args);
+                let (t, e, c) = self.exec_open_document(args).await;
                 (t, e, c, Vec::new())
             }
             "search_document" => {
-                let (t, e, c) = self.exec_search_document(args);
+                let (t, e, c) = self.exec_search_document(args).await;
                 (t, e, c, Vec::new())
             }
             "team_task_list" => {
@@ -2977,10 +3464,6 @@ impl ToolDispatcher {
         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
             return ("missing required argument 'path'".into(), true, 1);
         };
-        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let range = args.get("start_line").and_then(Value::as_u64).map(|s| {
             let lim = args
                 .get("limit_lines")
@@ -2997,6 +3480,13 @@ impl ToolDispatcher {
             .and_then(|(lang, _)| lang)
             .map(|l| format!("lang={l}, "))
             .unwrap_or_default();
+        if self.uses_remote_workspace_fs() {
+            return self.exec_read_file_remote(path_str, range, &lang).await;
+        }
+        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+            Ok(v) => v,
+            Err(e) => return (e, true, 1),
+        };
         match self.backend.read_file(&canonical, range).await {
             Ok(slice) => {
                 self.record_fs_observation_present(&rel_path, &slice.sha256);
@@ -3018,6 +3508,98 @@ impl ToolDispatcher {
         }
     }
 
+    /// BUG-3: `read_file` on a workspace without `LOCAL_FS` reads through `WorkspaceFs` (SftpFs).
+    async fn exec_read_file_remote(
+        &self,
+        path_str: &str,
+        range: Option<LineRange>,
+        lang: &str,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let fs = self.active_workspace_fs();
+        match fs.read(&wp).await {
+            Ok(bytes) => {
+                let slice = ac_backend::FileSlice::from_bytes(&bytes, range);
+                self.record_fs_observation_present(&rel_path, &slice.sha256);
+                (
+                    format!(
+                        "file: {path_str} ({lang}total_lines={}, sha256={})\n{}",
+                        slice.total_lines, slice.sha256, slice.content
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => {
+                if matches!(e, ac_backend::FsError::NotFound(_)) {
+                    self.record_fs_observation_absent(&rel_path);
+                }
+                (format!("read_file failed: {e}"), true, 1)
+            }
+        }
+    }
+
+    /// BUG-3: `write_file` on a workspace without `LOCAL_FS` writes through `WorkspaceFs` (SftpFs);
+    /// the stale-version guard hashes the REMOTE file, never the local placeholder.
+    async fn exec_write_file_remote(
+        &mut self,
+        path_str: &str,
+        content: &str,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let fs = self.active_workspace_fs();
+        let current = match fs.read(&wp).await {
+            Ok(bytes) => Some(bytes),
+            Err(ac_backend::FsError::NotFound(_)) => None,
+            Err(e) => {
+                return (
+                    format!("write_file failed: cannot read remote '{rel_path}': {e}"),
+                    true,
+                    1,
+                )
+            }
+        };
+        let obs_warn = match self.check_fs_observation_with(
+            &rel_path,
+            "write",
+            || current.clone(),
+            || current.is_some(),
+        ) {
+            Ok(w) => w.unwrap_or_default(),
+            Err(e) => return (e, true, 1),
+        };
+        let before = current
+            .as_deref()
+            .map(|b| String::from_utf8_lossy(b).into_owned())
+            .unwrap_or_default();
+        let (lines_added, lines_removed) = compute_line_add_del(&before, content);
+        let total_lines = content.lines().count();
+        match fs.write_atomic(&wp, content.as_bytes()).await {
+            Ok(()) => {
+                let new_sha = sha256_hex(content.as_bytes());
+                self.record_fs_observation_present(&rel_path, &new_sha);
+                self.record_replay_edit("Write", &rel_path, before, content.to_string());
+                (
+                    format!(
+                        "Wrote {total_lines} lines ({} bytes) to {path_str} (+{lines_added} -{lines_removed} lines){obs_warn}",
+                        content.len()
+                    ),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => (format!("write_file failed: {e}"), true, 1),
+        }
+    }
+
     async fn exec_web_fetch(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
         let Some(url) = args.get("url").and_then(Value::as_str) else {
             return ("missing required argument 'url'".into(), true, 1);
@@ -3029,7 +3611,10 @@ impl ToolDispatcher {
                 .get("max_bytes")
                 .and_then(Value::as_u64)
                 .map(|n| n as usize),
-            format: args.get("format").and_then(Value::as_str).map(str::to_string),
+            format: args
+                .get("format")
+                .and_then(Value::as_str)
+                .map(str::to_string),
         };
         let res = tokio::select! {
             _ = cancel.cancelled() => return ("web_fetch cancelled.".into(), true, 130),
@@ -3061,7 +3646,11 @@ impl ToolDispatcher {
         }
     }
 
-    async fn exec_web_search(&self, args: &Value, cancel: CancellationToken) -> (String, bool, i32) {
+    async fn exec_web_search(
+        &self,
+        args: &Value,
+        cancel: CancellationToken,
+    ) -> (String, bool, i32) {
         let Some(query) = args.get("query").and_then(Value::as_str) else {
             return ("missing required argument 'query'".into(), true, 1);
         };
@@ -3091,7 +3680,10 @@ impl ToolDispatcher {
             Ok(resp) => {
                 if resp.results.is_empty() {
                     return (
-                        format!("No web search results found via '{}' for '{}'.", resp.provider, resp.query),
+                        format!(
+                            "No web search results found via '{}' for '{}'.",
+                            resp.provider, resp.query
+                        ),
                         false,
                         0,
                     );
@@ -3123,7 +3715,102 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_job_output(&self, args: &Value) -> (String, bool, i32) {
+    /// P2-03 (I-5): on a remote workspace the job output lives on the remote host and is read
+    /// through `WorkspaceFs`; the local `JobRegistry` is never consulted.
+    async fn exec_remote_job_output(&self, args: &Value) -> (String, bool, i32) {
+        let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
+            return ("missing required argument 'job_id'".into(), true, 1);
+        };
+        if let Err(e) = self.known_remote_job(job_id) {
+            return (format!("job_output failed: {e}"), true, 1);
+        }
+        let cursor = |key: &str| {
+            args.get(key)
+                .and_then(Value::as_u64)
+                .and_then(|v| usize::try_from(v).ok())
+                .unwrap_or(0)
+        };
+        let (stdout_cursor, stderr_cursor) = (cursor("stdout_cursor"), cursor("stderr_cursor"));
+        let max_chars = args
+            .get("max_chars")
+            .and_then(Value::as_u64)
+            .and_then(|v| usize::try_from(v).ok())
+            .unwrap_or(16_384)
+            .clamp(64, crate::remote_jobs::MAX_OUTPUT_CHUNK);
+        let fs = self.active_workspace_fs();
+        // Status first, then output: the output returned is never older than the status.
+        let Some(entry) = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, job_id).await
+        else {
+            return (
+                format!("job_output failed: background job '{job_id}' not found"),
+                true,
+                1,
+            );
+        };
+        let out_bytes = crate::remote_jobs::read_job_file(fs.as_ref(), job_id, "stdout").await;
+        let err_bytes = crate::remote_jobs::read_job_file(fs.as_ref(), job_id, "stderr").await;
+        let (stdout, next_stdout_cursor) =
+            crate::remote_jobs::slice_output(&out_bytes, stdout_cursor, max_chars);
+        let (stderr, next_stderr_cursor) =
+            crate::remote_jobs::slice_output(&err_bytes, stderr_cursor, max_chars);
+        let mut body = format!(
+            "job_id={} status={} running={} exit_code={:?} next_stdout_cursor={} next_stderr_cursor={}",
+            entry.job_id,
+            entry.status.as_str(),
+            entry.status == JobStatus::Running,
+            entry.exit_code,
+            next_stdout_cursor,
+            next_stderr_cursor
+        );
+        if !stdout.is_empty() {
+            body.push_str("\n[stdout]\n");
+            body.push_str(&stdout);
+        }
+        if !stderr.is_empty() {
+            body.push_str("\n[stderr]\n");
+            body.push_str(&stderr);
+        }
+        if entry.status != JobStatus::Running {
+            self.emit_background_jobs_changed();
+        }
+        (body, false, 0)
+    }
+
+    async fn exec_remote_job_list(&self) -> (String, bool, i32) {
+        let fs = self.active_workspace_fs();
+        for job_id in self.remote_jobs.running_ids() {
+            let _ = crate::remote_jobs::refresh(fs.as_ref(), &self.remote_jobs, &job_id).await;
+        }
+        let jobs = self.remote_jobs.list();
+        if jobs.is_empty() {
+            return (
+                "No background jobs recorded in this session.".into(),
+                false,
+                0,
+            );
+        }
+        let lines: Vec<String> = jobs
+            .iter()
+            .map(|j| {
+                format!(
+                    "- {} [{}] exit={:?} stdout={}B stderr={}B cwd={} cmd=`{}` (remote)",
+                    j.job_id,
+                    j.status.as_str(),
+                    j.exit_code,
+                    j.stdout_bytes,
+                    j.stderr_bytes,
+                    j.cwd,
+                    j.command
+                )
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    async fn exec_job_output(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            return self.exec_remote_job_output(args).await;
+        }
         let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
             return ("missing required argument 'job_id'".into(), true, 1);
         };
@@ -3173,10 +3860,17 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_job_list(&self) -> (String, bool, i32) {
+    async fn exec_job_list(&self) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            return self.exec_remote_job_list().await;
+        }
         let jobs = self.job_registry.list_jobs();
         if jobs.is_empty() {
-            return ("No background jobs recorded in this session.".into(), false, 0);
+            return (
+                "No background jobs recorded in this session.".into(),
+                false,
+                0,
+            );
         }
         let lines: Vec<String> = jobs
             .into_iter()
@@ -3208,7 +3902,14 @@ impl ToolDispatcher {
         let mut catalog: Vec<Value> = Vec::new();
         let mut schema_by_name: HashMap<String, ToolSchema> = HashMap::new();
 
+        let has_local_fs = self
+            .backend
+            .capabilities()
+            .contains(ac_backend::Capabilities::LOCAL_FS);
         for def in builtin_tool_definitions() {
+            if !has_local_fs && !def.remote_safe {
+                continue;
+            }
             let is_pruned = self.tool_prune.applied_pruned.contains(&def.name);
             catalog.push(json!({
                 "name": def.name,
@@ -3227,10 +3928,9 @@ impl ToolDispatcher {
 
         if let Ok(deferred) = self.deferred_tool_catalog.lock() {
             for tool in deferred.iter() {
-                let is_mcp = ac_ported_zcode::gated::tool_search::is_mcp_tool_name(
-                    tool.name.clone(),
-                )
-                .unwrap_or(false);
+                let is_mcp =
+                    ac_ported_zcode::gated::tool_search::is_mcp_tool_name(tool.name.clone())
+                        .unwrap_or(false);
                 let mut entry = json!({
                     "name": tool.name,
                     "description": tool.description,
@@ -3310,25 +4010,46 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_read_image(&self, args: &Value) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
+    async fn exec_read_image(
+        &self,
+        args: &Value,
+    ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
         let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-            return ("missing required argument 'path'".into(), true, 1, Vec::new());
+            return (
+                "missing required argument 'path'".into(),
+                true,
+                1,
+                Vec::new(),
+            );
         };
         let max_bytes = args
             .get("max_bytes")
             .and_then(Value::as_u64)
             .unwrap_or(5 * 1024 * 1024)
             .clamp(1024, 10 * 1024 * 1024) as usize;
-        let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
+        // P2-03 lát 5: a workspace without LOCAL_FS reads the image through WorkspaceFs (I-5).
+        let (read_res, rel_path) = match self.read_tool_file_bytes(path_str).await {
             Ok(v) => v,
             Err(e) => return (e, true, 1, Vec::new()),
         };
-        let bytes = match std::fs::read(&canonical) {
+        let bytes = match read_res {
             Ok(b) => b,
-            Err(e) => return (format!("read_image failed for '{path_str}': {e}"), true, 1, Vec::new()),
+            Err(e) => {
+                return (
+                    format!("read_image failed for '{path_str}': {e}"),
+                    true,
+                    1,
+                    Vec::new(),
+                )
+            }
         };
         if bytes.is_empty() {
-            return (format!("read_image failed: '{path_str}' is empty"), true, 1, Vec::new());
+            return (
+                format!("read_image failed: '{path_str}' is empty"),
+                true,
+                1,
+                Vec::new(),
+            );
         }
         if bytes.len() > max_bytes {
             return (
@@ -3438,7 +4159,11 @@ impl ToolDispatcher {
             if let Ok(decoded) = SessionEvent::decode(row.payload_proto.as_slice()) {
                 match decoded.detail {
                     Some(session_event::Detail::UserPrompt(u)) if !u.text.trim().is_empty() => {
-                        lines.push(format!("[seq {}] User: {}", row.seq_id, redact_secrets(u.text.trim())));
+                        lines.push(format!(
+                            "[seq {}] User: {}",
+                            row.seq_id,
+                            redact_secrets(u.text.trim())
+                        ));
                         emitted += 1;
                     }
                     Some(session_event::Detail::AssistantDelta(a))
@@ -3470,7 +4195,7 @@ impl ToolDispatcher {
 
     /// Stages a reversible undo back to `target_message_id` (or the previous recorded user turn)
     /// using `ac_ported_opencode::revert_plan::build_stage_restore` + `CheckpointStore::restore_file`.
-    pub fn stage_revert_undo(
+    pub async fn stage_revert_undo(
         &mut self,
         target_message_id: Option<&str>,
         include_files: bool,
@@ -3511,8 +4236,8 @@ impl ToolDispatcher {
             .collect();
 
         let captured_snap = self
-            .checkpoint_store
-            .create_snapshot(&self.workspace_root, "pre-revert")
+            .checkpoint_snapshot("pre-revert")
+            .await
             .map(|m| m.checkpoint_id)
             .map_err(|e| format!("capture pre-revert snapshot failed: {e}"))?;
 
@@ -3554,8 +4279,8 @@ impl ToolDispatcher {
                     continue;
                 };
                 if self
-                    .checkpoint_store
-                    .restore_file(snap, file, &self.workspace_root)
+                    .checkpoint_restore_file(snap, file)
+                    .await
                     .map_err(|e| format!("restore '{file}' from {snap} failed: {e}"))?
                 {
                     restored += 1;
@@ -3604,7 +4329,7 @@ impl ToolDispatcher {
 
     /// Clears the active staged undo and restores pre-undo files via
     /// `ac_ported_opencode::revert_plan::build_clear_restore`.
-    pub fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
+    pub async fn clear_revert_redo(&mut self) -> Result<(String, usize), String> {
         let current = self.active_revert.as_ref().map(|r| {
             json!({
                 "messageID": r.message_id,
@@ -3636,8 +4361,8 @@ impl ToolDispatcher {
                         continue;
                     };
                     if self
-                        .checkpoint_store
-                        .restore_file(snap, file, &self.workspace_root)
+                        .checkpoint_restore_file(snap, file)
+                        .await
                         .map_err(|e| format!("redo restore '{file}' from {snap} failed: {e}"))?
                     {
                         restored += 1;
@@ -3653,6 +4378,267 @@ impl ToolDispatcher {
             format!("Cleared staged undo and redid workspace state ({restored} file(s) restored)."),
             restored,
         ))
+    }
+
+    // ── P2-03 (Thiết kế §0.3 bước 2): search.rs / git.rs tools on workspaces without LOCAL_FS go
+    // through WorkspaceFs (`list` / `search_text` / `git_exec`), never the local placeholder dir.
+
+    /// P2-03 lát 3: source files of a remote workspace for the repo map, read via `WorkspaceFs`.
+    /// Selection matches the local walk (`ac_tools::is_repo_map_candidate`); non-UTF-8 files are
+    /// skipped like `read_to_string` does locally.
+    async fn remote_repo_map_sources(&self) -> Result<Vec<(String, String)>, String> {
+        let fs = self.active_workspace_fs();
+        let entries = fs
+            .list(&ac_backend::WsPath::root(), REMOTE_GLOB_MAX_DEPTH)
+            .await
+            .map_err(|e| e.to_string())?;
+        let mut sources = Vec::new();
+        for entry in entries {
+            if sources.len() >= ac_tools::REPO_MAP_MAX_SCANNED_FILES {
+                break;
+            }
+            let rel = entry.path.as_str();
+            if entry.is_dir
+                || is_skipped_listing_path(rel)
+                || !ac_tools::is_repo_map_candidate(rel, entry.size)
+            {
+                continue;
+            }
+            let Ok(bytes) = fs.read(&entry.path).await else {
+                continue;
+            };
+            let Ok(content) = String::from_utf8(bytes) else {
+                continue;
+            };
+            sources.push((rel.to_string(), content));
+        }
+        Ok(sources)
+    }
+
+    /// Repo map of the ACTIVE workspace for session context (frozen start-of-session map, `@repo`
+    /// mention): local walk on `LOCAL_FS` backends, `WorkspaceFs` on remote ones. A remote listing
+    /// error yields an empty map (the context block is then simply omitted).
+    pub async fn workspace_repo_map(
+        &self,
+        max_tokens: usize,
+        max_files: usize,
+    ) -> ac_tools::RepoMapReport {
+        if !self.uses_remote_workspace_fs() {
+            return build_repo_map(&self.workspace_root, max_tokens, max_files);
+        }
+        let sources = self.remote_repo_map_sources().await.unwrap_or_default();
+        ac_tools::build_repo_map_from_sources(sources, max_tokens, max_files)
+    }
+
+    async fn run_list_dir(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_list_dir_remote(args).await
+        } else {
+            self.exec_list_dir(args)
+        }
+    }
+
+    async fn run_glob(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_glob_remote(args).await
+        } else {
+            self.exec_glob(args)
+        }
+    }
+
+    async fn run_grep(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_grep_remote(args).await
+        } else {
+            self.exec_grep(args)
+        }
+    }
+
+    async fn run_git_status(&self) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_git_status_remote().await
+        } else {
+            self.exec_git_status().await
+        }
+    }
+
+    async fn run_git_diff(&self, args: &Value) -> (String, bool, i32) {
+        if self.uses_remote_workspace_fs() {
+            self.exec_git_diff_remote(args).await
+        } else {
+            self.exec_git_diff(args).await
+        }
+    }
+
+    /// P2-03: `list_dir` on a remote workspace lists through `WorkspaceFs::list` (SftpFs).
+    /// Output format matches the local tool (dirs first, `dir/` and `path (N B)`, relative to base).
+    async fn exec_list_dir_remote(&self, args: &Value) -> (String, bool, i32) {
+        let rel = args.get("path").and_then(Value::as_str).unwrap_or("");
+        let depth = args
+            .get("max_depth")
+            .and_then(Value::as_u64)
+            .unwrap_or(3)
+            .clamp(1, 6) as u8;
+        let base = if rel.trim().is_empty() || rel.trim() == "." {
+            ac_backend::WsPath::root()
+        } else {
+            match self.resolve_ws_path_from_cwd(rel) {
+                Ok(p) => p,
+                Err(e) => return (e, true, 1),
+            }
+        };
+        let entries = match self.active_workspace_fs().list(&base, depth).await {
+            Ok(v) => v,
+            Err(e) => return (format!("list_dir failed: {e}"), true, 1),
+        };
+        let prefix = if base.as_str().is_empty() {
+            String::new()
+        } else {
+            format!("{}/", base.as_str())
+        };
+        let mut rows: Vec<(bool, String, u64)> = entries
+            .into_iter()
+            .filter_map(|e| {
+                let full = e.path.as_str();
+                let rel = full
+                    .strip_prefix(prefix.as_str())
+                    .unwrap_or(full)
+                    .to_string();
+                (!is_skipped_listing_path(&rel)).then_some((e.is_dir, rel, e.size))
+            })
+            .collect();
+        rows.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        rows.truncate(300);
+        if rows.is_empty() {
+            return ("Directory is empty.".into(), false, 0);
+        }
+        let lines: Vec<String> = rows
+            .into_iter()
+            .map(|(is_dir, rel, size)| {
+                if is_dir {
+                    format!("{rel}/")
+                } else {
+                    format!("{rel} ({size} B)")
+                }
+            })
+            .collect();
+        (lines.join("\n"), false, 0)
+    }
+
+    /// Workspace-relative file paths of the remote tree (`WorkspaceFs::list`, skip dirs honoured).
+    async fn remote_file_list(&self) -> Result<Vec<String>, String> {
+        let entries = self
+            .active_workspace_fs()
+            .list(&ac_backend::WsPath::root(), REMOTE_GLOB_MAX_DEPTH)
+            .await
+            .map_err(|e| e.to_string())?;
+        Ok(entries
+            .into_iter()
+            .filter(|e| !e.is_dir)
+            .map(|e| e.path.as_str().to_string())
+            .filter(|p| !is_skipped_listing_path(p))
+            .take(REMOTE_GLOB_MAX_FILES)
+            .collect())
+    }
+
+    /// P2-03: `glob` on a remote workspace matches against the `WorkspaceFs::list` file set.
+    async fn exec_glob_remote(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let max = args
+            .get("max_results")
+            .and_then(Value::as_u64)
+            .unwrap_or(200)
+            .clamp(1, 500) as usize;
+        let files = match self.remote_file_list().await {
+            Ok(f) => f,
+            Err(e) => return (format!("glob failed: {e}"), true, 1),
+        };
+        match glob_match_paths(&files, pattern, max) {
+            Ok(found) if found.is_empty() => (glob_miss_message_from(&files, pattern), false, 0),
+            Ok(found) => (found.join("\n"), false, 0),
+            Err(e) => (format!("glob failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `grep` on a remote workspace runs `WorkspaceFs::search_text` on the host (rg/grep).
+    async fn exec_grep_remote(&self, args: &Value) -> (String, bool, i32) {
+        let Some(pattern) = args.get("pattern").and_then(Value::as_str) else {
+            return ("missing required argument 'pattern'".into(), true, 1);
+        };
+        let mut query = ac_backend::SearchQuery::new(pattern);
+        query.case_insensitive = args
+            .get("case_insensitive")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        query.max_results = args
+            .get("max_matches")
+            .and_then(Value::as_u64)
+            .unwrap_or(100)
+            .clamp(1, 200) as usize;
+        match self.active_workspace_fs().search_text(&query).await {
+            Ok(hits) => {
+                let lines: Vec<String> = hits
+                    .into_iter()
+                    .filter(|h| !is_skipped_listing_path(h.path.as_str()))
+                    .map(|h| format!("{}:{}:{}", h.path.as_str(), h.line, h.text))
+                    .collect();
+                if lines.is_empty() {
+                    ("No matches found.".into(), false, 0)
+                } else {
+                    (lines.join("\n"), false, 0)
+                }
+            }
+            Err(e) => (format!("grep failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `git_status` on a remote workspace runs `git` on the host via `WorkspaceFs::git_exec`.
+    async fn exec_git_status_remote(&self) -> (String, bool, i32) {
+        match self
+            .active_workspace_fs()
+            .git_exec(&git_status_args())
+            .await
+        {
+            Ok(out) if out.exit_code != 0 => ("Not a git repository.".into(), false, 0),
+            Ok(out) => (
+                format_git_status(&parse_git_status_porcelain_v2(&out.stdout)),
+                false,
+                0,
+            ),
+            Err(e) => (format!("git_status failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03: `git_diff` on a remote workspace runs `git diff` on the host via `git_exec`;
+    /// the optional path is normalised through `WsPath` (I-6) before reaching git.
+    async fn exec_git_diff_remote(&self, args: &Value) -> (String, bool, i32) {
+        let staged = args.get("staged").and_then(Value::as_bool).unwrap_or(false);
+        let rel = match args
+            .get("path")
+            .and_then(Value::as_str)
+            .filter(|p| !p.trim().is_empty())
+        {
+            Some(p) => match self.resolve_ws_path_from_cwd(p) {
+                Ok(wp) => Some(wp.as_str().to_string()),
+                Err(e) => return (e, true, 1),
+            },
+            None => None,
+        };
+        match self
+            .active_workspace_fs()
+            .git_exec(&git_diff_args(rel.as_deref(), staged))
+            .await
+        {
+            Ok(out) if out.exit_code != 0 && out.stdout.trim().is_empty() => {
+                let msg: String = out.stderr.trim().chars().take(500).collect();
+                (format!("git_diff failed: {msg}"), true, 1)
+            }
+            Ok(out) if out.stdout.trim().is_empty() => ("No diff.".into(), false, 0),
+            Ok(out) => (out.stdout, false, 0),
+            Err(e) => (format!("git_diff failed: {e}"), true, 1),
+        }
     }
 
     fn exec_list_dir(&self, args: &Value) -> (String, bool, i32) {
@@ -3692,7 +4678,9 @@ impl ToolDispatcher {
         }
     }
 
-    fn exec_repo_map(&self, args: &Value) -> (String, bool, i32) {
+    /// P2-03 lát 3 (Thiết kế §0.3: `repo_map.rs`): on a workspace without `LOCAL_FS` the source
+    /// files are listed and read through `WorkspaceFs` on the host, never the local placeholder.
+    async fn run_repo_map(&self, args: &Value) -> (String, bool, i32) {
         let max_tokens = args
             .get("max_tokens")
             .and_then(Value::as_u64)
@@ -3703,7 +4691,16 @@ impl ToolDispatcher {
             .and_then(Value::as_u64)
             .unwrap_or(60)
             .clamp(5, 120) as usize;
-        let report = build_repo_map(&self.workspace_root, max_tokens, max_files);
+        let report = if self.uses_remote_workspace_fs() {
+            match self.remote_repo_map_sources().await {
+                Ok(sources) => {
+                    ac_tools::build_repo_map_from_sources(sources, max_tokens, max_files)
+                }
+                Err(e) => return (format!("repo_map failed: {e}"), true, 1),
+            }
+        } else {
+            build_repo_map(&self.workspace_root, max_tokens, max_files)
+        };
         if report.rendered.is_empty() {
             ("No source files indexed in workspace.".into(), false, 0)
         } else {
@@ -3767,14 +4764,7 @@ impl ToolDispatcher {
                 if !st.is_git_repo {
                     ("Not a git repository.".into(), false, 0)
                 } else {
-                    let mut lines = vec![format!("branch: {}", st.branch)];
-                    for c in st.changes {
-                        lines.push(format!(
-                            "{}{} {}",
-                            c.index_status, c.worktree_status, c.relative_path
-                        ));
-                    }
-                    (lines.join("\n"), false, 0)
+                    (format_git_status(&st), false, 0)
                 }
             }
             Err(e) => (format!("git_status failed: {e}"), true, 1),
@@ -3796,6 +4786,155 @@ impl ToolDispatcher {
         }
     }
 
+    async fn exec_preview(&self, args: &Value) -> (String, bool, i32) {
+        let cwd = args.get("path").and_then(Value::as_str).unwrap_or("");
+        let network_blocked = args
+            .get("network_blocked")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
+        let fs = self.backend.workspace_fs(&ws_ref);
+        let detector = ac_backend::ProjectDetector::new();
+        let report = match detector.detect(fs.as_ref()).await {
+            Ok(r) => r,
+            Err(err) => return (format!("preview detection failed: {err}"), true, 1),
+        };
+        let cwd_ws = ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+        let active_kind = report.kind_for_cwd(&cwd_ws);
+        let supported_in_tier0 = matches!(
+            active_kind,
+            ac_backend::ProjectKind::WebSpa | ac_backend::ProjectKind::StaticSite
+        );
+        let preferred_sideload: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Sideload,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
+        let preferred_play: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Play,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
+
+        let payload = if supported_in_tier0 {
+            json!({
+                "ok": true,
+                "workspace_id": self.workspace_id,
+                "path": cwd,
+                "project_kind": active_kind,
+                "supported_in_tier0": true,
+                "backend": "instant",
+                "network_blocked": network_blocked,
+                "suggested_tiers": preferred_sideload,
+                "suggested_tiers_play": preferred_play,
+            })
+        } else {
+            json!({
+                "ok": false,
+                "workspace_id": self.workspace_id,
+                "path": cwd,
+                "project_kind": active_kind,
+                "supported_in_tier0": false,
+                "error_code": "UnsupportedProject",
+                "unsupported_reason": format!(
+                    "Project kind '{active_kind:?}' requires a full runtime backend beyond Tier 0 Instant Preview."
+                ),
+                "suggested_tiers": preferred_sideload,
+                "suggested_tiers_play": preferred_play,
+            })
+        };
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
+    fn exec_get_preview_errors(&self, args: &Value) -> (String, bool, i32) {
+        let since_ms = args.get("since_ms").and_then(Value::as_i64);
+        let limit = args
+            .get("limit")
+            .and_then(Value::as_u64)
+            .unwrap_or(20)
+            .clamp(1, 20) as usize;
+        let all = self.preview_store.recent(&self.workspace_id, 200);
+        let filtered: Vec<Value> = all
+            .into_iter()
+            .filter(|e| since_ms.map(|s| e.timestamp_ms >= s).unwrap_or(true))
+            .rev()
+            .take(limit)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .map(|e| {
+                json!({
+                    "level": e.level,
+                    "message": redact_secrets(&e.message),
+                    "source_url": redact_secrets(&e.source_url),
+                    "line": e.line_number,
+                    "timestamp_ms": e.timestamp_ms,
+                })
+            })
+            .collect();
+        let payload = json!({
+            "workspace_id": self.workspace_id,
+            "count": filtered.len(),
+            "errors": filtered,
+        });
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
+    async fn exec_runtime_status(&self, args: &Value) -> (String, bool, i32) {
+        let cwd = args.get("cwd").and_then(Value::as_str).unwrap_or("");
+        let ws_ref =
+            ac_backend::WorkspaceRef::new(self.workspace_id.clone(), self.workspace_root.clone());
+        let fs = self.backend.workspace_fs(&ws_ref);
+        let detector = ac_backend::ProjectDetector::new();
+        let report = detector.detect(fs.as_ref()).await.ok();
+        let cwd_ws = ac_backend::WsPath::parse(cwd).unwrap_or_else(|_| ac_backend::WsPath::root());
+        let active_kind = report
+            .as_ref()
+            .map(|r| r.kind_for_cwd(&cwd_ws))
+            .unwrap_or(ac_backend::ProjectKind::Unknown);
+        let runtime_cfg = ac_backend::RuntimeConfig::load(fs.as_ref())
+            .await
+            .unwrap_or_default();
+        let status = self.backend.status().await;
+        let caps = self.backend.capabilities();
+        let preferred: Vec<&'static str> = ac_backend::ProjectDetector::preferred_tiers(
+            active_kind,
+            ac_backend::DistributionFlavor::Sideload,
+        )
+        .into_iter()
+        .map(|k| k.as_str())
+        .collect();
+        let payload = json!({
+            "workspace_id": self.workspace_id,
+            "backend": self.backend.kind().as_str(),
+            "capabilities": caps.bits(),
+            "has_local_fs": caps.contains(ac_backend::Capabilities::LOCAL_FS),
+            "status": status,
+            "active_kind": active_kind,
+            "detected_entries": report.as_ref().map(|r| &r.projects),
+            "preferred_tiers": preferred,
+            "limits": runtime_cfg.runtime.limits,
+        });
+        (
+            serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string()),
+            false,
+            0,
+        )
+    }
+
     fn exec_preview_console_logs(&self, args: &Value) -> (String, bool, i32) {
         let limit = args
             .get("limit")
@@ -3804,7 +4943,11 @@ impl ToolDispatcher {
             .clamp(1, 100) as usize;
         let logs = self.preview_store.recent(&self.workspace_id, limit);
         if logs.is_empty() {
-            ("No WebView preview console entries recorded.".into(), false, 0)
+            (
+                "No WebView preview console entries recorded.".into(),
+                false,
+                0,
+            )
         } else {
             let lines: Vec<String> = logs
                 .into_iter()
@@ -3976,7 +5119,11 @@ impl ToolDispatcher {
         match res {
             Ok(Ok(contents)) => {
                 if contents.is_empty() {
-                    return (format!("MCP resource '{uri}' returned empty content."), false, 0);
+                    return (
+                        format!("MCP resource '{uri}' returned empty content."),
+                        false,
+                        0,
+                    );
                 }
                 let mut parts = Vec::new();
                 for c in contents {
@@ -4015,7 +5162,7 @@ impl ToolDispatcher {
         cancel: CancellationToken,
     ) -> (String, bool, i32, Vec<CanonicalContentBlock>) {
         if tool_name == "read_image" {
-            return self.exec_read_image(args);
+            return self.exec_read_image(args).await;
         }
 
         if tool_name == "preview_screenshot" {
@@ -4032,7 +5179,10 @@ impl ToolDispatcher {
                     Vec::new(),
                 );
             };
-            return match requester.request_screenshot(&self.workspace_id, max_w).await {
+            return match requester
+                .request_screenshot(&self.workspace_id, max_w)
+                .await
+            {
                 Ok(res) if !res.jpeg_bytes.is_empty() => {
                     let b64 = base64::engine::general_purpose::STANDARD.encode(&res.jpeg_bytes);
                     let summary = format!(
@@ -4240,15 +5390,28 @@ impl ToolDispatcher {
                     }
                     let summary = res.text_summary();
                     let display = if summary.is_empty() && !extra.is_empty() {
-                        format!("MCP tool '{tool_name}' returned {} image block(s).", extra.len())
+                        format!(
+                            "MCP tool '{tool_name}' returned {} image block(s).",
+                            extra.len()
+                        )
                     } else if summary.is_empty() {
                         format!("MCP tool '{tool_name}' succeeded with empty output.")
                     } else {
                         summary
                     };
-                    (display, res.is_error, if res.is_error { 1 } else { 0 }, extra)
+                    (
+                        display,
+                        res.is_error,
+                        if res.is_error { 1 } else { 0 },
+                        extra,
+                    )
                 }
-                Ok(Err(e)) => (format!("MCP tool '{tool_name}' failed: {e}"), true, 1, Vec::new()),
+                Ok(Err(e)) => (
+                    format!("MCP tool '{tool_name}' failed: {e}"),
+                    true,
+                    1,
+                    Vec::new(),
+                ),
                 Err(_) => (
                     format!("MCP tool '{tool_name}' timed out after 35s (isolated safely)."),
                     true,
@@ -4281,18 +5444,26 @@ impl ToolDispatcher {
                 let Some(content) = args.get("content").and_then(Value::as_str) else {
                     return ("missing required argument 'content'".into(), true, 1);
                 };
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_write_file_remote(path_str, content).await;
+                }
                 let (canonical, rel_path) = match self.resolve_path_from_cwd(path_str) {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "write") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "write") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let before = std::fs::read_to_string(&canonical).unwrap_or_default();
                 let (lines_added, lines_removed) = compute_line_add_del(&before, content);
                 let total_lines = content.lines().count();
-                match self.backend.write_file(&canonical, content.as_bytes()).await {
+                match self
+                    .backend
+                    .write_file(&canonical, content.as_bytes())
+                    .await
+                {
                     Ok(()) => {
                         let new_sha = sha256_hex(content.as_bytes());
                         self.record_fs_observation_present(&rel_path, &new_sha);
@@ -4310,11 +5481,19 @@ impl ToolDispatcher {
                 }
             }
             "apply_patch" => {
+                // P2-03 lát 6: remote workspaces read/write through WorkspaceFs (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_apply_patch_remote(args).await;
+                }
                 if let Some(patch_text) = extract_unified_patch_arg(args) {
                     return self.execute_unified_patch(patch_text).await;
                 }
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
-                    return ("missing required argument 'patch' or 'path'".into(), true, 1);
+                    return (
+                        "missing required argument 'patch' or 'path'".into(),
+                        true,
+                        1,
+                    );
                 };
                 let Some(search) = args.get("search").and_then(Value::as_str) else {
                     return ("missing required argument 'search'".into(), true, 1);
@@ -4326,10 +5505,11 @@ impl ToolDispatcher {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
                     Err(e) => return (format!("apply_patch read failed: {e}"), true, 1),
@@ -4368,6 +5548,10 @@ impl ToolDispatcher {
                 }
             }
             "multi_edit" => {
+                // P2-03 lát 6: remote workspaces read/write through WorkspaceFs (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_multi_edit_remote(args).await;
+                }
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
                     return ("missing required argument 'path'".into(), true, 1);
                 };
@@ -4391,10 +5575,11 @@ impl ToolDispatcher {
                     Ok(v) => v,
                     Err(e) => return (e, true, 1),
                 };
-                let obs_warn = match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
-                    Ok(w) => w.unwrap_or_default(),
-                    Err(e) => return (e, true, 1),
-                };
+                let obs_warn =
+                    match self.check_fs_observation_before_mutate(&rel_path, &canonical, "edit") {
+                        Ok(w) => w.unwrap_or_default(),
+                        Err(e) => return (e, true, 1),
+                    };
                 let original = match self.backend.read_file(&canonical, None).await {
                     Ok(s) => s.content,
                     Err(e) => return (format!("multi_edit read failed: {e}"), true, 1),
@@ -4432,10 +5617,10 @@ impl ToolDispatcher {
                     Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
                 }
             }
-            "list_dir" => self.exec_list_dir(args),
-            "repo_map" => self.exec_repo_map(args),
-            "glob" => self.exec_glob(args),
-            "grep" => self.exec_grep(args),
+            "list_dir" => self.run_list_dir(args).await,
+            "repo_map" => self.run_repo_map(args).await,
+            "glob" => self.run_glob(args).await,
+            "grep" => self.run_grep(args).await,
             "shell_exec" => {
                 let Some(command) = args.get("command").and_then(Value::as_str) else {
                     return ("missing required argument 'command'".into(), true, 1);
@@ -4449,12 +5634,58 @@ impl ToolDispatcher {
                     .get("run_in_background")
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
-                let effective_cwd = if let Some(wd) = args
+                let remote_ws = self.uses_remote_workspace_fs();
+                let workdir_arg = args
                     .get("workdir")
                     .and_then(Value::as_str)
                     .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                {
+                    .filter(|s| !s.is_empty());
+                // BUG-4 (I-5/I-6): on a remote workspace the command runs on the remote host, so the
+                // workdir is resolved through WsPath and checked on the REMOTE tree (never the local
+                // placeholder). P2-03: background jobs run on the remote host too (`remote_jobs`).
+                let mut remote_cd: Option<String> = None;
+                if remote_ws {
+                    if let Some(wd) = workdir_arg {
+                        let ws_path = match self.resolve_ws_path_from_cwd(wd) {
+                            Ok(p) => p,
+                            Err(e) => return (format!("shell_exec workdir {e}"), true, 1),
+                        };
+                        match self.active_workspace_fs().stat(&ws_path).await {
+                            Ok(entry) if entry.is_dir => {}
+                            Ok(_) => {
+                                return (
+                                    format!("shell_exec workdir '{wd}' is not a directory on the remote workspace"),
+                                    true,
+                                    1,
+                                );
+                            }
+                            Err(e) => {
+                                return (
+                                    format!("shell_exec workdir '{wd}' is not available on the remote workspace: {e}"),
+                                    true,
+                                    1,
+                                );
+                            }
+                        }
+                        if !ws_path.as_str().is_empty() {
+                            remote_cd = Some(ws_path.as_str().to_string());
+                        }
+                    } else if let Some(rel) = self
+                        .current_cwd
+                        .strip_prefix(&self.workspace_root)
+                        .or_else(|_| self.current_cwd.strip_prefix(self.jail.workspace_root()))
+                        .ok()
+                        .map(|r| r.to_string_lossy().replace('\\', "/"))
+                        .filter(|r| !r.is_empty())
+                    {
+                        // P2-03 lát 6b: honour the remote cwd set by `cd`.
+                        remote_cd = Some(rel);
+                    }
+                }
+                let effective_cwd = if remote_ws {
+                    // Remote: the workdir is applied with `cd` inside the remote shell (below).
+                    self.current_cwd.clone()
+                } else if let Some(wd) = workdir_arg {
                     match self.resolve_path_from_cwd(wd) {
                         Ok((p, _)) if p.is_dir() => p,
                         Ok((p, _)) => {
@@ -4471,11 +5702,17 @@ impl ToolDispatcher {
                 };
                 self.log_sel("shell_exec", "shell_exec", command, "allowed");
 
+                if run_in_background && remote_ws {
+                    return self
+                        .remote_job_start(command, remote_cd.as_deref(), cancel.clone())
+                        .await;
+                }
                 if run_in_background {
-                    return match self
-                        .job_registry
-                        .spawn_background(command, &effective_cwd, BTreeMap::new())
-                    {
+                    return match self.job_registry.spawn_background(
+                        command,
+                        &effective_cwd,
+                        BTreeMap::new(),
+                    ) {
                         Ok(info) => {
                             self.emit_background_jobs_changed();
                             self.spawn_background_job_watcher(info.job_id.clone());
@@ -4495,11 +5732,15 @@ impl ToolDispatcher {
                     };
                 }
 
-                let (program, shell_args) = if cfg!(windows) {
-                    ("cmd".to_string(), vec!["/C".to_string(), command.to_string()])
-                } else {
-                    ("sh".to_string(), vec!["-c".to_string(), command.to_string()])
+                let script = match remote_cd.as_deref() {
+                    Some(rel) => format!(
+                        "cd {} && {}",
+                        ac_backend::ssh::shell_escape(&format!("./{rel}")),
+                        command
+                    ),
+                    None => command.to_string(),
                 };
+                let (program, shell_args) = self.shell_invocation(&script, false);
 
                 let spec = CommandSpec {
                     program: program.clone(),
@@ -4549,17 +5790,20 @@ impl ToolDispatcher {
                         self.observe_and_fold_microskills();
 
                         // 2. Gated LoopGuard shell edit / revert target tracking
-                        let edit_targets =
-                            ported_engines::gated_loopguard_shell_targets(command)
-                                .unwrap_or_default();
+                        let edit_targets = ported_engines::gated_loopguard_shell_targets(command)
+                            .unwrap_or_default();
                         let revert_targets =
                             ported_engines::gated_loopguard_shell_revert_targets(command)
                                 .unwrap_or_default();
                         if !edit_targets.is_empty() || !revert_targets.is_empty() {
                             self.last_edit_step = self.turn_step_counter;
                             for target in edit_targets.iter().chain(revert_targets.iter()) {
-                                *self.turn_guard.st.edit_counts.entry(target.clone()).or_insert(0) +=
-                                    1;
+                                *self
+                                    .turn_guard
+                                    .st
+                                    .edit_counts
+                                    .entry(target.clone())
+                                    .or_insert(0) += 1;
                                 *self
                                     .turn_guard
                                     .whole
@@ -4680,8 +5924,11 @@ impl ToolDispatcher {
                     }
                 }
             }
-            "git_status" => self.exec_git_status().await,
-            "git_diff" => self.exec_git_diff(args).await,
+            "git_status" => self.run_git_status().await,
+            "git_diff" => self.run_git_diff(args).await,
+            "preview" => self.exec_preview(args).await,
+            "get_preview_errors" => self.exec_get_preview_errors(args),
+            "runtime_status" => self.exec_runtime_status(args).await,
             "preview_console_logs" => self.exec_preview_console_logs(args),
             "ask_user" => {
                 // Support OpenCode structured `fields` validated by `form_engine::validate_fields`
@@ -4723,8 +5970,8 @@ impl ToolDispatcher {
                                         .collect()
                                 })
                                 .unwrap_or_default();
-                            let multiple = f.get("type").and_then(Value::as_str)
-                                == Some("multiselect");
+                            let multiple =
+                                f.get("type").and_then(Value::as_str) == Some("multiselect");
                             QuestionPrompt {
                                 question: prompt,
                                 header: key.chars().take(24).collect(),
@@ -4761,9 +6008,9 @@ impl ToolDispatcher {
                                     obj
                                 })
                                 .collect();
-                            if let Err(err) =
-                                ported_engines::validate_form_fields(&Value::Array(projected_fields))
-                            {
+                            if let Err(err) = ported_engines::validate_form_fields(&Value::Array(
+                                projected_fields,
+                            )) {
                                 return (format!("Invalid ask_user questions: {err}"), true, 1);
                             }
                             q
@@ -4773,7 +6020,8 @@ impl ToolDispatcher {
                 };
                 let req_id = Uuid::now_v7().to_string();
                 let rx = self.approval_broker.register_question(req_id.clone());
-                self.emitter.emit_state(turn_id, SessionState::WaitingApproval);
+                self.emitter
+                    .emit_state(turn_id, SessionState::WaitingApproval);
                 self.emitter.emit(
                     turn_id,
                     "question_requested",
@@ -4790,7 +6038,8 @@ impl ToolDispatcher {
                     }
                     res = rx => res.unwrap_or(None),
                 };
-                self.emitter.emit_state(turn_id, SessionState::ExecutingTool);
+                self.emitter
+                    .emit_state(turn_id, SessionState::ExecutingTool);
                 match answers {
                     Some(a) => {
                         if let Some(ref fields) = structured_fields {
@@ -4858,7 +6107,11 @@ judgement, and ask again only if it is essential."
                     .or_else(|| args.get("plan"))
                     .and_then(Value::as_array);
                 let Some(items) = items else {
-                    return ("missing required array 'items' (or 'todos')".into(), true, 1);
+                    return (
+                        "missing required array 'items' (or 'todos')".into(),
+                        true,
+                        1,
+                    );
                 };
                 let now_ms = Utc::now().timestamp_millis();
                 self.todos.clear();
@@ -5082,14 +6335,20 @@ judgement, and ask again only if it is essential."
                 }
                 let mut extra_dirs = self.plugins.plugin_skill_dirs();
                 extra_dirs.extend(self.extra_skill_dirs.iter().cloned());
-                match load_skill_content_with_extra_dirs(
-                    &self.workspace_root,
-                    skill_name,
-                    &extra_dirs,
-                ) {
+                // FIX-3 (I-5): on a remote workspace skills are discovered on the host via WorkspaceFs.
+                let loaded = if self.uses_remote_workspace_fs() {
+                    let fs = self.active_workspace_fs();
+                    load_skill_content_remote(fs.as_ref(), skill_name, &extra_dirs).await
+                } else {
+                    load_skill_content_with_extra_dirs(
+                        &self.workspace_root,
+                        skill_name,
+                        &extra_dirs,
+                    )
+                };
+                match loaded {
                     Ok(content) => {
-                        self.activated_skills
-                            .insert(norm, content.clone());
+                        self.activated_skills.insert(norm, content.clone());
                         (content, false, 0)
                     }
                     Err(e) => (format!("use_skill failed: {e}"), true, 1),
@@ -5101,13 +6360,18 @@ judgement, and ask again only if it is essential."
             }
             "web_fetch" => self.exec_web_fetch(args, cancel).await,
             "web_search" => self.exec_web_search(args, cancel).await,
-            "job_output" => self.exec_job_output(args),
-            "job_list" => self.exec_job_list(),
+            "job_output" => self.exec_job_output(args).await,
+            "job_list" => self.exec_job_list().await,
             "job_kill" => {
                 let Some(job_id) = args.get("job_id").and_then(Value::as_str) else {
                     return ("missing required argument 'job_id'".into(), true, 1);
                 };
-                match self.job_registry.kill_job(job_id) {
+                let res = if self.uses_remote_workspace_fs() {
+                    self.remote_job_kill(job_id).await
+                } else {
+                    self.job_registry.kill_job(job_id)
+                };
+                match res {
                     Ok(info) => {
                         self.emit_background_jobs_changed();
                         (
@@ -5127,6 +6391,10 @@ judgement, and ask again only if it is essential."
                 let Some(path_str) = args.get("path").and_then(Value::as_str) else {
                     return ("missing required argument 'path'".into(), true, 1);
                 };
+                // P2-03 lát 6b: remote workspaces validate the directory on the host (I-5).
+                if self.uses_remote_workspace_fs() {
+                    return self.exec_cd_remote(path_str).await;
+                }
                 match self.resolve_path_from_cwd(path_str) {
                     Ok((canonical, rel_path)) => {
                         if !canonical.is_dir() {
@@ -5137,7 +6405,11 @@ judgement, and ask again only if it is essential."
                             );
                         }
                         self.current_cwd = canonical;
-                        let display_rel = if rel_path.is_empty() { "." } else { rel_path.as_str() };
+                        let display_rel = if rel_path.is_empty() {
+                            "."
+                        } else {
+                            rel_path.as_str()
+                        };
                         (
                             format!("Changed working directory to '{display_rel}'."),
                             false,
@@ -5158,7 +6430,12 @@ judgement, and ask again only if it is essential."
                     .map(str::trim)
                     .filter(|s| !s.is_empty())
                 {
-                    match self.job_registry.kill_job(job_id) {
+                    let res = if self.uses_remote_workspace_fs() {
+                        self.remote_job_kill(job_id).await
+                    } else {
+                        self.job_registry.kill_job(job_id)
+                    };
+                    match res {
                         Ok(info) => (
                             format!("Cancelled job {} ({reason}).", info.job_id),
                             false,
@@ -5172,7 +6449,7 @@ judgement, and ask again only if it is essential."
                         .and_then(Value::as_bool)
                         .unwrap_or(true);
                     let killed = if kill_all {
-                        self.job_registry.kill_all()
+                        self.job_registry.kill_all() + self.kill_all_remote_jobs().await
                     } else {
                         0
                     };
@@ -5196,8 +6473,12 @@ judgement, and ask again only if it is essential."
                     .unwrap_or("planning changes before implementation");
                 self.active_mode = "plan".to_string();
                 self.policy.read_only_mode = true;
-                let plans_dir = self.workspace_root.join(".androidcode").join("plans");
-                let _ = std::fs::create_dir_all(&plans_dir);
+                // FIX-2: a remote workspace has no local disk. The plans dir is created on the host by
+                // WorkspaceFs::write_atomic (ensure_parent_dirs) when exit_plan_mode writes the plan.
+                if !self.uses_remote_workspace_fs() {
+                    let plans_dir = self.workspace_root.join(".androidcode").join("plans");
+                    let _ = std::fs::create_dir_all(&plans_dir);
+                }
                 (
                     format!(
                         "Entered plan mode ({reason}). Edits are now restricted strictly to '.androidcode/plans/*'; call exit_plan_mode when ready for review."
@@ -5264,10 +6545,20 @@ judgement, and ask again only if it is essential."
                     let target_rel = final_plan_path.clone().unwrap_or_else(|| {
                         let slug: String = title
                             .chars()
-                            .map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
+                            .map(|c| {
+                                if c.is_ascii_alphanumeric() {
+                                    c.to_ascii_lowercase()
+                                } else {
+                                    '-'
+                                }
+                            })
                             .collect();
                         let clean_slug = slug.trim_matches('-');
-                        let fname = if clean_slug.is_empty() { "plan" } else { clean_slug };
+                        let fname = if clean_slug.is_empty() {
+                            "plan"
+                        } else {
+                            clean_slug
+                        };
                         format!(".androidcode/plans/{fname}.md")
                     });
                     if !is_plan_artifact_path(&target_rel) {
@@ -5277,17 +6568,40 @@ judgement, and ask again only if it is essential."
                             1,
                         );
                     }
-                    let (canonical, rel_saved) = match self.resolve_path_from_cwd(&target_rel) {
-                        Ok(v) => v,
-                        Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                    // FIX-2 (I-5): on a remote workspace the plan is written on the host through WorkspaceFs.
+                    let rel_saved = if self.uses_remote_workspace_fs() {
+                        let wp = match self.resolve_ws_path_from_cwd(&target_rel) {
+                            Ok(wp) => wp,
+                            Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                        };
+                        if let Err(e) = self
+                            .active_workspace_fs()
+                            .write_atomic(&wp, body.as_bytes())
+                            .await
+                        {
+                            return (format!("exit_plan_mode write failed: {e}"), true, 1);
+                        }
+                        wp.as_str().to_string()
+                    } else {
+                        let (canonical, rel_saved) = match self.resolve_path_from_cwd(&target_rel) {
+                            Ok(v) => v,
+                            Err(e) => return (format!("exit_plan_mode {e}"), true, 1),
+                        };
+                        if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
+                            return (format!("exit_plan_mode write failed: {e}"), true, 1);
+                        }
+                        rel_saved
                     };
-                    if let Err(e) = self.backend.write_file(&canonical, body.as_bytes()).await {
-                        return (format!("exit_plan_mode write failed: {e}"), true, 1);
-                    }
                     final_plan_path = Some(rel_saved);
                     final_content = body;
                 } else if let Some(ref p) = final_plan_path {
-                    if let Ok((canonical, _)) = self.resolve_path_from_cwd(p) {
+                    if self.uses_remote_workspace_fs() {
+                        if let Ok(wp) = self.resolve_ws_path_from_cwd(p) {
+                            if let Ok(bytes) = self.active_workspace_fs().read(&wp).await {
+                                final_content = String::from_utf8_lossy(&bytes).into_owned();
+                            }
+                        }
+                    } else if let Ok((canonical, _)) = self.resolve_path_from_cwd(p) {
                         final_content = std::fs::read_to_string(&canonical).unwrap_or_default();
                     }
                 }
@@ -5339,13 +6653,28 @@ judgement, and ask again only if it is essential."
                     let path_opt = item.get("path").and_then(Value::as_str);
                     let mut entry = item.clone();
                     if let Some(p) = path_opt {
-                        match self.resolve_path_from_cwd(p) {
-                            Ok((canonical, rel_path)) => {
+                        // FIX-2 (I-5): `exists` is answered by the host that owns the workspace.
+                        let resolved: Result<(String, bool), String> = if self
+                            .uses_remote_workspace_fs()
+                        {
+                            match self.resolve_ws_path_from_cwd(p) {
+                                Ok(wp) => {
+                                    let exists = self.active_workspace_fs().stat(&wp).await.is_ok();
+                                    Ok((wp.as_str().to_string(), exists))
+                                }
+                                Err(e) => Err(e),
+                            }
+                        } else {
+                            self.resolve_path_from_cwd(p)
+                                .map(|(canonical, rel)| (rel, canonical.exists()))
+                        };
+                        match resolved {
+                            Ok((rel_path, exists)) => {
                                 let (mime, kind) = gated_classify_artifact(&rel_path)
                                     .unwrap_or((None, "file".to_string()));
                                 if let Some(obj) = entry.as_object_mut() {
                                     obj.insert("path".into(), Value::String(rel_path));
-                                    obj.insert("exists".into(), Value::Bool(canonical.exists()));
+                                    obj.insert("exists".into(), Value::Bool(exists));
                                     obj.insert("kind".into(), Value::String(kind));
                                     if let Some(m) = mime {
                                         obj.insert("mime".into(), Value::String(m));
@@ -5382,18 +6711,18 @@ judgement, and ask again only if it is essential."
             "revert_stage" => {
                 let target_id = args.get("message_id").and_then(Value::as_str);
                 let include_files = args.get("files").and_then(Value::as_bool).unwrap_or(true);
-                match self.stage_revert_undo(target_id, include_files) {
+                match self.stage_revert_undo(target_id, include_files).await {
                     Ok((msg, _)) => (msg, false, 0),
                     Err(e) => (e, true, 1),
                 }
             }
-            "revert_redo" => match self.clear_revert_redo() {
+            "revert_redo" => match self.clear_revert_redo().await {
                 Ok((msg, _)) => (msg, false, 0),
                 Err(e) => (e, true, 1),
             },
             "lsp" => self.exec_lsp(args).await,
-            "open_document" => self.exec_open_document(args),
-            "search_document" => self.exec_search_document(args),
+            "open_document" => self.exec_open_document(args).await,
+            "search_document" => self.exec_search_document(args).await,
             "propose_change" => self.exec_propose_change(turn_id, args),
             "work_brief" => self.exec_work_brief(args),
             "work_report" => self.exec_work_report(args),
@@ -5413,7 +6742,11 @@ judgement, and ask again only if it is essential."
 
     async fn exec_lsp(&self, args: &Value) -> (String, bool, i32) {
         let Some(op_raw) = args.get("operation").and_then(Value::as_str) else {
-            return ("lsp requires 'operation' (goToDefinition|findReferences|hover|diagnostics)".into(), true, 1);
+            return (
+                "lsp requires 'operation' (goToDefinition|findReferences|hover|diagnostics)".into(),
+                true,
+                1,
+            );
         };
         let Some(operation) = LspOperation::parse(op_raw) else {
             return (format!("unsupported lsp operation '{op_raw}'"), true, 1);
@@ -5454,27 +6787,46 @@ judgement, and ask again only if it is essential."
         }
     }
 
-    fn exec_open_document(&self, args: &Value) -> (String, bool, i32) {
+    async fn exec_open_document(&self, args: &Value) -> (String, bool, i32) {
         let Some(anchor) = args
             .get("anchor")
             .or_else(|| args.get("path"))
             .and_then(Value::as_str)
         else {
-            return ("open_document requires 'anchor' (e.g. 'doc.docx#p:1-5')".into(), true, 1);
+            return (
+                "open_document requires 'anchor' (e.g. 'doc.docx#p:1-5')".into(),
+                true,
+                1,
+            );
         };
         let path_part = anchor.split('#').next().unwrap_or(anchor).trim();
-        let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let max_chars = args
             .get("max_chars")
             .and_then(Value::as_u64)
             .unwrap_or(16_384) as usize;
-        match open_document_anchor(&canonical, &rel, anchor, max_chars) {
+        let opened = if self.uses_remote_workspace_fs() {
+            // P2-03 lát 5: read the REMOTE document through WorkspaceFs (I-5).
+            match self.read_tool_file_bytes(path_part).await {
+                Ok((Ok(bytes), rel)) => open_document_bytes(&bytes, &rel, anchor, max_chars),
+                Ok((Err(e), rel)) => Err(format!("failed to read document '{rel}': {e}")),
+                Err(e) => return (e, true, 1),
+            }
+        } else {
+            let (canonical, rel) = match self.resolve_path_from_cwd(path_part) {
+                Ok(v) => v,
+                Err(e) => return (e, true, 1),
+            };
+            open_document_anchor(&canonical, &rel, anchor, max_chars)
+        };
+        match opened {
             Ok(view) => (
-                serde_json::to_string_pretty(&view)
-                    .unwrap_or_else(|_| format!("Opened {} ({} section(s))", view.anchor, view.sections.len())),
+                serde_json::to_string_pretty(&view).unwrap_or_else(|_| {
+                    format!(
+                        "Opened {} ({} section(s))",
+                        view.anchor,
+                        view.sections.len()
+                    )
+                }),
                 false,
                 0,
             ),
@@ -5482,22 +6834,38 @@ judgement, and ask again only if it is essential."
         }
     }
 
-    fn exec_search_document(&self, args: &Value) -> (String, bool, i32) {
+    async fn exec_search_document(&self, args: &Value) -> (String, bool, i32) {
         let Some(path_raw) = args.get("path").and_then(Value::as_str) else {
             return ("search_document requires 'path'".into(), true, 1);
         };
         let Some(query) = args.get("query").and_then(Value::as_str) else {
             return ("search_document requires 'query'".into(), true, 1);
         };
-        let (canonical, rel) = match self.resolve_path_from_cwd(path_raw) {
-            Ok(v) => v,
-            Err(e) => return (e, true, 1),
-        };
         let max_matches = args
             .get("max_matches")
             .and_then(Value::as_u64)
             .unwrap_or(20) as usize;
-        match search_document_content(&canonical, &rel, query, max_matches) {
+        let searched = if self.uses_remote_workspace_fs() {
+            // P2-03 lát 5: search the REMOTE document read through WorkspaceFs (I-5).
+            if query.trim().is_empty() {
+                Err("search_document query must not be empty".to_string())
+            } else {
+                match self.read_tool_file_bytes(path_raw).await {
+                    Ok((Ok(bytes), rel)) => {
+                        search_document_bytes(&bytes, &rel, query, max_matches)
+                    }
+                    Ok((Err(e), rel)) => Err(format!("failed to read document '{rel}': {e}")),
+                    Err(e) => return (e, true, 1),
+                }
+            }
+        } else {
+            let (canonical, rel) = match self.resolve_path_from_cwd(path_raw) {
+                Ok(v) => v,
+                Err(e) => return (e, true, 1),
+            };
+            search_document_content(&canonical, &rel, query, max_matches)
+        };
+        match searched {
             Ok(res) => (
                 serde_json::to_string_pretty(&res)
                     .unwrap_or_else(|_| format!("{} match(es)", res.hits.len())),
@@ -5540,8 +6908,9 @@ judgement, and ask again only if it is essential."
                             preview: rec.preview.clone(),
                         });
                         (
-                            serde_json::to_string_pretty(&rec)
-                                .unwrap_or_else(|_| format!("Proposed change card {}", rec.card_id)),
+                            serde_json::to_string_pretty(&rec).unwrap_or_else(|_| {
+                                format!("Proposed change card {}", rec.card_id)
+                            }),
                             false,
                             0,
                         )
@@ -5577,7 +6946,11 @@ judgement, and ask again only if it is essential."
                     Err(e) => (format!("propose_change undo failed: {e}"), true, 1),
                 }
             }
-            other => (format!("unsupported propose_change action '{other}'"), true, 1),
+            other => (
+                format!("unsupported propose_change action '{other}'"),
+                true,
+                1,
+            ),
         }
     }
 
@@ -5684,7 +7057,11 @@ judgement, and ask again only if it is essential."
             .or_else(|| args.get("expectedRevision"))
             .and_then(Value::as_i64)
         else {
-            return ("team_task_update requires 'expected_revision'".into(), true, 1);
+            return (
+                "team_task_update requires 'expected_revision'".into(),
+                true,
+                1,
+            );
         };
         let inferred_action = args
             .get("action")
@@ -5850,10 +7227,15 @@ judgement, and ask again only if it is essential."
             || name.starts_with('.')
         {
             return (
-                format!("invalid worktree name '{raw_name}': use a simple alphanumeric/hyphen name"),
+                format!(
+                    "invalid worktree name '{raw_name}': use a simple alphanumeric/hyphen name"
+                ),
                 true,
                 1,
             );
+        }
+        if self.uses_remote_workspace_fs() {
+            return self.exec_enter_worktree_remote(name, args).await;
         }
         let target_rel = PathBuf::from(".androidcode").join("worktrees").join(name);
         let target_path = match self.jail.resolve_in_workspace(&target_rel) {
@@ -5872,7 +7254,9 @@ judgement, and ask again only if it is essential."
                     "reused": true,
                     "path": target_path.display().to_string(),
                 }))
-                .unwrap_or_else(|_| format!("Entered existing worktree '{}'", target_path.display())),
+                .unwrap_or_else(|_| {
+                    format!("Entered existing worktree '{}'", target_path.display())
+                }),
                 false,
                 0,
             );
@@ -5954,6 +7338,9 @@ judgement, and ask again only if it is essential."
             confirmed_task_ids,
             ..WorktreeRemoveOptions::default()
         };
+        if self.uses_remote_workspace_fs() {
+            return self.exit_worktree_remove_remote(opts).await;
+        }
         match git_worktree_remove(
             &*self.backend,
             &self.workspace_root,
@@ -5962,6 +7349,99 @@ judgement, and ask again only if it is essential."
         )
         .await
         {
+            Ok(res) => (
+                serde_json::to_string_pretty(&res).unwrap_or(res.message.clone()),
+                !res.removed,
+                if res.removed { 0 } else { 1 },
+            ),
+            Err(e) => (format!("exit_worktree removal failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 7: `enter_worktree` on a workspace without `LOCAL_FS`. The worktree lives on the
+    /// HOST under `.androidcode/worktrees/<name>`: existence is checked with `WorkspaceFs::stat`,
+    /// creation runs `git worktree add` on the host and copies `.worktreeinclude` files through
+    /// `WorkspaceFs` (I-5); the local placeholder disk is never touched. `current_cwd` only keeps
+    /// the relative position under the placeholder root (same scheme as `cd`).
+    async fn exec_enter_worktree_remote(
+        &mut self,
+        name: &str,
+        args: &Value,
+    ) -> (String, bool, i32) {
+        let rel = format!(".androidcode/worktrees/{name}");
+        let wp = match ac_backend::WsPath::parse(&rel) {
+            Ok(p) => p,
+            Err(e) => return (format!("worktree path rejected: {e}"), true, 1),
+        };
+        let target_path = self.workspace_root.join(wp.as_str());
+        let fs = self.active_workspace_fs();
+        if matches!(fs.stat(&wp).await, Ok(entry) if entry.is_dir) {
+            if self.pre_worktree_cwd.is_none() {
+                self.pre_worktree_cwd = Some(self.current_cwd.clone());
+            }
+            self.active_worktree = Some(target_path.clone());
+            self.current_cwd = target_path;
+            return (
+                serde_json::to_string_pretty(&json!({
+                    "entered": true,
+                    "reused": true,
+                    "path": wp.as_str(),
+                }))
+                .unwrap_or_else(|_| format!("Entered existing worktree '{}'", wp.as_str())),
+                false,
+                0,
+            );
+        }
+        let branch = args
+            .get("branch")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let create_branch = args
+            .get("create_branch")
+            .and_then(Value::as_bool)
+            .unwrap_or(branch.is_some());
+        let start_ref = args
+            .get("start_ref")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let opts = WorktreeCreateOptions {
+            worktree_path: PathBuf::from(wp.as_str()),
+            branch,
+            start_ref,
+            create_branch,
+            apply_worktree_include: true,
+        };
+        match git_worktree_create_remote(&*fs, &wp, &opts).await {
+            Ok(res) => {
+                if self.pre_worktree_cwd.is_none() {
+                    self.pre_worktree_cwd = Some(self.current_cwd.clone());
+                }
+                self.active_worktree = Some(target_path.clone());
+                self.current_cwd = target_path;
+                (
+                    serde_json::to_string_pretty(&res).unwrap_or(res.path),
+                    false,
+                    0,
+                )
+            }
+            Err(e) => (format!("enter_worktree failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 7: the removal half of `exit_worktree` on a workspace without `LOCAL_FS`. The
+    /// worktree path is mapped back to a workspace-relative `WsPath` (I-6); dirty check and
+    /// `git worktree remove` both run on the host.
+    async fn exit_worktree_remove_remote(
+        &mut self,
+        mut opts: WorktreeRemoveOptions,
+    ) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(&opts.worktree_path.to_string_lossy()) {
+            Ok(p) => p,
+            Err(e) => return (format!("exit_worktree removal failed: {e}"), true, 1),
+        };
+        opts.worktree_path = PathBuf::from(wp.as_str());
+        let fs = self.active_workspace_fs();
+        match git_worktree_remove_remote(&*fs, &wp, &opts, &mut self.worktree_gate).await {
             Ok(res) => (
                 serde_json::to_string_pretty(&res).unwrap_or(res.message.clone()),
                 !res.removed,
@@ -6018,7 +7498,8 @@ judgement, and ask again only if it is essential."
                     r.history.clear();
                 });
                 (
-                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop started.".into()),
+                    serde_json::to_string_pretty(&st)
+                        .unwrap_or_else(|_| "Ralph loop started.".into()),
                     false,
                     0,
                 )
@@ -6026,7 +7507,11 @@ judgement, and ask again only if it is essential."
             "verify" => {
                 let state = self.crew.ralph_state();
                 if !state.active {
-                    return ("Ralph loop is not active; call ralph(action='start') first.".into(), true, 1);
+                    return (
+                        "Ralph loop is not active; call ralph(action='start') first.".into(),
+                        true,
+                        1,
+                    );
                 }
                 if state.current_iteration >= state.max_iterations {
                     let st = self.crew.ralph_update(|r| {
@@ -6054,11 +7539,15 @@ judgement, and ask again only if it is essential."
                         }));
                         break;
                     }
-                    let (prog, prog_args) = if cfg!(windows) {
-                        ("cmd".to_string(), vec!["/C".to_string(), cmd.clone()])
-                    } else {
-                        ("sh".to_string(), vec!["-lc".to_string(), cmd.clone()])
+                    let script = match self.remote_cwd_rel() {
+                        Some(rel) => format!(
+                            "cd {} && {}",
+                            ac_backend::ssh::shell_escape(&format!("./{rel}")),
+                            cmd
+                        ),
+                        None => cmd.to_string(),
                     };
+                    let (prog, prog_args) = self.shell_invocation(&script, true);
                     let spec = CommandSpec {
                         program: prog,
                         args: prog_args,
@@ -6120,14 +7609,18 @@ judgement, and ask again only if it is essential."
                 )
             }
             "stop" => {
-                let note = args.get("note").and_then(Value::as_str).unwrap_or("stopped");
+                let note = args
+                    .get("note")
+                    .and_then(Value::as_str)
+                    .unwrap_or("stopped");
                 let st = self.crew.ralph_update(|r| {
                     r.active = false;
                     r.last_status = "stopped".to_string();
                     r.history.push(format!("stopped: {note}"));
                 });
                 (
-                    serde_json::to_string_pretty(&st).unwrap_or_else(|_| "Ralph loop stopped.".into()),
+                    serde_json::to_string_pretty(&st)
+                        .unwrap_or_else(|_| "Ralph loop stopped.".into()),
                     false,
                     0,
                 )
@@ -6147,13 +7640,471 @@ judgement, and ask again only if it is essential."
     /// Parses and atomically applies an OpenCode/Codex `*** Begin Patch` unified patch
     /// via `ac_tools::gated_parse_apply_patch` and `ac_ported_opencode::patch::derive_typed`,
     /// jailing EVERY target and move path inside `self.jail` before mutating any file.
+    /// P2-03 lát 6b: `cd` on a workspace without `LOCAL_FS`. The directory is checked on the host
+    /// with `WorkspaceFs::stat` (path resolved by `WsPath`, I-6). `current_cwd` only keeps the
+    /// relative position under the local placeholder root; the placeholder disk is never touched.
+    async fn exec_cd_remote(&mut self, path_str: &str) -> (String, bool, i32) {
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (format!("cd failed: {e}"), true, 1),
+        };
+        if wp.as_str().is_empty() {
+            self.current_cwd = self.workspace_root.clone();
+            return ("Changed working directory to '.'.".into(), false, 0);
+        }
+        match self.active_workspace_fs().stat(&wp).await {
+            Ok(entry) if entry.is_dir => {
+                self.current_cwd = self.workspace_root.join(wp.as_str());
+                (
+                    format!("Changed working directory to '{}'.", wp.as_str()),
+                    false,
+                    0,
+                )
+            }
+            Ok(_) => (
+                format!("cd failed: '{path_str}' is not an existing directory"),
+                true,
+                1,
+            ),
+            Err(e) => (format!("cd failed: '{path_str}': {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: reads a remote file for an edit through `WorkspaceFs`. Returns its UTF-8 text
+    /// and the fs-observation warning. The error side is a ready-to-return tool output.
+    async fn remote_read_for_edit(
+        &self,
+        wp: &ac_backend::WsPath,
+        op_kind: &str,
+        tool: &str,
+    ) -> Result<(String, String), (String, bool, i32)> {
+        let rel = wp.as_str().to_string();
+        let bytes = match self.active_workspace_fs().read(wp).await {
+            Ok(b) => b,
+            Err(e) => return Err((format!("{tool} read failed: {e}"), true, 1)),
+        };
+        let warn = self
+            .check_fs_observation_with(&rel, op_kind, || Some(bytes.clone()), || true)
+            .map_err(|e| (e, true, 1))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| (format!("{tool} failed: '{rel}' is not valid UTF-8"), true, 1))?;
+        Ok((text, warn.unwrap_or_default()))
+    }
+
+    /// P2-03 lát 6: `apply_patch` on a workspace without `LOCAL_FS` (search/replace or unified).
+    async fn exec_apply_patch_remote(&mut self, args: &Value) -> (String, bool, i32) {
+        if let Some(patch_text) = extract_unified_patch_arg(args) {
+            return self.execute_unified_patch_remote(patch_text).await;
+        }
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return (
+                "missing required argument 'patch' or 'path'".into(),
+                true,
+                1,
+            );
+        };
+        let Some(search) = args.get("search").and_then(Value::as_str) else {
+            return ("missing required argument 'search'".into(), true, 1);
+        };
+        let Some(replace) = args.get("replace").and_then(Value::as_str) else {
+            return ("missing required argument 'replace'".into(), true, 1);
+        };
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let (original, obs_warn) = match self.remote_read_for_edit(&wp, "edit", "apply_patch").await
+        {
+            Ok(v) => v,
+            Err(r) => return r,
+        };
+        match apply_search_replace(&original, search, replace) {
+            Ok(outcome) => {
+                let fs = self.active_workspace_fs();
+                match fs
+                    .write_atomic(&wp, outcome.updated_content.as_bytes())
+                    .await
+                {
+                    Ok(()) => {
+                        let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                        self.record_fs_observation_present(&rel_path, &new_sha);
+                        self.record_replay_edit(
+                            "Edit",
+                            &rel_path,
+                            original,
+                            outcome.updated_content.clone(),
+                        );
+                        (
+                            format!(
+                                "Patched {path_str} (+{} -{} lines, stage={}){obs_warn}",
+                                outcome.lines_added,
+                                outcome.lines_removed,
+                                outcome.stage.as_str()
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("apply_patch write failed: {e}"), true, 1),
+                }
+            }
+            Err(e) => (format!("apply_patch failed: {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: `multi_edit` on a workspace without `LOCAL_FS`.
+    async fn exec_multi_edit_remote(&mut self, args: &Value) -> (String, bool, i32) {
+        let Some(path_str) = args.get("path").and_then(Value::as_str) else {
+            return ("missing required argument 'path'".into(), true, 1);
+        };
+        let Some(edits_arr) = args.get("edits").and_then(Value::as_array) else {
+            return ("missing required array 'edits'".into(), true, 1);
+        };
+        let mut edits = Vec::with_capacity(edits_arr.len());
+        for (i, item) in edits_arr.iter().enumerate() {
+            let Some(sr) = item.get("search").and_then(Value::as_str) else {
+                return (format!("edit #{i} missing 'search'"), true, 1);
+            };
+            let Some(rp) = item.get("replace").and_then(Value::as_str) else {
+                return (format!("edit #{i} missing 'replace'"), true, 1);
+            };
+            edits.push(SearchReplaceEdit {
+                search: sr.to_string(),
+                replace: rp.to_string(),
+            });
+        }
+        let wp = match self.resolve_ws_path_from_cwd(path_str) {
+            Ok(p) => p,
+            Err(e) => return (e, true, 1),
+        };
+        let rel_path = wp.as_str().to_string();
+        let (original, obs_warn) = match self.remote_read_for_edit(&wp, "edit", "multi_edit").await
+        {
+            Ok(v) => v,
+            Err(r) => return r,
+        };
+        match apply_multi_edit(&original, &edits) {
+            Ok(outcome) => {
+                let fs = self.active_workspace_fs();
+                match fs
+                    .write_atomic(&wp, outcome.updated_content.as_bytes())
+                    .await
+                {
+                    Ok(()) => {
+                        let new_sha = sha256_hex(outcome.updated_content.as_bytes());
+                        self.record_fs_observation_present(&rel_path, &new_sha);
+                        self.record_replay_edit(
+                            "Edit",
+                            &rel_path,
+                            original,
+                            outcome.updated_content.clone(),
+                        );
+                        (
+                            format!(
+                                "Applied {} edits to {path_str} (+{} -{} lines){obs_warn}",
+                                outcome.edits_applied,
+                                outcome.total_lines_added,
+                                outcome.total_lines_removed
+                            ),
+                            false,
+                            0,
+                        )
+                    }
+                    Err(e) => (format!("multi_edit write failed: {e}"), true, 1),
+                }
+            }
+            Err(e) => (format!("multi_edit failed (file unchanged): {e}"), true, 1),
+        }
+    }
+
+    /// P2-03 lát 6: unified patch on a workspace without `LOCAL_FS`. Same all-or-nothing staging
+    /// as [`Self::execute_unified_patch`], but every read/write/delete goes through `WorkspaceFs`.
+    async fn execute_unified_patch_remote(&mut self, patch_text: &str) -> (String, bool, i32) {
+        let hunks = match gated_parse_apply_patch(patch_text) {
+            Ok(h) => h,
+            Err(e) => return (format!("apply_patch parse failed: {e}"), true, 1),
+        };
+        if hunks.is_empty() {
+            return (
+                "apply_patch failed: patch contained no hunks".into(),
+                true,
+                1,
+            );
+        }
+        let fs = self.active_workspace_fs();
+
+        enum StagedOp {
+            Write {
+                rel: String,
+                wp: ac_backend::WsPath,
+                before: String,
+                bytes: Vec<u8>,
+                kind: &'static str,
+            },
+            Delete {
+                rel: String,
+                wp: ac_backend::WsPath,
+                before: String,
+            },
+            Move {
+                rel: String,
+                dest_rel: String,
+                from: ac_backend::WsPath,
+                to: ac_backend::WsPath,
+                before: String,
+                bytes: Vec<u8>,
+            },
+        }
+
+        let mut staged: Vec<StagedOp> = Vec::with_capacity(hunks.len());
+        for hunk in hunks {
+            match hunk {
+                Hunk::Add { path, contents } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let current = match fs.read(&wp).await {
+                        Ok(b) => Some(b),
+                        Err(ac_backend::FsError::NotFound(_)) => None,
+                        Err(e) => {
+                            return (
+                                format!("apply_patch read failed for '{path}': {e}"),
+                                true,
+                                1,
+                            )
+                        }
+                    };
+                    if let Err(e) = self.check_fs_observation_with(
+                        &rel,
+                        "write",
+                        || current.clone(),
+                        || current.is_some(),
+                    ) {
+                        return (e, true, 1);
+                    }
+                    let before = current
+                        .as_deref()
+                        .map(|b| String::from_utf8_lossy(b).into_owned())
+                        .unwrap_or_default();
+                    staged.push(StagedOp::Write {
+                        rel,
+                        wp,
+                        before,
+                        bytes: contents.into_bytes(),
+                        kind: "added",
+                    });
+                }
+                Hunk::Delete { path } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let bytes = match fs.read(&wp).await {
+                        Ok(b) => b,
+                        Err(ac_backend::FsError::NotFound(_)) => {
+                            return (
+                                format!("apply_patch delete failed: '{path}' does not exist"),
+                                true,
+                                1,
+                            )
+                        }
+                        Err(e) => {
+                            return (
+                                format!("apply_patch read failed for '{path}': {e}"),
+                                true,
+                                1,
+                            )
+                        }
+                    };
+                    if let Err(e) = self.check_fs_observation_with(
+                        &rel,
+                        "delete",
+                        || Some(bytes.clone()),
+                        || true,
+                    ) {
+                        return (e, true, 1);
+                    }
+                    staged.push(StagedOp::Delete {
+                        rel,
+                        wp,
+                        before: String::from_utf8_lossy(&bytes).into_owned(),
+                    });
+                }
+                Hunk::Update {
+                    path,
+                    move_path,
+                    chunks,
+                } => {
+                    let wp = match self.resolve_ws_path_from_cwd(&path) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            return (format!("apply_patch path error for '{path}': {e}"), true, 1)
+                        }
+                    };
+                    let rel = wp.as_str().to_string();
+                    let original = match self.remote_read_for_edit(&wp, "edit", "apply_patch").await
+                    {
+                        Ok((text, _warn)) => text,
+                        Err(r) => return r,
+                    };
+                    let had_crlf = original.contains("\r\n");
+                    let normalized = original.replace("\r\n", "\n");
+                    let derived = match derive_typed(&path, &chunks, &normalized) {
+                        Ok(d) => d,
+                        Err(e) => return (format!("apply_patch failed: {e}"), true, 1),
+                    };
+                    let mut final_text = bom_join(&derived.content, derived.bom);
+                    if had_crlf {
+                        final_text = final_text.replace('\n', "\r\n");
+                    }
+                    if let Some(dest_rel) = move_path {
+                        let dest = match self.resolve_ws_path_from_cwd(&dest_rel) {
+                            Ok(v) => v,
+                            Err(e) => {
+                                return (
+                                    format!(
+                                        "apply_patch move destination error for '{dest_rel}': {e}"
+                                    ),
+                                    true,
+                                    1,
+                                )
+                            }
+                        };
+                        let dest_norm = dest.as_str().to_string();
+                        staged.push(StagedOp::Move {
+                            rel: format!("{rel} -> {dest_norm}"),
+                            dest_rel: dest_norm,
+                            from: wp,
+                            to: dest,
+                            before: original,
+                            bytes: final_text.into_bytes(),
+                        });
+                    } else {
+                        staged.push(StagedOp::Write {
+                            rel,
+                            wp,
+                            before: original,
+                            bytes: final_text.into_bytes(),
+                            kind: "updated",
+                        });
+                    }
+                }
+            }
+        }
+
+        let (mut added, mut updated, mut deleted, mut moved) = (0usize, 0usize, 0usize, 0usize);
+        let mut total_lines_added = 0usize;
+        let mut total_lines_removed = 0usize;
+        let mut touched = Vec::with_capacity(staged.len());
+        for op in staged {
+            match op {
+                StagedOp::Write {
+                    rel,
+                    wp,
+                    before,
+                    bytes,
+                    kind,
+                } => {
+                    if let Err(e) = fs.write_atomic(&wp, &bytes).await {
+                        return (
+                            format!("apply_patch write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    self.record_fs_observation_present(&rel, &sha256_hex(&bytes));
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit(
+                        if kind == "added" { "Write" } else { "Edit" },
+                        &rel,
+                        before,
+                        after,
+                    );
+                    if kind == "added" {
+                        added += 1;
+                    } else {
+                        updated += 1;
+                    }
+                    touched.push(rel);
+                }
+                StagedOp::Delete { rel, wp, before } => {
+                    if let Err(e) = fs.remove(&wp, false).await {
+                        return (
+                            format!("apply_patch delete failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    self.record_fs_observation_absent(&rel);
+                    let (la, lr) = compute_line_add_del(&before, "");
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &rel, before, String::new());
+                    deleted += 1;
+                    touched.push(rel);
+                }
+                StagedOp::Move {
+                    rel,
+                    dest_rel,
+                    from,
+                    to,
+                    before,
+                    bytes,
+                } => {
+                    if let Err(e) = fs.write_atomic(&to, &bytes).await {
+                        return (
+                            format!("apply_patch move write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
+                    }
+                    if from.as_str() != to.as_str() {
+                        let _ = fs.remove(&from, false).await;
+                        self.record_fs_observation_absent(from.as_str());
+                    }
+                    self.record_fs_observation_present(&dest_rel, &sha256_hex(&bytes));
+                    let after = String::from_utf8_lossy(&bytes).into_owned();
+                    let (la, lr) = compute_line_add_del(&before, &after);
+                    total_lines_added += la;
+                    total_lines_removed += lr;
+                    self.record_replay_edit("Edit", &dest_rel, before, after);
+                    moved += 1;
+                    touched.push(dest_rel);
+                }
+            }
+        }
+        (
+            format!(
+                "Applied unified patch ({updated} updated, {added} added, {deleted} deleted, {moved} moved, +{total_lines_added} -{total_lines_removed} lines): {}",
+                touched.join(", ")
+            ),
+            false,
+            0,
+        )
+    }
+
     async fn execute_unified_patch(&mut self, patch_text: &str) -> (String, bool, i32) {
         let hunks = match gated_parse_apply_patch(patch_text) {
             Ok(h) => h,
             Err(e) => return (format!("apply_patch parse failed: {e}"), true, 1),
         };
         if hunks.is_empty() {
-            return ("apply_patch failed: patch contained no hunks".into(), true, 1);
+            return (
+                "apply_patch failed: patch contained no hunks".into(),
+                true,
+                1,
+            );
         }
 
         enum StagedOp {
@@ -6320,7 +8271,11 @@ judgement, and ask again only if it is essential."
                     kind,
                 } => {
                     if let Err(e) = self.backend.write_file(&canonical, &bytes).await {
-                        return (format!("apply_patch write failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     let new_sha = sha256_hex(&bytes);
                     self.record_fs_observation_present(&rel, &new_sha);
@@ -6347,7 +8302,11 @@ judgement, and ask again only if it is essential."
                     before,
                 } => {
                     if let Err(e) = std::fs::remove_file(&canonical) {
-                        return (format!("apply_patch delete failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch delete failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     self.record_fs_observation_absent(&rel);
                     let (la, lr) = compute_line_add_del(&before, "");
@@ -6366,7 +8325,11 @@ judgement, and ask again only if it is essential."
                     bytes,
                 } => {
                     if let Err(e) = self.backend.write_file(&to, &bytes).await {
-                        return (format!("apply_patch move write failed for '{rel}': {e}"), true, 1);
+                        return (
+                            format!("apply_patch move write failed for '{rel}': {e}"),
+                            true,
+                            1,
+                        );
                     }
                     if from != to && from.exists() {
                         let _ = std::fs::remove_file(&from);
@@ -7247,19 +9210,53 @@ fn check_path_outside_workspace(
 
 /// On a glob miss, suggests close file names through the gated ZCode fuzzy workspace file ranker,
 /// so the agent can recover from a misspelled path instead of guessing again.
-fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
-    const NO_MATCH: &str = "No matching files found.";
+const GLOB_NO_MATCH: &str = "No matching files found.";
+/// P2-03: depth / size bounds for the remote `glob` file listing (`WorkspaceFs::list`).
+const REMOTE_GLOB_MAX_DEPTH: u8 = 32;
+const REMOTE_GLOB_MAX_FILES: usize = 5_000;
+
+/// Listing/search filter shared by remote `list_dir` / `glob` / `grep`: mirrors the local
+/// walker's `.git` / `.androidcode` exclusion.
+fn is_skipped_listing_path(rel: &str) -> bool {
+    rel.split('/').any(|s| s == ".git" || s == ".androidcode")
+}
+
+fn format_git_status(st: &ac_tools::git::GitStatusSummary) -> String {
+    let mut lines = vec![format!("branch: {}", st.branch)];
+    for c in &st.changes {
+        lines.push(format!(
+            "{}{} {}",
+            c.index_status, c.worktree_status, c.relative_path
+        ));
+    }
+    lines.join("\n")
+}
+
+fn glob_miss_query(pattern: &str) -> Option<String> {
     let last_segment = pattern.rsplit('/').next().unwrap_or(pattern);
     let query: String = last_segment
         .chars()
         .filter(|c| !matches!(c, '*' | '?' | '[' | ']' | '{' | '}' | '!'))
         .collect();
     let query = query.trim_matches('.');
-    if query.is_empty() {
-        return NO_MATCH.into();
+    (!query.is_empty()).then(|| query.to_string())
+}
+
+fn glob_miss_message(workspace_root: &Path, pattern: &str) -> String {
+    if glob_miss_query(pattern).is_none() {
+        return GLOB_NO_MATCH.into();
     }
     let all_files = glob_files(workspace_root, "**/*", 5_000).unwrap_or_default();
-    let ranked = gated_rank_workspace_files(&all_files, query, 10).unwrap_or_default();
+    glob_miss_message_from(&all_files, pattern)
+}
+
+/// "No match" message with closest-file suggestions ranked from an already-listed file set.
+fn glob_miss_message_from(all_files: &[String], pattern: &str) -> String {
+    const NO_MATCH: &str = GLOB_NO_MATCH;
+    let Some(query) = glob_miss_query(pattern) else {
+        return NO_MATCH.into();
+    };
+    let ranked = gated_rank_workspace_files(all_files, &query, 10).unwrap_or_default();
     let names: Vec<&str> = ranked
         .iter()
         .filter_map(|v| v["relativePath"].as_str())
@@ -7296,10 +9293,16 @@ mod glob_miss_tests {
         std::fs::write(dir.path().join("README.md"), "").unwrap();
 
         let msg = glob_miss_message(dir.path(), "**/sess*.rs");
-        assert!(msg.starts_with("No matching files found. Closest files:"), "{msg}");
+        assert!(
+            msg.starts_with("No matching files found. Closest files:"),
+            "{msg}"
+        );
         assert!(msg.contains("src/agent/session.rs"), "{msg}");
 
-        assert_eq!(glob_miss_message(dir.path(), "**/*"), "No matching files found.");
+        assert_eq!(
+            glob_miss_message(dir.path(), "**/*"),
+            "No matching files found."
+        );
     }
 }
 

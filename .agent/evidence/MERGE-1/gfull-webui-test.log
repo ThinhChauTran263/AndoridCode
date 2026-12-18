@@ -1,0 +1,14 @@
+Scope: 12 of 13 workspace projects
+packages/session-control test$ vitest run --config vitest.config.ts
+packages/wasm-runtime test$ vitest run --config vitest.config.ts
+packages/preview-engine test$ vitest run --config vitest.config.ts
+packages/session-control test:  RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/web-ui/packages/session-control
+packages/preview-engine test:  RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/web-ui/packages/preview-engine
+packages/wasm-runtime test:  RUN  v4.1.12 D:/VibeCodeProject/AndroidCode/.worktrees/runtime-4-tier/web-ui/packages/wasm-runtime
+packages/session-control test: No test files found, exiting with code 1
+packages/session-control test: include: test/**/*.test.ts, src/**/contract.test.ts
+packages/session-control test: exclude:  **/node_modules/**, **/.git/**
+packages/session-control test: Failed
+D:\VibeCodeProject\AndroidCode\.worktrees\runtime-4-tier\web-ui\packages\session-control:
+ ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  @zcode/session-control@ test: `vitest run --config vitest.config.ts`
+Exit status 1

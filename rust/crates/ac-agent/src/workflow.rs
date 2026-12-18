@@ -829,7 +829,23 @@ impl WorkflowRunner {
             let mut checkpoint_id = None;
             if stage.role.is_mutating() {
                 let cp_turn = format!("{}-{}", state.run_id, stage.id);
-                if let Ok(manifest) = checkpoint_store.create_snapshot(workspace_root, &cp_turn) {
+                // P2-03 lát 4: a workspace without LOCAL_FS is snapshotted through WorkspaceFs.
+                let snapshot = if backend
+                    .capabilities()
+                    .contains(ac_backend::Capabilities::LOCAL_FS)
+                {
+                    checkpoint_store.create_snapshot(workspace_root, &cp_turn)
+                } else {
+                    let ws_ref = ac_backend::WorkspaceRef::new(
+                        state.run_id.clone(),
+                        workspace_root.to_path_buf(),
+                    );
+                    let fs = backend.workspace_fs(&ws_ref);
+                    checkpoint_store
+                        .create_snapshot_fs(fs.as_ref(), &cp_turn)
+                        .await
+                };
+                if let Ok(manifest) = snapshot {
                     checkpoint_id = Some(manifest.checkpoint_id);
                 }
             }

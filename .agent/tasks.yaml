@@ -1,0 +1,2293 @@
+# Backlog — AndroidCode Runtime 4 Tầng (v1.1 — chốt cho Đợt 0–1)
+# Status values: TODO | IN_PROGRESS | DONE | BLOCKED | NEEDS_DEVICE | DROPPED
+
+tasks:
+  # ==================== CHỐT 5 ĐIỂM — ƯU TIÊN TRƯỚC MỌI TASK ====================
+  - id: HG0-01
+    type: feature
+    severity: S0
+    root_cause: null
+    title: "Đổi applicationId bản sideload = dev.androidcode.app.sideload (giữ namespace), gỡ hardcode toàn repo"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "DECISIONS.md D-004, D-005 #1"
+      - "Kế hoạch 2.2, 3.3"
+    dod:
+      - "sideload flavor dùng applicationId = dev.androidcode.app.sideload; play giữ dev.androidcode.app; giữ nguyên android.namespace"
+      - "Grep toàn repo dev.androidcode.app và /data/data/ -> thay bằng packageName / BuildConfig.APPLICATION_ID / context.filesDir / inject"
+      - "G-FULL + check-play-compliance PASS (kèm kiểm tra sideloadRelease không chứa libproot*)"
+    evidence:
+      - ".agent/evidence/HG-1/device-info.log"
+      - ".agent/evidence/HG0-01/grep-before.log"
+      - ".agent/evidence/HG0-01/grep-after.log"
+      - ".agent/evidence/HG0-01/cargo-clippy-cored.log"
+      - ".agent/evidence/HG0-01/gradle-gfull.log"
+      - ".agent/evidence/HG0-01/apk-badging.log"
+      - ".agent/evidence/HG0-01/verify-16kb.log"
+      - ".agent/evidence/HG0-01/check-play-compliance.log"
+    commits:
+      - "ee4c9a35"
+    flags: []
+
+  - id: BUG-WV
+    type: bug
+    severity: S1
+    root_cause: "1) instantPreviewBridge.ts passed tailwindAssetUrl='./preview-engine/tailwindcss-browser.js' which 404s on PreviewHost (not served from PreviewHost); 2) css-plugin.ts and engine.ts emitted literal @import 'tailwindcss' inside <style>, causing Chromium's HTML preload scanner to issue GET /tailwindcss (HTTP 404) even though @tailwindcss/browser auto-prepends it; 3) PreviewHost returned 404 on WebView's automatic /favicon.ico request and real dual-WebView acceptance had not been wired."
+    title: "Nghiệm thu P1-13 chưa kiểm chứng WebView thật của app (Main WebView WebViewAssetLoader + Preview WebView 127.0.0.1 + chặn ws_bridge)"
+    phase: 1
+    depends: [HG0-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "DECISIONS.md D-004 C.1, D-005 #2, #5 (mục 2B)"
+      - "Thiết kế 1.4, 1.8, 1.10"
+    dod:
+      - "Làm đủ 6 bước mục 2B: before.log FAIL -> root_cause -> sửa tối thiểu -> regression test PASS -> G-FULL after.log -> grep mẫu tương tự"
+      - "Chạy instrumentation test WebView thật trên CẢ emulator-5554 VÀ RF8M718CK6F"
+      - "esbuild.wasm tải qua WebViewAssetLoader (MIME application/wasm + ArrayBuffer fallback)"
+      - "importmap + shim có nonce, 0 lỗi CSP; /npm/* và /__ac/events trên preview-port + cookie token đúng"
+      - "Preview WebView gọi fetch/WebSocket sang cổng ws_bridge bị từ chối (403/blocked) có log chứng minh"
+      - "cold <= 2s, warm <= 1s, window.__AC_REACT_COUNT === 1, 0 lỗi CSP/runtime"
+    evidence:
+      - ".agent/evidence/BUG-WV/before.log"
+      - ".agent/evidence/BUG-WV/before-logcat.log"
+      - ".agent/evidence/BUG-WV/after.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-sideload.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-play.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-sideload.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-play.log"
+      - ".agent/evidence/BUG-WV/preview-engine-vitest.log"
+      - ".agent/evidence/BUG-WV/test-daemon.log"
+      - ".agent/evidence/BUG-WV/verify-16kb.log"
+      - ".agent/evidence/BUG-WV/check-play-compliance.log"
+      - ".agent/evidence/BUG-WV/check-anti-fake.log"
+    commits:
+      - "5a4bdb5c"
+    flags: []
+
+  - id: BUG-5
+    type: bug
+    severity: S3
+    root_cause: "Harness test live P2-04 (rust/crates/ac-backend/tests/p2_04_support/mod.rs) tao moi ket noi bang `docker exec -i nc`; teardown chi abort relay, kill_on_drop chi giet `docker exec` phia host nen tien trinh `nc` trong container song tiep va giu sshd-session. Dau hieu: moi lan chay p2_04_port_forward_tests them 2 nc (15->17) va 1 sshd-session (18->19). Day la loi ha tang test, khong phai ma san pham (ssh/session.rs disconnect() dung)."
+    title: "Harness P2-04 de lai tien trinh nc/sshd-session mo coi trong container sshd test"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+    dod:
+      - "Tai hien: chay p2_04_port_forward_tests 1 lan lam tang nc va sshd-session (repro-before/repro-after)"
+      - "Sua toi thieu o stop_sshd (pkill nc theo cong), khong doi ma san pham, khong them allow"
+      - "Sau sua: chay 2 lan khong tang nc (17->17->16); cargo test --workspace 704 pass / 0 fail / 1 ignored; sau do nc=0, sshd-session=0"
+    evidence:
+      - ".agent/evidence/BUG-5/after-cleanup.txt"
+      - ".agent/evidence/BUG-5/before-leak-count.txt"
+      - ".agent/evidence/BUG-5/fix-after-run-1.txt"
+      - ".agent/evidence/BUG-5/fix-after-run-2.txt"
+      - ".agent/evidence/BUG-5/fix-before.txt"
+      - ".agent/evidence/BUG-5/fix-run-1.exit"
+      - ".agent/evidence/BUG-5/fix-run-1.log"
+      - ".agent/evidence/BUG-5/fix-run-2.exit"
+      - ".agent/evidence/BUG-5/fix-run-2.log"
+      - ".agent/evidence/BUG-5/fmt-regressions.log"
+      - ".agent/evidence/BUG-5/remaining-procs.txt"
+      - ".agent/evidence/BUG-5/repro-after.txt"
+      - ".agent/evidence/BUG-5/repro-before.txt"
+      - ".agent/evidence/BUG-5/repro-run.exit"
+      - ".agent/evidence/BUG-5/repro-run.log"
+      - ".agent/evidence/BUG-5/ws-after-precise.txt"
+      - ".agent/evidence/BUG-5/ws-after-procs.txt"
+      - ".agent/evidence/BUG-5/ws-after.txt"
+      - ".agent/evidence/BUG-5/ws-before.txt"
+      - ".agent/evidence/BUG-5/ws-summary.txt"
+      - ".agent/evidence/BUG-5/ws-test.exit"
+      - ".agent/evidence/BUG-5/ws-test.log"
+    commits: ["acff9fbbeb9d094ca1f2372a15b8fd9bf2b596c2"]
+    flags: []
+      # Luu y: sau workspace run con 1 ket noi ESTABLISHED chua giai thich duoc (nc=0, sshd-session=0); co the la socket cua chinh lenh netstat/docker exec. Ghi DISCREPANCIES.
+
+  - id: FIX-1
+    type: fix
+    severity: S1
+    root_cause: "P1-05 thêm chú thích '// ALLOWLIST(runtime-4-tier): group (x) ...' cùng dòng với #[allow(clippy::disallowed_methods)] làm dòng vượt max_width=100, nên rustfmt muốn tách chú thích xuống dòng riêng (sẽ phá luật cùng-dòng của check-anti-fake); đồng thời code mới của P1-05/P1-12/P2-01 commit mà chưa chạy rustfmt. Kết quả: 13 file nhánh chạm có thêm drift so với e164df20 (vd. checkpoint.rs 3 -> 14 hunk). Việc này lọt qua vì G-FAST trước đó chỉ chạy fmt theo crate, mà crate nào cũng đã đỏ sẵn do B-02, nên mọi drift mới bị che."
+    title: "Hồi quy rustfmt trên các file nhánh runtime-4-tier đã chạm (phát hiện ở HANDOFF-BASELINE)"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luồng B), 7 (G-FAST #1)"
+      - "DECISIONS.md D-003, D-006"
+    dod:
+      - "before.log: scripts/check-fmt-regressions.ps1 FAIL trên HEAD be7c09da (13 file REGRESSED)"
+      - "after: check-fmt-regressions PASS; 20 file nhánh chạm 0 hunk; check-anti-fake 0 vi phạm (ALLOWLIST vẫn cùng dòng)"
+      - "clippy -D warnings ac-tools/ac-zcode-bridge PASS; test ac-tools/ac-zcode-bridge/ac-daemon PASS; ac-agent chỉ còn B-03/B-04 có sẵn"
+      - "G-FULL PASS; regression guard giữ lại trong G-FAST"
+    evidence:
+      - ".agent/evidence/FIX-1/before.log"
+      - ".agent/evidence/FIX-1/attribution.log"
+      - ".agent/evidence/FIX-1/regression-guard-after.log"
+      - ".agent/evidence/FIX-1/fmt-all-after.log"
+      - ".agent/evidence/FIX-1/check-anti-fake.log"
+      - ".agent/evidence/FIX-1/cargo-check-workspace.log"
+      - ".agent/evidence/FIX-1/after.log"
+      - ".agent/evidence/FIX-1/invariant-review.md"
+      - ".agent/evidence/FIX-1/gfull/"
+      - "scripts/check-fmt-regressions.ps1 (regression test, giữ trong G-FAST)"
+    commits:
+      - "21be4d68"
+    flags: []
+
+  - id: BUG-1
+    type: bug
+    severity: S2
+    root_cause: "P1-01 (e6cb351a) đặt #[allow(deprecated)] lên lời gọi macro assert_eq! tại rust/crates/ac-backend/tests/kiri_router_e2e_tests.rs:102; rustc bỏ qua attribute trên macro invocation nên sinh warning 'unused attribute allow' (và cảnh báo deprecated LocalKiri không thật sự bị chặn)."
+    title: "Warning 'unused attribute allow' + deprecated LocalKiri trong ac-backend test kiri_router_e2e_tests"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luồng D)"
+    dod:
+      - "before.log: cargo clippy -p ac-backend --tests -- -D warnings FAIL với 2 warning trên"
+      - "Sửa tối thiểu (đặt allow ở cấp item/let hợp lệ), không thêm #[allow(clippy::...)] mới"
+      - "after.log: clippy -p ac-backend --all-targets -D warnings PASS; test ac-backend PASS"
+    evidence:
+      - ".agent/evidence/FIX-1/cargo-check-workspace.log"
+      - ".agent/evidence/BUG-1/after-check-kiri-test.exit"
+      - ".agent/evidence/BUG-1/after-check-kiri-test.log"
+      - ".agent/evidence/BUG-1/after-clippy-keepgoing.exit"
+      - ".agent/evidence/BUG-1/after-clippy-keepgoing.log"
+      - ".agent/evidence/BUG-1/after-clippy-kiri-breakdown.txt"
+      - ".agent/evidence/BUG-1/after-test-kiri.exit"
+      - ".agent/evidence/BUG-1/after-test-kiri.log"
+      - ".agent/evidence/BUG-1/before-check-kiri-test.exit"
+      - ".agent/evidence/BUG-1/before-check-kiri-test.log"
+      - ".agent/evidence/BUG-1/before.exit"
+      - ".agent/evidence/BUG-1/before.log"
+      - ".agent/evidence/BUG-1/clippy-set-diff-ac-backend.txt"
+      - ".agent/evidence/BUG-1/fmt-regressions.log"
+    commits: ["26302aeaf8bc9a236a91421f5162d03d1fa94e4c"]
+    flags: ["DOD_PARTIAL"]
+      # DOD_PARTIAL: dong 1-2 dat (2 warning het, sua toi thieu, test 5/5). Dong 3 (clippy --all-targets -D warnings PASS) KHONG dat: con 30 loi expect_used co san trong chinh file nay (baseline B-03, khong phai BUG-1), xem clippy-set-diff-ac-backend.txt
+
+  - id: BUG-2
+    type: bug
+    severity: S1
+    root_cause: "ĐÃ XÁC NHẬN bằng before.log + red-unit.log. (1) e5b16e54 (bots, 2026-12-15, tổ tiên của e164df20) cho tool mcp__* đi đường connector (tools_dispatch.rs ~1885/2141/4487); classify_connector_tool_risk (ac-tools/src/connectors.rs:253) xếp tên không có từ khóa side-effect (vd mcp__math__calc_sum) vào mức không cần hỏi -> tool MCP chạy KHÔNG cần phê duyệt. Test production_features_tests.rs:537 kỳ vọng approvals=1, nhận 0. Có sẵn từ baseline P0-02 (B-04), không phải hồi quy của nhánh. (2) /permission full được lưu ở full_access_mode chứ không ở active_mode, nên evaluator connector không thấy chế độ full; sửa bằng cách chuyển 'full' vào evaluate_connector_policy khi full_access_mode && !permission_read_only. Sửa: sàn Write cho mcp__* (ac-tools/src/connectors.rs) + chuyển chế độ full (ac-agent/src/tools_dispatch.rs)."
+    title: "Tool MCP (dịch vụ ngoài) chạy không qua phê duyệt — mcp_live_discovery_schema_injection_execution_and_health_diagnostics FAIL (B-04)"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DISCREPANCIES.md B-04"
+    dod:
+      - "before.log: cargo test -p ac-agent --test production_features_tests mcp_live_discovery FAIL (left 0, right 1)"
+      - "Sửa tối thiểu: tool mcp__* mặc định cần phê duyệt (không hạ mức ConnectorRisk của connector có sẵn); không sửa test"
+      - "after.log: test trên PASS; cargo test -p ac-agent + ac-tools PASS; G-FULL; grep mẫu tương tự"
+    evidence:
+      - ".agent/evidence/P2-02/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-2/before.log"
+      - ".agent/evidence/BUG-2/red-unit.log"
+      - ".agent/evidence/BUG-2/green-unit.log"
+      - ".agent/evidence/BUG-2/after.log"
+      - ".agent/evidence/BUG-2/after-permission-full.log"
+      - ".agent/evidence/BUG-2/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-2/gfull-summary.txt"
+      - ".agent/evidence/BUG-2/invariant-review.md"
+      - ".agent/evidence/BUG-2/fix.diff"
+    commits: ["ad0343848bd9e831bd191c89ceeb73d59cd63ce9"]
+    flags: []
+
+  - id: BUG-3
+    type: bug
+    severity: S0
+    root_cause: "ĐÃ XÁC NHẬN bằng red-backend.log + red-agent.log (Docker openssh-server thật). Vi phạm I-5 trên workspace SSH (RemoteSshBackend, không có Capabilities::LOCAL_FS): (1) RemoteSshBackend::read_file/write_file (ac-backend/src/backends.rs ~831) gọi read_local_file_slice/write_local_file_atomic -> đọc/ghi Ổ ĐĨA CỤC BỘ theo đường dẫn canonical local; test backend panicked tại bug_3_remote_rw_tests.rs:104 (read_file trả nội dung LOCAL-DISK-CONTENT). (2) ToolDispatcher read_file/write_file (ac-agent/src/tools_dispatch.rs) luôn resolve qua jail của thư mục placeholder cục bộ rồi dùng fs cục bộ, bỏ qua ExecutionBackend::workspace_fs -> agent đọc file local thay vì file remote; test agent panicked tại bug_3_remote_read_write_tool_tests.rs:153. (3) Daemon FileRead/FileWrite (ac-daemon/src/handlers.rs) cũng phục vụ từ ổ đĩa placeholder. Có sẵn từ trước P2-02 (đường I/O legacy), phát hiện khi chuẩn bị P2-03 (luồng D). Sửa: legacy read_file/write_file của RemoteSshBackend fail-closed UnsupportedOnRemoteWorkspace; tool read_file/write_file + daemon FileRead/FileWrite đi qua WorkspaceFs (SftpFs) khi thiếu LOCAL_FS, đường dẫn qua WsPath::parse (I-6); FileSlice::from_bytes dùng chung để sha256/total_lines giống hệt bản local; kiểm tra quan sát-trước-ghi băm file REMOTE."
+    title: "Workspace SSH: read_file/write_file (backend legacy, tool agent, daemon) chạm ổ đĩa cục bộ thay vì SFTP — vi phạm I-5"
+    phase: 2
+    depends: [P2-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 1 (I-5, I-6), 2B (S0)"
+      - "Thiết kế 0.2, 0.3 (WorkspaceFs)"
+    dod:
+      - "before.log: 2 test tích hợp Docker sshd FAIL (backend đọc ổ cục bộ; tool agent đọc file local)"
+      - "Sửa tối thiểu, không đổi chữ ký trait ExecutionBackend (I-9); không sửa test cũ"
+      - "after.log: 2 test PASS; cargo test --workspace PASS; G-FULL; tập lỗi clippy workspace trùng baseline P2-02"
+    evidence:
+      - ".agent/evidence/BUG-3/before.log"
+      - ".agent/evidence/BUG-3/red-backend.log"
+      - ".agent/evidence/BUG-3/red-agent.log"
+      - ".agent/evidence/BUG-3/green-backend.log"
+      - ".agent/evidence/BUG-3/green-agent.log"
+      - ".agent/evidence/BUG-3/after.log"
+      - ".agent/evidence/BUG-3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-3/clippy-set-diff-r2.txt"
+      - ".agent/evidence/BUG-3/gfull-secret-scan-refined.log"
+      - ".agent/evidence/BUG-3/gfull-summary.txt"
+      - ".agent/evidence/BUG-3/invariant-review.md"
+      - ".agent/evidence/BUG-3/fix.diff"
+    commits: ["fb99d380c6b6d4a0b2b7391d6b83117d91bfc9d6"]
+    flags: []
+
+  - id: BUG-4
+    type: bug
+    severity: S0
+    root_cause: "XÁC NHẬN bằng before.log (0/3, exit 101) trên Docker sshd :22229: shell_exec (ac-agent/src/tools_dispatch.rs ~5170) chọn tiến trình và cwd theo MÁY CỤC BỘ, không theo backend: (1) run_in_background gọi JobRegistry::spawn_background (ac-tools/src/jobs.rs:197, Command::new sh/cmd) -> trên workspace SSH (không LOCAL_FS) chạy tiến trình CỤC BỘ trong thư mục placeholder (I-5); (2) workdir đi qua resolve_path_from_cwd + is_dir() trên ổ đĩa cục bộ, còn RemoteSshBackend::exec_command luôn cd remote_workspace_root (bỏ qua spec.cwd) -> workdir remote vô hiệu; (3) shell chọn bằng cfg!(windows) -> host Windows gửi cmd /C sang host Linux. Phát hiện khi chuẩn bị P2-03 lát 2 (jobs.rs)."
+    title: "Workspace SSH: shell_exec chạy nền / workdir / shell chạm máy cục bộ thay vì host remote — vi phạm I-5"
+    phase: 2
+    depends: [P2-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 1 (I-5, I-6), 2B (S0)"
+      - "Thiết kế 0.2, 0.3 (ExecutionBackend::spawn, WorkspaceFs)"
+    dod:
+      - "before.log: test tích hợp Docker sshd FAIL (tiến trình nền chạy cục bộ / workdir kiểm trên ổ cục bộ)"
+      - "Sửa tối thiểu, không đổi chữ ký trait ExecutionBackend (I-9); không sửa test cũ"
+      - "after.log: test PASS; cargo test --workspace PASS; G-FULL; tập lỗi clippy workspace trùng baseline"
+    fix: "Remote (không LOCAL_FS): run_in_background -> UnsupportedOnRemoteWorkspace; workdir -> WsPath + WorkspaceFs::stat + cd trong shell remote; shell chọn theo nơi chạy (shell_invocation) -> remote luôn sh -c (cả hook/verify); fast-fail WsPath cho workdir trước phê duyệt."
+    evidence:
+      - ".agent/evidence/BUG-4/before.log"
+      - ".agent/evidence/BUG-4/after.log"
+      - ".agent/evidence/BUG-4/gfast-ac-agent-tests.log"
+      - ".agent/evidence/BUG-4/gfast-fmt-regressions.log"
+      - ".agent/evidence/BUG-4/gfull-summary-raw.txt"
+      - ".agent/evidence/BUG-4/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/BUG-4/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/BUG-4/gfull-secret-scan.log"
+      - ".agent/evidence/BUG-4/invariant-scope-checks.log"
+      - ".agent/evidence/BUG-4/invariant-review.md"
+    commits: ["3ff47356c3678112208121200461498ee64985ae"]
+    flags: []
+
+  # ==================== ĐỢT 0 — Spike & nền kiểm chứng ====================
+  - id: P0-01
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Đối chiếu 2 tài liệu ↔ code: ExecutionBackend, flavor, ac-tools FS/Command, useLegacyPackaging, manifest"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Kế hoạch 1.2, 2.2, 3.2"
+      - "Thiết kế 0.2, 0.3"
+    dod:
+      - "Đọc trực tiếp ac-backend/src/lib.rs, router.rs, backends.rs, local_pack.rs, pack_installer.rs, ac-tools/src/*, build.gradle.kts, AndroidManifest.xml"
+      - "Ghi mọi sai lệch/chưa xác minh vào .agent/DISCREPANCIES.md kèm file:line thật"
+      - "Lưu log kiểm chứng vào .agent/evidence/P0-01/"
+    evidence:
+      - ".agent/evidence/P0-01/audit.log"
+    commits:
+      - "2ce3e2e8"
+    flags: []
+
+  - id: P0-02
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Xác minh lệnh build/test/lint thật → COMMANDS.md; build baseline cả 2 flavor; ghi lỗi có sẵn"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt mục 7 (G-FAST, G-FULL)"
+      - "Kế hoạch 1.2"
+    dod:
+      - "Chạy và xác minh các lệnh cargo fmt/clippy/test, cargo ndk arm64-v8a & x86_64, web-ui build/test, gradle assembleSideloadDebug & assemblePlayDebug, testDebugUnitTest, verify-16kb.ps1"
+      - "Ghi toàn bộ lệnh thật đã xác minh vào .agent/COMMANDS.md"
+      - "Ghi lỗi có sẵn (nếu có) vào .agent/DISCREPANCIES.md không sửa lẫn"
+      - "Lưu log baseline vào .agent/evidence/P0-02/"
+    evidence:
+      - ".agent/evidence/P0-02/cargo-fmt.log"
+      - ".agent/evidence/P0-02/cargo-clippy-lib.log"
+      - ".agent/evidence/P0-02/cargo-test-all.log"
+      - ".agent/evidence/P0-02/cargo-ndk-jni.log"
+      - ".agent/evidence/P0-02/cargo-ndk-pty.log"
+      - ".agent/evidence/P0-02/verify-16kb.log"
+      - ".agent/evidence/P0-02/webui-install.log"
+      - ".agent/evidence/P0-02/webui-build.log"
+      - ".agent/evidence/P0-02/webui-typecheck.log"
+      - ".agent/evidence/P0-02/gradle-baseline.log"
+    commits:
+      - "d7e1de87"
+    flags: []
+
+  - id: P0-03
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Script scripts/check-play-compliance.ps1 + script quét grep luật mục 2.4 & secret"
+    phase: 0
+    depends: [P0-02]
+    gate: null
+    status: DONE
+    attempts: 2
+    doc_refs:
+      - "Prompt mục 1 (I-1, I-2, I-4), mục 2.4, mục 7"
+      - "Kế hoạch 2.2"
+    dod:
+      - "scripts/check-play-compliance.ps1 giải nén APK play, xác minh không chứa libproot*/libtalloc.so, không quyền/queries com.termux, LOCAL_PACKS_ENABLED=false"
+      - "Script quét grep chống fake-completion (todo!/unimplemented!/panic not implemented, #[ignore]/.skip mới, #[allow(clippy mới, secret pattern)"
+      - "Chạy thử test âm (fixture vi phạm phải FAIL) và test dương trên APK play baseline (PASS)"
+    evidence:
+      - ".agent/evidence/P0-03/neg-play-compliance.log"
+      - ".agent/evidence/P0-03/neg-anti-fake.log"
+      - ".agent/evidence/P0-03/pos-play-compliance.log"
+      - ".agent/evidence/P0-03/pos-anti-fake.log"
+      - ".agent/evidence/P0-03/play-native-libs.txt"
+      - ".agent/evidence/P0-03/play-manifest-xmltree.txt"
+    commits:
+      - "d393ae36"
+    flags: []
+
+  - id: P0-04
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Build libproot.so/libproot-loader.so/libtalloc.so 16KB (arm64-v8a, x86_64) + scripts/spike/proot-smoke.ps1"
+    phase: 0
+    depends: [P0-02]
+    gate: HG-1
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Kế hoạch 3.1, 3.2, 4.3.1, Đợt 0"
+      - "Thiết kế 3.1, Phụ lục C.1, C.2"
+    dod:
+      - "Build hoặc chuẩn bị script build + verify-16kb PASS cho libproot.so, libproot-loader.so, libtalloc.so (arm64-v8a, x86_64)"
+      - "Smoke test --version + Debian apt/node/pnpm install (--link2symlink vs copy) qua scripts/spike/proot-smoke.ps1"
+      - "Kết quả trên máy Android 17 thật & máy 16KB thật (NEEDS_DEVICE nếu chưa có máy thật kết nối)"
+    evidence:
+      - "scripts/spike/proot-smoke.ps1"
+      - "docs/spike/README-HG1.md"
+      - "android/app/src/androidTestSideload/java/dev/androidcode/app/spike/S10ProotPhantomSpikeTest.kt"
+      - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-instrument.log"
+      - ".agent/evidence/P0-04/SCV41_api31_arm64_4kb/p004-logcat.log"
+      - ".agent/evidence/C2/REPORT.md"
+      - ".agent/evidence/C2/FULL-LOGS-SHA256.txt"
+      - "docs/spike/REPORT-dot0.md"
+    commits:
+      - "3d94fbc3"
+      - "ed47d8f1"
+    flags: [EMULATOR_ACCEPTED]
+    notes: "D-031 (C2, C5): DONE kem co EMULATOR_ACCEPTED. libproot + guest bionic 16KB chay tren AVD API 37 16KB; workload 4KB API 37 + Galaxy S10 PASS; loi tren AVD 16KB do rootfs Debian x86_64 can 4KB (rootfs arm64 that can 64KB). Evidence C2 tren nhanh swarm/c2 DA GOP vao runtime-4-tier (merge ed47d8f1). Rui ro: arm64 tren may 16KB that chua duoc thu (ghi vao FINAL_REPORT.md)."
+
+  - id: P0-05
+    type: feature
+    severity: null
+    root_cause: null
+    title: "PoC russh → sshd trong VM AVF qua port forwarding từ app không quyền hệ thống"
+    phase: 0
+    depends: [P0-02]
+    gate: HG-1
+    status: DROPPED
+    attempts: 1
+    doc_refs:
+      - "Kế hoạch 4.3.2, Đợt 0"
+      - "Thiết kế 3.2, Phụ lục C.4"
+    dod:
+      - "Chuẩn bị PoC russh + scripts/spike/avf-poc.ps1 & hướng dẫn test trên Pixel Android 16/17 có Linux Terminal"
+      - "Kiểm chứng kết nối 127.0.0.1:2222 không quyền hệ thống + docker run --rm hello-world trong VM"
+      - "NEEDS_DEVICE cho phần chạy máy thật Pixel AVF"
+    evidence:
+      - "scripts/spike/avf-poc.ps1"
+      - "docs/spike/README-HG1.md"
+    commits: []
+    flags: []
+    notes: "DROPPED theo D-031 (C1/C6): hoan v1 - Tang 3 SSH thay the. Khong chay PoC AVF."
+
+  - id: P0-06
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Script đếm process đỉnh (pnpm --child-concurrency=2 + vite dev) & benchmark PRoot / Termux / AVF"
+    phase: 0
+    depends: [P0-04]
+    gate: HG-1
+    status: NEEDS_DEVICE
+    attempts: 1
+    doc_refs:
+      - "Kế hoạch 3.1, 5.1, Đợt 0"
+      - "Thiết kế 0.6, 3.1"
+    dod:
+      - "scripts/spike/bench-process.ps1 đo số process đỉnh /proc/*/stat và thời gian pnpm install trên cùng 1 repo"
+      - "Chạy đo thật (emulator + NEEDS_DEVICE trên máy thật 4GB Android 12 & Pixel AVF)"
+    evidence:
+      - "scripts/spike/bench-process.ps1"
+      - "docs/spike/README-HG1.md"
+      - ".agent/evidence/P0-06/device-config-before.log"
+      - ".agent/evidence/P0-06/device-config-unlimited.log"
+      - ".agent/evidence/P0-06/device-config-restored.log"
+      - ".agent/evidence/P0-06/s10-phantom-settings.log"
+      - ".agent/evidence/P0-06/s10-default/p006-instrument.log"
+      - ".agent/evidence/P0-06/s10-default/p006-logcat.log"
+      - ".agent/evidence/P0-06/s10-default/p006-highlights.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-instrument.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-logcat.log"
+      - ".agent/evidence/P0-06/s10-unlimited/p006-highlights.log"
+    commits:
+      - "3d94fbc3"
+    flags: []
+
+  - id: P0-07
+    type: feature
+    severity: null
+    root_cause: null
+    title: "PoC esbuild-wasm trong WebView qua WebViewAssetLoader (MIME + ArrayBuffer fallback) + esm.sh ?external => 1 React"
+    phase: 0
+    depends: [P0-02]
+    gate: null
+    status: DONE
+    attempts: 2
+    doc_refs:
+      - "Kế hoạch 4.1, Đợt 0"
+      - "Thiết kế 1.4, 1.5, 1.10"
+    dod:
+      - "PoC chứng minh esbuild-wasm khởi tạo thành công qua WebViewAssetLoader với MIME application/wasm và ArrayBuffer fallback"
+      - "Importmap với ?external=react,react-dom chứng minh window.__AC_REACT_COUNT === 1 không invalid hook call"
+      - "Lưu log + kết quả chạy thật trên emulator-5554 vào .agent/evidence/P0-07/"
+    evidence:
+      - ".agent/evidence/P0-07/npm-install.log"
+      - ".agent/evidence/P0-07/poc-run.log"
+      - ".agent/evidence/P0-07/kotlin-wasm-mime-test.log"
+      - ".agent/evidence/P0-07/check-anti-fake.log"
+      - ".agent/evidence/P0-07/check-play-compliance.log"
+    commits:
+      - "3ef21007"
+    flags: []
+
+  - id: P0-08
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Báo cáo docs/spike/REPORT-dot0.md (số thật, Go/No-go đề xuất), cập nhật tài liệu lên v1.2 bản nháp"
+    phase: 0
+    depends: [P0-04, P0-05, P0-06, P0-07]
+    gate: HG-2
+    status: DONE
+    attempts: 0
+    doc_refs:
+      - "Kế hoạch Đợt 0, mục 5.1, mục 8"
+    dod:
+      - "Tạo docs/spike/REPORT-dot0.md tổng hợp số đo thật + đề xuất Go/No-go cho T2A, T2B, Docker-in-VM"
+      - "Cập nhật bản nháp v1.2 nếu đủ dữ liệu từ HG-1; dừng ở HG-2 chờ con người chốt Go/No-go"
+    evidence:
+      - "docs/spike/REPORT-dot0.md"
+      - ".agent/evidence/C2/REPORT.md"
+      - ".agent/evidence/C2/FULL-LOGS-SHA256.txt"
+    commits:
+      - "ed47d8f1"
+    flags: [EMULATOR_ACCEPTED]
+    notes: "D-031 (C2): con nguoi chot PHUONG AN 1 = T2A GO co dieu kien (co EMULATOR_ACCEPTED), thay ket luan NO-GO tam thoi trong REPORT-dot0.md. HG-2 da chot. P0-05 DROPPED (D-031) nen khong con la dieu kien. Evidence C2 da gop (ed47d8f1)."
+
+  # ==================== ĐỢT 1 — Nền tảng + Tầng 0 (không chờ HG-2) ====================
+  - id: P1-01
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Mở rộng ExecutionBackend (capabilities, status, spawn, workspace_fs, expose_port) + adapter giữ hàm cũ (I-9)"
+    phase: 1
+    depends: [P0-01, P0-02, P0-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.2, 0.3"
+      - "Kế hoạch 1.2, 8"
+    dod:
+      - "Thêm BackendKind (Instant, ProotLinux, CloudSandbox, #[deprecated] LocalKiri), Capabilities bitflags, BackendStatus, BackendErrorCode, SpawnRequest, ProcessHandle"
+      - "Mở rộng ExecutionBackend với default/adapter giữ nguyên 5 hàm cũ không gãy 18 crate (I-9)"
+      - "BackendKind::LocalKiri status() trả Unavailable và router không bao giờ chọn (I-10)"
+      - "Unit tests cho mọi biến thể mới và tương thích ngược"
+    evidence:
+      - ".agent/evidence/P1-01/red-test.log"
+      - ".agent/evidence/P1-01/cargo-fmt.log"
+      - ".agent/evidence/P1-01/cargo-clippy.log"
+      - ".agent/evidence/P1-01/cargo-test-ac-backend.log"
+      - ".agent/evidence/P1-01/cargo-test-ac-daemon-kiri.log"
+      - ".agent/evidence/P1-01/cargo-check-workspace.log"
+      - ".agent/evidence/P1-01/check-anti-fake.log"
+      - ".agent/evidence/P1-01/cargo-ndk.log"
+      - ".agent/evidence/P1-01/verify-16kb.log"
+      - ".agent/evidence/P1-01/gradle-gfull.log"
+      - ".agent/evidence/P1-01/check-play-compliance.log"
+      - ".agent/evidence/P1-01/invariant-review.md"
+    commits:
+      - "e6cb351a"
+    flags:
+      - "TEST_CHANGED"
+
+  - id: P1-02
+    type: feature
+    severity: null
+    root_cause: null
+    title: "WorkspaceFs + LocalFs + WsPath (search_text bằng grep-searcher+ignore, git_exec, write_atomic)"
+    phase: 1
+    depends: [P1-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.3"
+      - "Kế hoạch 4.5"
+    dod:
+      - "WsPath từ chối .. thoát gốc, đường dẫn tuyệt đối, symlink thoát ra ngoài (I-6)"
+      - "LocalFs implement đủ read, write_atomic, list, stat, remove, rename, watch, search_text (grep-searcher+ignore), git_exec"
+      - "Unit test path traversal, symlink escape, write_atomic, search_text, git_exec đều PASS"
+    evidence:
+      - ".agent/evidence/P1-02/cargo-fmt.log"
+      - ".agent/evidence/P1-02/cargo-clippy.log"
+      - ".agent/evidence/P1-02/cargo-test.log"
+      - ".agent/evidence/P1-02/check-anti-fake.log"
+      - ".agent/evidence/P1-02/cargo-ndk.log"
+      - ".agent/evidence/P1-02/verify-16kb.log"
+      - ".agent/evidence/P1-02/gradle-gfull.log"
+      - ".agent/evidence/P1-02/check-play-compliance.log"
+      - ".agent/evidence/P1-02/invariant-review.md"
+    commits:
+      - "3dbc8dee"
+    flags: []
+
+  - id: P1-03
+    type: feature
+    severity: null
+    root_cause: null
+    title: "ProjectDetector theo bảng 0.4 + fixture cho từng ProjectKind + monorepo"
+    phase: 1
+    depends: [P1-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.4"
+      - "Kế hoạch 4.1"
+    dod:
+      - "Phân loại đủ 13 ProjectKind theo bảng 0.4 đọc qua WorkspaceFs + cache .androidcode/detect.json vô hiệu theo hash"
+      - "Hỗ trợ monorepo (trả danh sách theo thư mục con, chọn theo thư mục lệnh)"
+      - "Unit test + fixture cho từng ProjectKind và 1 fixture monorepo"
+    evidence:
+      - ".agent/evidence/P1-03/red-test.log"
+      - ".agent/evidence/P1-03/cargo-fmt.log"
+      - ".agent/evidence/P1-03/cargo-clippy.log"
+      - ".agent/evidence/P1-03/cargo-test.log"
+      - ".agent/evidence/P1-03/check-anti-fake.log"
+      - ".agent/evidence/P1-03/cargo-ndk.log"
+      - ".agent/evidence/P1-03/verify-16kb.log"
+      - ".agent/evidence/P1-03/gradle-gfull.log"
+      - ".agent/evidence/P1-03/check-play-compliance.log"
+      - ".agent/evidence/P1-03/invariant-review.md"
+    commits:
+      - "a09661a7"
+    flags: []
+
+  - id: P1-04
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Router theo thuật toán 0.5 + .androidcode/runtime.toml + compat.json"
+    phase: 1
+    depends: [P1-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.5"
+      - "Kế hoạch 2.1, 2.2"
+    dod:
+      - "Parse/load .androidcode/runtime.toml và .androidcode/compat.json"
+      - "route(ws, intent) tôn trọng flavor (Play chỉ chọn PLAY_ALLOWED), required_caps, override backend, NeedsSetup Suggest, loại bỏ LocalKiri"
+      - "Unit test đủ nhánh Play vs Sideload, override, NeedsSetup, LocalKiri never selected"
+    evidence:
+      - ".agent/evidence/P1-04/red-test.log"
+      - ".agent/evidence/P1-04/cargo-fmt.log"
+      - ".agent/evidence/P1-04/cargo-clippy.log"
+      - ".agent/evidence/P1-04/cargo-test.log"
+      - ".agent/evidence/P1-04/cargo-check-workspace.log"
+      - ".agent/evidence/P1-04/check-anti-fake.log"
+      - ".agent/evidence/P1-04/cargo-ndk.log"
+      - ".agent/evidence/P1-04/verify-16kb.log"
+      - ".agent/evidence/P1-04/gradle-gfull.log"
+      - ".agent/evidence/P1-04/check-play-compliance.log"
+      - ".agent/evidence/P1-04/invariant-review.md"
+    commits:
+      - "225518dd"
+    flags: []
+
+  - id: P1-05
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Cờ remote_safe cho tool ac-tools, UnsupportedOnRemoteWorkspace, lint clippy::disallowed_methods + allowlist nhóm (b)"
+    phase: 1
+    depends: [P1-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.2, 0.3, 0.7"
+    dod:
+      - "Mọi tool đăng ký khai báo remote_safe: bool; khi backend không có LOCAL_FS, tool remote_safe=false bị ẩn khỏi Agent và trả UnsupportedOnRemoteWorkspace nếu gọi tay"
+      - "Cấu hình clippy::disallowed_methods trong ac-tools (chặn std::fs/tokio::fs/Command::new mới ngoài allowlist nhóm (b) có ghi chú rõ)"
+      - "Unit test kiểm chứng ẩn tool & mã lỗi UnsupportedOnRemoteWorkspace"
+    evidence:
+      - ".agent/evidence/P1-05/red-test.log"
+      - ".agent/evidence/P1-05/neg-clippy-disallowed.log"
+      - ".agent/evidence/P1-05/rustfmt-new-tests.log"
+      - ".agent/evidence/P1-05/cargo-clippy-tools.log"
+      - ".agent/evidence/P1-05/cargo-test-tools.log"
+      - ".agent/evidence/P1-05/cargo-test-agent.log"
+      - ".agent/evidence/P1-05/cargo-check-workspace.log"
+      - ".agent/evidence/P1-05/check-anti-fake.log"
+      - ".agent/evidence/P1-05/invariant-review.md"
+    commits:
+      - "cd28c203"
+    flags: []
+
+  - id: P1-06
+    type: feature
+    severity: null
+    root_cause: null
+    title: "ProcessSupervisor (cây tiến trình, đếm, PSS, killed_externally, services.toml) + EventBus schema v1"
+    phase: 1
+    depends: [P1-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.6, 0.7"
+      - "Kế hoạch 3.1, 4.3.1"
+    dod:
+      - "ProcessSupervisor theo dõi cây tiến trình/ProcTag, đếm process UID (ngưỡng cảnh báo 20 / chặn 28), đọc PSS, phát hiện SIGKILL từ ngoài (killed_externally), parser + restart backoff cho services.toml"
+      - "EventBus schema v1 đủ các loại sự kiện, gộp trùng 2 giây theo message+file+line, giới hạn 20 sự kiện / 15 dòng stack / 4KB terminal (che secrets)"
+      - "Unit tests đầy đủ cho đếm process, deduplication, secret redaction, services.toml backoff"
+    evidence:
+      - ".agent/evidence/P1-06/red-test.log"
+      - ".agent/evidence/P1-06/rustfmt.log"
+      - ".agent/evidence/P1-06/cargo-clippy.log"
+      - ".agent/evidence/P1-06/cargo-test-p1-06.log"
+      - ".agent/evidence/P1-06/cargo-check-workspace.log"
+      - ".agent/evidence/P1-06/check-anti-fake.log"
+      - ".agent/evidence/P1-06/invariant-review.md"
+    commits:
+      - "7764cf15"
+    flags: []
+
+  - id: P1-07
+    type: feature
+    severity: null
+    root_cause: null
+    title: "PreviewHost cổng riêng + EsmMirror (index.sqlite, SHA-256, LRU 500 MB, allowlist, offline ESM_NOT_CACHED, timeout/concurrency) + lock resolver"
+    phase: 1
+    depends: [P1-02, P1-06]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 1.2, 1.3, 1.5, 1.6, 1.8"
+      - "Kế hoạch 4.1"
+    dod:
+      - "PreviewHost bind cổng TCP riêng trên 127.0.0.1 phục vụ /, /bundle/*, /__ac/*, /npm/* (EsmMirror), /__ac/events"
+      - "EsmMirror lưu index.sqlite + blobs/ SHA-256 integrity verify trước khi trả, allowlist 3 CDN, rewrite import về /npm/, LRU 500MB, offline ESM_NOT_CACHED, timeout 15s / concurrency 6"
+      - "Lock resolver giải semver -> exact version vào preview-lock.json"
+      - "Integration tests: mock CDN, blob corrupt -> detect & redownload, offline cache hit/miss, host ngoài allowlist bị chặn"
+    evidence:
+      - ".agent/evidence/P1-07/red-test.log"
+      - ".agent/evidence/P1-07/rustfmt.log"
+      - ".agent/evidence/P1-07/cargo-clippy.log"
+      - ".agent/evidence/P1-07/cargo-test-p1-07.log"
+      - ".agent/evidence/P1-07/cargo-check-workspace.log"
+      - ".agent/evidence/P1-07/check-anti-fake.log"
+      - ".agent/evidence/P1-07/invariant-review.md"
+    commits:
+      - "09754dbe"
+    flags: []
+
+  - id: P1-08
+    type: feature
+    severity: null
+    root_cause: null
+    title: "preview-engine: Transformer + esbuild-wasm + plugins (vfs, bare-external, css, asset, env) + importmap (>= 2 CDN)"
+    phase: 1
+    depends: [P0-07, P1-07]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 1.2, 1.3, 1.4, 1.5"
+      - "Kế hoạch 4.1"
+    dod:
+      - "Package web-ui/packages/preview-engine với interface Transformer, bundler.worker (esbuild-wasm đóng trong assets/ + ArrayBuffer fallback), 6 plugins (vfs, bare-external, vue, css, asset, env)"
+      - "importmap.ts pin exact version từ preview-lock.json, shared singletons (?external=react,react-dom,vue), fallback >= 2 CDN"
+      - "Unit/integration test React + lucide-react chứng minh 1 bản React duy nhất"
+    evidence:
+      - ".agent/evidence/P1-08/pnpm-install.log"
+      - ".agent/evidence/P1-08/red-test.log"
+      - ".agent/evidence/P1-08/pnpm-link.log"
+      - ".agent/evidence/P1-08/typecheck.log"
+      - ".agent/evidence/P1-08/vitest.log"
+      - ".agent/evidence/P1-08/webui-build.log"
+      - ".agent/evidence/P1-08/check-anti-fake.log"
+      - ".agent/evidence/P1-08/invariant-review.md"
+    commits:
+      - "fc900eb6"
+    flags: []
+
+  - id: P1-09
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Vue 3 SFC + CSS Modules + Tailwind v3/v4"
+    phase: 1
+    depends: [P1-08]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 1.7"
+      - "Kế hoạch 4.1"
+    dod:
+      - "sfc.worker.ts chạy @vue/compiler-sfc (script setup, scoped style, lang=ts, map vue runtime-only)"
+      - "CSS Modules (local-css) + Tailwind v4 (@tailwindcss/browser trong assets/) + Tailwind v3 runtime + cảnh báo plugin/Sass"
+      - "Unit/integration tests cho fixture vue3-setup-pinia-router và react-tailwind-lucide"
+    evidence:
+      - ".agent/evidence/P1-09/red-test.log"
+      - ".agent/evidence/P1-09/typecheck.log"
+      - ".agent/evidence/P1-09/vitest.log"
+      - ".agent/evidence/P1-09/check-anti-fake.log"
+      - ".agent/evidence/P1-09/invariant-review.md"
+    commits:
+      - "b5c92eb9"
+    flags: []
+
+  - id: P1-10
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Shim lỗi/console + sourcemap + gộp trùng + giới hạn context → Agent"
+    phase: 1
+    depends: [P1-07, P1-08]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 0.7, 1.8"
+    dod:
+      - "ac-preview-shim.ts bắt error/unhandledrejection/console.error/warn gửi qua WS /__ac/events?token=..., nhận reload và CSS-only hot swap"
+      - "Map stacktrace qua sourcemap về file gốc src/..., gộp trùng 2s, giới hạn context đẩy về Agent"
+      - "Unit/integration test map đúng dòng gốc và gộp trùng"
+    evidence:
+      - ".agent/evidence/P1-10/red-test.log"
+      - ".agent/evidence/P1-10/typecheck.log"
+      - ".agent/evidence/P1-10/vitest.log"
+      - ".agent/evidence/P1-10/check-anti-fake.log"
+      - ".agent/evidence/P1-10/invariant-review.md"
+    commits:
+      - "a0797955"
+    flags: []
+
+  - id: P1-11
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Bảo mật preview: CSP + nonce, cookie token, kiểm Origin ở API/ws_bridge, WebView flags, network_security_config"
+    phase: 1
+    depends: [P1-07, P1-10]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 1.8"
+      - "Kế hoạch 4.1, 5.4"
+    dod:
+      - "CSP HTTP header đúng mẫu mục 1.8 kèm nonce mới mỗi lần tải trang cho importmap & shim; chế độ Chặn mạng rút connect-src"
+      - "Cookie HttpOnly; SameSite=Strict cho PreviewHost; ws_bridge & HTTP API của ac-daemon từ chối Origin preview và kiểm Bearer token"
+      - "Preview WebView tắt addJavascriptInterface, setAllowFileAccess, setAllowContentAccess, chặn điều hướng ngoài origin"
+      - "network_security_config.xml cho phép cleartext 127.0.0.1"
+      - "Tests bảo mật chứng minh WS sai token bị chặn và preview không gọi được API daemon"
+    evidence:
+      - ".agent/evidence/P1-11/red-test.log"
+      - ".agent/evidence/P1-11/cargo-clippy-bridge.log"
+      - ".agent/evidence/P1-11/cargo-clippy-daemon.log"
+      - ".agent/evidence/P1-11/cargo-test-bridge.log"
+      - ".agent/evidence/P1-11/cargo-test-daemon.log"
+      - ".agent/evidence/P1-11/gradle-unit-tests.log"
+      - ".agent/evidence/P1-11/check-anti-fake.log"
+      - ".agent/evidence/P1-11/invariant-review.md"
+    commits:
+      - "8cdbf9cb"
+    flags: []
+
+  - id: P1-12
+    type: feature
+    severity: null
+    root_cause: null
+    title: "UI: nút Run Live Preview, nhận diện Next/Nuxt → đề xuất; tool Agent preview, get_preview_errors, runtime_status"
+    phase: 1
+    depends: [P1-03, P1-04, P1-09, P1-11]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Thiết kế 5.1"
+      - "Kế hoạch Đợt 1"
+    dod:
+      - "Nút Run Live Preview trên chat & File Viewer gọi InstantWebPreviewEngine; dự án Next/Nuxt hiển thị đề xuất backend thay vì crash"
+      - "Tool Agent/Bots: preview(path?), get_preview_errors(since), runtime_status() hoạt động thật end-to-end"
+      - "Web-ui tests & Rust tests PASS"
+    evidence:
+      - ".agent/evidence/P1-12/red-test.log"
+      - ".agent/evidence/P1-12/cargo-clippy-tools.log"
+      - ".agent/evidence/P1-12/cargo-clippy-daemon.log"
+      - ".agent/evidence/P1-12/cargo-test-tools.log"
+      - ".agent/evidence/P1-12/cargo-test-agent.log"
+      - ".agent/evidence/P1-12/cargo-test-daemon.log"
+      - ".agent/evidence/P1-12/cargo-check-workspace.log"
+      - ".agent/evidence/P1-12/preview-engine-typecheck.log"
+      - ".agent/evidence/P1-12/preview-engine-vitest.log"
+      - ".agent/evidence/P1-12/webui-build.log"
+      - ".agent/evidence/P1-12/check-anti-fake.log"
+      - ".agent/evidence/P1-12/invariant-review.md"
+    commits:
+      - "a2c20f8b"
+    flags: []
+
+  - id: P1-13
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Nghiệm thu Đợt 1 (fixture tests/fixtures/t0/*, <=2s/<=1s, offline, 1 React, REAL_CRASH_LINES=0, cả 2 flavor)"
+    phase: 1
+    depends: [P1-12]
+    gate: HG-1
+    status: DONE
+    attempts: 2
+    doc_refs:
+      - "Kế hoạch Đợt 1"
+      - "Thiết kế 1.10"
+      - "DECISIONS.md D-004 C.2"
+    dod:
+      - "6 fixture trong tests/fixtures/t0/ (react-tailwind-lucide, vue3-setup-pinia-router, react-router-zustand-recharts, preact-ts, static-site, nextjs-app)"
+      - "Chạy kiểm chứng trên emulator-5554 và Samsung Galaxy S10 RF8M718CK6F (cả sideload và play): <=2s/<=1s, window.__AC_REACT_COUNT===1, offline cache, blob corrupt -> redownload, REAL_CRASH_LINES=0"
+      - "Chứng minh trên WebView thật của app qua BUG-WV trên cả emulator-5554 và RF8M718CK6F"
+    evidence:
+      - "scripts/spike/p1-13-device-acceptance.ps1"
+      - "scripts/spike/p1-13-live-browser-check.mjs"
+      - ".agent/evidence/P1-13/preview-engine-typecheck.log"
+      - ".agent/evidence/P1-13/preview-engine-vitest.log"
+      - ".agent/evidence/P1-13/webui-build.log"
+      - ".agent/evidence/P1-13/clippy-ac-backend.log"
+      - ".agent/evidence/P1-13/clippy-ac-tools.log"
+      - ".agent/evidence/P1-13/clippy-ac-zcode-bridge.log"
+      - ".agent/evidence/P1-13/clippy-ac-daemon.log"
+      - ".agent/evidence/P1-13/test-ac-backend.log"
+      - ".agent/evidence/P1-13/test-ac-tools.log"
+      - ".agent/evidence/P1-13/test-ac-zcode-bridge.log"
+      - ".agent/evidence/P1-13/test-ac-daemon.log"
+      - ".agent/evidence/P1-13/test-ac-agent-p1.log"
+      - ".agent/evidence/P1-13/cargo-ndk-jni.log"
+      - ".agent/evidence/P1-13/cargo-ndk-pty.log"
+      - ".agent/evidence/P1-13/verify-16kb.log"
+      - ".agent/evidence/P1-13/gradle-gfull.log"
+      - ".agent/evidence/P1-13/apk-preview-assets.log"
+      - ".agent/evidence/P1-13/check-play-compliance.log"
+      - ".agent/evidence/P1-13/check-anti-fake.log"
+      - ".agent/evidence/P1-13/emulator-5554/acceptance-summary.log"
+      - ".agent/evidence/P1-13/emulator-5554/live-browser-t0.log"
+      - ".agent/evidence/P1-13/emulator-5554/logcat-sideload.log"
+      - ".agent/evidence/P1-13/emulator-5554/logcat-play.log"
+      - ".agent/evidence/P1-13/SCV41_RF8M718CK6F/acceptance-summary.log"
+      - ".agent/evidence/P1-13/SCV41_RF8M718CK6F/live-browser-t0.log"
+      - ".agent/evidence/P1-13/SCV41_RF8M718CK6F/logcat-sideload.log"
+      - ".agent/evidence/P1-13/SCV41_RF8M718CK6F/logcat-play.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-sideload.log"
+      - ".agent/evidence/BUG-WV/after-emulator-5554-play.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-sideload.log"
+      - ".agent/evidence/BUG-WV/after-RF8M718CK6F-play.log"
+      - ".agent/evidence/P1-13/invariant-review.md"
+    commits:
+      - "88ac870a"
+      - "663a278e"
+    flags: []
+
+  # ==================== ĐỢT 2 — chỉ mở sau HG-2 ====================
+  - id: P2-01
+    type: feature
+    severity: null
+    root_cause: null
+    title: "SshCore (russh, russh-sftp, AES-256-GCM + Keystore, TOFU known_hosts, reconnect, tmux) thay Command::new('ssh')"
+    phase: 2
+    depends: [HG0-01, P1-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 4.1", "Kế hoạch 4.4, Đợt 2"]
+    dod:
+      - "SshCore thuần Rust (russh + russh-sftp) thay hoàn toàn Command::new('ssh') trong backends.rs"
+      - "Khóa Ed25519 mã hóa AES-256-GCM qua Android Keystore, TOFU known_hosts, HostKeyMismatch chặn cứng (I-8), keepalive 15s + reconnect backoff + tmux attach"
+    evidence:
+      - ".agent/evidence/P2-01/cargo-clippy.log"
+      - ".agent/evidence/P2-01/cargo-test-live-ssh.log"
+      - ".agent/evidence/P2-01/cargo-check-workspace.log"
+      - ".agent/evidence/P2-01/no-command-ssh.log"
+      - ".agent/evidence/P2-01/cargo-ndk-jni.log"
+      - ".agent/evidence/P2-01/verify-16kb.log"
+      - ".agent/evidence/P2-01/check-anti-fake.log"
+    commits:
+      - "1e0f513e"
+    flags: []
+
+  - id: P2-02
+    type: feature
+    severity: null
+    root_cause: null
+    title: "SftpFs + search_text/git_exec phía host + watch"
+    phase: 2
+    depends: [P2-01, P1-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 4.3", "Kế hoạch 4.5, Đợt 2"]
+    dod:
+      - "SftpFs implement đủ WorkspaceFs: read, write_atomic, list (skip node_modules/.git/target/.venv/dist), stat, remove, rename, watch, search_text (rg/grep trên host), git_exec (git trên host)"
+    evidence:
+      - ".agent/evidence/P2-02/red-test.log"
+      - ".agent/evidence/P2-02/live-run1-busybox-grep-no-git.log"
+      - ".agent/evidence/P2-02/live-run2-ripgrep-git.log"
+      - ".agent/evidence/P2-02/cargo-test-ac-backend.log"
+      - ".agent/evidence/P2-02/gfull-cargo-clippy-ac-backend-lib.log"
+      - ".agent/evidence/P2-02/grep-i5-sftp.log"
+      - ".agent/evidence/P2-02/gfull-summary.txt"
+      - ".agent/evidence/P2-02/invariant-review.md"
+      - ".agent/evidence/P2-02/secret-scan.log"
+    commits: ["f2bf40e2963e5549092cfde438fc59f1032c1d7c"]
+    flags: []
+
+  - id: P2-03
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Chuyển ac-tools theo thứ tự mục 0.3 cho tới khi mọi tool remote_safe=true hoặc có lý do"
+    phase: 2
+    depends: [P2-02, P1-05]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 0.2, 0.3"]
+    dod:
+      - "Chuyển search.rs, git.rs, jobs.rs, repo_map.rs, checkpoint.rs, formatters.rs, document.rs, lsp.rs sang WorkspaceFs/spawn theo thứ tự 0.3"
+      - "Mọi tool chạm workspace đạt remote_safe=true hoặc có lý do ghi trong DECISIONS.md"
+    progress:
+      - "lát 1 (search.rs + git.rs) DONE: list_dir/glob/grep/git_status/git_diff remote_safe=true (test live SftpFs + grep sạch), D-007"
+      - "lát 2 (jobs.rs) DONE: job_output/job_list/job_kill remote_safe=true (job nền chạy trên host remote dưới setsid, test live Docker sshd 2/2 + grep sạch), D-009, TEST_CHANGED P1-05"
+      - "lát 3 (repo_map.rs) DONE: repo_map remote_safe=true (WorkspaceFs list+read, lõi thuần build_repo_map_from_sources; repo map đầu phiên/@repo/clear cũng đi WorkspaceFs), test live 3/3 + grep sạch, D-010, TEST_CHANGED P1-05"
+      - "lát 4 (checkpoint.rs) DONE: revert_stage/revert_redo remote_safe=true (CheckpointStore *_fs qua WorkspaceFs, blob nội bộ nhóm b), test live 3/3 + grep sạch, D-011, TEST_CHANGED P1-05"
+      - "lát 5 (document/formatters/lsp) DONE: open_document/search_document/read_image remote_safe=true (WorkspaceFs::read + lõi thuần), test live 2/2 + grep sạch; lsp=false (spawn() không có stdio tương tác) và formatters.rs (không có caller production) có lý do, D-012, TEST_CHANGED P1-05"
+      - "lát 6 (apply_patch/multi_edit/cd) DONE: remote_safe=true qua WorkspaceFs (read/write_atomic/remove/stat), test live edit 2/2 + cd 2/2 + grep sạch; sửa lỗi loại A shell remote bỏ qua cwd của cd; D-013, TEST_CHANGED P1-05"
+      - "lát 7 (enter_worktree/exit_worktree) DONE (f4d4efb5): git_worktree_create_remote/remove_remote qua WorkspaceFs::git_exec, remote_safe=true, test live 2/2 trên Docker sshd + grep sạch, D-017, TEST_CHANGED P1-05; G-FULL đóng FINAL xanh sau khi chỉnh sshd test (D-018)"
+    evidence:
+      - ".agent/evidence/P2-03/red-search-git.log"
+      - ".agent/evidence/P2-03/green-search-git.log"
+      - ".agent/evidence/P2-03/green-after-fmt.log"
+      - ".agent/evidence/P2-03/diag-search-git-panic.log"
+      - ".agent/evidence/P2-03/grep-audit-remote-fns.log"
+      - ".agent/evidence/P2-03/remote-safe-classification.log"
+      - ".agent/evidence/P2-03/p1-05-tools-after.log"
+      - ".agent/evidence/P2-03/p1-05-agent-after.log"
+      - ".agent/evidence/P2-03/gfull-summary-raw.txt"
+      - ".agent/evidence/P2-03/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/P2-03/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/P2-03/gfull-secret-scan.log"
+      - ".agent/evidence/P2-03/invariant-review.md"
+      - ".agent/evidence/P2-03/red-remote-jobs.log"
+      - ".agent/evidence/P2-03/green-remote-jobs.log"
+      - ".agent/evidence/P2-03/slice2-remote-shell-probe.log"
+      - ".agent/evidence/P2-03/slice2-grep-audit.log"
+      - ".agent/evidence/P2-03/slice2-fmt-regressions.log"
+      - ".agent/evidence/P2-03/slice2-gfast-tests.log"
+      - ".agent/evidence/P2-03/slice2-invariant-review.md"
+      - ".agent/evidence/P2-03-S2/gfull-summary-raw.txt"
+      - ".agent/evidence/P2-03-S2/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/P2-03-S2/rerun-ws-bridge-flake.log"
+      - ".agent/evidence/P2-03-S2/gfull-cargo-test-workspace-rerun.log"
+      - ".agent/evidence/P2-03-S2/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S2/gfull-secret-scan.log"
+      - ".agent/evidence/P2-03/red-repo-map.log"
+      - ".agent/evidence/P2-03/green-repo-map.log"
+      - ".agent/evidence/P2-03/slice3-fmt-regressions.log"
+      - ".agent/evidence/P2-03/slice3-grep-audit.log"
+      - ".agent/evidence/P2-03/slice3-gfast-tests.log"
+      - ".agent/evidence/P2-03/slice3-invariant-review.md"
+      - ".agent/evidence/P2-03-S3/gfull-summary-raw.txt"
+      - ".agent/evidence/P2-03-S3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/P2-03-S3/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S3/gfull-secret-scan.log"
+      - ".agent/evidence/P2-03-S4/red-checkpoint.log"
+      - ".agent/evidence/P2-03-S4/attempt1-checkpoint-failed.log"
+      - ".agent/evidence/P2-03-S4/test-ac-agent-remote.log"
+      - ".agent/evidence/P2-03-S4/test-ac-tools.log"
+      - ".agent/evidence/P2-03-S4/slice4-grep-audit.log"
+      - ".agent/evidence/P2-03-S4/slice4-fs-fn-audit.log"
+      - ".agent/evidence/P2-03-S4/fmt-regressions.log"
+      - ".agent/evidence/P2-03-S4/anti-fake.log"
+      - ".agent/evidence/P2-03-S4/clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S4/gfast-test.log"
+      - ".agent/evidence/P2-03-S4/slice4-invariant-review.md"
+      - ".agent/evidence/P2-03-S4/secret-scan.log"
+      - ".agent/evidence/P2-03-S5/red-document.log"
+      - ".agent/evidence/P2-03-S5/attempt1-compile-error.log"
+      - ".agent/evidence/P2-03-S5/attempt2-approval-timeout.log"
+      - ".agent/evidence/P2-03-S5/green-document.log"
+      - ".agent/evidence/P2-03-S5/slice5-grep-audit.log"
+      - ".agent/evidence/P2-03-S5/slice5-formatters-lsp-audit.log"
+      - ".agent/evidence/P2-03-S5/attempt1-clippy-needless-borrow.log"
+      - ".agent/evidence/P2-03-S5/clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S5/gfast-test.log"
+      - ".agent/evidence/P2-03-S5/gfast-test-after-clippy-fix.log"
+      - ".agent/evidence/P2-03-S5/fmt-regressions.log"
+      - ".agent/evidence/P2-03-S5/anti-fake.log"
+      - ".agent/evidence/P2-03-S5/slice5-invariant-review.md"
+      - ".agent/evidence/P2-03-S5/secret-scan.log"
+      - ".agent/evidence/P2-03-S6/red-edit.log"
+      - ".agent/evidence/P2-03-S6/red-cd.log"
+      - ".agent/evidence/P2-03-S6/attempt1-approval-timeout.log"
+      - ".agent/evidence/P2-03-S6/attempt1-cd-shell-cwd.log"
+      - ".agent/evidence/P2-03-S6/attempt2-cd-test-dot.log"
+      - ".agent/evidence/P2-03-S6/green-edit.log"
+      - ".agent/evidence/P2-03-S6/green-cd.log"
+      - ".agent/evidence/P2-03-S6/slice6-grep-audit.log"
+      - ".agent/evidence/P2-03-S6/clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S6/gfast-test.log"
+      - ".agent/evidence/P2-03-S6/fmt-regressions.log"
+      - ".agent/evidence/P2-03-S6/anti-fake.log"
+      - ".agent/evidence/P2-03-S6/slice6-invariant-review.md"
+      - ".agent/evidence/P2-03-S6/secret-scan.log"
+      - ".agent/evidence/P2-03-S7/anti-fake.exit"
+      - ".agent/evidence/P2-03-S7/anti-fake.log"
+      - ".agent/evidence/P2-03-S7/clippy-ac-tools-agent.exit"
+      - ".agent/evidence/P2-03-S7/clippy-ac-tools-agent.log"
+      - ".agent/evidence/P2-03-S7/clippy-set-diff.txt"
+      - ".agent/evidence/P2-03-S7/fmt-regressions.exit"
+      - ".agent/evidence/P2-03-S7/fmt-regressions.log"
+      - ".agent/evidence/P2-03-S7/gfast-test-ac-agent.exit"
+      - ".agent/evidence/P2-03-S7/gfast-test-ac-agent.log"
+      - ".agent/evidence/P2-03-S7/gfast-test-ac-tools.exit"
+      - ".agent/evidence/P2-03-S7/gfast-test-ac-tools.log"
+      - ".agent/evidence/P2-03-S7/green-attempt1.exit"
+      - ".agent/evidence/P2-03-S7/green-attempt1.log"
+      - ".agent/evidence/P2-03-S7/grep-no-local-io.txt"
+      - ".agent/evidence/P2-03-S7/red.exit"
+      - ".agent/evidence/P2-03-S7/red.log"
+      - ".agent/evidence/P2-03-S7/retest-agent.exit"
+      - ".agent/evidence/P2-03-S7/retest-agent.log"
+      - ".agent/evidence/P2-03-S7/retest-p1-05-tools.exit"
+      - ".agent/evidence/P2-03-S7/retest-p1-05-tools.log"
+      - ".agent/evidence/FINAL/clippy-set-diff.txt"
+      - ".agent/evidence/FINAL/closing-note.md"
+      - ".agent/evidence/FINAL/gfull-cargo-clippy-workspace-keepgoing.exit"
+      - ".agent/evidence/FINAL/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/FINAL/gfull-cargo-fmt-check.exit"
+      - ".agent/evidence/FINAL/gfull-cargo-fmt-check.log"
+      - ".agent/evidence/FINAL/gfull-cargo-test-workspace.exit"
+      - ".agent/evidence/FINAL/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/FINAL/gfull-check-anti-fake.exit"
+      - ".agent/evidence/FINAL/gfull-check-anti-fake.log"
+      - ".agent/evidence/FINAL/gfull-check-play-compliance.exit"
+      - ".agent/evidence/FINAL/gfull-check-play-compliance.log"
+      - ".agent/evidence/FINAL/gfull-fmt-regressions.exit"
+      - ".agent/evidence/FINAL/gfull-fmt-regressions.log"
+      - ".agent/evidence/FINAL/gfull-gradle-sideload-release.exit"
+      - ".agent/evidence/FINAL/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/FINAL/gfull-gradle.exit"
+      - ".agent/evidence/FINAL/gfull-gradle.log"
+      - ".agent/evidence/FINAL/gfull-ndk-jni.exit"
+      - ".agent/evidence/FINAL/gfull-ndk-jni.log"
+      - ".agent/evidence/FINAL/gfull-ndk-pty.exit"
+      - ".agent/evidence/FINAL/gfull-ndk-pty.log"
+      - ".agent/evidence/FINAL/gfull-pnpm-install.exit"
+      - ".agent/evidence/FINAL/gfull-pnpm-install.log"
+      - ".agent/evidence/FINAL/gfull-secret-scan.log"
+      - ".agent/evidence/FINAL/gfull-sideload-release-entries.exit"
+      - ".agent/evidence/FINAL/gfull-sideload-release-entries.log"
+      - ".agent/evidence/FINAL/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/FINAL/gfull-stub-grep.exit"
+      - ".agent/evidence/FINAL/gfull-stub-grep.log"
+      - ".agent/evidence/FINAL/gfull-summary-raw.txt"
+      - ".agent/evidence/FINAL/gfull-verify-16kb.exit"
+      - ".agent/evidence/FINAL/gfull-verify-16kb.log"
+      - ".agent/evidence/FINAL/gfull-webui-build.exit"
+      - ".agent/evidence/FINAL/gfull-webui-build.log"
+      - ".agent/evidence/FINAL/gfull-webui-test.exit"
+      - ".agent/evidence/FINAL/gfull-webui-test.log"
+      - ".agent/evidence/FINAL/rerun/gfull-cargo-test-workspace-rerun2.exit"
+      - ".agent/evidence/FINAL/rerun/gfull-cargo-test-workspace-rerun2.log"
+      - ".agent/evidence/FINAL/rerun/sshd-effective-after.txt"
+      - ".agent/evidence/FINAL/rerun/sshd-effective-before.txt"
+    commits: ["54b18ade4764cb60a07314a1e2cf6b4ba51e161b", "9e1c3f16941d5e551e88f0205350d6c11aaa27f0", "b8f4225c7bac27770bd021374fdb861eec8730e3", "12e67e5ada2307cf33422561671b6b6f93d3f50a", "3d2d7c3ab03cd26ab3ccd3f2e3b87e07a8d9ccc7", "1be0bfaade0917963301c561ffc3333dcce60643", "f4d4efb5a42ab8678f36b7fa433d5778b86f941b"]
+    flags: [TEST_CHANGED]
+
+  - id: P2-04
+    type: feature
+    severity: null
+    root_cause: null
+    title: "PortForwarder + RemotePortDetector"
+    phase: 2
+    depends: [P2-01, P1-06]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 4.3", "Kế hoạch Đợt 2"]
+    dod:
+      - "RemotePortDetector (parse output + ss/lsof 3s) + PortForwarder (direct-tcpip 127.0.0.1) hỗ trợ WebSocket/HMR"
+    evidence:
+      - ".agent/evidence/P2-04/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["174acbdf6f7cf5dddd2c40f45e2741658c7f03fa", "977db019"]
+    flags: []
+
+  - id: P2-05
+    type: feature
+    severity: null
+    root_cause: null
+    title: "UI Hosts + probe năng lực"
+    phase: 2
+    depends: [P2-01, P2-04]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 4.2, 5.1, Phụ lục C.8"]
+    dod:
+      - "hosts.toml (không secret), probe 1 lệnh ra Capabilities, màn hình Settings -> Hosts (TOFU fingerprint, test connection, copy public key)"
+    evidence:
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-added.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-empty.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-key-mismatch-blocked.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-pinned.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-public-key.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-setup-required.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-test-connection.png"
+      - ".agent/evidence/P2-05/screens/p2-05-hosts-tofu-prompt.png"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/TEST-androidcode_api35(AVD) - 15-_app-sideload.xml"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/androidcode_api35(AVD) - 15/testlog/test-results.log"
+      - ".agent/evidence/P2-05/raw/result-xml-run3/androidcode_api35(AVD) - 15/utp.0.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run1.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run2.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-run3.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher-run1.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher-run2.log"
+      - ".agent/evidence/P2-05/raw/ui-hosts-watcher.log"
+      - ".agent/evidence/P2-05/raw/ui-sshd-run.log"
+      - ".agent/evidence/P2-05/REPORT.md"
+      - ".agent/evidence/MERGE-2/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-2/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-2/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-2/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-2/attempt1-anti-fake-pem-literal.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-2/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-2/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-2/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-2/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-2/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-2/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
+      - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
+      - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
+    commits: ["d086fff9", "c5066aab", "9c68bdc5"]
+    flags: ["EMULATOR_UI_VERIFIED", "WIRING_PENDING"]
+    notes: "C14 (D-035): da them SshMasterSecret (ref ssh:master, 64 hex SecureRandom, tao 1 lan, khong bao gio tao lai) va KeystoreSecretStore.ensureSshMasterAndPush() trong pushAllSecretsToNative() luc cold-boot; sua loi that sanitizeRef doi ssh:master thanh ssh_master nen daemon khong bao gio nhan dung ten. SshMasterSecretTest 6/6 exit 0 (red truoc: exit 1). HostsSettingsUiTest.kt bo buoc cap secret thu cong trong test, compile androidTest exit 0. GIU WIRING_PENDING: androidTest chua chay tren emulator-5554 nen chua co bang chung end-to-end."
+
+  - id: P2-06
+    type: feature
+    severity: null
+    root_cause: null
+    title: "ProotLinuxBackend + jniLibs + useLegacyPackaging sideload + fake-proc + ac-setup-debian.sh + ac-install"
+    phase: 2
+    depends: [P0-08, P1-04, P1-06]
+    gate: HG-2
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 3.1, Phụ lục C.1, C.2, C.5", "Kế hoạch 4.3.1, Đợt 2"]
+    dod:
+      - "Chỉ mở nếu HG-2 chốt T2A=Go (No-go -> DROPPED)"
+      - "ProotLinuxBackend hoàn chỉnh, jniLibs 16KB chỉ ở sideload (I-1, I-3), fake-proc, ac-setup-debian.sh, ac-install kiểm SHA-256"
+    evidence:
+      - ".agent/evidence/MERGE-P2-06/check-anti-fake.log"
+      - ".agent/evidence/MERGE-P2-06/check-invariants.log"
+      - ".agent/evidence/MERGE-P2-06/clippy-ac-backend-lib-merged.log"
+      - ".agent/evidence/MERGE-P2-06/fmt-merged-full.log"
+      - ".agent/evidence/MERGE-P2-06/fmt-merged.log"
+      - ".agent/evidence/MERGE-P2-06/test-ac-backend-merged.log"
+      - ".agent/evidence/MERGE-P2-06/test-p2_06-merged.log"
+      - ".agent/evidence/MERGE-P2-06/verify-16kb-main-default-scan.log"
+      - ".agent/evidence/MERGE-P2-06/verify-16kb-sideload-jniLibs.log"
+      - ".agent/evidence/P2-06/RESULT.md"
+      - ".agent/evidence/P2-06/anti-fake.log"
+      - ".agent/evidence/P2-06/check-invariants.log"
+      - ".agent/evidence/P2-06/gfast-clippy-lib.log"
+      - ".agent/evidence/P2-06/gfast-clippy-p2_06-test.log"
+      - ".agent/evidence/P2-06/gfast-clippy.log"
+      - ".agent/evidence/P2-06/gfast-fmt.log"
+      - ".agent/evidence/P2-06/gfast-test-ac-backend.log"
+      - ".agent/evidence/P2-06/gradle-assemble.log"
+      - ".agent/evidence/P2-06/green-after-impl.log"
+      - ".agent/evidence/P2-06/jnilibs.sha256"
+      - ".agent/evidence/P2-06/play-compliance-final.log"
+      - ".agent/evidence/P2-06/play-compliance.log"
+      - ".agent/evidence/P2-06/red-before-impl.log"
+      - ".agent/evidence/P2-06/test-check-invariants.log"
+      - ".agent/evidence/P2-06/test-verify-16kb.log"
+      - ".agent/evidence/P2-06/verify-16kb-apks.log"
+      - ".agent/evidence/P2-06/verify-16kb-jnilibs-final.log"
+      - ".agent/evidence/P2-06/verify-16kb-jnilibs.log"
+    commits: ["6f140a15", "ccbf297b", "ab7ebe74"]
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-031 (C2, C5): T2A=GO co dieu kien. Co EMULATOR_ACCEPTED: arm64 tren may that 16KB chua thu; PRoot launch rootfs Debian tren thiet bi chua chay trong task nay (chi unit test argv/env). Rui ro kernel OEM khac emulator ghi vao FINAL_REPORT.md. fmt/clippy --all-targets do la baseline co san (1623 diff fmt, khong nam trong file P2-06)."
+
+  - id: P2-07
+    type: feature
+    severity: null
+    root_cause: null
+    title: "OciPuller (digest, whiteout, hard link, cache layer, path traversal)"
+    phase: 2
+    depends: [P2-06]
+    gate: HG-2
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 3.1, Phụ lục C.3", "Kế hoạch 4.3.1, 5.3"]
+    dod:
+      - "Chỉ mở nếu HG-2 chốt T2A=Go"
+      - "OciPuller thuần Rust kiểm SHA-256 digest streaming, xử lý .wh.<name> và .wh..wh..opq, hard link, bỏ device/setuid, chặn path traversal, cache layer blobs/"
+    evidence:
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-anti-fake.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-invariants.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-play-compliance.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/clippy-ac-backend-lib.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/fmt-regressions.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-ac-backend.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p2_07.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p4_04.log"
+      - ".agent/evidence/P2-07/RESULT.md"
+      - ".agent/evidence/P2-07/android-check.log"
+      - ".agent/evidence/P2-07/android-x86_64-build.log"
+      - ".agent/evidence/P2-07/anti-fake.log"
+      - ".agent/evidence/P2-07/check-invariants.log"
+      - ".agent/evidence/P2-07/emulator-device-info.log"
+      - ".agent/evidence/P2-07/emulator-x86_64-run.log"
+      - ".agent/evidence/P2-07/gfast-clippy-lib.log"
+      - ".agent/evidence/P2-07/gfast-clippy-test.log"
+      - ".agent/evidence/P2-07/gfast-fmt.log"
+      - ".agent/evidence/P2-07/gfast-test-ac-backend.log"
+      - ".agent/evidence/P2-07/green-after-impl.log"
+      - ".agent/evidence/P2-07/play-compliance.log"
+      - ".agent/evidence/P2-07/red-before-impl.log"
+    commits: ["b61fb3e2", "9f4f535e"]
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-031 (C2, C5). p2_07 12/12 host + 14/14 emulator-5554 x86_64 exit 0. Rui ro: HttpRegistry chua co test live/loopback (chi compile + clippy); chua pull rootfs Debian that; arm64 may 16KB that chua thu; chua noi vao ProotLinuxBackend setup flow (ngoai DoD). Ghi vao FINAL_REPORT.md. C14 (D-035/D-036): da noi OciPuller vao ProotLinuxBackend::provision (caller production), BackendRouter::enable_proot_linux (sideload bat, play bi tu choi NotAllowedInFlavor truoc moi I/O), CoreDaemon::provision_proot[_for_flavor] (khoa tuan tu), RPC proot.provision (sideload, HttpRegistry::docker_hub, library/debian:trixie-slim), JNI set_device_bridge bat PRoot theo is_sideload_build. Test that: ac-backend p2_07_proot_provision_tests 5/5, ac-daemon c14_p2_07_proot_wiring_tests 3/3, ac-android-jni c14_sideload_proot_tests 2/2; red truoc khi code (exit 101). Provision khong bao gio ghi setup marker nen status giu NeedsSetup cho toi khi ac-setup-debian chay that trong guest. CHUA LAM: chay ac-setup-debian that trong guest, pull Debian that tu Docker Hub (HttpRegistry chua co test live), UI nut Provision, tuy chon x86_64 (OciPuller chi chon linux/arm64/v8). Evidence .agent/evidence/C14/p2-07-*.log."
+
+  - id: P2-08
+    type: feature
+    severity: null
+    root_cause: null
+    title: "AvfLinuxBackend qua SshCore + wizard thiết lập VM"
+    phase: 2
+    depends: [P2-01, P2-02, P2-04]
+    gate: HG-2
+    status: DROPPED
+    attempts: 0
+    doc_refs: ["Thiết kế 3.2, Phụ lục C.4", "Kế hoạch 4.3.2, Đợt 2"]
+    dod:
+      - "Chỉ mở nếu HG-2 chốt T2B=Go (No-go -> DROPPED)"
+      - "AvfLinuxBackend qua SshCore tới 127.0.0.1:2222, probe TCP+host key, wizard copy 1 chạm setup sshd/tmux"
+    evidence: []
+    commits: []
+    flags: []
+    notes: "DROPPED theo D-031 (C1/C6): hoan v1 - Tang 3 SSH thay the; AVF chi bao Unavailable kem ly do."
+
+  - id: P2-09
+    type: feature
+    severity: null
+    root_cause: null
+    title: "UI Runtime Environments + Storage + banner Phantom Killer"
+    phase: 2
+    depends: [P1-06, P2-05]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 5.1", "Kế hoạch 5.4, Đợt 2"]
+    dod:
+      - "Settings -> Runtime Environments (ẩn T1/T2A ở play), Settings -> Storage (dung lượng theo nhóm + dọn), banner Phantom Killer / StorageLow / đề xuất chuyển tầng"
+    evidence:
+      - ".agent/evidence/P2-09/screens/p2-09-play-runtime-environments.png"
+      - ".agent/evidence/P2-09/screens/p2-09-sideload-runtime-environments.png"
+      - ".agent/evidence/P2-09/raw/jni-rebuild-x86_64.log"
+      - ".agent/evidence/P2-09/raw/rust-green.log"
+      - ".agent/evidence/P2-09/raw/rust-red.log"
+      - ".agent/evidence/P2-09/raw/shot-watcher-sideload.log"
+      - ".agent/evidence/P2-09/raw/ui-play-result.xml"
+      - ".agent/evidence/P2-09/raw/ui-play.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload-green-result.xml"
+      - ".agent/evidence/P2-09/raw/ui-sideload-green.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload-red.log"
+      - ".agent/evidence/P2-09/raw/ui-sideload.log"
+      - ".agent/evidence/P2-09/REPORT.md"
+      - ".agent/evidence/MERGE-3/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-3/attempt1-workspace-sshd-penalty.log"
+      - ".agent/evidence/MERGE-3/hosts-rpc-after-recovery.log"
+      - ".agent/evidence/MERGE-3/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-3/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-3/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-3/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-3/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-3/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-3/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-3/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-3/gfull-gradle.log"
+      - ".agent/evidence/MERGE-3/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-3/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-3/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-3/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-3/gfull-secret-scan-body.log"
+    commits: ["20e8980d", "a40c0a20", "9c68bdc5"]
+    flags: ["EMULATOR_UI_VERIFIED", "UI_PARTIAL"]
+
+  - id: P2-10
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Nghiệm thu Đợt 2 (Kế hoạch mục 7)"
+    phase: 2
+    depends: [P2-03, P2-05, P2-06, P2-07, P2-09]
+    gate: HG-2
+    status: NEEDS_DEVICE
+    attempts: 1
+    doc_refs: ["Kế hoạch Đợt 2", "Thiết kế 3.3, 4.5"]
+    dod:
+      - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 2 cho các nhánh Go"
+    evidence:
+      - ".agent/evidence/P2-10/ACCEPTANCE.md"
+      - ".agent/evidence/MERGE-P2-10/test-p2_10-live-sshd.log"
+      - ".agent/evidence/MERGE-P2-10/check-invariants.log"
+      - ".agent/evidence/MERGE-P2-10/check-anti-fake.log"
+      - "docs/spike/REPORT-dot0.md"
+      - ".agent/evidence/P2-10-live/fastapi-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/go-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/rust-proot-app-process.log"
+      - ".agent/evidence/P2-10-live/logcat-p004-run2.log"
+      - ".agent/evidence/P2-10-live/instrument-p004-run3.log"
+      - ".agent/evidence/P2-10-live/instrument-hmr.log"
+      - ".agent/evidence/P2-10-live/hmr-markers.txt"
+      - ".agent/evidence/P2-10-live/vite-hmr-in-app.log"
+      - ".agent/evidence/P2-10-live/p2-10-hmr-before.png"
+      - ".agent/evidence/P2-10-live/p2-10-hmr-after.png"
+      - ".agent/evidence/P2-10-live/hmr-after-cleanup.txt"
+    commits: ["e329bee4"]
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "HMR_EMULATOR_PASS"]
+    notes: "KHONG DONE: xem .agent/evidence/P2-10/ACCEPTANCE.md. Dat: SSH host-level (Docker sshd that, p2_10 5/5), UI Hosts/Runtime tren emulator, verify-16kb. Thieu: FastAPI + Go/Rust trong PRoot (khong co log), HMR that trong Browser app, S10 khong cam (chay lai Vite voi kiem chat), may A16/17 that. Da gop wiring swarm/p2-10 (e329bee4). CAP NHAT 2026-12-18: FastAPI + Go + Rust trong PRoot da co log that tren emulator-5554 (S11, tien trinh app; adb run-as bi SELinux runas_app chan mang). Van NEEDS_DEVICE vi thieu may that arm64 16KB, S10, HMR trong Browser app."
+
+  # ==================== ĐỢT 3 ====================
+  - id: P3-01
+    type: feature
+    severity: null
+    root_cause: null
+    title: "ContainerRuntime (Docker/Podman) trên host; adapter kiri chỉ sau khi xác minh CLI + giấy phép"
+    phase: 3
+    depends: [P2-05]
+    gate: null
+    status: DONE
+    attempts: 2
+    doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch 5.3, Đợt 3", "D-037"]
+    dod:
+      - "ContainerRuntime (None/Docker/Podman/Kiri) với ContainerSpec; chỉ viết adapter kiri sau khi xác minh CLI + license"
+    evidence:
+      - ".agent/evidence/P3-01/REPORT.md"
+      - ".agent/evidence/MERGE-2/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-2/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-2/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-2/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-2/attempt1-anti-fake-pem-literal.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-2/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-2/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-2/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle.log"
+      - ".agent/evidence/MERGE-2/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-2/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-2/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-2/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-2/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-2/ac-backend-daemon-test.log"
+      - ".agent/evidence/MERGE-2/attempt1-sshd-penalty.log"
+      - ".agent/evidence/MERGE-2/hosts-rpc-after-recovery.log"
+      - ".agent/evidence/P3-01/REPORT-2.md"
+      - ".agent/evidence/P3-01/docker-live.log"
+      - ".agent/evidence/P3-01/red2-kiri.log"
+      - ".agent/evidence/P3-01/green2-container.log"
+      - ".agent/evidence/MERGE-5/docker-live.log"
+      - ".agent/evidence/MERGE-5/docker-live-after-edit.log"
+      - ".agent/evidence/MERGE-5/container.log"
+      - ".agent/evidence/MERGE-5/clippy-p301.log"
+      - ".agent/evidence/MERGE-5/check-invariants.log"
+      - ".agent/evidence/MERGE-5/play-compliance.log"
+      - ".agent/evidence/MERGE-5/anti-fake.log"
+      - ".agent/evidence/P3-01/c14-live-backend.log"
+      - ".agent/evidence/P3-01/c14-live-backend.exit"
+      - ".agent/evidence/P3-01/c14-live-daemon.log"
+      - ".agent/evidence/P3-01/c14-live-daemon.exit"
+      - ".agent/evidence/P3-01/c14-gateway-up.log"
+      - ".agent/evidence/P3-01/c14-gateway-down.log"
+      - ".agent/evidence/P3-01/c14-docker-ps-before.log"
+      - ".agent/evidence/P3-01/c14-docker-ps-after.log"
+    commits: ["182a9ef7", "3ff034d3", "1d01619b", "2916f536", "b77b3eb4", "1fde843a3"]
+    flags: []
+    notes: "DONE (D-037) 2026-12-18: Da bo sung container_image ghim digest @sha256:<64hex> (I-7) vao HostConfig/hosts.toml va HostsTab.tsx; noi production caller trong remote_hosts::connect goi RemoteSshBackend::with_container + start_container (fail-closed SETUP_REQUIRED neu chon docker/podman ma khong co container_image) va shutdown khi disconnect. Chay live tren Docker Engine 29.10.1 THAT: c14_p3_01_container_spawn_tests 5/5 PASS (live_exec_runs_inside_the_container_not_on_the_ssh_host), p3_01_docker_engine_tests 6/6 PASS, p3_01_daemon_container_wiring_tests 2/2 PASS (hosts.connect -> BackendRouter::resolve(RemoteSsh) -> exec trong container -> hosts.disconnect xoa container sach). Dong B-C14-1. Podman chua co tren host (khong chan DONE theo D-032); kiri bo khoi v1 (D-021 C8)."
+
+  - id: P3-02
+    type: feature
+    severity: null
+    root_cause: null
+    title: "CloudSandboxProvider (1 nhà cung cấp) + pause/destroy + cảnh báo URL công khai"
+    phase: 3
+    depends: [P2-10]
+    gate: HG-4
+    status: DROPPED
+    attempts: 0
+    doc_refs: ["Thiết kế 4.4, Phụ lục C.9", "Kế hoạch Đợt 3"]
+    dod:
+      - "Adapter Daytona hoặc E2B với mock server tests + auto-pause 15p + cảnh báo URL công khai + smoke thật sau HG-4"
+    evidence: []
+    commits: []
+    flags: []
+    notes: "DROPPED theo D-031 (C1/C6): Cloud hoan v1. Giu trait, khong provider, UI an muc Cloud."
+
+  - id: P3-03
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Tầng 0B: Pyodide, PGlite, sql.js (+ php-wasm), tool run_wasm, timeout/giới hạn output"
+    phase: 3
+    depends: [P1-13]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 1.9", "Kế hoạch 4.1, Đợt 3"]
+    dod:
+      - "Web Worker runtime cho Pyodide, PGlite, sql.js (+ php-wasm), tool run_wasm, timeout 60s, output cap 1MB, REPL trong Terminal"
+    evidence:
+      - ".agent/evidence/P3-03/final/ui-wasm-green.log"
+      - ".agent/evidence/P3-03/final/ui-wasm-result.xml"
+      - ".agent/evidence/P3-03/final/wasm-runtime-test.log"
+      - ".agent/evidence/P3-03/final/web-build.log"
+      - ".agent/evidence/P3-03/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["7af9c845", "977db019", "a023470b"]
+    flags: []
+    notes: "DONE 2026-12-17: Worker Pyodide/sql.js/PGlite + run_wasm + timeout 60s/output 1MB + REPL tab; wasm-runtime 20/20 test, WasmReplUiTest 1/1 tren emulator-5554 (khoa PIN da tat), web build exit 0. php-wasm BO KHOI v1 theo D-021 C8 (gui D-032). Bang chung: .agent/evidence/P3-03/final/."
+
+  - id: P3-04
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Local-first + Sync (hash theo lô, loại trừ, xung đột .conflict-<ts>)"
+    phase: 3
+    depends: [P2-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 4.3", "Kế hoạch 4.5, Đợt 3"]
+    dod:
+      - "Đồng bộ diff theo SHA-256 loại trừ node_modules/target/.venv/dist/.git/objects, xung đột giữ bản host + lưu .conflict-<ts>"
+    evidence:
+      - ".agent/evidence/P3-04/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["faa3fa91", "977db019"]
+    flags: []
+
+  - id: P3-05
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Nghiệm thu Đợt 3"
+    phase: 3
+    depends: [P3-01, P3-03, P3-04]
+    gate: null
+    status: DONE
+    attempts: 2
+    doc_refs: ["Kế hoạch Đợt 3", "D-036"]
+    dod:
+      - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 3"
+    evidence:
+      - ".agent/evidence/P3-05/EMULATOR_BLOCKED.md"
+      - ".agent/evidence/P3-05/TEST_CHANGED.md"
+      - ".agent/evidence/P3-05/cargo-p2_09.log"
+      - ".agent/evidence/P3-05/check-invariants.log"
+      - ".agent/evidence/P3-05/check-play-compliance.log"
+      - ".agent/evidence/P3-05/emulator.log"
+      - ".agent/evidence/P3-05/emulator2.log"
+      - ".agent/evidence/P3-05/emulator3.log"
+      - ".agent/evidence/P3-05/emulator4.log"
+      - ".agent/evidence/P3-05/emulator5.log"
+      - ".agent/evidence/P3-05/emulator6.log"
+      - ".agent/evidence/P3-05/emulator7.log"
+      - ".agent/evidence/P3-05/emulator8.log"
+      - ".agent/evidence/P3-05/gradle.log"
+      - ".agent/evidence/P3-05/REPORT-D036.md"
+      - ".agent/evidence/P3-05/invariant-review-D036.md"
+      - ".agent/evidence/P3-05/live/sideload-onboarding-overlay.png"
+      - ".agent/evidence/P3-05/live/play-onboarding-overlay.png"
+      - ".agent/evidence/P3-05/live/sideload-runtime-environments.png"
+      - ".agent/evidence/P3-05/live/play-runtime-environments.png"
+      - ".agent/evidence/P3-05/live/sideload-gradle-onboarding.log"
+      - ".agent/evidence/P3-05/live/play-gradle-onboarding.log"
+      - ".agent/evidence/P3-05/live/sideload-gradle-shot.log"
+      - ".agent/evidence/P3-05/live/play-gradle-shot.log"
+      - ".agent/evidence/P3-05/smoke/sideload-real-crash-lines.txt"
+      - ".agent/evidence/P3-05/smoke/play-real-crash-lines.txt"
+      - ".agent/evidence/P3-05/smoke/sideload-logcat.log"
+      - ".agent/evidence/P3-05/smoke/play-logcat.log"
+    commits: ["cc6e7009", "f87c5702", "21542607", "f2561137", "f326aab99"]
+    flags: ["EMULATOR_ACCEPTED"]
+    notes: "DONE theo D-036/D-037: anh that Onboarding + Settings -> Runtime Environments cho play va sideload tren emulator-5554, smoke REAL_CRASH_LINES=0 ca 2 flavor, EMULATOR_BLOCKED go (C13 cold-boot), P3-01 da DONE (D-037) nen go co DEPENDENCY_OPEN_P3-01. Phat hien va sua BUG-15 (f326aab99)."
+
+  # ==================== ĐỢT 4 ====================
+  - id: P4-01
+    type: feature
+    severity: null
+    root_cause: null
+    title: "pack_installer: journal + rollback + backup + 2 public key + PrefixMismatch + refcount file chung"
+    phase: 4
+    depends: [P1-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 2.2", "Kế hoạch 4.2, Đợt 4"]
+    dod:
+      - "Atomic install có journal.json, backup/rollback khi crash giữa chừng, 2 public key current+next, kiểm PrefixMismatch & user phụ"
+    evidence:
+      - ".agent/evidence/P4-01/REPORT.md"
+      - ".agent/evidence/P4-01/red.log"
+      - ".agent/evidence/P4-01/green-attempt1.log"
+      - ".agent/evidence/P4-01/gfast-test.log"
+      - ".agent/evidence/P4-01/clippy-ac-backend.log"
+      - ".agent/evidence/P4-01/fmt-regressions.log"
+      - ".agent/evidence/P4-01/anti-fake.log"
+      - ".agent/evidence/BUG-8/REPORT.md"
+      - ".agent/evidence/BUG-8/before.log"
+      - ".agent/evidence/BUG-8/after.log"
+      - ".agent/evidence/BUG-8/final-after-fmt.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.log"
+    commits: ["a15722a7", "d45c1878", "9f470036", "da95fb56"]
+    flags: ["USER_ID_UNVERIFIED_ON_DEVICE"]
+    notes: "WIRING_PENDING da go (BUG-8, D-025): 9 test end-to-end bug_8_pack_wiring_tests di qua RPC PackInstall that voi AtomicPackInstaller, PackInstaller cu da xoa, grep 0 caller cu. Chua kiem tren thiet bi Android that / pack that. C14 (D-035) 2026-12-18: android_user_id that. AndroidUserId (uid/100000, ENV_NAME ANDROIDCODE_ANDROID_USER_ID) duoc CoreForegroundService.bootCoreRuntime dat bang Os.setenv TRUOC CoreProcessManager.startCore; RuntimePacksOverlay hien banner canh bao khi la user phu (chuoi values + values-vi). Test: AndroidUserIdTest 5/5 (red: Unresolved reference, green exit 0), testSideloadDebugUnitTest + testPlayDebugUnitTest exit 0, assembleSideloadDebug + assemblePlayDebug exit 0. CHUA KIEM: tren thiet bi/emulator co user phu that (chua tao user phu, chua chup man hinh banner); khong co test Rust moi vi SecondaryUser da duoc test o p4_01_pack_installer_tests. Evidence .agent/evidence/C14/p4-01-*.log."
+
+  - id: P4-02
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Workflow packs.yml (termux-packages tag cố định, prefix sideload, 16KB, smoke API 28/35, build tái lập)"
+    phase: 4
+    depends: [P4-01]
+    gate: HG-0
+    status: NEEDS_DEVICE
+    attempts: 1
+    doc_refs: ["Thiết kế 2.3, Phụ lục C.7", "Kế hoạch Đợt 4"]
+    dod:
+      - ".github/workflows/packs.yml (chờ thêm HG-3 cho khóa ký Ed25519 + GitHub Environment)"
+    evidence:
+      - ".agent/evidence/P4-02/HUMAN_REQUEST-draft.md"
+      - ".agent/evidence/P4-02/after-p4_02-keys-test.log"
+      - ".agent/evidence/P4-02/before.log"
+      - ".agent/evidence/P4-02/check-anti-fake.log"
+      - ".agent/evidence/P4-02/check-invariants.log"
+      - ".agent/evidence/P4-02/check-play-compliance.log"
+      - ".agent/evidence/P4-02/check-repro.log"
+      - ".agent/evidence/P4-02/check-workflow-green.log"
+      - ".agent/evidence/P4-02/check-workflow-red.log"
+      - ".agent/evidence/P4-02/clippy-ac-backend.log"
+      - ".agent/evidence/P4-02/clippy-ac-daemon-nodeny.log"
+      - ".agent/evidence/P4-02/clippy-ac-daemon.log"
+      - ".agent/evidence/P4-02/sign-flow.log"
+      - ".agent/evidence/P4-02/sign-pack-selftest-rerun.log"
+      - ".agent/evidence/P4-02/sign-pack-selftest.log"
+      - ".agent/evidence/P4-02/test-ac-backend.log"
+      - ".agent/evidence/P4-02/test-ac-daemon.log"
+    commits: ["7e7173af"]
+    flags: ["NEEDS_CI_RUN", "REPRO_ZSTD_SHIM", "SMOKE_NOT_RUN"]
+    notes: "Da lam: doi ten build-runtime-packs.yml -> packs.yml; ghim termux-packages theo SHA 40-hex 1e6ed3cb (tag bootstrap-2026.12.13-r1+apt.android-7, da fetch that); prefix .sideload; job smoke-test emulator API 28 + 35 (smoke-pack.sh); publish chi chay khi smoke pass. Bang chung: check-workflow.py do->xanh, check-repro.sh PASS (2 lan build, mtime khac, sha256 trung). LUU Y TRUNG THUC: (1) repro chay bang shim zstd Python (may khong co binary zstd), chua kiem voi zstd -19 that tren CI; (2) fixture khong co ELF nen buoc 16KB vacuous trong test nay; (3) smoke-test emulator va build termux-packages that CHUA chay, can workflow_dispatch tren GitHub (HUMAN_REQUEST muc 1). Khong DONE cho toi khi co link run xanh."
+
+  - id: P4-03
+    type: feature
+    severity: null
+    root_cause: null
+    title: "ExternalTermuxBackend qua SshCore + RUN_COMMAND (manifest sideload)"
+    phase: 4
+    depends: [P2-01, P2-02]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 2.5, Phụ lục C.6", "Kế hoạch 4.2, Đợt 4"]
+    dod:
+      - "Viết lại ExternalTermuxBackend qua SshCore 127.0.0.1:8022 + phụ trợ RUN_COMMAND; quyền Termux chỉ ở src/sideload/AndroidManifest.xml (I-2)"
+    evidence:
+      - ".agent/evidence/P4-03/live/LIVE-REPORT.md"
+      - ".agent/evidence/P4-03/live/live-run4.log"
+      - ".agent/evidence/P4-03/live/live-run3.log"
+      - ".agent/evidence/P4-03/live/termux-apk-sha256.log"
+      - ".agent/evidence/P4-03/live/termux-install.log"
+      - ".agent/evidence/P4-03/live/termux-uninstall.log"
+      - ".agent/evidence/P4-03/live/termux-openssh-postinst.log"
+      - ".agent/evidence/P4-03/REPORT.md"
+      - ".agent/evidence/MERGE-1/gfull-cargo-test-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-cargo-clippy-workspace-keepgoing.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+      - ".agent/evidence/MERGE-1/gfull-fmt-regressions.log"
+      - ".agent/evidence/MERGE-1/gfull-check-anti-fake.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-jni.log"
+      - ".agent/evidence/MERGE-1/gfull-ndk-pty.log"
+      - ".agent/evidence/MERGE-1/gfull-verify-16kb.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-test.log"
+      - ".agent/evidence/MERGE-1/gfull-webui-build.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle.log"
+      - ".agent/evidence/MERGE-1/gfull-gradle-sideload-release.log"
+      - ".agent/evidence/MERGE-1/gfull-sideload-release-proot-count.txt"
+      - ".agent/evidence/MERGE-1/gfull-check-play-compliance.log"
+      - ".agent/evidence/MERGE-1/gfull-stub-grep.log"
+      - ".agent/evidence/MERGE-1/gfull-secret-scan-body.log"
+      - ".agent/evidence/MERGE-1/attempt1-oom-paging-file.log"
+      - ".agent/evidence/MERGE-1/attempt2-disk-full-link.log"
+      - ".agent/evidence/MERGE-1/attempt1-disk-full-ndk-jni.log"
+    commits: ["671957a8", "977db019"]
+    flags: []
+    notes: "DONE 2026-12-17: ExternalTermux qua SshCore + RUN_COMMAND. Docker sshd that (P4-03 tests) + Termux THAT v0.119.0-beta.3 x86_64 (SHA-256 khop) tren emulator-5554: am instrument OK (3 tests), banner SSH-2.0-OpenSSH_10.6, cong 8022 LISTEN. Da go Termux va app khoi emulator (termux-uninstall.log). RF8M718CK6F khong ket noi (chua thu tren may that, khong chan DONE). Xem .agent/evidence/P4-03/live/LIVE-REPORT.md."
+
+  - id: P4-04
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Router chọn LocalPack / leo thang ProotLinux theo chữ ký lỗi"
+    phase: 4
+    depends: [P2-06, P4-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs: ["Thiết kế 0.5, 2.4", "Kế hoạch Đợt 4"]
+    dod:
+      - "Phát hiện bảng chữ ký lỗi mục 2.4 trên stderr, đề xuất leo thang có xác nhận sang T2A và lưu vào compat.json"
+    evidence:
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-anti-fake.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-invariants.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/check-play-compliance.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/clippy-ac-backend-lib.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/fmt-regressions.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-ac-backend.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p2_07.log"
+      - ".agent/evidence/MERGE-PROOT-CHAIN/test-p4_04.log"
+      - ".agent/evidence/P4-04/RESULT.md"
+      - ".agent/evidence/P4-04/android-check.log"
+      - ".agent/evidence/P4-04/anti-fake.log"
+      - ".agent/evidence/P4-04/check-invariants.log"
+      - ".agent/evidence/P4-04/gfast-clippy-lib.log"
+      - ".agent/evidence/P4-04/gfast-clippy-test.log"
+      - ".agent/evidence/P4-04/gfast-fmt.log"
+      - ".agent/evidence/P4-04/gfast-test-ac-backend.log"
+      - ".agent/evidence/P4-04/green-after-impl.log"
+      - ".agent/evidence/P4-04/play-compliance.log"
+      - ".agent/evidence/P4-04/red-before-impl.log"
+    commits: ["2b8de265", "9f4f535e"]
+    flags: ["EMULATOR_ACCEPTED", "UI_PENDING"]
+    notes: "DONE theo D-031 (C2, C5): logic propose_escalation/confirm_escalation + compat.json, p4_04 9/9 exit 0. C14 (D-035/D-036): da go WIRING_PENDING cho phan caller. WorkspaceRoutedBackend::exec_command (qua BackendRouter::routed_backend_in, dung boi CoreDaemon::resolve_workspace_backend) ghi de xuat vao EscalationInbox khi lenh LocalPack THAT that bai voi chu ky Design 2.4; router mac dinh flavor Play (fail closed, I-1) va JNI set_device_bridge dat flavor theo is_sideload_build. RPC escalation.list/confirm/dismiss (kenh androidcode-extensions); chi confirm moi ghi .androidcode/compat.json. Test that: ac-backend c14_p4_04_escalation_wiring_tests 5/5 (red exit 101 truoc code), ac-daemon c14_p4_04_escalation_rpc_tests 3/3 (red: 3 fail assertion truoc code), ac-android-jni c14_sideload_proot_tests 2/2; hoi quy ac-backend+ac-daemon+ac-android-jni exit 0 (47 bo ok, 0 fail); clippy -D warnings lib + test moi exit 0; check-anti-fake 0, check-invariants 0. CHUA LAM (UI_PENDING): man hinh Android hien cau hoi 'Re-run in Debian (T2A)?' va goi escalation.confirm; chua kiem tung caller resolve_workspace_backend rieng le. arm64 may 16KB that chua thu. Evidence .agent/evidence/C14/p4-04-*.log."
+
+  - id: P4-05
+    type: feature
+    severity: null
+    root_cause: null
+    title: "Nghiệm thu Đợt 4 (>= 3x nhanh hơn T2A theo số đo thật của P0-06)"
+    phase: 4
+    depends: [P4-02, P4-03, P4-04]
+    gate: null
+    status: NEEDS_DEVICE
+    attempts: 1
+    doc_refs: ["Kế hoạch Đợt 4", "Thiết kế 2.6"]
+    dod:
+      - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 4"
+    evidence:
+      - ".agent/evidence/P4-05/ACCEPTANCE.md"
+    commits: []
+    flags: ["PARTIAL_ACCEPTANCE", "NEEDS_DEVICE", "NO_T1_BENCHMARK"]
+    notes: "Mo khoa theo D-031: cho P4-02, P4-03, P4-04. Nghiem thu >=3x so voi T2A theo so do that cua P0-06."
+
+  - id: BUG-6
+    type: bug
+    severity: S1
+    root_cause: "scripts/verify-16kb.ps1 chi quet thu muc jniLibs (4 file) va bo qua im lang khi thu muc khong ton tai, khong biet APK nen khong kiem 6 .so cua moi APK sideload/play (ke ca thu vien ben thu ba) va khong kiem zip-align 16 KB. Loi o script (quet thieu), khong co .so nao < 16 KB trong 2 APK debug hien tai nen khong doi build flag."
+    title: "verify-16kb.ps1 phai quet MOI .so trong APK sideload va play"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-021 C9 (BUG-6)"
+    dod:
+      - "Test viet truoc: script cu fail 6/14 case (before-tests.log), script moi 14/14 exit 0 (after-tests.log)"
+      - "Them -ApkPath: moi .so trong APK phai co PT_LOAD p_align la boi so 0x4000 va .so stored co data offset chia het 16384; APK khong co .so / thieu / hong / -SearchDir rong deu FAIL"
+      - "APK debug sideload + play that: 12/12 ELF (6 .so moi APK) dat; zipalign -c -P 16 -v 4 xac nhan doc lap"
+      - "Cay gop dc286526: test-verify-16kb exit 0 va verify-16kb -ApkPath hai APK exit 0 (MERGE-4)"
+      - "CON LAI: chua chay tren APK release va tren thiet bi 16 KB that; zip64 chua ho tro (FAIL ro rang)"
+    evidence:
+      - ".agent/evidence/BUG-6/REPORT.md"
+      - ".agent/evidence/BUG-6/after-tests.log"
+      - ".agent/evidence/BUG-6/after.log"
+      - ".agent/evidence/BUG-6/before-tests.log"
+      - ".agent/evidence/BUG-6/before.log"
+      - ".agent/evidence/BUG-6/manual-scan-raw.log"
+      - ".agent/evidence/BUG-6/zipalign-16-play.log"
+      - ".agent/evidence/BUG-6/zipalign-16-sideload.log"
+      - ".agent/evidence/MERGE-4/test-verify-16kb.log"
+      - ".agent/evidence/MERGE-4/test-verify-16kb.exit"
+      - ".agent/evidence/MERGE-4/verify-16kb-apk.log"
+      - ".agent/evidence/MERGE-4/verify-16kb-apk.exit"
+    commits: ["ec0f67f6f65ce7dce7a0ceed3bd21df0c6084a16", "dc28652676fc8437e8f7a586fdccb236005a069e"]
+
+  - id: BUG-7
+    type: bug
+    severity: S2
+    root_cause: "Luat PRINCIPLE-VI-PREFIX cam moi duong dan co prefix du lieu cua goi Termux (data/data cong ten goi Termux), nhung DEFAULT_PREFIX cua bridge Termux la prefix cua ung dung Termux chu khong phai prefix cua app AndroidCode nen luat bat nham. Thuc te 5 violation: TermuxRunCommandBridge.kt:28, ac-backend/src/termux/mod.rs dong 40/41/44 (hang so prefix/home/projects cua Termux) va 1 PRINCIPLE-IV-ISOLATION o scripts/zcode-parity-audit-report.json:3 (upstreamPath do tool sinh ra)."
+    title: "check-invariants.ps1 FAIL o TermuxRunCommandBridge.kt:28 - allowlist hep co ly do, dua vao G-FULL"
+    phase: 0
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-021 C9 (BUG-7)"
+    dod:
+      - "Test viet truoc: script cu do 8/12 case (before-tests.log), script moi 12/12 exit 0 (after-tests.log)"
+      - "Allowlist hep trong script: moi muc gom Rule + File + Line(regex) + Prev(tuy chon) + Reason; KHONG tat luat (cung chuoi o file khac, ban play cua bridge, duong dan com.termux khac, /data/data/<app> that van bi bat)"
+      - "check-invariants.ps1 tren repo that: 0 violations (scanned 580 files), exit 0; check-play-compliance exit 0; check-anti-fake exit 0"
+      - "Cay gop dc286526: check-invariants exit 0 va test-check-invariants exit 0 (MERGE-4); da dua check-invariants + 2 script test vao G-FULL (COMMANDS.md)"
+      - "CON LAI: allowlist gan voi mau dong hien tai - doi ten hang so/dinh dang thi phai cap nhat muc tuong ung (se FAIL ro rang)"
+    evidence:
+      - ".agent/evidence/BUG-7/REPORT.md"
+      - ".agent/evidence/BUG-7/after-tests.log"
+      - ".agent/evidence/BUG-7/after.log"
+      - ".agent/evidence/BUG-7/anti-fake.log"
+      - ".agent/evidence/BUG-7/before-tests.log"
+      - ".agent/evidence/BUG-7/before.log"
+      - ".agent/evidence/BUG-7/gen-buildconfig.log"
+      - ".agent/evidence/BUG-7/play-compliance.log"
+      - ".agent/evidence/MERGE-4/check-invariants.log"
+      - ".agent/evidence/MERGE-4/check-invariants.exit"
+      - ".agent/evidence/MERGE-4/test-check-invariants.log"
+      - ".agent/evidence/MERGE-4/test-check-invariants.exit"
+    commits: ["ec0f67f6f65ce7dce7a0ceed3bd21df0c6084a16", "dc28652676fc8437e8f7a586fdccb236005a069e"]
+
+  - id: BUG-8
+    type: bug
+    severity: S2
+    root_cause: "RPC PackInstall trong ac-daemon/src/handlers.rs van goi PackInstaller cu (installer phang, khong journal). AtomicPackInstaller cua P4-01 chi co test rieng, khong co caller trong daemon (WIRING_PENDING). Duong chay that cung thieu: kiem dung luong truoc khi tai, giai depends theo thu tu + phat hien vong, Range/resume voi tep .part, kiem SHA-256 truoc khi dung."
+    title: "Noi P4-01 AtomicPackInstaller vao daemon PackInstall RPC, xoa PackInstaller cu"
+    phase: 4
+    depends: [P4-01]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B (luong D)"
+      - "DECISIONS.md D-025"
+    dod:
+      - "Test viet truoc: 9 test bug_8_pack_wiring_tests tren code cu 9/9 FAILED exit 101 (before.log), sau sua 9/9 xanh"
+      - "cargo test -p ac-daemon -p ac-backend exit 0 tren nhanh bug8 (after.log) va tren cay gop da95fb56 (MERGE-6/test-daemon-backend.exit = 0)"
+      - "Test Docker that tren cay gop exit 0 (MERGE-6/docker-live.exit); anti-fake 0, check-invariants 0, play-compliance 0, fmt-regressions 0"
+      - "PackInstaller/PackManifest/PackInstallOutcome da xoa, grep ma khong comment: 0 caller cu"
+      - "CON LAI: clippy -D warnings crate ac-agent van 101 do type_complexity x3 (baseline B-03, khong do BUG-8); chua kiem tren thiet bi Android that / pack that"
+    evidence:
+      - ".agent/evidence/BUG-8/REPORT.md"
+      - ".agent/evidence/BUG-8/before.log"
+      - ".agent/evidence/BUG-8/after.log"
+      - ".agent/evidence/BUG-8/final-after-fmt.log"
+      - ".agent/evidence/BUG-8/grep-old-callers.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.log"
+      - ".agent/evidence/MERGE-6/test-daemon-backend.exit"
+      - ".agent/evidence/MERGE-6/docker-live.log"
+      - ".agent/evidence/MERGE-6/docker-live.exit"
+      - ".agent/evidence/MERGE-6/anti-fake.exit"
+      - ".agent/evidence/MERGE-6/check-invariants.exit"
+      - ".agent/evidence/MERGE-6/play-compliance.exit"
+      - ".agent/evidence/MERGE-6/fmt-regressions.exit"
+      - ".agent/evidence/MERGE-6/clippy-baseline-note.txt"
+    commits: ["9f470036", "da95fb56"]
+
+  - id: FIX-2
+    type: bug
+    severity: S2
+    root_cause: "enter_plan_mode, exit_plan_mode va present khai bao remote_safe=true nhung nhanh trong tools_dispatch.rs van chạm dia cuc bo tren workspace SSH (create_dir_all, backend.write_file duong dan local, read_to_string, canonical.exists()). Vi pham I-5 va rang buoc A3 cua P2-03."
+    title: "Chuyen plan mode va present sang WorkspaceFs tren workspace remote"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 1"
+      - "DECISIONS.md D-026"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_2_remote_plan_present_tests exit 101 truoc sua (before.log), exit 0 sau sua (after.log, final-fix2.log)"
+      - "11 target test remote + p1_05_remote_safe_tests + wave_b + production_features exit 0 (khong hoi quy)"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; use_skill/delegate_subagent (diem 3) UNVERIFIED, chua doi"
+    evidence:
+      - ".agent/evidence/FIX-2/REPORT.md"
+      - ".agent/evidence/FIX-2/before.log"
+      - ".agent/evidence/FIX-2/before.exit"
+      - ".agent/evidence/FIX-2/after.log"
+      - ".agent/evidence/FIX-2/after.exit"
+      - ".agent/evidence/FIX-2/final-fix2.log"
+      - ".agent/evidence/FIX-2/final-fix2.exit"
+      - ".agent/evidence/FIX-2/regress-remote.exit"
+      - ".agent/evidence/FIX-2/fmt-regressions.exit"
+      - ".agent/evidence/FIX-2/anti-fake.exit"
+      - ".agent/evidence/FIX-2/check-invariants.exit"
+      - ".agent/evidence/FIX-2/grep-plan-present.log"
+    commits: ["ce111371"]
+
+  - id: FIX-3
+    type: bug
+    severity: S2
+    root_cause: "use_skill khai bao remote_safe=true nhung load_skill_content_with_extra_dirs quet workspace_root bang std::fs; tren workspace SSH do la thu muc placeholder cuc bo nen skill tren host khong thay duoc va skill cuc bo gia lai thay duoc. Vi pham I-5 va A3 cua P2-03."
+    title: "use_skill tren workspace remote doc skill qua WorkspaceFs"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 3"
+      - "DECISIONS.md D-027"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_3_remote_use_skill_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2 + production_features + wave_b + p1_05 + p2_03_cd + bug_3 exit 0"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: delegate_subagent chua sua (xem FIX-4 / D-027); clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03"
+    evidence:
+      - ".agent/evidence/FIX-3/REPORT.md"
+      - ".agent/evidence/FIX-3/before.log"
+      - ".agent/evidence/FIX-3/before.exit"
+      - ".agent/evidence/FIX-3/after.log"
+      - ".agent/evidence/FIX-3/after.exit"
+      - ".agent/evidence/FIX-3/final.log"
+      - ".agent/evidence/FIX-3/final.exit"
+      - ".agent/evidence/FIX-3/regress.exit"
+      - ".agent/evidence/FIX-3/fmt-regressions.exit"
+      - ".agent/evidence/FIX-3/anti-fake.exit"
+      - ".agent/evidence/FIX-3/check-invariants.exit"
+      - ".agent/evidence/FIX-3/grep-remote-skill-loader.log"
+    commits: ["0b2ffac5"]
+
+  - id: FIX-4
+    type: bug
+    severity: S2
+    root_cause: "delegate_subagent khai bao remote_safe=true nhung resolve_subagent_profile quet workspace_root/.androidcode/agents va .claude/agents bang std::fs; tren workspace SSH do la thu muc placeholder cuc bo nen profile tren host khong thay duoc, profile cuc bo gia thay duoc. Vi pham I-5 va A3 cua P2-03."
+    title: "delegate_subagent tren workspace remote doc profile qua WorkspaceFs"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 3"
+      - "DECISIONS.md D-028"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_4_remote_delegate_subagent_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2/3/4 + production_features + wave_b + agent_loop + p1_05 gate + p2_03_cd + bug_3 exit 0; ac-daemon exit 0 khi chay lai -j 2"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; o D: day 100 phan tram; chua kiem tren thiet bi that"
+    evidence:
+      - ".agent/evidence/FIX-4/REPORT.md"
+      - ".agent/evidence/FIX-4/before.log"
+      - ".agent/evidence/FIX-4/before.exit"
+      - ".agent/evidence/FIX-4/after.log"
+      - ".agent/evidence/FIX-4/after.exit"
+      - ".agent/evidence/FIX-4/regress.exit"
+      - ".agent/evidence/FIX-4/daemon.exit"
+      - ".agent/evidence/FIX-4/daemon-retry.exit"
+      - ".agent/evidence/FIX-4/fmt-regressions.exit"
+      - ".agent/evidence/FIX-4/anti-fake.exit"
+      - ".agent/evidence/FIX-4/check-invariants.exit"
+      - ".agent/evidence/FIX-4/play-compliance.exit"
+      - ".agent/evidence/FIX-4/grep-remote-subagent-discovery.log"
+    commits: ["522b0161"]
+
+  - id: FIX-5
+    type: bug
+    severity: S2
+    root_cause: "ralph verify chay lenh qua ExecutionBackend voi cwd cuc bo, nhung backend SSH bo qua CommandSpec::cwd nen sau cd sub lenh verify van chay o goc workspace tren host. Vi pham A3 cua P2-03 (diem 11 AUDIT-TABLES)."
+    title: "ralph verify ton trong cwd remote sau cd"
+    phase: 2
+    depends: [P2-03]
+    gate: null
+    status: DONE
+    attempts: 1
+    flags: []
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "AUDIT-TABLES muc (c) diem 11"
+      - "DECISIONS.md D-029"
+    dod:
+      - "Test live viet truoc tren Docker sshd: fix_5_remote_ralph_verify_tests exit 101 truoc sua, exit 0 sau sua"
+      - "lib + fix_2/3/4/5 + production_features + wave_b + agent_loop + p1_05 gate + p2_03 cd/jobs + bug_3 + bug_4 exit 0"
+      - "fmt-regressions 0, anti-fake 0, check-invariants 0, play-compliance 0"
+      - "CON LAI: clippy -D warnings ac-agent van 101 do 3 type_complexity baseline B-03; spill/economizer/crew dung workspace_root/.androidcode (S3, xem D-029); chua kiem tren thiet bi that"
+    evidence:
+      - ".agent/evidence/FIX-5/REPORT.md"
+      - ".agent/evidence/FIX-5/before.log"
+      - ".agent/evidence/FIX-5/before.exit"
+      - ".agent/evidence/FIX-5/after.log"
+      - ".agent/evidence/FIX-5/after.exit"
+      - ".agent/evidence/FIX-5/regress.exit"
+      - ".agent/evidence/FIX-5/fmt-regressions.exit"
+      - ".agent/evidence/FIX-5/anti-fake.exit"
+      - ".agent/evidence/FIX-5/check-invariants.exit"
+      - ".agent/evidence/FIX-5/play-compliance.exit"
+    commits: ["439c6682"]
+
+  - id: BUG-9
+    type: bug
+    severity: S3
+    root_cause: "Diem 3 AUDIT-TABLES: spill_dir, economizer_* va CrewCoordinator lay duong dan tu workspace_root/.androidcode (ToolDispatcher::new). Tren workspace remote (SSH) workspace_root la thu muc placeholder cuc bo nen cac du lieu nay nam o thu muc cuc bo placeholder, khong nam tren host. Khong lo noi dung workspace remote ra o cuc bo ngoai du lieu cua chinh app."
+    title: "Diem 3 audit: spill/economizer/crew dung workspace_root/.androidcode tren workspace remote (thu muc placeholder cuc bo)"
+    phase: 2
+    depends: []
+    gate: null
+    status: ACCEPTED_V1
+    attempts: 0
+    doc_refs:
+      - "DECISIONS.md D-029, D-030, D-031, D-033, D-036, D-037"
+      - ".agent/AUDIT-TABLES.md diem 3"
+    dod:
+      - "CHUA SUA. Giu nguyen ToolDispatcher::new cho v1."
+      - "Con nguoi da chap nhan S3 ton tai trong v1 (D-033, D-036, D-037)."
+    evidence:
+      - ".agent/AUDIT-TABLES.md"
+      - ".agent/DECISIONS.md"
+    commits: []
+    flags: [ACCEPTED_V1]
+    notes: "ACCEPTED_V1 (D-033/D-036/D-037). Giu nguyen ToolDispatcher::new cho v1; ghi backlog v2."
+
+  - id: BUG-10
+    type: bug
+    severity: S3
+    root_cause: "cargo clippy --workspace --all-targets -D warnings con baseline 445 loi (DISCREPANCIES B-03; MERGE-2, MERGE-3) va fmt drift B-01/B-02. Con nguoi duyet baseline (D-021 C11, D-031). Quy tac: khong them loi MOI so voi baseline."
+    title: "Baseline clippy (445 loi) + fmt duoc duyet - theo doi khong tang"
+    phase: 2
+    depends: []
+    gate: null
+    status: ACCEPTED_BASELINE
+    attempts: 0
+    doc_refs:
+      - "DECISIONS.md D-021 C11, D-031"
+      - "DISCREPANCIES.md B-03"
+    dod:
+      - "Khong them loi clippy/fmt moi so voi baseline (check-fmt-regressions.ps1 + clippy-set-diff)."
+      - "So lieu baseline moi do agent clippy-baseline cung cap sau; cap nhat muc nay khi co."
+    evidence:
+      - ".agent/evidence/G-FULL-FINAL/clippy-workspace.log"
+      - ".agent/evidence/MERGE-1/gfull-clippy-set-diff.txt"
+    commits: []
+    flags: []
+    notes: "ACCEPTED_BASELINE (D-031). So do moi G-FULL-FINAL-3 (HEAD f9a667de) bang set-diff vs be7c09da: baseline 402 loi/58 distinct, HEAD 385 loi/55 distinct, new_distinct=0, gone_distinct=3 (G-FULL-FINAL-3/setdiff-D.log). So 445 cu la so MERGE-2/MERGE-3 (dem khac cach)."
+  - id: BUG-11
+    type: bug
+    severity: S2
+    root_cause: "Moi truong: emulator-5554 dang o man hinh khoa PIN (dumpsys window: isKeyguardShowing=true, mCurrentFocus=NotificationShade; uiautomator: keyguard_pin_view + text Enter PIN; locksettings get-disabled=false). Agent khong biet PIN va khong doan hay xoa khoa. Chan P3-05 (chup onboarding, smoke MainActivity) va P2-10 (FastAPI/go/cargo/vite HMR trong Browser app). RF8M718CK6F khong ket noi."
+    title: "emulator-5554 khoa PIN, chan P3-05 va P2-10"
+    phase: 3
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 3
+    doc_refs:
+      - "HANDOFF yeu cau D-033 viec 1 va 5"
+    dod:
+      - "Con nguoi mo khoa emulator-5554 (hoac cho PIN, hoac cho phep cold-boot AVD voi -wipe-data) roi agent chay lai P3-05 va P2-10."
+    evidence:
+      - ".agent/evidence/BUG-11/diagnostics.log"
+      - ".agent/evidence/BUG-11/lockscreen.png"
+      - ".agent/evidence/BUG-11-fix/coldboot-diagnostics.log"
+      - ".agent/evidence/P3-05/live/logcat-play-smoke.log"
+      - ".agent/evidence/P3-05/live/logcat-sideload-smoke.log"
+    commits: ["997a19493"]
+    flags: [HUMAN_DECISION_D035]
+    notes: "Da thu: KEYCODE_WAKEUP, wm dismiss-keyguard, swipe len, locksettings verify (Credential null). Khong thu doan PIN, khong locksettings clear, khong wipe-data (ngoai pham vi, khong hoan tac duoc)."
+    resolution: "D-035 C13: con nguoi cho phep cold-boot AVD. emulator-5554 boot -wipe-data (data 12G), het khoa PIN, play va sideload khoi dong sach REAL_CRASH_LINES=0. Luu y: applicationId sideload la dev.androidcode.app.sideload; lan smoke dau dung sai component nen khong hop le, da chay lai dung."
+  - id: BUG-13
+    type: bug
+    severity: S2
+    root_cause: "scripts/spike/ac-test-sshd.ps1: PowerShell 5.1 bo dau nhay kep ben trong khi goi docker.exe, nen dong printf PerSourcePenaltyExemptList bi sh coi la comment va khong bao gio duoc ghi vao sshd_config. Container moi cung thieu git nen 2 test p2_03 live fail exit 127. Ket qua: test SSH rot ngau nhien do srclimit_penalise (Disconnected) trong cargo test --workspace."
+    title: "ac-test-sshd.ps1 khong ap dung exempt list va thieu git"
+    phase: 3
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DECISIONS D-022, D-035 C15"
+    dod:
+      - "Tai hien: run 1 fail 2 (thieu git), run 2 fail 1 (hosts_rpc Disconnected do penalty)"
+      - "Sua script dung dau nhay don, kiem tra fail-closed, cai git; tao lai container"
+      - "Sau sua: cargo test --workspace 781 pass / 0 fail / 1 ignored; sshd-session 0 truoc va sau (C15)"
+    evidence:
+      - ".agent/evidence/BUG-12/cargo-test-workspace.log"
+      - ".agent/evidence/BUG-12/cargo-test-workspace-run2.log"
+      - ".agent/evidence/BUG-12/exempt-diagnosis.log"
+      - ".agent/evidence/BUG-13/before-fix.log"
+      - ".agent/evidence/BUG-13/after-fix.log"
+      - ".agent/evidence/BUG-13/cargo-test-workspace-run3.log"
+      - ".agent/evidence/BUG-13/after-run3-45s.log"
+    commits: ["997a19493"]
+    flags: []
+    notes: "BUG-12 (C15 sshd-session tang) KHONG mo: sshd-session = 0 truoc/sau ca 3 lan chay. Thu muc evidence/BUG-12 la chan doan truoc khi xac dinh BUG-13."
+  - id: BUG-14
+    type: bug
+    severity: S3
+    root_cause: "Baseline B-03: 3 loi clippy::type_complexity cho kieu Option<Arc<dyn Fn(&str) -> Option<String> + Send + Sync>> o ac-agent (lib.rs:1042, tools_dispatch.rs:653 va :813). Ba loi lam cargo clippy --workspace -D warnings exit 101 va chan cac crate phu thuoc ac-agent."
+    title: "Tach type alias ConnectorTokenResolver de clippy -D warnings xanh"
+    phase: 4
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "DISCREPANCIES B-03"
+    dod:
+      - "cargo clippy --workspace --lib -- -D warnings exit 0, khong them allow"
+      - "cargo test --workspace 781 pass / 0 fail / 1 ignored voi Docker sshd that; sshd-session 0"
+      - "verify-16kb 20/20 ELF (jniLibs + 2 APK), check-invariants, check-play-compliance, check-anti-fake exit 0"
+    evidence:
+      - ".agent/evidence/FINAL-GFULL/clippy-workspace.log"
+      - ".agent/evidence/BUG-14/clippy-workspace.log"
+      - ".agent/evidence/BUG-14/cargo-test-workspace.log"
+      - ".agent/evidence/BUG-14/cargo-test-totals.txt"
+      - ".agent/evidence/BUG-14/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-14/gradle-test-assemble.log"
+    commits: ["b528ee4ef"]
+    flags: []
+    notes: "Chi doi kieu, khong doi hanh vi. B-03 (baseline) duoc dong."
+
+  - id: BUG-15
+    type: bug
+    severity: S3
+    root_cause: "So buoc Onboarding ghi cung trong strings.xml (1./2./3.) trong khi ban play an buoc 2 (Local Runtime Packs) theo I-1, nen overlay play hien '1.' roi '3.'."
+    title: "Onboarding danh so buoc theo cac buoc thuc su hien thi"
+    phase: 3
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "D-036 (P3-05)"
+    dod:
+      - "OnboardingStepsTest do truoc (compile fail) roi xanh 3/3 o ca play va sideload"
+      - "Khong con tieu de buoc nao co tien to so trong res (en/vi, main/play/sideload)"
+      - "Anh that emulator-5554: play 1,2 ; sideload 1,2,3"
+      - "gradle unit test 2 flavor + assemble, verify-16kb 2 APK, check-invariants, check-play-compliance, check-anti-fake exit 0"
+    evidence:
+      - ".agent/evidence/BUG-15/REPORT.md"
+      - ".agent/evidence/BUG-15/invariant-review.md"
+      - ".agent/evidence/BUG-15/red-test.log"
+      - ".agent/evidence/BUG-15/green-test.log"
+      - ".agent/evidence/BUG-15/gradle-test-assemble.log"
+      - ".agent/evidence/BUG-15/unit-test-totals.txt"
+      - ".agent/evidence/BUG-15/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-15/check-invariants.log"
+      - ".agent/evidence/BUG-15/check-play-compliance.log"
+      - ".agent/evidence/BUG-15/check-anti-fake.log"
+      - ".agent/evidence/BUG-15/before-play-onboarding-overlay.png"
+      - ".agent/evidence/BUG-15/after-play-onboarding-overlay.png"
+      - ".agent/evidence/BUG-15/after-sideload-onboarding-overlay.png"
+    commits: ["f326aab99"]
+    flags: [EMULATOR_ACCEPTED]
+    notes: "Phat hien trong P3-05 (D-036). SHA ghi bo sung o commit dong P3-05."
+
+  - id: BUG-16
+    type: bug
+    severity: S2
+    root_cause: "ProotLinuxBackend chi dung kill_on_drop (SIGKILL rieng proot) khi huy/timeout; proot ignore SIGTERM (SigIgn bit 15) va khi proot bi SIGKILL thi tracee node/vite bi mo coi (PPid=1), --kill-on-exit khong bao ve. Do tren emulator-5554 trong S12."
+    title: "Dung tien trinh PRoot phai giet ca cay con (khong bo lai dev server mo coi)"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2B"
+      - "D-036 (P2-10)"
+    dod:
+      - "Test do truoc: huy/timeout lenh dai qua ProotLinuxBackend khong de lai tien trinh con"
+      - "Sua proot.rs: process group rieng + killpg (hoac thu cay theo PPid) khi huy/timeout"
+      - "S12 tren emulator: survivors=[] khi dung qua duong production"
+    evidence:
+      - ".agent/evidence/BUG-16/REPORT.md"
+      - ".agent/evidence/BUG-16/diag-orphan-after-proot-sigkill.txt"
+      - ".agent/evidence/BUG-16/diag-instrument.log"
+      - ".agent/evidence/BUG-16/diag-logcat-s12.log"
+      - ".agent/evidence/BUG-16/invariant-review.md"
+      - ".agent/evidence/BUG-16/fix.diff"
+      - ".agent/evidence/BUG-16/red-test-android.log"
+      - ".agent/evidence/BUG-16/red-test-android-real-proot.log"
+      - ".agent/evidence/BUG-16/green-test-android.log"
+      - ".agent/evidence/BUG-16/green-test-android-real-proot.log"
+      - ".agent/evidence/BUG-16/test-ac-backend.log"
+      - ".agent/evidence/BUG-16/test-ac-daemon.log"
+      - ".agent/evidence/BUG-16/clippy-lib.log"
+      - ".agent/evidence/BUG-16/cargo-ndk-release.log"
+      - ".agent/evidence/BUG-16/verify-16kb-apk.log"
+      - ".agent/evidence/BUG-16/check-play-compliance.log"
+      - ".agent/evidence/BUG-16/emulator-cleanup.log"
+    commits: []
+    flags: [EMULATOR_ACCEPTED, DROP_PATH_UNTESTED]
+    notes: "process_group(0) + killpg(SIGKILL) khi timeout/cancel trong ProotLinuxBackend::exec_command. Do->xanh tren emulator-5554 ca proot gia va proot+rootfs Debian that (uid app). Con lai: duong drop future tu ben ngoai chi kill_on_drop (DROP_PATH_UNTESTED). SHA commit ghi o commit ke tiep."
+  - id: BUG-17
+    type: bug
+    severity: S1
+    root_cause: "check-anti-fake.ps1 chi bat outer attribute #[allow(clippy::...)], bo lot inner attribute #![allow(clippy::...)] cap file (Luat 2.3). Lo ra khi BUG-16 them #![allow(clippy::unwrap_used, clippy::expect_used)]."
+    title: "check-anti-fake phai bat #![allow(clippy::...)] cap file"
+    phase: 2
+    depends: []
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2.3"
+      - "Prompt-Trien-khai 2B"
+    dod:
+      - "Test do truoc: test-check-anti-fake.ps1 FAIL voi inner attribute clippy allow"
+      - "Sua check-anti-fake.ps1; test-check-anti-fake 8/8 PASS"
+      - "check-anti-fake tren cay sau BUG-18: 0 vi pham"
+    evidence:
+      - ".agent/evidence/BUG-17/REPORT.md"
+      - ".agent/evidence/BUG-17/red-test-check-anti-fake.log"
+      - ".agent/evidence/BUG-17/green-test-check-anti-fake.log"
+      - ".agent/evidence/BUG-17/repo-anti-fake-before-bug18.log"
+      - ".agent/evidence/BUG-18/check-anti-fake-after.log"
+      - ".agent/evidence/BUG-18/test-check-anti-fake.log"
+    commits: [7cae8a783]
+    flags: []
+    notes: "Regex cong anti-fake bat ca #![allow(clippy::...)]; khong bat nham allow(dead_code) va comment nhac toi attribute (test 8 case). Commit sau BUG-18 de moi commit deu qua cong."
+  - id: BUG-18
+    type: bug
+    severity: S2
+    root_cause: "9 file test integration dung unwrap/expect va tat lint bang #![allow(clippy::unwrap_used, clippy::expect_used)] cap file thay vi tra Result + ? (vi pham Luat 2.3), lot qua do BUG-17."
+    title: "Bo #![allow(clippy::...)] cap file khoi 9 file test"
+    phase: 2
+    depends: [BUG-17]
+    gate: null
+    status: DONE
+    attempts: 1
+    doc_refs:
+      - "Prompt-Trien-khai 2.3"
+      - "Prompt-Trien-khai 2B"
+    dod:
+      - "0 clippy::/unwrap()/expect(/#[ignore] trong 9 file"
+      - "So test va so assert moi file bang HEAD; dieu kien assert khong doi"
+      - "Moi file: test truoc = sau, clippy -D warnings EXIT=0"
+    evidence:
+      - ".agent/evidence/BUG-18/REPORT.md"
+      - ".agent/evidence/BUG-18/check-anti-fake-after.log"
+      - ".agent/evidence/BUG-18/fmt-regressions.log"
+      - ".agent/evidence/BUG-18/cargo-fmt-check.log"
+    commits: [07f2c407a]
+    flags: []
+    notes: "58 test truoc = 58 sau, clippy 9/9 EXIT=0 (log *-before-test/*-after-test/*-clippy trong evidence/BUG-18). Gop don dep bug_16_proot_tree_kill_tests.rs (cfg unix: tren host Windows chi kiem bang doc diff). Log chay lai cua BUG-16 luu bug16-rerun-*.log; log goc BUG-16 da khoi phuc. Ket qua toan workspace lay tu G-FULL tiep theo."

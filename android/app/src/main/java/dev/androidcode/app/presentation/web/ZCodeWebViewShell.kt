@@ -118,6 +118,8 @@ import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
 import dev.androidcode.app.presentation.preview.PreviewScreen
+import dev.androidcode.app.presentation.settings.RuntimeEnvironmentsScreen
+import dev.androidcode.app.presentation.settings.StorageSettingsScreen
 import dev.androidcode.app.presentation.terminal.TerminalScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -173,8 +175,7 @@ object ZCodeWebShellContract {
 
     /**
      * Returns true when `MainActivity` should keep [ZCodeWebViewShell] mounted directly (including
-     * during the brief cold-boot window while `:core` publishes its loopback WS endpoint) instead
-     * of mounting and tearing down `AdaptiveAdeScaffold` on frame 0.
+     * during the brief cold-boot window while `:core` publishes its loopback WS endpoint).
      */
     fun shouldRenderWebShellHost(
         uiShellMode: UiShellMode,
@@ -621,11 +622,67 @@ class WebViewCallbackDispatcher {
         }
     }
 
+    fun dispatchTtsEvent(event: String, utteranceId: String) {
+        val safeEvent = org.json.JSONObject.quote(event)
+        val safeId = org.json.JSONObject.quote(utteranceId)
+        val script =
+            "(function(){try{" +
+                "if(typeof window.__androidCodeTtsEvent==='function'){window.__androidCodeTtsEvent($safeEvent,$safeId);}" +
+                "window.dispatchEvent(new CustomEvent('androidcode:tts',{detail:{event:$safeEvent,utteranceId:$safeId}}));" +
+                "}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    fun dispatchVoiceLevel(level01: Float) {
+        val clamped = level01.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+        val formatted = String.format(java.util.Locale.US, "%.3f", clamped)
+        val script =
+            "(function(){try{if(typeof window.__androidCodeVoiceLevel==='function'){window.__androidCodeVoiceLevel($formatted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    fun dispatchVoicePartial(text: String) {
+        val quoted = org.json.JSONObject.quote(text.take(400))
+        val script =
+            "(function(){try{if(typeof window.__androidCodeVoicePartial==='function'){window.__androidCodeVoicePartial($quoted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
     fun openSession(sessionId: String) {
         val trimmed = sessionId.trim()
         if (trimmed.isEmpty()) return
         val quoted = org.json.JSONObject.quote(trimmed)
         val script = "(function(){try{if(typeof window.__androidCodeOpenSession==='function'){window.__androidCodeOpenSession($quoted);}}catch(e){}})();"
+        mainHandler?.post {
+            activeWebView?.evaluateJavascript(script, null)
+        }
+    }
+
+    /**
+     * Dispatches an incoming deep link (`androidcode://bot/<action>`) or Share Sheet (`ACTION_SEND`)
+     * prompt into BotsWorkspace cleanly without auto-sending. Also queues on
+     * `window.__androidCodePendingBotPrompt` in case React BotsWorkspace is still mounting.
+     */
+    fun openBotPrompt(botId: String?, text: String, source: String = "android_intent") {
+        val payload = org.json.JSONObject().apply {
+            if (!botId.isNullOrBlank()) put("botId", botId.trim())
+            put("text", text.take(1000))
+            put("source", source)
+        }.toString()
+        val script = buildString {
+            append("(function(){try{")
+            append("var p=").append(payload).append(";")
+            append("window.__androidCodePendingBotPrompt=p;")
+            append("window.dispatchEvent(new CustomEvent('androidcode:open-bots'));")
+            append("if(typeof window.__androidCodeOpenBotPrompt==='function'){window.__androidCodeOpenBotPrompt(p);}")
+            append("}catch(e){}})();")
+        }
         mainHandler?.post {
             activeWebView?.evaluateJavascript(script, null)
         }
@@ -677,6 +734,8 @@ enum class NativeWebOverlay {
     NONE,
     TERMINAL,
     PREVIEW,
+    RUNTIME_ENVIRONMENTS,
+    STORAGE,
 }
 
 /**
@@ -719,7 +778,6 @@ fun ZCodeWebViewShell(
     onOpenExternal: (String) -> Unit,
     onShowFileChooser: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
     onRequestAudioPermission: (((Boolean) -> Unit) -> Unit)? = null,
-    onSwitchToClassicUi: () -> Unit,
     onExitAtRoot: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -884,7 +942,7 @@ fun ZCodeWebViewShell(
 
     // Fallback screen if Web UI assets are missing or loopback WS bridge did not come up after grace period.
     // During normal cold start (~300-800ms while :core binds its loopback WS port), hold the plain
-    // dark/light canvas so we never flash AdaptiveAdeScaffold or drop startup frames.
+    // dark/light canvas to avoid startup flash or dropped frames.
     if (!assetsAvailable || wsBridgeEndpoint == null || !wsBridgeEndpoint.isValid) {
         if (assetsAvailable && !bridgeWaitTimedOut) {
             Box(
@@ -897,7 +955,6 @@ fun ZCodeWebViewShell(
         ZCodeFallbackScreen(
             assetsAvailable = assetsAvailable,
             wsBridgeReady = wsBridgeEndpoint?.isValid == true,
-            onSwitchToClassicUi = onSwitchToClassicUi,
             onRetry = {
                 CoreForegroundService.start(context.applicationContext)
                 bridgeWaitTimedOut = false
@@ -997,6 +1054,40 @@ fun ZCodeWebViewShell(
                         }
 
                         addJavascriptInterface(jsBridge, ZCodeWebShellContract.JS_BRIDGE_NAME)
+
+                        // WS8.2 (RT-23): Origin-locked WebMessageListener strictly bound to trusted
+                        // offline app assets origin (main frame only; third-party origins rejected).
+                        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                            val allowedOrigin = "https://${ZCodeWebShellContract.APP_ASSETS_DOMAIN}"
+                            runCatching {
+                                WebViewCompat.addWebMessageListener(
+                                    this,
+                                    "AndroidCodeVaultChannel",
+                                    setOf(allowedOrigin),
+                                ) { _, message, sourceOrigin, isMainFrame, replyProxy ->
+                                    if (!isMainFrame || sourceOrigin.toString() != allowedOrigin) {
+                                        return@addWebMessageListener
+                                    }
+                                    val payload = runCatching {
+                                        org.json.JSONObject(message.data.orEmpty())
+                                    }.getOrNull() ?: return@addWebMessageListener
+                                    when (payload.optString("type")) {
+                                        "getVaultHardwareSecurity" -> {
+                                            replyProxy.postMessage(jsBridge.getVaultHardwareSecurity())
+                                        }
+                                        "requestVaultPolicyChange" -> {
+                                            val patchJson = payload.optString("patchJson", "{}")
+                                            val title = payload.optString("title", "Confirm Vault Security Change")
+                                            val subtitle = payload.optString("subtitle", "Verify to lower Vault security")
+                                            val cbId = payload.optString("callbackId", "")
+                                            if (cbId.isNotBlank()) {
+                                                jsBridge.requestVaultPolicyChange(patchJson, title, subtitle, cbId)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
 
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {
@@ -1207,7 +1298,21 @@ fun ZCodeWebViewShell(
                                     if ((animation.typeMask and WindowInsetsCompat.Type.ime()) != 0) {
                                         val rootInsets = ViewCompat.getRootWindowInsets(this@apply)
                                         if (rootInsets != null) {
-                                            val targetCssPx = resolveImeCssPx(rootInsets)
+                                            val imeVisible = rootInsets.isVisible(WindowInsetsCompat.Type.ime())
+                                            val navBottom = rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                                            val imeBottom = if (imeVisible) {
+                                                maxOf(
+                                                    rootInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom,
+                                                    bounds.upperBound.bottom,
+                                                )
+                                            } else {
+                                                0
+                                            }
+                                            val targetCssPx = ZCodeWebShellContract.computeWebViewImeOverlapCssPx(
+                                                imeBottomPx = imeBottom,
+                                                navBarBottomPx = navBottom,
+                                                density = resources.displayMetrics.density,
+                                            )
                                             val durMs = ZCodeWebShellContract.normalizeImeAnimationDurationMs(
                                                 animation.durationMillis,
                                             )
@@ -1251,6 +1356,18 @@ fun ZCodeWebViewShell(
                 update = { view ->
                     webViewRef = view
                     callbackDispatcher.attach(view)
+                    view.setBackgroundColor(bgArgb)
+                    // Hide underlying WebView surface while native overlays (PreviewScreen / TerminalScreen)
+                    // are active so Android's ViewGroup.dispatchDraw never paints the ZCode WebView
+                    // over Compose chrome (browser toolbar, Vault Auto-Fill bar, terminal bar).
+                    val targetVis = if (activeOverlay == NativeWebOverlay.NONE) {
+                        android.view.View.VISIBLE
+                    } else {
+                        android.view.View.GONE
+                    }
+                    if (view.visibility != targetVis) {
+                        view.visibility = targetVis
+                    }
                 },
                 onRelease = { view ->
                     if (webViewRef === view) webViewRef = null
@@ -1271,7 +1388,6 @@ fun ZCodeWebViewShell(
                     loadErrorMessage = null
                     webViewGeneration++
                 },
-                onSwitchToClassicUi = onSwitchToClassicUi,
             )
         }
 
@@ -1310,9 +1426,14 @@ private fun WebViewImeSyncEffect(
         density = density.density,
     )
     SideEffect {
+        val wv = webViewProvider()
+        // On API 30+, let WindowInsetsAnimationCompat.Callback.onStart drive animated transitions
+        // with the exact OEM duration & bounds; only fall back here when no IME animation is running.
+        if (wv is ImeAwareWebView && wv.isImeAnimationActive()) {
+            return@SideEffect
+        }
         val prev = latestImeCssPx.getAndSet(targetCssPx)
         if (prev != targetCssPx) {
-            val wv = webViewProvider()
             if (wv != null && wv.isAttachedToWindow && (wv !is ImeAwareWebView || !wv.isViewDestroyed())) {
                 runCatching {
                     wv.evaluateJavascript(
@@ -1332,7 +1453,6 @@ private fun WebViewImeSyncEffect(
 private fun ZCodeWebLoadErrorOverlay(
     errorMessage: String,
     onRetry: () -> Unit,
-    onSwitchToClassicUi: () -> Unit,
 ) {
     val isDark = AdeTheme.colors.isDark
     val surfaceBg = if (isDark) Color(0xFF161616) else Color(0xFFF8F8F8)
@@ -1406,32 +1526,6 @@ private fun ZCodeWebLoadErrorOverlay(
                         softWrap = false,
                     )
                 }
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(buttonShape)
-                        .background(buttonBg)
-                        .border(1.dp, border, buttonShape)
-                        .clickable(role = Role.Button, onClick = onSwitchToClassicUi)
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SwapHoriz,
-                        contentDescription = null,
-                        tint = textPrimary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.web_shell_switch_classic),
-                        color = textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
             }
         }
     }
@@ -1441,7 +1535,6 @@ private fun ZCodeWebLoadErrorOverlay(
 private fun ZCodeFallbackScreen(
     assetsAvailable: Boolean,
     wsBridgeReady: Boolean,
-    onSwitchToClassicUi: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1511,25 +1604,6 @@ private fun ZCodeFallbackScreen(
                                 softWrap = false,
                             )
                         }
-                        LiquidGlassButton(
-                            onClick = onSwitchToClassicUi,
-                            style = GlassButtonStyle.Primary,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SwapHoriz,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.web_shell_switch_classic),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
                     }
                 }
             }
@@ -1586,9 +1660,26 @@ private fun NativeWebOverlayHost(
                     viewModel.attachPreviewScreenshotToAgent(bytes, "preview-vision.jpg")
                     onDismiss()
                 },
+                onClearVaultAutofill = viewModel::clearPendingVaultAutofill,
                 onBack = onDismiss,
                 modifier = Modifier.fillMaxSize(),
             )
+            NativeWebOverlay.RUNTIME_ENVIRONMENTS -> viewModel.runtimeSettings?.let { controller ->
+                RuntimeEnvironmentsScreen(
+                    controller = controller,
+                    effectiveBackend = state.effectiveRuntimeBackend,
+                    onSelectBackend = viewModel::selectRuntimeBackend,
+                    onClose = onDismiss,
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                )
+            }
+            NativeWebOverlay.STORAGE -> viewModel.runtimeSettings?.let { controller ->
+                StorageSettingsScreen(
+                    controller = controller,
+                    onClose = onDismiss,
+                    modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                )
+            }
             NativeWebOverlay.NONE -> Unit
         }
     }

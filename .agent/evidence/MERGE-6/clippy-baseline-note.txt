@@ -1,0 +1,1 @@
+ac-agent type_complexity x3 = baseline B-03 (blame e5b16e544, same 3 sites in BUG-2/BUG-3 logs, bug8 touched 0 ac-agent files); clippy_lib=101 is NOT a regression of MERGE-6

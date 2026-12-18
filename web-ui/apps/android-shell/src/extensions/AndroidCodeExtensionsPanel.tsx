@@ -6,9 +6,12 @@ import {
   Flame,
   FolderInput,
   FolderOutput,
+  Cpu,
   Globe,
+  HardDrive,
   Mic,
   RefreshCw,
+  Server,
   ShieldCheck,
   Sparkles,
   Terminal as TerminalIcon,
@@ -22,6 +25,8 @@ import {
 } from "../bridge/androidBridge.js";
 import {
   openNativePreview,
+  openNativeRuntimeEnvironments,
+  openNativeStorageSettings,
   openNativeTerminal,
   requestNativeVoiceInput,
   triggerSafExportWorkspace,
@@ -29,8 +34,10 @@ import {
 } from "../bridge/androidPlatform.js";
 import { AbovePromptModsBand } from "./AbovePromptModsBand.js";
 import { CrewAndTeamsTab } from "./CrewAndTeamsTab.js";
+import { HostsTab } from "./HostsTab.js";
 import { SecurityMemoryTab } from "./SecurityMemoryTab.js";
 import { TokenEconomizerTab } from "./TokenEconomizerTab.js";
+import { WasmReplTab } from "./WasmReplTab.js";
 import {
   EMPTY_SNAPSHOT,
   hasActiveAbovePromptMods,
@@ -83,7 +90,7 @@ export type {
   YoloOverrideStatus,
 } from "./types.js";
 
-export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "native";
+export type ExtensionTabId = "economizer" | "crew" | "mods" | "security" | "hosts" | "wasm" | "native";
 
 export interface AndroidCodeExtensionsPanelProps {
   channel: IChannel | null;
@@ -683,6 +690,16 @@ export function AndroidCodeExtensionsPanel({
       badge: securityBadgeCount || undefined,
     },
     {
+      id: "hosts",
+      label: "Hosts",
+      icon: Server,
+    },
+    {
+      id: "wasm",
+      label: "WASM REPL",
+      icon: Cpu,
+    },
+    {
       id: "native",
       label: "Native Tools",
       icon: TerminalIcon,
@@ -878,6 +895,10 @@ export function AndroidCodeExtensionsPanel({
                 />
               )}
 
+              {activeTab === "hosts" && <HostsTab channel={channel} />}
+
+              {activeTab === "wasm" && <WasmReplTab />}
+
               {activeTab === "native" && (
                 <NativeSwitcherTab
                   workspace={boot.workspace}
@@ -965,6 +986,48 @@ function NativeSwitcherTab({
             <div className="text-ui-sm font-medium text-foreground">Open Native Live Preview</div>
             <div className="text-ui-xs text-foreground-subtle">
               Dev-server WebView with Vision screenshot &amp; console capture
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            runAction(
+              openNativeRuntimeEnvironments(),
+              "Runtime Environments requires AndroidCode host bridge",
+            )
+          }
+          className="ac-touch-target-lg flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:bg-hover"
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-emerald-500">
+            <Cpu className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-ui-sm font-medium text-foreground">Runtime Environments</div>
+            <div className="text-ui-xs text-foreground-subtle">
+              Real backend status from the on-device daemon
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            runAction(
+              openNativeStorageSettings(),
+              "Storage requires AndroidCode host bridge",
+            )
+          }
+          className="ac-touch-target-lg flex items-center gap-3 rounded-lg border border-border bg-card p-3 text-left hover:bg-hover"
+        >
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface text-amber-500">
+            <HardDrive className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-ui-sm font-medium text-foreground">Storage</div>
+            <div className="text-ui-xs text-foreground-subtle">
+              Usage per group and cache cleanup
             </div>
           </div>
         </button>

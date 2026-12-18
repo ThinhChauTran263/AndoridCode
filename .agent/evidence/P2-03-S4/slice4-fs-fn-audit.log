@@ -1,0 +1,7 @@
+== collect_workspace_files_fs (lines 119-141) forbidden_hits=0
+== create_snapshot_fs (lines 155-162) forbidden_hits=0
+== diff_against_fs (lines 222-230) forbidden_hits=0
+== rollback_fs (lines 316-345) forbidden_hits=1
+  335: (b) app-store let blob = std::fs::read(self.blobs_dir().join(oid))?;
+== restore_file_fs (lines 349-372) forbidden_hits=1
+  360: (b) app-store let blob = std::fs::read(self.blobs_dir().join(oid))?;

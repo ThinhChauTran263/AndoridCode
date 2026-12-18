@@ -1,0 +1,10 @@
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\scripts\check-play-compliance.ps1 : Play APK not found at '
+D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\android\app\build\outputs\apk\play\debug\app-play-debug.apk
+'. Build assemblePlayDebug or assemblePlayRelease first.
+At D:\VibeCodeProject\AndroidCode\.worktrees\swarm-proot-chain\scripts\check-play-compliance.ps1:25 char:5
++     Write-Error "Play APK not found at '$ApkPath'. Build assemblePlay ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [Write-Error], WriteErrorException
+    + FullyQualifiedErrorId : Microsoft.PowerShell.Commands.WriteErrorException,check-play-compliance.ps1
+ 
+play_exit=1

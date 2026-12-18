@@ -12,6 +12,10 @@
 @plugin "@tailwindcss/typography";
 @plugin "../lucide-colors.mjs";
 
+/* Class-based dark mode so every Tailwind `dark:*` utility activates immediately
+ * when the user switches Dark Mode in Settings (regardless of Android OS theme). */
+@custom-variant dark (&:where(.dark, .dark *, .theme-zai-dark, .theme-zai-dark *));
+
 /* Hero 可为任意图片/视频/iframe，不能用 App 主题推断关闭图标对比度。 */
 .cloud-content-dialog {
   --media-close-surface: rgb(0 0 0 / 50%);
@@ -77,6 +81,43 @@
 /* 云端模板常用样式的构建保障，不是运行时 class 白名单。 */
 @source inline("text-center text-ui-base/relaxed text-foreground-subtle font-semibold font-normal text-foreground whitespace-nowrap underline decoration-foreground-subtle decoration-dashed underline-offset-4");
 
+/* Flagship offline AI-grade typography: Inter Variable (Latin + Vietnamese) + JetBrains Mono Variable */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/inter-vietnamese-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("./assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* 磨砂玻璃效果：html/body 需要透明背景，让 Electron vibrancy 透出来 */
 html,
 body,
@@ -86,6 +127,20 @@ body,
   min-width: 0;
   min-height: 0;
   background: transparent !important;
+  font-family: var(--font-sans);
+  font-weight: 410;
+  font-optical-sizing: auto;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 :root {
@@ -254,11 +309,16 @@ body {
 /* === 主题变量 === */
 
 @theme {
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
+    "Noto Color Emoji";
   /* 修复原因：Windows 的 Consolas 不含中文字形，Tailwind 默认栈最终会让中文落到宋体。
    * 保留各平台西文等宽字体，并在通用 monospace 前显式加入各平台 CJK 无衬线字体。 */
   --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+    "Noto Sans CJK SC", monospace;
   /* 设置页直接恢复通用大字号会绕过 UI 字号体系；专用 token 保留默认 24px / 30px，并跟随界面字号缩放。 */
   --text-ui-settings-title: calc(var(--ui-font-size) + 10px);
   --text-ui-settings-title--line-height: calc(4 / 3);
@@ -279,9 +339,9 @@ body {
   --text-mobile-input-safe: 16px;
   --animated-gradient-text-strong: rgba(10, 10, 10, 1);
   --animated-gradient-text-soft: rgba(10, 10, 10, 0.22);
-  --color-background: var(--color-neutral-50);
-  --color-background-alt: color-mix(in oklab, var(--color-neutral-100) 60%, transparent);
-  --color-background-win-alt: var(--color-neutral-200);
+  --color-background: #faf9f5;
+  --color-background-alt: color-mix(in oklab, #f4f3ee 70%, transparent);
+  --color-background-win-alt: #f0eee8;
   --color-brand: var(--color-sky-400);
   --color-resize-handle: var(--color-sky-500);
   /* 未读提醒不能复用 brand：Zai 的黑白品牌色会丢失 Sky 提醒色。 */
@@ -305,16 +365,16 @@ body {
   --color-accent: var(--color-sky-50);
   --color-find-highlight: #fde68a;
   --color-find-highlight-active: #facc15;
-  --color-border: color-mix(in oklab, var(--color-neutral-950) 10%, transparent);
-  --color-border-hover: color-mix(in oklab, var(--color-neutral-950) 20%, transparent);
-  --color-hover: var(--color-neutral-200);
-  --color-selected: color-mix(in oklab, var(--color-neutral-950) 10%, transparent);
-  --color-header: var(--color-neutral-100);
-  --color-panel: var(--color-neutral-100);
-  --color-sidebar: var(--color-neutral-100);
-  --color-surface: color-mix(in oklab, var(--color-neutral-950) 3%, transparent);
-  --color-user-message-bubble: color-mix(in oklab, var(--color-neutral-950) 5%, transparent);
-  --color-surface-hover: color-mix(in oklab, var(--color-neutral-950) 5%, transparent);
+  --color-border: rgba(20, 20, 19, 0.09);
+  --color-border-hover: rgba(20, 20, 19, 0.16);
+  --color-hover: rgba(20, 20, 19, 0.05);
+  --color-selected: rgba(20, 20, 19, 0.08);
+  --color-header: #faf9f5;
+  --color-panel: #f4f3ee;
+  --color-sidebar: #f4f3ee;
+  --color-surface: rgba(20, 20, 19, 0.042);
+  --color-user-message-bubble: rgba(20, 20, 19, 0.055);
+  --color-surface-hover: rgba(20, 20, 19, 0.072);
   --color-markdown-inline-code: var(--color-tag);
   --color-card: var(--color-white);
   --color-card-selected: var(--color-neutral-200);
@@ -377,8 +437,8 @@ body {
   --color-tab-border: var(--color-border);
   --color-menu: var(--color-white);
   --color-menu-hover: var(--color-neutral-100);
-  --color-primary: var(--color-neutral-950);
-  --color-primary-foreground: var(--color-neutral-50);
+  --color-primary: #141413;
+  --color-primary-foreground: #faf9f5;
   --color-secondary: var(--color-neutral-300);
   --color-interaction-ask-surface: var(--color-sky-50);
   --color-interaction-ask-foreground: var(--color-sky-700);
@@ -389,10 +449,10 @@ body {
   --color-success-surface-foreground: var(--color-green-700);
   --color-progress-surface: var(--color-blue-50);
   --color-progress-surface-foreground: var(--color-blue-700);
-  --color-foreground: var(--color-neutral-700);
-  --color-foreground-subtle: color-mix(in oklab, var(--color-neutral-700) 70%, transparent);
-  --color-remote-foreground-muted: #595959;
-  --color-foreground-subtlest: color-mix(in oklab, var(--color-neutral-700) 40%, transparent);
+  --color-foreground: #141413;
+  --color-foreground-subtle: #6b6964;
+  --color-remote-foreground-muted: #6b6964;
+  --color-foreground-subtlest: #9a9891;
   --lucide-subtlest-opacity: 0.4;
   --color-foreground-inverse: var(--color-white);
   --color-success: var(--color-green-600);
@@ -460,9 +520,9 @@ body {
 .dark {
   --animated-gradient-text-strong: rgba(255, 255, 255, 1);
   --animated-gradient-text-soft: rgba(255, 255, 255, 0.2);
-  --color-background: var(--color-neutral-900);
-  --color-background-alt: color-mix(in oklab, var(--color-neutral-800) 60%, transparent);
-  --color-background-win-alt: var(--color-neutral-800);
+  --color-background: #141413;
+  --color-background-alt: color-mix(in oklab, #1f1f1d 65%, transparent);
+  --color-background-win-alt: #1f1f1d;
   --color-brand: var(--color-sky-500);
   --color-resize-handle: var(--color-sky-400);
   --color-workspace-admission-unread: var(--color-sky-400);
@@ -480,24 +540,24 @@ body {
   --color-accent: color-mix(in oklab, var(--color-sky-950) 50%, transparent);
   --color-find-highlight: #713f12;
   --color-find-highlight-active: #a16207;
-  --color-border: color-mix(in oklab, var(--color-neutral-50) 10%, transparent);
-  --color-border-hover: color-mix(in oklab, var(--color-neutral-50) 30%, transparent);
+  --color-border: rgba(243, 242, 238, 0.1);
+  --color-border-hover: rgba(243, 242, 238, 0.2);
   --color-hover: var(--color-surface-hover);
-  --color-selected: color-mix(in oklab, var(--color-white) 10%, transparent);
-  --color-header: var(--color-neutral-900);
-  --color-panel: var(--color-neutral-900);
-  --color-sidebar: var(--color-neutral-950);
-  --color-surface: color-mix(in oklab, var(--color-white) 5%, transparent);
-  --color-user-message-bubble: color-mix(in oklab, var(--color-white) 8%, transparent);
-  --color-surface-hover: color-mix(in oklab, var(--color-white) 10%, transparent);
-  --color-card: var(--color-neutral-800);
-  --color-card-selected: var(--color-neutral-700);
+  --color-selected: rgba(243, 242, 238, 0.1);
+  --color-header: #1a1a18;
+  --color-panel: #1a1a18;
+  --color-sidebar: #10100f;
+  --color-surface: rgba(243, 242, 238, 0.055);
+  --color-user-message-bubble: rgba(243, 242, 238, 0.085);
+  --color-surface-hover: rgba(243, 242, 238, 0.095);
+  --color-card: #1f1f1d;
+  --color-card-selected: #2a2a27;
   --color-card-border: var(--color-border);
-  --color-popover: var(--color-neutral-800);
+  --color-popover: #1f1f1d;
   --color-popover-foreground: var(--color-foreground);
-  --color-popover-header: var(--color-neutral-700);
+  --color-popover-header: #262624;
   --color-popover-border: var(--color-border);
-  --color-input: var(--color-neutral-800);
+  --color-input: #1f1f1d;
   --color-input-focused: var(--color-neutral-950);
   --color-input-border: var(--color-border);
   --color-input-border-hover: var(--color-border-hover);
@@ -551,8 +611,8 @@ body {
   --color-tab-border: var(--color-border);
   --color-menu: var(--color-neutral-950);
   --color-menu-hover: var(--color-neutral-900);
-  --color-primary: var(--color-neutral-50);
-  --color-primary-foreground: var(--color-neutral-950);
+  --color-primary: #f3f2ee;
+  --color-primary-foreground: #141413;
   --color-secondary: var(--color-neutral-700);
   --color-interaction-ask-surface: color-mix(in oklab, var(--color-sky-950) 50%, transparent);
   --color-interaction-ask-foreground: var(--color-sky-300);
@@ -567,10 +627,10 @@ body {
   --color-success-surface-foreground: var(--color-green-300);
   --color-progress-surface: var(--color-blue-950);
   --color-progress-surface-foreground: var(--color-blue-300);
-  --color-foreground: var(--color-neutral-200);
-  --color-foreground-subtle: color-mix(in oklab, var(--color-neutral-200) 60%, transparent);
-  --color-remote-foreground-muted: #b3b3b3;
-  --color-foreground-subtlest: color-mix(in oklab, var(--color-neutral-200) 30%, transparent);
+  --color-foreground: #f3f2ee;
+  --color-foreground-subtle: #a6a49e;
+  --color-remote-foreground-muted: #a6a49e;
+  --color-foreground-subtlest: #73716c;
   --lucide-subtlest-opacity: 0.3;
   --color-foreground-inverse: var(--color-white);
   --color-success: var(--color-green-500);
@@ -636,13 +696,13 @@ body {
 }
 
 .theme-zai-light {
-  --shadow-composer-soft: 0 1px 3px rgb(0 0 0 / 4%), 0 6px 18px rgb(0 0 0 / 4%);
-  --animated-gradient-text-strong: rgba(13, 13, 13, 1);
-  --animated-gradient-text-soft: rgba(13, 13, 13, 0.22);
-  --color-background: #f8f8f8;
-  --color-background-win-alt: #ececee;
+  --shadow-composer-soft: 0 1px 3px rgb(20 20 19 / 4%), 0 6px 18px rgb(20 20 19 / 4%);
+  --animated-gradient-text-strong: rgba(20, 20, 19, 1);
+  --animated-gradient-text-soft: rgba(20, 20, 19, 0.22);
+  --color-background: #faf9f5;
+  --color-background-win-alt: #f0eee8;
   --color-background-alt: color-mix(in oklab, var(--color-background) 70%, transparent);
-  --color-brand: #000000;
+  --color-brand: #141413;
   --color-trajectory-user: #2563eb;
   --color-trajectory-assistant: #0f766e;
   --color-trajectory-reasoning: #7c3aed;
@@ -654,16 +714,16 @@ body {
   --color-accent: #ebf4ff;
   --color-find-highlight: #fff4eb;
   --color-find-highlight-active: #ffb26b;
-  --color-border: rgba(13, 13, 13, 0.1);
-  --color-border-hover: rgba(13, 13, 13, 0.15);
-  --color-hover: rgba(13, 13, 13, 0.05);
-  --color-selected: rgba(13, 13, 13, 0.05);
-  --color-header: #ffffff;
-  --color-panel: #ffffff;
-  --color-sidebar: #f0f0f0;
-  --color-surface: rgba(13, 13, 13, 0.03);
-  --color-user-message-bubble: rgba(13, 13, 13, 0.05);
-  --color-surface-hover: rgba(13, 13, 13, 0.05);
+  --color-border: rgba(20, 20, 19, 0.09);
+  --color-border-hover: rgba(20, 20, 19, 0.16);
+  --color-hover: rgba(20, 20, 19, 0.045);
+  --color-selected: rgba(20, 20, 19, 0.06);
+  --color-header: #faf9f5;
+  --color-panel: #f4f3ee;
+  --color-sidebar: #f4f3ee;
+  --color-surface: rgba(20, 20, 19, 0.042);
+  --color-user-message-bubble: rgba(20, 20, 19, 0.055);
+  --color-surface-hover: rgba(20, 20, 19, 0.072);
   --color-card: #ffffff;
   --color-card-selected: var(--color-input);
   --color-card-border: var(--color-border);
@@ -721,8 +781,8 @@ body {
   --color-tab-border: var(--color-border);
   --color-menu: #ffffff;
   --color-menu-hover: #f0f0f0;
-  --color-primary: #000000;
-  --color-primary-foreground: #ffffff;
+  --color-primary: #141413;
+  --color-primary-foreground: #faf9f5;
   --color-secondary: #e6e6e6;
   --color-interaction-ask-surface: #ebf4ff;
   --color-interaction-ask-foreground: #0066dd;
@@ -733,10 +793,10 @@ body {
   --color-success-surface-foreground: #166b32;
   --color-progress-surface: var(--color-blue-50);
   --color-progress-surface-foreground: var(--color-blue-700);
-  --color-foreground: var(--color-neutral-900);
-  --color-foreground-subtle: color-mix(in oklab, var(--color-neutral-900) 70%, transparent);
-  --color-remote-foreground-muted: #595959;
-  --color-foreground-subtlest: color-mix(in oklab, var(--color-neutral-900) 40%, transparent);
+  --color-foreground: #141413;
+  --color-foreground-subtle: #6b6964;
+  --color-remote-foreground-muted: #6b6964;
+  --color-foreground-subtlest: #9a9891;
   --lucide-subtlest-opacity: 0.4;
   --color-foreground-inverse: #ffffff;
   --color-success: #1e8a3e;
@@ -802,12 +862,12 @@ body {
 }
 
 .theme-zai-dark {
-  --animated-gradient-text-strong: rgba(255, 255, 255, 1);
-  --animated-gradient-text-soft: rgba(255, 255, 255, 0.22);
-  --color-background: #161616;
-  --color-background-win-alt: #2b2b2b;
+  --animated-gradient-text-strong: rgba(243, 242, 238, 1);
+  --animated-gradient-text-soft: rgba(243, 242, 238, 0.22);
+  --color-background: #141413;
+  --color-background-win-alt: #242422;
   --color-background-alt: color-mix(in oklab, var(--color-background-win-alt) 60%, transparent);
-  --color-brand: #ffffff;
+  --color-brand: #f3f2ee;
   --color-trajectory-user: #60a5fa;
   --color-trajectory-assistant: #2dd4bf;
   --color-trajectory-reasoning: #a78bfa;
@@ -819,24 +879,24 @@ body {
   --color-accent: #001d3d;
   --color-find-highlight: #542500;
   --color-find-highlight-active: #ff8a30;
-  --color-border: rgba(255, 255, 255, 0.1);
-  --color-border-hover: rgba(255, 255, 255, 0.15);
-  --color-hover: rgba(255, 255, 255, 0.05);
-  --color-selected: rgba(255, 255, 255, 0.1);
-  --color-header: #202020;
-  --color-panel: #202020;
-  --color-sidebar: #161616;
-  --color-surface: rgba(255, 255, 255, 0.05);
-  --color-user-message-bubble: rgba(255, 255, 255, 0.08);
-  --color-surface-hover: rgba(255, 255, 255, 0.1);
-  --color-card: #2b2b2b;
+  --color-border: rgba(243, 242, 238, 0.1);
+  --color-border-hover: rgba(243, 242, 238, 0.18);
+  --color-hover: rgba(243, 242, 238, 0.055);
+  --color-selected: rgba(243, 242, 238, 0.1);
+  --color-header: #1a1a18;
+  --color-panel: #1a1a18;
+  --color-sidebar: #10100f;
+  --color-surface: rgba(243, 242, 238, 0.055);
+  --color-user-message-bubble: rgba(243, 242, 238, 0.085);
+  --color-surface-hover: rgba(243, 242, 238, 0.095);
+  --color-card: #1f1f1d;
   --color-card-selected: var(--color-input);
   --color-card-border: var(--color-border);
-  --color-popover: #2b2b2b;
+  --color-popover: #1f1f1d;
   --color-popover-foreground: var(--color-foreground);
-  --color-popover-header: #202020;
+  --color-popover-header: #1a1a18;
   --color-popover-border: var(--color-border);
-  --color-input: #2b2b2b;
+  --color-input: #1f1f1d;
   --color-input-focused: var(--color-input);
   --color-input-border: var(--color-border);
   --color-input-border-hover: var(--color-border-hover);
@@ -886,8 +946,8 @@ body {
   --color-tab-border: var(--color-border);
   --color-menu: #2b2b2b;
   --color-menu-hover: #363636;
-  --color-primary: #ffffff;
-  --color-primary-foreground: #000000;
+  --color-primary: #f3f2ee;
+  --color-primary-foreground: #141413;
   --color-secondary: #363636;
   --color-interaction-ask-surface: #001d3d;
   --color-interaction-ask-foreground: #80beff;
@@ -898,10 +958,10 @@ body {
   --color-success-surface-foreground: #87d9a4;
   --color-progress-surface: rgba(70, 130, 240, 0.16);
   --color-progress-surface-foreground: var(--color-blue-300);
-  --color-foreground: var(--color-neutral-100);
-  --color-foreground-subtle: color-mix(in oklab, var(--color-neutral-300) 60%, transparent);
-  --color-remote-foreground-muted: #b3b3b3;
-  --color-foreground-subtlest: color-mix(in oklab, var(--color-neutral-300) 30%, transparent);
+  --color-foreground: #f3f2ee;
+  --color-foreground-subtle: #a6a49e;
+  --color-remote-foreground-muted: #a6a49e;
+  --color-foreground-subtlest: #73716c;
   --lucide-subtlest-opacity: 0.3;
   --color-foreground-inverse: #000000;
   --color-success: #46bf72;

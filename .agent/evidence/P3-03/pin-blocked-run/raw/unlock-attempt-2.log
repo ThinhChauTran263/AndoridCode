@@ -1,0 +1,21 @@
+# attempt locksettings set-disabled true (2026-12-17T21:29:53+07:00); old value=false
+Lock screen disabled set to true
+exit=0
+get-disabled now=false
+--- wm dismiss + home
+  mCurrentFocus=Window{214479e u0 NotificationShade}
+    isKeyguardShowing=true
+--- secure credential state
+false
+Current lock settings service state:
+
+User State:
+  User 0
+    LSKF-based SP protector ID: 3ed5341d69ca6da3
+    LSKF last changed: 2026-12-17 10:59:40 (previous protector: 28c27e4691862e9a)
+    SID: c28598b5beb8d5bb
+    Quality: 0
+    CredentialType: PIN
+    SeparateChallenge: true
+    Metrics: known
+  

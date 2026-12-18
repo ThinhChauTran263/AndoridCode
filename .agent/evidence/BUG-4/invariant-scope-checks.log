@@ -1,0 +1,46 @@
+== changed_files
+ M .agent/DECISIONS.md
+ M .agent/tasks.yaml
+ M rust/crates/ac-agent/src/tools_dispatch.rs
+?? .agent/evidence/BUG-4/
+?? rust/crates/ac-agent/tests/bug_4_remote_shell_exec_tests.rs
+== scope_grep android/manifest/gradle/so (1 = none)
+scope_grep_exit=1
+== trait_untouched (ac-backend/src diff lines)
+0
+== hostkey policy in new test
+17:    EncryptedSshKeyStore, ExecutionBackend, HostKeyPolicy, KnownHostsStore, RemoteSshBackend,
+84:    .with_policy(HostKeyPolicy::Strict);
+== secret_literals in new test (1 = none)
+secret_literal_exit=1
+== remaining cfg!(windows) in tools_dispatch
+1564:        if cfg!(windows) && !self.uses_remote_workspace_fs() {
+== new fns
+1561:    /// BUG-4: the shell is chosen from where the command RUNS, not from the device OS. A remote
+1563:    fn shell_invocation(&self, script: &str, login: bool) -> (String, Vec<String>) {
+2229:        // BUG-4 (I-6): same fast-fail for `shell_exec` `workdir` on a remote workspace, so a `..`
+5219:                // BUG-4 (I-5/I-6): on a remote workspace the command runs on the remote host, so the
+5226:                            "UnsupportedOnRemoteWorkspace: shell_exec run_in_background starts a local process and is not supported on this remote workspace yet; run the command in the foreground".to_string(),
+== test names
+40:async fn live_core(dir: &TempDir) -> TestResult<Option<SshCore>> {
+90:async fn sh(core: &SshCore, cmd: &str) -> TestResult<i32> {
+103:fn make_dispatcher(
+138:async fn run(disp: &mut ToolDispatcher, call: &str, args: &str) -> (bool, String) {
+146:fn unique_root(tag: &str) -> String {
+156:#[tokio::test]
+157:async fn live_remote_shell_exec_uses_posix_shell_on_remote_host() -> TestResult {
+179:#[tokio::test]
+180:async fn live_remote_shell_exec_resolves_workdir_on_remote_tree() -> TestResult {
+234:#[tokio::test]
+235:async fn live_remote_shell_exec_background_never_runs_locally() -> TestResult {
+== before_fail_lines
+6:test live_remote_shell_exec_background_never_runs_locally ... 
+7:thread 'live_remote_shell_exec_background_never_runs_locally' (37876) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:277:5:
+12:FAILED
+13:test live_remote_shell_exec_resolves_workdir_on_remote_tree ... 
+14:thread 'live_remote_shell_exec_resolves_workdir_on_remote_tree' (33492) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:142:19:
+16:FAILED
+17:test live_remote_shell_exec_uses_posix_shell_on_remote_host ... 
+18:thread 'live_remote_shell_exec_uses_posix_shell_on_remote_host' (28912) panicked at crates\ac-agent\tests\bug_4_remote_shell_exec_tests.rs:173:5:
+22:FAILED
+31:test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.30s

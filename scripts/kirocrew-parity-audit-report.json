@@ -1,0 +1,1208 @@
+{
+  "generatedAt": "2026-12-15T04:59:53.645Z",
+  "status": "VERIFIED_PASS",
+  "failures": [],
+  "git": {
+    "kiroCrewBranch": "release/0.16.0",
+    "kiroCrewHeadSha": "970bbfd6ab",
+    "kiroCrewHeadDate": "2026-12-14 18:16:25 -0600",
+    "originRelease015Sha": "87ea7f077a",
+    "originRelease016Sha": "970bbfd6ab",
+    "commits015To016": 911,
+    "commits016To015Backports": 52,
+    "androidCodeBranch": "bots"
+  },
+  "kiroCrewCounts": {
+    "backendPyFiles": 5189,
+    "backendTopLevelDirs": 115,
+    "backendDirsByBucket": {
+      "empty_or_meta": {
+        "dirs": 8,
+        "pyFiles": 0
+      },
+      "omitted_desktop_cloud_server": {
+        "dirs": 52,
+        "pyFiles": 1955
+      },
+      "ported_core": {
+        "dirs": 14,
+        "pyFiles": 1320
+      },
+      "replaced_by_androidcode_core": {
+        "dirs": 41,
+        "pyFiles": 924
+      }
+    },
+    "frontendPagesTotalTs": 1218,
+    "frontendPagesProdTs": 905,
+    "frontendPagesTestTs": 313,
+    "frontendPagesTopLevelDirs": 12,
+    "membersTotalTs": 160,
+    "membersProdTs": 70,
+    "membersTestTs": 90,
+    "membersProdByBucket": {
+      "ported_core": 66,
+      "omitted_desktop_cloud_server": 4
+    }
+  },
+  "androidCodeVerification": {
+    "portedKiroCrewRustFiles": 28,
+    "portedKiroCrewRustLines": 55880,
+    "portedKiroCrewUnitTests": 105,
+    "botsBackendFiles": [
+      {
+        "file": "rust/crates/ac-ported-kirocrew/src/bot_avatar.rs",
+        "exists": true,
+        "lines": 274
+      },
+      {
+        "file": "rust/crates/ac-ported-kirocrew/src/bot_soul.rs",
+        "exists": true,
+        "lines": 312
+      },
+      {
+        "file": "rust/crates/ac-ported-kirocrew/src/bot_proactive.rs",
+        "exists": true,
+        "lines": 725
+      },
+      {
+        "file": "rust/crates/ac-ported-kirocrew/src/bot_extensions.rs",
+        "exists": true,
+        "lines": 1221
+      },
+      {
+        "file": "rust/crates/ac-storage/src/bots_repo.rs",
+        "exists": true,
+        "lines": 846
+      },
+      {
+        "file": "rust/crates/ac-storage/src/bots_ext_repo.rs",
+        "exists": true,
+        "lines": 1075
+      },
+      {
+        "file": "rust/crates/ac-daemon/src/bots_manager.rs",
+        "exists": true,
+        "lines": 2639
+      },
+      {
+        "file": "rust/crates/ac-daemon/src/bots_manager_ext.rs",
+        "exists": true,
+        "lines": 2810
+      },
+      {
+        "file": "rust/crates/ac-daemon/src/bots_marketplace.rs",
+        "exists": true,
+        "lines": 492
+      },
+      {
+        "file": "rust/crates/ac-daemon/assets/grok_marketplace.json",
+        "exists": true,
+        "lines": 511
+      },
+      {
+        "file": "rust/crates/ac-daemon/assets/grok_plugin_index.json",
+        "exists": true,
+        "lines": 1903
+      },
+      {
+        "file": "rust/crates/ac-daemon/tests/bots_ecosystem_tests.rs",
+        "exists": true,
+        "lines": 574
+      }
+    ],
+    "botsUiFiles": [
+      {
+        "file": "BotChatView.tsx",
+        "lines": 1908
+      },
+      {
+        "file": "BotCommandPalette.tsx",
+        "lines": 282
+      },
+      {
+        "file": "BotGroupChatView.tsx",
+        "lines": 355
+      },
+      {
+        "file": "BotImageMarkupModal.tsx",
+        "lines": 256
+      },
+      {
+        "file": "BotMarketplaceSheet.tsx",
+        "lines": 643
+      },
+      {
+        "file": "BotMascotAvatar.tsx",
+        "lines": 545
+      },
+      {
+        "file": "BotMemoryGraph.tsx",
+        "lines": 306
+      },
+      {
+        "file": "BotProfileExtTabs.tsx",
+        "lines": 1768
+      },
+      {
+        "file": "BotProfileSheet.tsx",
+        "lines": 1854
+      },
+      {
+        "file": "BotRichCards.tsx",
+        "lines": 411
+      },
+      {
+        "file": "BotTeamWizardSheet.tsx",
+        "lines": 375
+      },
+      {
+        "file": "BotVaultAndRulesTab.tsx",
+        "lines": 865
+      },
+      {
+        "file": "BotsWorkspace.tsx",
+        "lines": 1091
+      },
+      {
+        "file": "CreateBotSheet.tsx",
+        "lines": 445
+      },
+      {
+        "file": "PluginBrandIcon.tsx",
+        "lines": 307
+      },
+      {
+        "file": "UnifiedBotSchedulesSection.tsx",
+        "lines": 146
+      },
+      {
+        "file": "botMascotMotion.css",
+        "lines": 386
+      },
+      {
+        "file": "botsRpc.ts",
+        "lines": 1265
+      },
+      {
+        "file": "motionTokens.ts",
+        "lines": 55
+      }
+    ],
+    "botsRpcCount": 121,
+    "botsRpcs": [
+      "bots.addPageComment",
+      "bots.applyChangeCard",
+      "bots.applyDreamProposal",
+      "bots.applyPageComments",
+      "bots.auditMemories",
+      "bots.batchMemoryAction",
+      "bots.bulkSetPaused",
+      "bots.cancelActiveRun",
+      "bots.checkAutonudge",
+      "bots.configureWebhook",
+      "bots.create",
+      "bots.createChangeCard",
+      "bots.createGroupChat",
+      "bots.delete",
+      "bots.deleteCronLesson",
+      "bots.deleteCustomRule",
+      "bots.deleteGoal",
+      "bots.deleteGroupChat",
+      "bots.deleteHook",
+      "bots.deleteLibraryItem",
+      "bots.deleteLinkedChannel",
+      "bots.deleteMemory",
+      "bots.deletePageComment",
+      "bots.deleteSchedule",
+      "bots.deleteSharedMemory",
+      "bots.deleteSkill",
+      "bots.deleteTeam",
+      "bots.deleteVaultItem",
+      "bots.discardOutboundDraft",
+      "bots.dismissChangeCard",
+      "bots.exportAuditLog",
+      "bots.exportCrewmateZip",
+      "bots.exportMemoryBackup",
+      "bots.exportTemplate",
+      "bots.freshStart",
+      "bots.get",
+      "bots.getDnd",
+      "bots.getGroupChat",
+      "bots.getRoutineSuggestions",
+      "bots.getUsageWindow",
+      "bots.globalSearch",
+      "bots.importCrewmateZip",
+      "bots.importExternalMemory",
+      "bots.importMemoryBackup",
+      "bots.importTemplate",
+      "bots.ingestChannelMessage",
+      "bots.launchTeamWizardPack",
+      "bots.list",
+      "bots.listAllSchedules",
+      "bots.listAvailableModels",
+      "bots.listCustomRules",
+      "bots.listGroupChats",
+      "bots.listPeerMessages",
+      "bots.listSharedMemories",
+      "bots.listSkills",
+      "bots.listTeamWizardPacks",
+      "bots.listTeams",
+      "bots.listVaultItems",
+      "bots.markRead",
+      "bots.marketplaceInstall",
+      "bots.marketplaceList",
+      "bots.marketplaceUninstall",
+      "bots.refreshDashboard",
+      "bots.refreshLibrary",
+      "bots.rename",
+      "bots.repairMemories",
+      "bots.resolveHeldOffer",
+      "bots.runMemoryDream",
+      "bots.runScheduleNow",
+      "bots.saveDashboard",
+      "bots.saveDashboardToLibrary",
+      "bots.saveLibraryItem",
+      "bots.saveMemory",
+      "bots.saveSharedMemory",
+      "bots.saveSkill",
+      "bots.saveTaughtSkill",
+      "bots.saveVaultItem",
+      "bots.searchMemories",
+      "bots.searchMessages",
+      "bots.sendAllOutboundDrafts",
+      "bots.sendGroupMessage",
+      "bots.sendMemories",
+      "bots.sendMessage",
+      "bots.sendMessageRich",
+      "bots.sendOutboundDraft",
+      "bots.sendPeerMessage",
+      "bots.setDnd",
+      "bots.setPaused",
+      "bots.setPrimaryBot",
+      "bots.spawnWorkerSession",
+      "bots.submitMessageFeedback",
+      "bots.suggestGoals",
+      "bots.teachRecordControl",
+      "bots.testWakeNow",
+      "bots.toggleCronLessonPin",
+      "bots.toggleLibraryPin",
+      "bots.toggleMessageReaction",
+      "bots.togglePinMemory",
+      "bots.toggleSchedule",
+      "bots.toggleStar",
+      "bots.triggerPageAction",
+      "bots.undoChangeCard",
+      "bots.undoDeleteGoal",
+      "bots.undoSendMemories",
+      "bots.update",
+      "bots.updateAutonudge",
+      "bots.updateAvatar",
+      "bots.updateBriefing",
+      "bots.updateHeldLimits",
+      "bots.updateMemory",
+      "bots.updateOutboundDraft",
+      "bots.updateProactive",
+      "bots.updateSoul",
+      "bots.updateStarters",
+      "bots.updateSurpassSettings",
+      "bots.upsertCustomRule",
+      "bots.upsertGoal",
+      "bots.upsertHook",
+      "bots.upsertLinkedChannel",
+      "bots.upsertSchedule",
+      "bots.upsertTeam"
+    ],
+    "honestyProbes": {
+      "botsManagerEmptyToolsLines": [],
+      "liveConnectorToolLoopWired": true
+    },
+    "rustAnythingReceipt": {
+      "casesJsonlLines": 1874,
+      "casesHash": "9a5d96f4432898d5",
+      "fingerprint": "f859db9b9f32258b",
+      "lastGatePassed": true,
+      "checksPassed": 19,
+      "checksTotal": 19,
+      "matchedCases": 1873,
+      "totalCases": 1873
+    }
+  },
+  "markdownLinkAudit": {
+    "checked": 32,
+    "broken": []
+  },
+  "fullManifest": {
+    "backendByBucket": {
+      "empty_or_meta": [
+        {
+          "dir": "__pycache__",
+          "pyCount": 0,
+          "note": "Python bytecode cache (0 .py)"
+        },
+        {
+          "dir": "agent_panel_templates",
+          "pyCount": 0,
+          "note": "Static templates (0 .py)"
+        },
+        {
+          "dir": "dashboard_card_pages",
+          "pyCount": 0,
+          "note": "Static HTML assets (0 .py)"
+        },
+        {
+          "dir": "data",
+          "pyCount": 0,
+          "note": "Static data assets (0 .py)"
+        },
+        {
+          "dir": "docs",
+          "pyCount": 0,
+          "note": "Static docs (0 .py)"
+        },
+        {
+          "dir": "sdk_extras_locks",
+          "pyCount": 0,
+          "note": "Python pip lockfiles (0 .py)"
+        },
+        {
+          "dir": "static",
+          "pyCount": 0,
+          "note": "Built web assets (0 .py)"
+        },
+        {
+          "dir": "tests_fixtures",
+          "pyCount": 0,
+          "note": "Test fixture files (0 .py)"
+        }
+      ],
+      "omitted_desktop_cloud_server": [
+        {
+          "dir": "_vendor",
+          "pyCount": 17,
+          "note": "Vendored Python libraries"
+        },
+        {
+          "dir": "acp",
+          "pyCount": 318,
+          "note": "Desktop CLI subprocess harness (claude/codex/copilot/kiro CLI)"
+        },
+        {
+          "dir": "agent_materialization",
+          "pyCount": 15,
+          "note": "Desktop CLI agent config materializer"
+        },
+        {
+          "dir": "apple_speech",
+          "pyCount": 1,
+          "note": "macOS-only Apple Speech"
+        },
+        {
+          "dir": "apps",
+          "pyCount": 514,
+          "note": "514-file Python App Kit server runtime + AWS/dev_fleet"
+        },
+        {
+          "dir": "auth",
+          "pyCount": 16,
+          "note": "Kiro Work SSO (Okta/Entra) server auth"
+        },
+        {
+          "dir": "aws_vend",
+          "pyCount": 10,
+          "note": "AWS credential vending service"
+        },
+        {
+          "dir": "boxd_session",
+          "pyCount": 4,
+          "note": "Cloud/container Boxd remote session"
+        },
+        {
+          "dir": "browser_harness",
+          "pyCount": 56,
+          "note": "Desktop Playwright Chromium harness"
+        },
+        {
+          "dir": "builtin_skills",
+          "pyCount": 55,
+          "note": "Desktop Python/Playwright/CLI skill scripts"
+        },
+        {
+          "dir": "builtin_workflows",
+          "pyCount": 1,
+          "note": "Desktop Python built-in workflow scripts"
+        },
+        {
+          "dir": "cli_doctor_parts",
+          "pyCount": 5,
+          "note": "Desktop Python CLI doctor checks"
+        },
+        {
+          "dir": "cloud",
+          "pyCount": 37,
+          "note": "Kiro Cloud / AWS backend integration"
+        },
+        {
+          "dir": "coder",
+          "pyCount": 8,
+          "note": "Coder.com remote cloud devbox client"
+        },
+        {
+          "dir": "computer_use",
+          "pyCount": 52,
+          "note": "Desktop GUI mouse/keyboard computer use"
+        },
+        {
+          "dir": "connected_computers",
+          "pyCount": 32,
+          "note": "Kiro multi-computer desktop hub"
+        },
+        {
+          "dir": "crew_image",
+          "pyCount": 87,
+          "note": "Docker/OCI container image builder"
+        },
+        {
+          "dir": "decisions",
+          "pyCount": 25,
+          "note": "AWS SageMaker / SystemOne cloud auto-consent classifier"
+        },
+        {
+          "dir": "deploy",
+          "pyCount": 18,
+          "note": "AWS Fargate / cloud server deployer"
+        },
+        {
+          "dir": "diag",
+          "pyCount": 5,
+          "note": "Python process/thread/memory profiler"
+        },
+        {
+          "dir": "discord",
+          "pyCount": 27,
+          "note": "Python Discord bot gateway daemon (replaced by Discord App Connector)"
+        },
+        {
+          "dir": "doctor_checks",
+          "pyCount": 13,
+          "note": "Desktop Python environment doctor"
+        },
+        {
+          "dir": "eval",
+          "pyCount": 46,
+          "note": "Internal KiroCrew benchmark/eval suite"
+        },
+        {
+          "dir": "feishu",
+          "pyCount": 7,
+          "note": "Python Feishu bot daemon"
+        },
+        {
+          "dir": "gateway_cutover",
+          "pyCount": 7,
+          "note": "Server gateway cutover/lease migration"
+        },
+        {
+          "dir": "imessage",
+          "pyCount": 10,
+          "note": "macOS-only iMessage SQLite bridge"
+        },
+        {
+          "dir": "instances",
+          "pyCount": 24,
+          "note": "Remote multi-instance Kiro server registry"
+        },
+        {
+          "dir": "managed_env",
+          "pyCount": 14,
+          "note": "AWS/Kiro managed cloud environment"
+        },
+        {
+          "dir": "onboarding_sources",
+          "pyCount": 8,
+          "note": "Desktop CLI importer (Claude Code/Codex/Gemini/Hermes/OpenClaw)"
+        },
+        {
+          "dir": "platform",
+          "pyCount": 67,
+          "note": "macOS/Windows/Linux desktop OS helpers"
+        },
+        {
+          "dir": "pod",
+          "pyCount": 21,
+          "note": "Kubernetes/Pod container runtime"
+        },
+        {
+          "dir": "publish",
+          "pyCount": 4,
+          "note": "Amazon Personal Drive publishing server"
+        },
+        {
+          "dir": "recovery",
+          "pyCount": 3,
+          "note": "Desktop Python daemon crash recovery ladder"
+        },
+        {
+          "dir": "relay_client",
+          "pyCount": 12,
+          "note": "Kiro Relay cloud proxy client"
+        },
+        {
+          "dir": "relay_viewer",
+          "pyCount": 4,
+          "note": "Kiro Relay remote viewer"
+        },
+        {
+          "dir": "remote_control",
+          "pyCount": 7,
+          "note": "Desktop remote control server"
+        },
+        {
+          "dir": "remote_session",
+          "pyCount": 9,
+          "note": "Remote SSH/relay session host"
+        },
+        {
+          "dir": "sandbox_launcher_parts",
+          "pyCount": 5,
+          "note": "macOS Seatbelt / Linux bwrap desktop sandbox"
+        },
+        {
+          "dir": "service",
+          "pyCount": 15,
+          "note": "Linux systemd / AppArmor OS daemon installer"
+        },
+        {
+          "dir": "shared_crew",
+          "pyCount": 62,
+          "note": "Multi-user Kiro Cloud shared crew server"
+        },
+        {
+          "dir": "slack",
+          "pyCount": 191,
+          "note": "191-file Python Slack gateway daemon (replaced by Slack App Connector)"
+        },
+        {
+          "dir": "sprites_session",
+          "pyCount": 5,
+          "note": "Fly.io Sprites remote VM session"
+        },
+        {
+          "dir": "subprocess_pool",
+          "pyCount": 2,
+          "note": "Python desktop subprocess pool"
+        },
+        {
+          "dir": "teams",
+          "pyCount": 13,
+          "note": "Python Microsoft Teams bot daemon (replaced by Teams App Connector)"
+        },
+        {
+          "dir": "telegram",
+          "pyCount": 31,
+          "note": "Python Telegram polling daemon (replaced by Telegram App Connector)"
+        },
+        {
+          "dir": "testing",
+          "pyCount": 16,
+          "note": "Internal KiroCrew Python test harness"
+        },
+        {
+          "dir": "tunnel",
+          "pyCount": 3,
+          "note": "Tailscale / SSH remote tunnel"
+        },
+        {
+          "dir": "wakatime",
+          "pyCount": 5,
+          "note": "Desktop WakaTime IDE telemetry"
+        },
+        {
+          "dir": "webex",
+          "pyCount": 13,
+          "note": "Python Webex bot daemon"
+        },
+        {
+          "dir": "wecom",
+          "pyCount": 10,
+          "note": "Python WeCom bot daemon"
+        },
+        {
+          "dir": "weixin",
+          "pyCount": 11,
+          "note": "Python WeChat bot daemon"
+        },
+        {
+          "dir": "whatsapp",
+          "pyCount": 14,
+          "note": "Python WhatsApp bridge daemon (replaced by Android WhatsApp Notification Connector)"
+        }
+      ],
+      "ported_core": [
+        {
+          "dir": "adaptive",
+          "pyCount": 5,
+          "note": "Wave B adaptive_concurrency.rs (AIMD + WRR)"
+        },
+        {
+          "dir": "appearance_packs",
+          "pyCount": 6,
+          "note": "Wave C-2 #4: inline Avatar shape/color + raster-verified photo editor"
+        },
+        {
+          "dir": "autonudge_service",
+          "pyCount": 15,
+          "note": "Wave C-2 #12: bot_extensions::evaluate_autonudge + bots_manager_ext::check_autonudge_for_bot + 60s tick"
+        },
+        {
+          "dir": "crew_packaging",
+          "pyCount": 19,
+          "note": "Wave C-2 #8: real .crewmate PKZIP packer/unpacker gated by zip_vet::vet_crewmate_archive_bytes"
+        },
+        {
+          "dir": "cron_service",
+          "pyCount": 32,
+          "note": "Wave C + C-2 #10/#13: schedule ticker, auto_pause_after_failures, cron lessons & auto-pin"
+        },
+        {
+          "dir": "dashboard",
+          "pyCount": 1045,
+          "note": "Wave C + C-2: all owner Bot APIs ported (77 bots.* RPCs + POST /api/bots/{id}/wake); desktop/cloud routes omitted"
+        },
+        {
+          "dir": "dashboard_templates",
+          "pyCount": 12,
+          "note": "Wave C-2 #5: bot_extensions::render_live_bot_dashboard_html + sanitize_dashboard_html (CSP sandbox)"
+        },
+        {
+          "dir": "hook_runtime",
+          "pyCount": 17,
+          "note": "Wave C-2 #7: per-Bot scoped hooks (bot_hooks table, 'Runs in: <Bot>', shell_security rm_floor + exfil vetted)"
+        },
+        {
+          "dir": "members_parts",
+          "pyCount": 8,
+          "note": "Wave C + C-2: bot_soul.rs, bot_extensions.rs, bots_manager.rs, bots_manager_ext.rs"
+        },
+        {
+          "dir": "memory_index",
+          "pyCount": 10,
+          "note": "Wave C-2 #10: hybrid Words vs Meaning memory search (score_memory_query)"
+        },
+        {
+          "dir": "memory_provider",
+          "pyCount": 14,
+          "note": "Wave C-2 #8/#13: Memory Backup/Restore/Merge + Dreaming proposals + Origin Gate & Self-Repair"
+        },
+        {
+          "dir": "notifications",
+          "pyCount": 21,
+          "note": "Wave C DND (bot_proactive.rs); desktop Slack bridge replaced by Android Notification Hub"
+        },
+        {
+          "dir": "security",
+          "pyCount": 94,
+          "note": "Wave B shell_security.rs (19,968 LOC), safety_override.rs, pem_scan.rs, secret_entropy.rs, security_diagnostics.rs, zip_vet.rs"
+        },
+        {
+          "dir": "vector_memory_runtime",
+          "pyCount": 22,
+          "note": "Wave C-2 #10: on-device hybrid trigram + semantic synonym cosine scorer weighted by memory_decay"
+        }
+      ],
+      "replaced_by_androidcode_core": [
+        {
+          "dir": "agent_discovery_parts",
+          "pyCount": 8,
+          "note": "Replaced by ZCode subagents/skills discovery"
+        },
+        {
+          "dir": "agent_parts",
+          "pyCount": 12,
+          "note": "Replaced by ac-agent + ZCode runtime"
+        },
+        {
+          "dir": "agent_plugins",
+          "pyCount": 8,
+          "note": "Replaced by bots_marketplace.rs (live xAI 37 plugins) + ZCode plugin marketplace"
+        },
+        {
+          "dir": "agent_sdk",
+          "pyCount": 79,
+          "note": "Python Kiro Agent SDK runtime; AndroidCode uses native Rust ac-agent + ac-providers"
+        },
+        {
+          "dir": "artifact_store",
+          "pyCount": 9,
+          "note": "ZCode preview/whiteboard & Bots Library handle artifacts"
+        },
+        {
+          "dir": "config",
+          "pyCount": 51,
+          "note": "Replaced by ZCode settings + SQLite ac-storage"
+        },
+        {
+          "dir": "connections",
+          "pyCount": 52,
+          "note": "Replaced by native Rust ac-connectors (82 App Connectors + OAuth 2.1 DCR + Keystore)"
+        },
+        {
+          "dir": "context_assembly",
+          "pyCount": 19,
+          "note": "Replaced by ac-ported-economizer + bot_soul.rs 6-layer prompt composer"
+        },
+        {
+          "dir": "crew_log",
+          "pyCount": 90,
+          "note": "Replaced by ac-daemon structured tracing & ZCode log viewer"
+        },
+        {
+          "dir": "eventlog",
+          "pyCount": 5,
+          "note": "Replaced by SQLite V4 ac-storage + bridge event emitter"
+        },
+        {
+          "dir": "kas_workflows",
+          "pyCount": 4,
+          "note": "Replaced by ZCode Automations & Bot Schedules (visual DSL optional future work)"
+        },
+        {
+          "dir": "knowledge",
+          "pyCount": 41,
+          "note": "Replaced by local FTS5 search & ac-storage memory store"
+        },
+        {
+          "dir": "llm_helpers_parts",
+          "pyCount": 9,
+          "note": "Replaced by ac-providers + ac-ported-deepseek"
+        },
+        {
+          "dir": "mcp_core_parts",
+          "pyCount": 6,
+          "note": "Replaced by native Rust ac-mcp + Wave A mcp_problems.rs"
+        },
+        {
+          "dir": "mcp_gateway",
+          "pyCount": 97,
+          "note": "Replaced by native Rust ac-mcp + ac-connectors"
+        },
+        {
+          "dir": "mcp_providers",
+          "pyCount": 4,
+          "note": "Replaced by native Rust ac-mcp + 82 App Connectors"
+        },
+        {
+          "dir": "mcp_tools",
+          "pyCount": 51,
+          "note": "Replaced by ac-tools + ac-connectors (live loop inside Bot chat is Missing #1)"
+        },
+        {
+          "dir": "messaging",
+          "pyCount": 56,
+          "note": "Wave A steer_ack.rs + command_table.rs + raster.rs ported; channel adapters replaced by Android App Connectors"
+        },
+        {
+          "dir": "metrics",
+          "pyCount": 43,
+          "note": "Replaced by ZCode usage ledger + Bots usage summary (1d/7d/30d filter is Missing #9)"
+        },
+        {
+          "dir": "monitoring",
+          "pyCount": 20,
+          "note": "Replaced by ac-daemon health + Android diagnostics"
+        },
+        {
+          "dir": "probes",
+          "pyCount": 4,
+          "note": "Wave B work_ledger.rs ported; GitHub PR probe covered by GitHub Connector"
+        },
+        {
+          "dir": "projection",
+          "pyCount": 4,
+          "note": "Python CQRS projection infra; AndroidCode queries SQLite V4 directly"
+        },
+        {
+          "dir": "providers",
+          "pyCount": 25,
+          "note": "Replaced by native Rust ac-providers (Anthropic/OpenAI/Gemini)"
+        },
+        {
+          "dir": "secrets",
+          "pyCount": 5,
+          "note": "Replaced by hardware-backed Android Keystore (ac-secrets)"
+        },
+        {
+          "dir": "secrets_mediation",
+          "pyCount": 4,
+          "note": "Replaced by ac-connectors Taint Guard + Hard OTP Blocker + Keystore"
+        },
+        {
+          "dir": "session_allocation_parts",
+          "pyCount": 11,
+          "note": "Replaced by ZCode session manager"
+        },
+        {
+          "dir": "session_environments",
+          "pyCount": 5,
+          "note": "Replaced by Android workspace/worktree env"
+        },
+        {
+          "dir": "session_lifecycle_parts",
+          "pyCount": 8,
+          "note": "Replaced by ZCode session lifecycle"
+        },
+        {
+          "dir": "session_parts",
+          "pyCount": 12,
+          "note": "Replaced by ZCode session state"
+        },
+        {
+          "dir": "session_storage_parts",
+          "pyCount": 10,
+          "note": "Replaced by SQLite V4 ac-storage"
+        },
+        {
+          "dir": "skill_providers",
+          "pyCount": 5,
+          "note": "Replaced by ZCode skills + Grok Marketplace skill index"
+        },
+        {
+          "dir": "skill_runtime",
+          "pyCount": 10,
+          "note": "Wave B skills_dedupe.rs ported + ZCode skills runtime"
+        },
+        {
+          "dir": "stt",
+          "pyCount": 14,
+          "note": "Replaced by Android native SpeechRecognizer / WebView voice input"
+        },
+        {
+          "dir": "subagent_manager",
+          "pyCount": 39,
+          "note": "Replaced by ZCode Subagents + SubagentSessionSidePane"
+        },
+        {
+          "dir": "subagent_parts",
+          "pyCount": 18,
+          "note": "Replaced by ZCode Subagents"
+        },
+        {
+          "dir": "taskq",
+          "pyCount": 23,
+          "note": "Replaced by ZCode conversation queue + Bots scheduler"
+        },
+        {
+          "dir": "taskrunner_parts",
+          "pyCount": 10,
+          "note": "Replaced by ac-agent + Bots scheduler"
+        },
+        {
+          "dir": "tools",
+          "pyCount": 1,
+          "note": "Replaced by native Rust ac-tools"
+        },
+        {
+          "dir": "tracing",
+          "pyCount": 18,
+          "note": "Replaced by Rust tracing crate in ac-daemon"
+        },
+        {
+          "dir": "validation_parts",
+          "pyCount": 16,
+          "note": "Python Pydantic schemas; replaced by Rust Serde types"
+        },
+        {
+          "dir": "workflows",
+          "pyCount": 18,
+          "note": "Replaced by ZCode Automations & Bot Schedules"
+        }
+      ]
+    },
+    "membersByBucket": {
+      "ported_core": [
+        {
+          "file": "BotLinkedChannels.tsx",
+          "note": "Wave C-2 #7: LinkedChannelsCard + bot_linked_channels + ingestChannelMessage"
+        },
+        {
+          "file": "BotSessionListSwitches.tsx",
+          "note": "Wave C-2 #6: SessionsAndLimitsTabView worker session controls"
+        },
+        {
+          "file": "BotSessionsPanelTab.tsx",
+          "note": "Wave C-2 #6: SessionsAndLimitsTabView + Fresh start"
+        },
+        {
+          "file": "CrewBotPauseControl.tsx",
+          "note": "BotProfileSheet + BotsWorkspace pause control"
+        },
+        {
+          "file": "CrewBotsPauseMenu.tsx",
+          "note": "BotsWorkspace bulk pause/resume menu"
+        },
+        {
+          "file": "CrewCheckIns.tsx",
+          "note": "BotProfileSheet Schedules/Check-ins"
+        },
+        {
+          "file": "CrewComposer.tsx",
+          "note": "BotChatView mobile composer"
+        },
+        {
+          "file": "CrewDashboardBehindBand.tsx",
+          "note": "Wave C-2 #5: DashboardTabView stale banner"
+        },
+        {
+          "file": "CrewDashboardDownload.tsx",
+          "note": "Wave C-2 #5: DashboardTabView HTML download + Save to Library"
+        },
+        {
+          "file": "CrewDashboardEmpty.tsx",
+          "note": "Wave C-2 #5: DashboardTabView empty state"
+        },
+        {
+          "file": "CrewDashboardLoading.tsx",
+          "note": "Wave C-2 #5: DashboardTabView refresh spinner"
+        },
+        {
+          "file": "CrewDashboardRefresh.tsx",
+          "note": "Wave C-2 #5: DashboardTabView Làm mới button"
+        },
+        {
+          "file": "CrewDashboardTab.tsx",
+          "note": "Wave C-2 #5: BotProfileSheet Dashboard tab"
+        },
+        {
+          "file": "CrewDynamicDashboard.tsx",
+          "note": "Wave C-2 #5: Sandboxed CSP iframe renderer"
+        },
+        {
+          "file": "CrewExportView.tsx",
+          "note": "Wave C-2 #8: CrewmateZipCard + Share Modal .crewmate ZIP download"
+        },
+        {
+          "file": "CrewGoals.tsx",
+          "note": "BotProfileSheet Goals + last-goal undo"
+        },
+        {
+          "file": "CrewHeartbeat.tsx",
+          "note": "BotProfileSheet Heartbeat (30/60/120/240m) + Active Hours"
+        },
+        {
+          "file": "CrewHeldLimits.tsx",
+          "note": "Wave C-2 #11: SessionsAndLimitsTabView Held Limits + BotChatView Held Offer cards"
+        },
+        {
+          "file": "CrewNotesTab.tsx",
+          "note": "Wave C-2 #5: StartersAndBriefingCards briefing.md editor"
+        },
+        {
+          "file": "CrewOnItsOwn.tsx",
+          "note": "BotProfileSheet proactive/schedule controls"
+        },
+        {
+          "file": "CrewProfileFaceEdit.tsx",
+          "note": "Wave C-2 #4: AvatarFaceEditorCard (13x12 + raster-verified photo upload)"
+        },
+        {
+          "file": "CrewProfilePanel.tsx",
+          "note": "BotProfileSheet 6-tab profile drawer"
+        },
+        {
+          "file": "CrewProfileSettings.tsx",
+          "note": "BotProfileSheet Soul/Voice/Rules/Model/WorkerCap"
+        },
+        {
+          "file": "CrewScheduleList.tsx",
+          "note": "BotProfileSheet Schedules tab"
+        },
+        {
+          "file": "CrewStartersGroup.tsx",
+          "note": "Wave C-2 #3: BotChatView 4 clickable Conversation Starter pills"
+        },
+        {
+          "file": "CrewmateImportDialog.tsx",
+          "note": "Wave C-2 #8: CrewmateZipCard .crewmate ZIP import gated by zip_vet"
+        },
+        {
+          "file": "CrewmateRowBody.tsx",
+          "note": "BotsWorkspace bot row with mascot & preview"
+        },
+        {
+          "file": "CrewmateStarButton.tsx",
+          "note": "Wave C-2 #4: BotsWorkspace star pin button + top sorting"
+        },
+        {
+          "file": "CrewmateSwitcher.tsx",
+          "note": "BotsWorkspace bot list & switcher"
+        },
+        {
+          "file": "HeaderControl.tsx",
+          "note": "BotChatView floating glass top bar & 5-item menu"
+        },
+        {
+          "file": "MateEntrance.tsx",
+          "note": "BotMascotAvatar + motion/react spring entrance"
+        },
+        {
+          "file": "MateSessionsList.tsx",
+          "note": "Wave C-2 #6: Worker sessions list + Since you left catch-up card"
+        },
+        {
+          "file": "MembersPage.tsx",
+          "note": "BotsWorkspace root container"
+        },
+        {
+          "file": "MembersPageProfile.tsx",
+          "note": "BotProfileSheet"
+        },
+        {
+          "file": "MembersPageRoster.tsx",
+          "note": "BotsWorkspace roster list"
+        },
+        {
+          "file": "MembersPageRosterRows.tsx",
+          "note": "BotsWorkspace roster rows"
+        },
+        {
+          "file": "MembersPageSidePanel.tsx",
+          "note": "Mobile full-sheet BotProfileSheet / BotMarketplaceSheet"
+        },
+        {
+          "file": "MembersPageThread.tsx",
+          "note": "BotChatView message thread"
+        },
+        {
+          "file": "MembersPageThreadHeader.tsx",
+          "note": "BotChatView floating pill header"
+        },
+        {
+          "file": "NewCrewmateDialog.tsx",
+          "note": "CreateBotSheet (13 shapes x 12 colors)"
+        },
+        {
+          "file": "TeamDialog.tsx",
+          "note": "Wave C-2 #4: BotsWorkspace Team Create/Delete modal"
+        },
+        {
+          "file": "TeamGroupHeader.tsx",
+          "note": "Wave C-2 #4: BotsWorkspace Team filter pill strip"
+        },
+        {
+          "file": "TeamView.tsx",
+          "note": "Wave C-2 #4: BotsWorkspace filtered Team roster view"
+        },
+        {
+          "file": "ThreadPanel.tsx",
+          "note": "BotChatView thread scroll + timestamps + chevron"
+        },
+        {
+          "file": "activityDays.ts",
+          "note": "Wave C-2 #9: UsageWindowCard (Today/7d/30d/All + daily bar sparkline + USD)"
+        },
+        {
+          "file": "dashboardDownloadFile.ts",
+          "note": "Wave C-2 #5: BotProfileExtTabs triggerFileDownload"
+        },
+        {
+          "file": "dashboardOnLoad.ts",
+          "note": "Wave C-2 #5: Sandboxed srcDoc iframe lifecycle"
+        },
+        {
+          "file": "dashboardPanelLinks.ts",
+          "note": "Wave C-2 #5: Overflow menu Dashboard shortcut"
+        },
+        {
+          "file": "dashboardPreview.ts",
+          "note": "Wave C-2 #5: render_live_bot_dashboard_html"
+        },
+        {
+          "file": "membersPageModel.ts",
+          "note": "botsRpc.ts types & view models"
+        },
+        {
+          "file": "pillActivity.ts",
+          "note": "Wave C-2 #6: Pending approvals & proactive badges on BotsWorkspace"
+        },
+        {
+          "file": "profileRow.tsx",
+          "note": "BotProfileSheet settings rows"
+        },
+        {
+          "file": "rosterFilter.ts",
+          "note": "BotsWorkspace live search & filter"
+        },
+        {
+          "file": "sendCardReply.ts",
+          "note": "BotChatView interactive <decision>/<option> quick-reply handler"
+        },
+        {
+          "file": "teamGroups.ts",
+          "note": "Wave C-2 #4: bot_teams SQLite table & filter logic"
+        },
+        {
+          "file": "useBarStackCap.ts",
+          "note": "Wave C-2 #6: Mobile compact badge stacking"
+        },
+        {
+          "file": "useClearOnLaterRead.ts",
+          "note": "Wave C-2 #6: bots.markRead + Since you left clear"
+        },
+        {
+          "file": "useCrewHistorySearchTab.ts",
+          "note": "BotChatView in-chat search ('Tìm trong cuộc trò chuyện')"
+        },
+        {
+          "file": "useFirstGreeting.ts",
+          "note": "Wave C-2 #3: Empty chat mascot greeting + 1-tap suggestedGoals"
+        },
+        {
+          "file": "useMembersPageCrewEditor.ts",
+          "note": "BotProfileSheet Soul/Rules/Goals/Schedules editor state"
+        },
+        {
+          "file": "useMembersPageDrawers.ts",
+          "note": "BotsWorkspace sheet/drawer state"
+        },
+        {
+          "file": "useMembersPageLayout.ts",
+          "note": "Mobile-first single-column BotsWorkspace layout"
+        },
+        {
+          "file": "useMembersPageNavigation.ts",
+          "note": "BotsWorkspace <-> BotChatView navigation"
+        },
+        {
+          "file": "useMembersPageRoster.ts",
+          "note": "BotsWorkspace bots.list polling & live state"
+        },
+        {
+          "file": "useMembersPageTeams.ts",
+          "note": "Wave C-2 #4: BotsWorkspace Teams state"
+        },
+        {
+          "file": "useSlotActivity.ts",
+          "note": "Wave C-2 #6: worker_cap enforcement & active worker session tracking"
+        }
+      ],
+      "omitted_desktop_cloud_server": [
+        {
+          "file": "DeployMyCrew.tsx",
+          "note": "AWS Fargate / Cloud Crew deployment UI"
+        },
+        {
+          "file": "FargateCrewView.tsx",
+          "note": "AWS Fargate Crew management UI"
+        },
+        {
+          "file": "OtherCrewsBots.tsx",
+          "note": "Remote Shared Crew bots via Kiro Relay"
+        },
+        {
+          "file": "deployShared.tsx",
+          "note": "Cloud Crew shared deployment helper"
+        }
+      ]
+    }
+  }
+}

@@ -14,6 +14,7 @@ import {
   type SessionsIndexScope,
 } from "@/v4/sessionsIndexRegistry.js";
 import type { SessionsIndexStoreStatus } from "@/v4/sessionsIndexStore.js";
+import { emitInAppBotNotification } from "@/bots/BotCompletionBannerHost.js";
 
 type FormatMessage = IntlInstance["formatMessage"];
 type TaskNotificationPlatform = Pick<IPlatformService, "showTaskNotification">;
@@ -74,6 +75,37 @@ function showTaskNotification(
       status: payload.status,
       error,
     });
+  }
+
+  // Surface in-app stacked notification deck when user is in foreground inside Bots
+  // or when a background Code task completes / requests permission or input.
+  if (typeof window !== "undefined" && typeof document !== "undefined" && document.visibilityState === "visible") {
+    const inBots = Boolean(
+      (window as unknown as { __androidCodeBotsOpen?: boolean }).__androidCodeBotsOpen,
+    );
+    const isInteractivePrompt =
+      payload.status === "permission_request" || payload.status === "elicitation_request";
+    if (inBots || !isInteractivePrompt) {
+      const kind =
+        payload.status === "permission_request"
+          ? "approval"
+          : payload.status === "elicitation_request"
+            ? "question"
+            : payload.status === "failed"
+              ? "error"
+              : "finished";
+      emitInAppBotNotification({
+        botId: "code-agent",
+        botKey: "code-agent",
+        botName: "Code Agent",
+        avatarShape: "squircle",
+        avatarColor: "#2563EB",
+        kind,
+        title: payload.title,
+        preview: payload.body,
+        source: "code",
+      });
+    }
   }
 }
 

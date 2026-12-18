@@ -1,0 +1,14 @@
+   Compiling ac-backend v0.1.0 (D:\VibeCodeProject\AndroidCode\.worktrees\swarm-p2-04\rust\crates\ac-backend)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.89s
+     Running tests\p2_04_port_forward_tests.rs (target\debug\build\ac-backend/a20950ce11c53e12\out\p2_04_port_forward_tests-a20950ce11c53e12.exe)
+
+running 6 tests
+test delta_reports_opened_and_closed ... ok
+test parses_dev_server_urls_from_ansi_output ... ok
+test parses_ss_output_loopback_and_wildcard_only ... ok
+test parses_lsof_output ... ok
+test parses_busybox_netstat_output ... ok
+test live_forward_websocket_hmr_and_detect_remote_ports ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.66s
+

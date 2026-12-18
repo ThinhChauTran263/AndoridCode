@@ -1,0 +1,25 @@
+== remote_shell_probe (docker exec, read-only)
+/bin/busybox
+setsid=/usr/bin/setsid
+nohup=/usr/bin/nohup
+pkill=/usr/bin/pkill
+kill=kill
+ps=/bin/ps
+Linux x86_64
+== setsid_pgid_probe
+   2861    2861 sleep
+sh: invalid number '--'
+group_killed
+probe_exit=0
+== probe2: setsid job with child, alive-check before kill, kill -TERM -PGID (no --)
+before:
+   2874    2874 sh -c echo $$ > /tmp/tmp.OdBWTYyxph/pid; sleep 40 & sleep 41; echo done
+   2876    2874 sleep 40
+   2877    2874 sleep 41
+leader_alive
+kill_exit=0
+after:
+group_killed
+probe_exit=0
+== probe3: exit code capture via wrapper writes exit file
+7

@@ -1,0 +1,21 @@
+Scope: all 13 workspace projects
+Lockfile is up to date, resolution step is skipped
+Packages: +1028
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 0, reused 1, downloaded 0, added 0
+Progress: resolved 0, reused 391, downloaded 0, added 0
+Progress: resolved 0, reused 999, downloaded 0, added 49
+Progress: resolved 0, reused 999, downloaded 0, added 243
+Progress: resolved 0, reused 999, downloaded 0, added 435
+Progress: resolved 0, reused 999, downloaded 0, added 541
+Progress: resolved 0, reused 999, downloaded 0, added 749
+Progress: resolved 0, reused 999, downloaded 0, added 922
+Progress: resolved 0, reused 999, downloaded 0, added 993
+Progress: resolved 0, reused 999, downloaded 0, added 1025
+Progress: resolved 0, reused 999, downloaded 0, added 1026
+Progress: resolved 0, reused 999, downloaded 0, added 1027
+Progress: resolved 0, reused 999, downloaded 0, added 1028, done
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮│                                                                              ││   Ignored build scripts: core-js, msw.                                       ││   Run "pnpm approve-builds" to pick which dependencies should be allowed     ││   to run scripts.                                                            ││                                                                              │╰──────────────────────────────────────────────────────────────────────────────╯
+
+Done in 14s using pnpm v10.6.2
