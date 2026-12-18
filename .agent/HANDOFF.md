@@ -302,3 +302,8 @@
 ## 2026-12-18 (C14: P4-01)
 - Xong phan code/test don vi cua P4-01. Can kiem tren emulator voi user phu: adb -s emulator-5554 shell pm create-user test, am switch-user, mo Runtime Packs, chup banner; sau do go user (pm remove-user) va ghi log.
 - C14 het. Tiep theo theo D-036: P3-05, P2-10, G-FULL cuoi.
+
+## 2026-12-18 (D-036: BUG-15 + P3-05 DONE)
+- BUG-15 DONE @ f326aab99; P3-05 DONE (EMULATOR_ACCEPTED, DEPENDENCY_OPEN_P3-01) o commit nay. Evidence: .agent/evidence/BUG-15/, .agent/evidence/P3-05/{REPORT-D036.md,live/,smoke/}.
+- Cach chup lai anh: chay connected{Sideload,Play}DebugAndroidTest voi -Pandroid.testInstrumentationRunnerArguments.class=dev.androidcode.app.ui.OnboardingShotUiTest (hoac RuntimeEnvironmentsShotUiTest), song song theo doi logcat tag UI_SHOT va screencap moi dong (vong lap host, xem LOG 2026-12-18).
+- Tiep theo theo D-036: P2-10 (vite dev + HMR trong Browser app tren emulator-5554), roi G-FULL cuoi + FINAL_REPORT. P3-01 van cho con nguoi (B-C14-1) va Docker engine (rc=124).

@@ -1574,9 +1574,9 @@ tasks:
     phase: 3
     depends: [P3-01, P3-03, P3-04]
     gate: null
-    status: NEEDS_DEVICE
-    attempts: 1
-    doc_refs: ["Kế hoạch Đợt 3"]
+    status: DONE
+    attempts: 2
+    doc_refs: ["Kế hoạch Đợt 3", "D-036"]
     dod:
       - "Đạt đủ mọi tiêu chí nghiệm thu Đợt 3"
     evidence:
@@ -1594,9 +1594,23 @@ tasks:
       - ".agent/evidence/P3-05/emulator7.log"
       - ".agent/evidence/P3-05/emulator8.log"
       - ".agent/evidence/P3-05/gradle.log"
-    commits: ["cc6e7009", "f87c5702", "21542607", "f2561137"]
-    flags: ["NEEDS_DEVICE", "EMULATOR_BLOCKED"]
-    notes: "KHONG DONE: phan Android (an Cloud, AVF Unavailable, string Termux sang flavor res) da gop; test doi theo D-021 ghi TEST_CHANGED.md. Nghiem thu Dot 3 chua du: P3-01 con NEEDS_HOST/PODMAN_UNVERIFIED, P3-03 NEEDS_DEVICE/LICENSE_DECISION_PHP, P4-03 RUN_COMMAND live bi keyguard. emulator-5554 dang khoa PIN nen chua chup duoc onboarding sideload (EMULATOR_BLOCKED.md). Con nguoi can mo khoa thiet bi."
+      - ".agent/evidence/P3-05/REPORT-D036.md"
+      - ".agent/evidence/P3-05/invariant-review-D036.md"
+      - ".agent/evidence/P3-05/live/sideload-onboarding-overlay.png"
+      - ".agent/evidence/P3-05/live/play-onboarding-overlay.png"
+      - ".agent/evidence/P3-05/live/sideload-runtime-environments.png"
+      - ".agent/evidence/P3-05/live/play-runtime-environments.png"
+      - ".agent/evidence/P3-05/live/sideload-gradle-onboarding.log"
+      - ".agent/evidence/P3-05/live/play-gradle-onboarding.log"
+      - ".agent/evidence/P3-05/live/sideload-gradle-shot.log"
+      - ".agent/evidence/P3-05/live/play-gradle-shot.log"
+      - ".agent/evidence/P3-05/smoke/sideload-real-crash-lines.txt"
+      - ".agent/evidence/P3-05/smoke/play-real-crash-lines.txt"
+      - ".agent/evidence/P3-05/smoke/sideload-logcat.log"
+      - ".agent/evidence/P3-05/smoke/play-logcat.log"
+    commits: ["cc6e7009", "f87c5702", "21542607", "f2561137", "f326aab99"]
+    flags: ["EMULATOR_ACCEPTED", "DEPENDENCY_OPEN_P3-01"]
+    notes: "DONE theo D-036 (cong con nguoi): anh that Onboarding + Settings -> Runtime Environments cho play va sideload tren emulator-5554, smoke REAL_CRASH_LINES=0 ca 2 flavor, EMULATOR_BLOCKED go (C13 cold-boot). Phat hien va sua BUG-15 (f326aab99). Gioi han: DoD goc 'du tieu chi nghiem thu Dot 3' con phu thuoc P3-01 IN_PROGRESS (B-C14-1, Docker rc=124) -> co DEPENDENCY_OPEN_P3-01. Lich su cu: phan Android (an Cloud, AVF Unavailable, string Termux sang flavor res) gop o cc6e7009..f2561137; TEST_CHANGED.md theo D-021."
 
   # ==================== ĐỢT 4 ====================
   - id: P4-01
@@ -2168,6 +2182,6 @@ tasks:
       - ".agent/evidence/BUG-15/before-play-onboarding-overlay.png"
       - ".agent/evidence/BUG-15/after-play-onboarding-overlay.png"
       - ".agent/evidence/BUG-15/after-sideload-onboarding-overlay.png"
-    commits: []
+    commits: ["f326aab99"]
     flags: [EMULATOR_ACCEPTED]
-    notes: "Phat hien trong P3-05. SHA commit ghi bo sung o commit P3-05 (khong the biet SHA truoc khi commit)."
+    notes: "Phat hien trong P3-05 (D-036). SHA ghi bo sung o commit dong P3-05."

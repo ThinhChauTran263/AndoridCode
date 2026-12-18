@@ -423,3 +423,9 @@
 - P4-01: AndroidUserId (uid/100000) dat ANDROIDCODE_ANDROID_USER_ID bang Os.setenv trong CoreForegroundService.bootCoreRuntime truoc startCore; RuntimePacksOverlay hien banner canh bao user phu (values + values-vi). Truoc do bien nay khong duoc dat o dau trong code Android nen luon rơi ve 0.
 - Test: AndroidUserIdTest 5/5 (red Unresolved reference -> green exit 0); testSideloadDebugUnitTest + testPlayDebugUnitTest exit 0; assembleSideloadDebug + assemblePlayDebug exit 0; check-invariants 0, check-anti-fake 0.
 - Chua kiem: user phu that tren emulator/may (chua tao user phu, chua chup banner). Flag USER_ID_UNVERIFIED_ON_DEVICE.
+
+## 2026-12-18 (D-036: BUG-15 DONE, P3-05 DONE)
+- P3-05: anh that tren emulator-5554 (API 35) cho Onboarding (pill + overlay) va Settings -> Runtime Environments, ca play va sideload; androidTest moi ui/OnboardingShotUiTest.kt, ui/RuntimeEnvironmentsShotUiTest.kt (EXIT=0 ca 2 flavor). Play: chi Instant/AVF/Remote SSH, khong buoc Runtime Packs (I-1). Smoke REAL_CRASH_LINES=0 ca 2 flavor (.agent/evidence/P3-05/smoke/). Xem .agent/evidence/P3-05/REPORT-D036.md.
+- BUG-15 (S3, f326aab99): play Onboarding danh so 1 -> 3 vi so ghi cung trong strings.xml. OnboardingSteps danh so theo buoc hien thi; red (compile fail) -> green 3/3 x 2 flavor; unit test 108/0 sideload, 106/0 play; verify-16kb 20/20; invariants, play compliance, anti-fake exit 0.
+- Gioi han: DoD goc P3-05 con phu thuoc P3-01 IN_PROGRESS (B-C14-1; docker info rc=124 luc 09:55) -> co DEPENDENCY_OPEN_P3-01.
+- Su co: agent lo tao file rong D:/VibeCodeProject/AndroidCode/.agent-placeholder-never-used (repo goc) luc 09:55; da xoa ngay, git status repo goc khong con dau vet. Xem DISCREPANCIES.

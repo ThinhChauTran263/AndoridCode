@@ -129,3 +129,8 @@ BUG-11 (S2, moi truong): xem .agent/evidence/BUG-11/diagnostics.log.
 - Redact: chuoi mau AWS trong tai lieu (AKIA...EXAMPLE) trong 5 file JSON clippy BUG-S3 (clippy sao chep tu fixture test production_features_tests.rs/security_tests.rs) doi thanh AKIA-AWS-DOC-EXAMPLE-REDACTED; JSON van hop le; quet secret evidence = 0. Khong sua fixture ma nguon.
 - Release: playRelease 0 libproot*/libtalloc*; sideloadRelease mang libproot/libtalloc/libandroid-shmem theo quyet dinh da chap nhan (DECISIONS D-031, muc sideloadRelease mang libproot CHON a); check-play-compliance (play release + -SideloadReleaseApkPath) exit 0; verify-16kb 20/20.
 - Luu y: lan chay check-play-compliance dau (exit 1) do truyen sai tham so (APK sideload vao -ApkPath), da chay lai dung.
+
+## 2026-12-18 (P3-05 / D-036)
+- Su co quy trinh: luc 09:55 agent goi nham lenh ghi file tao file rong `D:/VibeCodeProject/AndroidCode/.agent-placeholder-never-used` trong REPO GOC (vi pham luat khong sua repo goc). Da kiem 0 byte, xoa bang duong dan tuyet doi, `git -C D:/VibeCodeProject/AndroidCode status --short` khong con file nay. Khong co thay doi nao khac o repo goc.
+- Ghi nhan v2 (chua phai loi da xac minh): `RuntimeSettingsController.refresh()` cho `getStorageUsage()` (quet thu muc that) roi moi hien trang thai backend; `handle_runtime_status` goi `backend.status().await` tuan tu khong timeout rieng; RPC timeout 15 s/lenh. Lan mo dau sau `pm clear` thay "Reading status..." o giay 8; cac lan sau nap ~4 s. Can nhac tach 2 lenh / hien status truoc.
+- DoD P3-05 "du tieu chi nghiem thu Dot 3" va D-036 "dong DONE" lech nhau vi P3-01 chua xong: theo thu tu uu tien (cong con nguoi > tieu chi nghiem thu) dong theo D-036 kem co DEPENDENCY_OPEN_P3-01.
