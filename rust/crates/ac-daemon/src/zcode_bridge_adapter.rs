@@ -4160,7 +4160,7 @@ impl CoreDaemon {
         ordered
     }
 
-    fn build_provider_settings_view(&self) -> Value {
+    pub fn build_provider_settings_view(&self) -> Value {
         let catalog = builtin_catalog();
         let resolved_templates = resolve_all_templates();
         let resolved_by_id: HashMap<&str, _> = resolved_templates
@@ -4265,12 +4265,17 @@ impl CoreDaemon {
                     api_obj.insert("headers".to_string(), Value::Object(extra_headers));
                 }
 
-                // Return the actual stored key ONLY on the local authenticated providerSettings
-                // view so the Settings password field preserves the real key length and the
-                // Eye toggle can reveal/copy it (chat modelSelection and all logs remain masked).
+                // Return the actual stored key ONLY for BYOK API keys on the local authenticated
+                // providerSettings view; OAuth credentials (`oauth_pkce`) are ALWAYS masked so
+                // OAuth access/refresh tokens never enter the Settings DOM.
                 let mut access_obj = Map::new();
                 access_obj.insert("type".to_string(), json!("api-key"));
-                if let Some(secret_key) = stored_secret.as_deref() {
+                if p.auth_mode == "oauth_pkce" {
+                    access_obj.insert("authMode".to_string(), json!("oauth_pkce"));
+                    if has_secret {
+                        access_obj.insert("apiKey".to_string(), json!(MASKED_API_KEY_SENTINEL));
+                    }
+                } else if let Some(secret_key) = stored_secret.as_deref() {
                     access_obj.insert("apiKey".to_string(), json!(secret_key));
                 }
                 if let Some(url) = matched_tpl
@@ -19313,6 +19318,183 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let res = self.connectors.test_connector(cid).await?;
                 Ok(RpcValue::from_json(res))
             }
+            "modelOAuth.listProviders" => {
+                let res = self.model_oauth.list_providers().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.listConnections" => {
+                let pid = arg_str(&param, &["providerId", "provider"]);
+                let res = self.model_oauth.list_connections(pid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.startAuth" => {
+                let res = self.model_oauth.start_auth(&param).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.pollAuth" => {
+                let sid = arg_str(&param, &["sessionId", "id"]).unwrap_or("");
+                let res = self.model_oauth.poll_auth(sid).await?;
+                if res.get("status").and_then(Value::as_str) == Some("completed") {
+                    self.zcode_state.bump_provider_revision();
+                    let _ = self
+                        .zcode_state
+                        .provider_settings_tx
+                        .send(self.build_provider_settings_view());
+                    let _ = self
+                        .zcode_state
+                        .model_selection_tx
+                        .send(self.build_model_selection_view(None));
+                }
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.completeAuthManual" => {
+                let sid = arg_str(&param, &["sessionId", "id"]).unwrap_or("");
+                let input = arg_str(&param, &["input", "callbackUrl", "code"]).unwrap_or("");
+                let res = self.model_oauth.complete_auth_manual(sid, input).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.connectDirect" => {
+                let res = self.model_oauth.connect_direct(&param).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.cancelAuth" => {
+                let sid = arg_str(&param, &["sessionId", "id"]).unwrap_or("");
+                let res = self.model_oauth.cancel_auth(sid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.updateConnection" => {
+                let res = self.model_oauth.update_connection(&param).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.toggleProvider" => {
+                let pid = arg_str(&param, &["providerId", "id"]).unwrap_or("");
+                let active = param
+                    .get("active")
+                    .or_else(|| param.get("isActive"))
+                    .or_else(|| param.get("enabled"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self.model_oauth.toggle_provider(pid, active).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.deleteConnection" => {
+                let cid = arg_str(&param, &["connectionId", "id"]).unwrap_or("");
+                let res = self.model_oauth.delete_connection(cid).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.testConnection" => {
+                let cid = arg_str(&param, &["connectionId", "id"]).unwrap_or("");
+                let res = self.model_oauth.test_connection(cid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.testAll" => {
+                let pid = arg_str(&param, &["providerId", "provider"]);
+                let res = self.model_oauth.test_all(pid).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.getQuotas" => {
+                let res = self.model_oauth.get_quotas().await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.refreshQuota" => {
+                let cid = arg_str(&param, &["connectionId", "id"]).unwrap_or("");
+                let force = param
+                    .get("force")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self.model_oauth.refresh_quota(cid, force).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.refreshAllQuotas" => {
+                let force = param
+                    .get("force")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self.model_oauth.refresh_all_quotas(force).await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.setQuotaVisibility" => {
+                let cid = arg_str(&param, &["connectionId", "id"]).unwrap_or("");
+                let qk = arg_str(&param, &["quotaKey", "key"]).unwrap_or("");
+                let hidden = param
+                    .get("hidden")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                let res = self
+                    .model_oauth
+                    .set_quota_visibility(cid, qk, hidden)
+                    .await?;
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.bulkToggleByQuota" => {
+                let action = arg_str(&param, &["action"]).unwrap_or("");
+                let res = self.model_oauth.bulk_toggle_by_quota(action).await?;
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+                Ok(RpcValue::from_json(res))
+            }
+            "modelOAuth.setPrefs" => {
+                let prefs_obj = param
+                    .get("prefs")
+                    .and_then(Value::as_object)
+                    .or_else(|| param.as_object())
+                    .cloned()
+                    .unwrap_or_default();
+                let res = self.model_oauth.set_prefs(&prefs_obj).await?;
+                Ok(RpcValue::from_json(res))
+            }
             "bots.list" => {
                 let res = self.bots.list_bots().await?;
                 Ok(RpcValue::from_json(res))
@@ -20299,6 +20481,24 @@ impl ZCodeBridgeBackend for CoreDaemon {
     }
 
     async fn handle_oauth_callback(&self, query: &str) -> ac_zcode_bridge::OAuthCallbackOutcome {
+        let state = ac_ported_graphrag::crypto_auth::parse_callback_params(query)
+            .remove("state")
+            .unwrap_or_default();
+        if self.model_oauth.has_pending_state(&state).await {
+            let outcome = self.model_oauth.handle_bridge_oauth_callback(query).await;
+            if outcome.ok {
+                self.zcode_state.bump_provider_revision();
+                let _ = self
+                    .zcode_state
+                    .provider_settings_tx
+                    .send(self.build_provider_settings_view());
+                let _ = self
+                    .zcode_state
+                    .model_selection_tx
+                    .send(self.build_model_selection_view(None));
+            }
+            return outcome;
+        }
         self.connectors.handle_oauth_callback(query).await
     }
 

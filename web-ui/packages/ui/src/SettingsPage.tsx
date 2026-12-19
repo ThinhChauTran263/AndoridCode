@@ -84,6 +84,8 @@ import {
   type SettingsShareTaskTarget,
 } from "@/conversation-share-interaction/SettingsShareManagement.js";
 import { ModelProviderSection } from "@/settings/ModelProviderSection.js";
+import { ModelOAuthSection } from "@/settings/ModelOAuthSection.js";
+import { QuotaTrackerSection } from "@/settings/QuotaTrackerSection.js";
 import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { useEnterpriseCodingPlanProducts } from "@/settings/model-provider-section/useEnterpriseCodingPlanProducts.js";
 import { UsageStatsSection, type UsageStatsSectionTab } from "@/settings/UsageStatsSection.js";
@@ -1893,7 +1895,7 @@ export function SettingsPage({
                             <div className="flex flex-wrap items-center justify-between gap-3">
                               <div className="flex min-w-0 flex-wrap items-center gap-3">
                                 {showActiveSectionTitle ? (
-                                  <h2 className="text-balance text-ui-settings-title font-semibold tracking-tight text-foreground lg:text-ui-settings-title-lg">
+                                  <h2 className="text-balance text-ui-settings-title font-semibold tracking-tight text-foreground compact-web:hidden lg:text-ui-settings-title-lg">
                                     {activeSectionLabel}
                                   </h2>
                                 ) : null}
@@ -2351,6 +2353,10 @@ export function SettingsPage({
                               workspacePath={activeWorkspacePath}
                               workspaceIdentity={activeWorkspaceIdentity}
                             />
+                          ) : activeSection === "modelOAuth" ? (
+                            <ModelOAuthSection />
+                          ) : activeSection === "quotaTracker" ? (
+                            <QuotaTrackerSection />
                           ) : activeSection === "appConnectors" ? (
                             <AppConnectorsSection />
                           ) : activeSection === "browser" ? (

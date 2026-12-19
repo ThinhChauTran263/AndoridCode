@@ -92,6 +92,7 @@ dependencies = [
  "ac-backend",
  "ac-mcp",
  "ac-ported-economizer",
+ "ac-ported-graphrag",
  "ac-ported-kirocrew",
  "ac-ported-zcode",
  "ac-protocol",
@@ -128,6 +129,7 @@ dependencies = [
  "toml",
  "tracing",
  "tracing-subscriber",
+ "url",
  "uuid",
  "zeroize",
  "zstd",
@@ -174,6 +176,28 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "ac-ported-graphrag"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm 0.10.3",
+ "base64 0.22.1",
+ "chrono",
+ "hex",
+ "md5",
+ "reqwest",
+ "ring",
+ "rsa",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tokio",
+ "tracing",
+ "url",
+ "uuid",
+ "zeroize",
 ]
 
 [[package]]

@@ -18,6 +18,7 @@ ac-agent = { path = "../ac-agent" }
 ac-backend = { path = "../ac-backend" }
 ac-mcp = { path = "../ac-mcp" }
 ac-ported-economizer = { path = "../ac-ported-economizer" }
+ac-ported-graphrag = { path = "../ac-ported-graphrag" }
 ac-ported-kirocrew = { path = "../ac-ported-kirocrew" }
 ac-ported-zcode = { path = "../ac-ported-zcode" }
 ac-protocol = { path = "../ac-protocol" }
@@ -50,6 +51,7 @@ tokio-util.workspace = true
 toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+url = "2"
 uuid.workspace = true
 zeroize.workspace = true
 

@@ -302,16 +302,31 @@ pub async fn stream_anthropic(
     tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
     cancel: CancellationToken,
 ) -> Result<(), ProviderError> {
-    let url = build_endpoint_url(ZCodeApiType::AnthropicMessages, &req.base_url, &req.model);
+    let (base_no_query, query_suffix) = match req.base_url.split_once('?') {
+        Some((b, q)) => (b, Some(q)),
+        None => (req.base_url.as_str(), None),
+    };
+    let mut url = build_endpoint_url(ZCodeApiType::AnthropicMessages, base_no_query, &req.model);
+    if let Some(q) = query_suffix.filter(|s| !s.is_empty()) {
+        if url.contains('?') {
+            url.push('&');
+        } else {
+            url.push('?');
+        }
+        url.push_str(q);
+    }
     let request_id = Uuid::now_v7().to_string();
-    let headers = build_request_headers(
+    let mut headers = build_request_headers(
         ZCodeApiType::AnthropicMessages,
-        &req.base_url,
+        base_no_query,
         api_key,
         req.session_id.as_deref(),
         &request_id,
         &req.extra_headers,
     );
+    if matches!(req.auth, crate::AuthStrategy::OAuthPkce { .. }) {
+        headers.retain(|k, _| !k.eq_ignore_ascii_case("x-api-key"));
+    }
     let body = build_anthropic_payload(req);
 
     let mut builder = client.post(&url);

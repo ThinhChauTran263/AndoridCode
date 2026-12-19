@@ -1694,6 +1694,7 @@ class MainActivity : AppCompatActivity() {
         if (intent.data?.scheme == "androidcode" && intent.data?.host == "oauth") {
             webCallbackDispatcher.dispatchWindowEvent("androidcode:oauth-completed")
             webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:model-oauth-updated")
         }
         handleIncomingBotIntent(intent)
         val sid = intent.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)
@@ -1708,6 +1709,7 @@ class MainActivity : AppCompatActivity() {
             FloatingPopupService.syncAllPrefsToCore(applicationContext, preferences)
             webCallbackDispatcher.dispatchWindowEvent("androidcode:floating-config-changed")
             webCallbackDispatcher.dispatchWindowEvent("androidcode:connectors-updated")
+            webCallbackDispatcher.dispatchWindowEvent("androidcode:model-oauth-updated")
         }
         handleIncomingBotIntent(intent)
         val deepSessionId = intent?.getStringExtra(AgentNotificationCenter.EXTRA_SESSION_ID)

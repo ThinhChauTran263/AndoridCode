@@ -252,10 +252,36 @@ impl SecretStore {
     }
 }
 
+/// Dynamic OAuth credential material resolved right before dispatching a provider request.
+/// Enables automatic token refresh, short-lived Copilot bearer minting, RFC 9449 DPoP proofs,
+/// and per-account transport headers (`chatgpt-account-id`, `X-Msh-*`, `x-ac-gcp-project-id`).
+#[derive(Debug, Clone)]
+pub struct ResolvedOAuthCredential {
+    pub bearer_token: Zeroizing<String>,
+    pub extra_headers: BTreeMap<String, String>,
+    pub base_url_override: Option<String>,
+}
+
+pub trait CredentialResolver: Send + Sync {
+    fn resolve_oauth_credential<'a>(
+        &'a self,
+        credential_ref: &'a str,
+        target_url: &'a str,
+    ) -> std::pin::Pin<
+        Box<
+            dyn std::future::Future<
+                    Output = Result<Option<ResolvedOAuthCredential>, ProviderError>,
+                > + Send
+                + 'a,
+        >,
+    >;
+}
+
 #[derive(Clone)]
 pub struct ProviderRouter {
     client: Arc<RwLock<reqwest::Client>>,
     secrets: SecretStore,
+    credential_resolver: Arc<RwLock<Option<Arc<dyn CredentialResolver>>>>,
     max_retries: u32,
 }
 
@@ -265,8 +291,15 @@ impl ProviderRouter {
         Ok(Self {
             client: Arc::new(RwLock::new(client)),
             secrets,
+            credential_resolver: Arc::new(RwLock::new(None)),
             max_retries: DEFAULT_MAX_RETRIES,
         })
+    }
+
+    pub fn set_credential_resolver(&self, resolver: Arc<dyn CredentialResolver>) {
+        if let Ok(mut guard) = self.credential_resolver.write() {
+            *guard = Some(resolver);
+        }
     }
 
     pub fn secrets(&self) -> &SecretStore {
@@ -319,18 +352,54 @@ impl ProviderRouter {
     /// retries on transient/retryable errors before output is committed.
     pub fn spawn_stream(
         &self,
-        req: ProviderRequest,
+        mut req: ProviderRequest,
         cancel: CancellationToken,
     ) -> mpsc::Receiver<Result<ProviderStreamItem, ProviderError>> {
         let (tx, rx) = mpsc::channel(128);
         let router = self.clone();
 
         tokio::spawn(async move {
-            let api_key = match router.resolve_secret(&req.auth) {
-                Ok(k) => k,
-                Err(e) => {
-                    let _ = tx.send(Err(e)).await;
-                    return;
+            let mut resolved_oauth = None;
+            if let AuthStrategy::OAuthPkce {
+                ref credential_ref, ..
+            } = req.auth
+            {
+                let resolver = router
+                    .credential_resolver
+                    .read()
+                    .ok()
+                    .and_then(|guard| guard.clone());
+                if let Some(resolver) = resolver {
+                    match resolver
+                        .resolve_oauth_credential(credential_ref, &req.base_url)
+                        .await
+                    {
+                        Ok(opt) => resolved_oauth = opt,
+                        Err(e) => {
+                            let _ = tx.send(Err(e)).await;
+                            return;
+                        }
+                    }
+                }
+            }
+
+            let api_key = if let Some(resolved) = resolved_oauth {
+                if let Some(url_override) = resolved.base_url_override {
+                    if !url_override.trim().is_empty() {
+                        req.base_url = url_override;
+                    }
+                }
+                for (k, v) in resolved.extra_headers {
+                    req.extra_headers.insert(k, v);
+                }
+                resolved.bearer_token
+            } else {
+                match router.resolve_secret(&req.auth) {
+                    Ok(k) => k,
+                    Err(e) => {
+                        let _ = tx.send(Err(e)).await;
+                        return;
+                    }
                 }
             };
 
