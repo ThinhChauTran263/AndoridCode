@@ -103,7 +103,6 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false,
   );
-  const [vaultCount, setVaultCount] = useState<number | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const wasOpenRef = useRef(false);
 
@@ -120,10 +119,6 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
     if (open && !wasOpenRef.current) {
       setSection(initialSection);
       setMobileScreen(initialSection === "vault" ? "detail" : "menu");
-      void botsApi
-        .listVaultItems()
-        .then((res) => setVaultCount((res.items ?? []).length))
-        .catch(() => {});
     }
     wasOpenRef.current = open;
   }, [open, initialSection]);
@@ -236,14 +231,6 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                       >
                         <Icon className="size-[16px] shrink-0 stroke-[1.75]" />
                         <span className="truncate">{label}</span>
-                        {id === "vault" && vaultCount !== null ? (
-                          <span
-                            data-testid="bots-settings-vault-badge"
-                            className="ml-auto text-[12px] font-normal tabular-nums text-foreground-subtle"
-                          >
-                            {vaultCount}
-                          </span>
-                        ) : null}
                       </button>
                     );
                   })}
@@ -307,17 +294,7 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                             {label}
                           </span>
                         </div>
-                        <div className="flex shrink-0 items-center gap-2 text-foreground-subtle">
-                          {id === "vault" && vaultCount !== null ? (
-                            <span
-                              data-testid="bots-settings-vault-badge"
-                              className="text-[13.5px] font-normal tabular-nums text-foreground-subtle"
-                            >
-                              {vaultCount}
-                            </span>
-                          ) : null}
-                          <ChevronRight className="size-4 shrink-0 text-foreground-subtle/75" />
-                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-foreground-subtle/75" />
                       </button>
                     ))}
                   </nav>
@@ -368,7 +345,6 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
               {section === "vault" ? (
                 <BotVaultView
                   onOpenConnectors={onOpenConnectors}
-                  onItemCountChange={setVaultCount}
                   onCloseParentSheet={onClose}
                 />
               ) : section === "bot" ? (
