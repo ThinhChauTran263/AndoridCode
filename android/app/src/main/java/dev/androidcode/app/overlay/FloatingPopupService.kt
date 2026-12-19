@@ -1155,7 +1155,7 @@ class FloatingPopupService : Service() {
         serviceScope.launch {
             var endpoint = CoreProcessManager.refreshWsBridgeEndpoint(this@FloatingPopupService, verifyReachable = true)
             if (endpoint == null) {
-                CoreForegroundService.start(this@FloatingPopupService)
+                CoreForegroundService.startForForegroundUi(this@FloatingPopupService)
                 repeat(15) {
                     kotlinx.coroutines.delay(200L)
                     endpoint = CoreProcessManager.refreshWsBridgeEndpoint(this@FloatingPopupService, verifyReachable = true)

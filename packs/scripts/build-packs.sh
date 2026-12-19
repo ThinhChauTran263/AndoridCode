@@ -102,12 +102,23 @@ verify_16kb_tree() {
   local root_dir="$1"
   local readelf_tool="$2"
   local elf_count=0
+  local skipped_rel=0
   local fail_count=0
 
   while IFS= read -r -d '' file_path; do
     if ! is_elf_file "${file_path}"; then
       continue
     fi
+
+    # Relocatable ELF object files (ET_REL, e.g. python.o / crt*.o) are static build
+    # artifacts never mmap'd by Android's dynamic linker and never have PT_LOAD segments.
+    local elf_type
+    elf_type="$("${readelf_tool}" -h "${file_path}" 2>/dev/null | awk '/^[[:space:]]*Type:[[:space:]]+/ { print $2; exit }' || true)"
+    if [[ "${elf_type}" == "REL" ]]; then
+      skipped_rel=$((skipped_rel + 1))
+      continue
+    fi
+
     elf_count=$((elf_count + 1))
 
     local load_lines
@@ -118,7 +129,7 @@ verify_16kb_tree() {
     fi
 
     if [[ -z "${load_lines}" ]]; then
-      echo "FAIL [no LOAD headers]: ${file_path}" >&2
+      echo "FAIL [no LOAD headers]: ${file_path} (ELF Type=${elf_type:-unknown})" >&2
       fail_count=$((fail_count + 1))
       continue
     fi
@@ -148,7 +159,7 @@ verify_16kb_tree() {
     return 1
   fi
 
-  echo "PASS [16KB]: Verified ${elf_count} ELF binary(ies) under ${root_dir} (all LOAD segments >= 0x4000)."
+  echo "PASS [16KB]: Verified ${elf_count} ELF binary(ies) under ${root_dir} (all LOAD segments >= 0x4000; skipped ${skipped_rel} ET_REL object file(s))."
 }
 
 arch_to_abi() {
@@ -249,13 +260,117 @@ build_single_pack() {
     fi
 
     local matched_count=0
-    for pkg in ${pkg_list}; do
-      local deb_path
-      deb_path="$(find "${deb_search_dir}" -maxdepth 2 -type f \( -name "${pkg}_*_${arch}.deb" -o -name "${pkg}_*_all.deb" \) | LC_ALL=C sort | tail -n 1 || true)"
-      if [[ -z "${deb_path}" ]]; then
-        echo "ERROR: Missing .deb for package '${pkg}' (arch=${arch}) in ${deb_search_dir}" >&2
+    local -a resolved_debs=()
+    if command -v dpkg-deb >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+      local resolved_list
+      if ! resolved_list="$(python3 - "${deb_search_dir}" "${arch}" "${pkg_list}" <<'PY'
+import glob, os, re, subprocess, sys
+from collections import deque
+
+deb_dir, arch, seed_str = sys.argv[1], sys.argv[2], sys.argv[3]
+seeds = [p for p in seed_str.split() if p]
+
+# Index available .debs for target arch or arch-independent ("all")
+by_pkg = {}
+provides_map = {}
+deps_map = {}
+
+all_debs = []
+for root, _, files in os.walk(deb_dir):
+    for fn in sorted(files):
+        if fn.endswith(f"_{arch}.deb") or fn.endswith("_all.deb"):
+            all_debs.append(os.path.join(root, fn))
+
+for path in sorted(all_debs):
+    try:
+        out = subprocess.check_output(
+            ["dpkg-deb", "-f", path, "Package", "Depends", "Provides"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception:
+        continue
+    pkg = ""
+    depends = ""
+    provides = ""
+    for line in out.splitlines():
+        if line.startswith("Package:"):
+            pkg = line.split(":", 1)[1].strip()
+        elif line.startswith("Depends:"):
+            depends = line.split(":", 1)[1].strip()
+        elif line.startswith("Provides:"):
+            provides = line.split(":", 1)[1].strip()
+    if not pkg:
+        continue
+    by_pkg[pkg] = path
+    deps_map[pkg] = depends
+    if provides:
+        for item in provides.split(","):
+            pname = re.sub(r"\s*\(.*?\)", "", item).strip()
+            if pname and pname not in provides_map:
+                provides_map[pname] = pkg
+
+def resolve_pkg_name(name: str):
+    if name in by_pkg:
+        return name
+    if name in provides_map and provides_map[name] in by_pkg:
+        return provides_map[name]
+    return None
+
+missing = [s for s in seeds if resolve_pkg_name(s) is None]
+if missing:
+    sys.stderr.write(f"ERROR: Missing .deb for package(s) {missing} (arch={arch}) in {deb_dir}\n")
+    sys.exit(1)
+
+visited = set()
+queue = deque()
+for s in seeds:
+    r = resolve_pkg_name(s)
+    if r and r not in visited:
+        visited.add(r)
+        queue.append(r)
+
+while queue:
+    cur = queue.popleft()
+    dep_raw = deps_map.get(cur, "")
+    if not dep_raw:
+        continue
+    for group in dep_raw.split(","):
+        alts = [re.sub(r"\s*\(.*?\)", "", a).split(":")[0].strip() for a in group.split("|")]
+        alts = [a for a in alts if a]
+        if not alts:
+            continue
+        # Prefer already-selected alternative, else first available in deb_dir
+        chosen = next((resolve_pkg_name(a) for a in alts if resolve_pkg_name(a) in visited), None)
+        if chosen is None:
+            chosen = next((resolve_pkg_name(a) for a in alts if resolve_pkg_name(a) is not None), None)
+        if chosen and chosen not in visited:
+            visited.add(chosen)
+            queue.append(chosen)
+
+for pkg in sorted(visited):
+    print(by_pkg[pkg])
+PY
+      )"; then
         return 1
       fi
+      while IFS= read -r deb_path; do
+        [[ -z "${deb_path}" ]] && continue
+        resolved_debs+=("${deb_path}")
+      done <<< "${resolved_list}"
+    else
+      for pkg in ${pkg_list}; do
+        local deb_path
+        deb_path="$(find "${deb_search_dir}" -maxdepth 2 -type f \( -name "${pkg}_*_${arch}.deb" -o -name "${pkg}_*_all.deb" \) | LC_ALL=C sort | tail -n 1 || true)"
+        if [[ -z "${deb_path}" ]]; then
+          echo "ERROR: Missing .deb for package '${pkg}' (arch=${arch}) in ${deb_search_dir}" >&2
+          return 1
+        fi
+        resolved_debs+=("${deb_path}")
+      done
+    fi
+
+    for deb_path in "${resolved_debs[@]}"; do
       echo "  [extract] $(basename "${deb_path}")"
       extract_deb "${deb_path}" "${extract_root}"
       matched_count=$((matched_count + 1))

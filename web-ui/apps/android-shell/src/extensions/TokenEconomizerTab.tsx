@@ -219,7 +219,7 @@ export function TokenEconomizerTab({
       <div className="flex items-center justify-between gap-2 px-0.5">
         <div className="flex items-center gap-1.5 text-ui-sm font-semibold text-foreground">
           <Sparkles className="size-4 text-sky-500" />
-          <span>TokenEconomizer</span>
+          <span>Token Optimizer</span>
         </div>
         <span
           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${

@@ -107,7 +107,7 @@ pub const BUILTIN_COMMANDS: &[(&str, &str)] = &[
     ("mcp", "Display configured MCP servers, health diagnostics, and live tool status"),
     ("side", "Ask an ephemeral side question without mutating main history"),
     ("btw", "Alias for /side: ask an ephemeral side question off the main timeline"),
-    ("economizer", "Inspect/manage TokenEconomizer (status, explain, microskills, forget, toolprune, untool, config)"),
+    ("economizer", "Inspect/manage Token Optimizer (status, explain, microskills, forget, toolprune, untool, config)"),
     ("optimize", "Optimize a coding prompt locally within word budget while preserving @mentions"),
     ("export", "Export current session transcript as Markdown"),
     ("permission", "Configure approval policy (ask, session, full, readonly)"),

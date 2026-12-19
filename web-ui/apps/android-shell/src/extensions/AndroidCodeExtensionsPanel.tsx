@@ -667,13 +667,13 @@ export function AndroidCodeExtensionsPanel({
   const tabs: Array<{ id: ExtensionTabId; label: string; icon: typeof Zap; badge?: number }> = [
     {
       id: "economizer",
-      label: "Economizer",
+      label: "Token Optimizer",
       icon: Zap,
       badge: snapshot.economizer.stuckTurnAlert?.active ? 1 : undefined,
     },
     {
       id: "crew",
-      label: "Crew & Teams",
+      label: "Agents & Teams",
       icon: Users,
       badge: pendingChangeCards || undefined,
     },

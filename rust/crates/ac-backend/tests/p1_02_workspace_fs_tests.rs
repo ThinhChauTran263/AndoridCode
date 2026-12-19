@@ -252,6 +252,21 @@ async fn local_fs_watch_emits_modified_and_removed_and_unavailable_fails_closed(
         .await
         .unwrap_or_else(|e| panic!("{e}"));
 
+    // Internal atomic-write staging files (`.<name>.<pid>.<seq>.ac_tmp`) must never
+    // leak as spurious watch events or workspace directory listings.
+    std::fs::write(tmp.path().join(".live.txt.9999.1.ac_tmp"), b"staging")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let listed = fs
+        .list(&WsPath::root(), 2)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        listed
+            .iter()
+            .all(|entry| !entry.path.as_str().ends_with(".ac_tmp")),
+        "atomic staging files must not appear in list(): {listed:?}"
+    );
+
     let file = WsPath::parse("live.txt").unwrap_or_else(|e| panic!("{e}"));
     fs.write_atomic(&file, b"ping")
         .await

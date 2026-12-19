@@ -207,7 +207,7 @@ class CoreGatewayImpl(
     }
 
     override suspend fun connect() {
-        runCatching { CoreForegroundService.start(context) }
+        runCatching { CoreForegroundService.startForForegroundUi(context) }
         ipcClient.start()
     }
 

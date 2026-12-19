@@ -116,7 +116,7 @@
     <string name="side_chat_placeholder">Ask a quick question…</string>
     <string name="side_chat_clear">Clear</string>
 
-    <!-- Provider Settings (ZCode BYOK) -->
+    <!-- Provider Settings (BYOK) -->
     <string name="settings_providers_title">Providers</string>
     <string name="settings_add_provider">Add provider</string>
     <string name="settings_create_custom_provider">Create custom provider</string>
@@ -270,7 +270,7 @@
     <string name="onboarding_subtitle">Explore the sample workspace immediately while configuring credentials and background permissions.</string>
     <string name="onboarding_step_title_format">%1$d. %2$s</string>
     <string name="onboarding_step1_title">Connect an AI Model Provider</string>
-    <string name="onboarding_step1_body">Choose from 37 ZCode presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
+    <string name="onboarding_step1_body">Choose from 37 built-in presets (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) or a custom endpoint.</string>
     <string name="onboarding_step1_action">Open Provider Settings</string>
     <string name="onboarding_step2_body">Download base tools, Node.js, and Python in the background with Ed25519 signature checks.</string>
     <string name="onboarding_step2_action">Manage Runtime Packs</string>
@@ -296,7 +296,7 @@
     <string name="license_item_androidcode">AndroidCode Core &amp; UI — Apache License 2.0</string>
     <string name="license_item_sora">Sora Editor (io.github.rosemoe:editor) — LGPL-2.1 (R8 rules preserve dynamic compliance)</string>
     <string name="license_item_wire">Square Wire Protobuf — Apache License 2.0</string>
-    <string name="license_item_zcode">ZCode BYOK Provider Catalog &amp; Rules — Apache License 2.0 attribution</string>
+    <string name="license_item_zcode">AndroidCode BYOK Provider Catalog &amp; Rules — Apache License 2.0</string>
     <string name="license_item_termux">Terminal Engine Design &amp; Runtime Packs — Apache License 2.0 (zero GPLv3 UI code copied)</string>
     <string name="license_item_androidx">AndroidX &amp; Jetpack Compose — Apache License 2.0</string>
 
@@ -467,7 +467,7 @@
     <string name="chat_question_skipped">Skipped</string>
     <string name="chat_thinking">Thinking…</string>
 
-    <!-- ZCode Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
+    <!-- Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
     <string name="composer_voice_input">Voice input</string>
     <string name="voice_input_prompt">Speak your coding prompt…</string>
     <string name="voice_input_unavailable">Speech recognition is not available on this device.</string>
@@ -536,17 +536,17 @@
     <string name="plugins_safety_locked_badge">Always On</string>
     <string name="plugins_no_matching_file_toast">No %1$s file in workspace yet — ready with %2$s</string>
 
-    <!-- ZCode WebView Shell & Native Overlays -->
+    <!-- AndroidCode WebView Shell & Native Overlays -->
     <string name="web_shell_loading_title">Starting AndroidCode Workspace</string>
     <string name="web_shell_loading_subtitle">Connecting to the local loopback engine…</string>
     <string name="web_shell_load_error">Unable to load embedded Web UI</string>
-    <string name="web_shell_unavailable_title">ZCode Web Shell Unavailable</string>
+    <string name="web_shell_unavailable_title">AndroidCode Engine Unavailable</string>
     <string name="web_shell_missing_assets_body">Bundled offline Web UI assets were not found in this build.</string>
-    <string name="web_shell_waiting_bridge_body">Waiting for the local loopback WebSocket bridge from :core.</string>
+    <string name="web_shell_waiting_bridge_body">Could not connect to the local AndroidCode engine. Tap Retry to reconnect.</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Live Preview</string>
     <string name="shell_mode_title">Workspace Interface</string>
-    <string name="shell_mode_zcode_web">ZCode Web (Default)</string>
+    <string name="shell_mode_zcode_web">AndroidCode Web (Default)</string>
     <string name="share_file_chooser_title">Share workspace file</string>
     <string name="share_file_unavailable">Unable to share selected file</string>
     <string name="open_browser_unavailable">Unable to open file in browser</string>

@@ -150,9 +150,9 @@ function formatChangeCardKindLabel(kind: string): string {
     case "hook.create":
       return "Hook Create";
     case "crewmate.memory":
-      return "Crewmate Memory";
+      return "Agent Memory";
     case "crewmate.goal":
-      return "Crewmate Goal";
+      return "Agent Goal";
     case "mcp_server":
       return "MCP Server";
     default:
@@ -235,8 +235,8 @@ export function CrewAndTeamsTab({
             </div>
             <div className="text-ui-xs text-foreground-subtle">
               {data.pausedAll
-                ? "All crewmates paused cleanly at turn boundaries"
-                : `${workingCount} working · ${data.crewmates.length} total crewmate${data.crewmates.length === 1 ? "" : "s"}`}
+                ? "All sub-agents paused cleanly at turn boundaries"
+                : `${workingCount} working · ${data.crewmates.length} total sub-agent${data.crewmates.length === 1 ? "" : "s"}`}
             </div>
           </div>
 
@@ -277,14 +277,14 @@ export function CrewAndTeamsTab({
       <div className="rounded-lg border border-border bg-card p-3 space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-ui-sm font-semibold text-foreground">
-            Crewmates Roster ({data.crewmates.length})
+            Active Sub-Agents ({data.crewmates.length})
           </span>
           <span className="text-[11px] text-foreground-subtle">Per-worker control</span>
         </div>
 
         {data.crewmates.length === 0 ? (
           <div className="rounded-md bg-surface px-2.5 py-2 text-ui-xs text-foreground-subtle">
-            No delegated crewmates running. Delegate parallel tasks from chat to coordinate crewmates here.
+            No delegated sub-agents running. Delegate parallel tasks from chat to coordinate agents here.
           </div>
         ) : (
           <div className="space-y-2">
@@ -437,7 +437,7 @@ export function CrewAndTeamsTab({
 
         {timelineLanes.length === 0 ? (
           <div className="rounded-md bg-surface px-2.5 py-2 text-ui-xs text-foreground-subtle">
-            Per-session swimlane Gantt tracks appear here as crewmates run turns, tool batches, and approvals.
+            Per-session swimlane Gantt tracks appear here as sub-agents run turns, tool batches, and approvals.
           </div>
         ) : (
           <div className="ac-scroll-x rounded-md border border-border bg-background/60 p-2">

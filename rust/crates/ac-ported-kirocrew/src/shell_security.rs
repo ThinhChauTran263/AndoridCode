@@ -6572,7 +6572,7 @@ mod rm_floor {
     }
 
     fn is_drive_root_inner(word: &str) -> bool {
-        cfg!(windows) && drive_root_re().is_match(word)
+        drive_root_re().is_match(word)
     }
 
     pub(super) fn is_drive_root(operand: String) -> Result<bool, String> {

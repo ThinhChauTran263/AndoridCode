@@ -163,10 +163,21 @@ impl ExecutionBackend for LocalPackBackend {
         let tmp = self.paths.tmp_dir();
 
         let prefix_bin = prefix.join("bin");
-        let path_val = if cfg!(windows) {
+        let path_val = if cfg!(target_os = "android") {
+            format!("{}:/system/bin:/system/xbin", prefix_bin.to_string_lossy())
+        } else if cfg!(windows) {
             std::env::var("PATH").unwrap_or_default()
         } else {
-            format!("{}:/system/bin:/system/xbin", prefix_bin.to_string_lossy())
+            let host_path = std::env::var("PATH")
+                .unwrap_or_else(|_| "/usr/local/bin:/usr/bin:/bin".to_string());
+            if host_path.is_empty() {
+                format!(
+                    "{}:/usr/local/bin:/usr/bin:/bin",
+                    prefix_bin.to_string_lossy()
+                )
+            } else {
+                format!("{}:{host_path}", prefix_bin.to_string_lossy())
+            }
         };
 
         env.insert("PREFIX".to_string(), prefix.to_string_lossy().into_owned());

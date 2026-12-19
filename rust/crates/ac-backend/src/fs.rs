@@ -302,6 +302,10 @@ fn modified_ms(meta: &std::fs::Metadata) -> u64 {
         .unwrap_or(0)
 }
 
+fn is_atomic_staging_file(name: &str) -> bool {
+    name.starts_with('.') && name.ends_with(".ac_tmp")
+}
+
 fn snapshot_tree(root: &Path, sub: &Path) -> BTreeMap<String, (u64, u64)> {
     let mut map = BTreeMap::new();
     let Ok(canon_root) = std::fs::canonicalize(root) else {
@@ -312,9 +316,12 @@ fn snapshot_tree(root: &Path, sub: &Path) -> BTreeMap<String, (u64, u64)> {
         .git_ignore(true)
         .max_depth(Some(8))
         .filter_entry(|e| {
-            if e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
-                if let Some(name) = e.file_name().to_str() {
+            if let Some(name) = e.file_name().to_str() {
+                if e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
                     return !DEFAULT_SKIP_DIRS.contains(&name);
+                }
+                if is_atomic_staging_file(name) {
+                    return false;
                 }
             }
             true
@@ -431,9 +438,14 @@ impl WorkspaceFs for LocalFs {
                 .git_ignore(false)
                 .max_depth(Some(max_depth))
                 .filter_entry(|e| {
-                    if e.depth() > 0 && e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                    if e.depth() > 0 {
                         if let Some(name) = e.file_name().to_str() {
-                            return !DEFAULT_SKIP_DIRS.contains(&name);
+                            if e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                                return !DEFAULT_SKIP_DIRS.contains(&name);
+                            }
+                            if is_atomic_staging_file(name) {
+                                return false;
+                            }
                         }
                     }
                     true
@@ -611,9 +623,14 @@ impl WorkspaceFs for LocalFs {
                 .hidden(false)
                 .git_ignore(true)
                 .filter_entry(|e| {
-                    if e.depth() > 0 && e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                    if e.depth() > 0 {
                         if let Some(name) = e.file_name().to_str() {
-                            return !DEFAULT_SKIP_DIRS.contains(&name);
+                            if e.file_type().map(|ft| ft.is_dir()).unwrap_or(false) {
+                                return !DEFAULT_SKIP_DIRS.contains(&name);
+                            }
+                            if is_atomic_staging_file(name) {
+                                return false;
+                            }
                         }
                     }
                     true

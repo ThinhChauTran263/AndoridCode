@@ -7,7 +7,9 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.content.pm.ServiceInfo
+import android.os.Binder
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
@@ -29,6 +31,29 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Pure lifecycle decision helper for [CoreForegroundService] so Android 15+ `dataSync`
+ * 6-hour foreground service quota exhaustion never locks users out while the UI is active.
+ */
+internal object CoreForegroundPolicy {
+    fun shouldAttemptForegroundPromotion(
+        alreadyPromoted: Boolean,
+        fgsTimedOut: Boolean,
+    ): Boolean = !alreadyPromoted && !fgsTimedOut
+
+    fun shouldStopOnPromotionFailure(
+        requireForeground: Boolean,
+        uiBoundCount: Int,
+    ): Boolean = requireForeground && uiBoundCount <= 0
+
+    fun shouldBootRuntime(
+        promotionSucceeded: Boolean,
+        requireForeground: Boolean,
+        uiBoundCount: Int,
+    ): Boolean = promotionSucceeded || !requireForeground || uiBoundCount > 0
+}
 
 /**
  * Isolated background runtime service executing in `android:process=":core"`.
@@ -42,6 +67,10 @@ class CoreForegroundService : Service() {
     // Secret put/delete must apply in the order the app sent them; a rotation is delete-then-put.
     private val secretDispatcher = Dispatchers.IO.limitedParallelism(1)
     private val runtimeStarted = AtomicBoolean(false)
+    private val foregroundPromoted = AtomicBoolean(false)
+    private val fgsTimedOut = AtomicBoolean(false)
+    private val uiBoundCount = AtomicInteger(0)
+    private val coreBinder: IBinder = Binder()
 
     private lateinit var secretStore: KeystoreSecretStore
     private lateinit var notificationCenter: AgentNotificationCenter
@@ -56,19 +85,51 @@ class CoreForegroundService : Service() {
         notificationCenter = AgentNotificationCenter(this)
         ensureNotificationChannel()
         notificationCenter.ensureChannels()
-        if (!startForegroundInternal()) {
-            stopSelf()
-            return
-        }
-        bootCoreRuntime()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_STOP -> {
-                shutdownAndStop()
-                return START_NOT_STICKY
+        if (intent?.action == ACTION_STOP) {
+            shutdownAndStop()
+            return START_NOT_STICKY
+        }
+
+        val requireForeground = intent?.getBooleanExtra(EXTRA_REQUIRE_FOREGROUND, true) ?: true
+        val promotionSucceeded = if (
+            CoreForegroundPolicy.shouldAttemptForegroundPromotion(
+                alreadyPromoted = foregroundPromoted.get(),
+                fgsTimedOut = fgsTimedOut.get(),
+            )
+        ) {
+            val ok = startForegroundInternal()
+            if (ok) {
+                foregroundPromoted.set(true)
             }
+            ok
+        } else {
+            foregroundPromoted.get()
+        }
+
+        if (!promotionSucceeded &&
+            CoreForegroundPolicy.shouldStopOnPromotionFailure(
+                requireForeground = requireForeground,
+                uiBoundCount = uiBoundCount.get(),
+            )
+        ) {
+            Log.w(LOG_TAG, "Stopping :core because background FGS promotion failed and no UI client is bound")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+
+        if (CoreForegroundPolicy.shouldBootRuntime(
+                promotionSucceeded = promotionSucceeded,
+                requireForeground = requireForeground,
+                uiBoundCount = uiBoundCount.get(),
+            )
+        ) {
+            bootCoreRuntime()
+        }
+
+        when (intent?.action) {
             ACTION_PUSH_SECRET -> {
                 val ref = intent.getStringExtra(EXTRA_CREDENTIAL_REF)
                 if (!ref.isNullOrBlank()) {
@@ -141,15 +202,47 @@ class CoreForegroundService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder {
+        uiBoundCount.incrementAndGet()
+        bootCoreRuntime()
+        refreshWakeLockIdleTimer()
+        return coreBinder
+    }
+
+    override fun onRebind(intent: Intent?) {
+        super.onRebind(intent)
+        uiBoundCount.incrementAndGet()
+        bootCoreRuntime()
+        refreshWakeLockIdleTimer()
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        val remaining = uiBoundCount.decrementAndGet().coerceAtLeast(0)
+        if (remaining == 0 && !foregroundPromoted.get() && fgsTimedOut.get()) {
+            stopSelf()
+        }
+        return true
+    }
 
     /**
      * Android 15 (API 35+) invokes `onTimeout` when a `dataSync` foreground service exhausts its
-     * allotted runtime budget; shutting down promptly prevents `ForegroundServiceDidNotStopInTimeException`.
+     * 6-hour rolling budget. Drop foreground promotion and call `stopSelf(startId)` promptly to
+     * prevent `ForegroundServiceDidNotStopInTimeException`; if `MainActivity` is bound, Android
+     * keeps the bound `:core` service alive without interrupting the active foreground session.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        Log.w(LOG_TAG, "Foreground service timeout reached (startId=$startId, fgsType=$fgsType); shutting down cleanly")
-        shutdownAndStop()
+        Log.w(
+            LOG_TAG,
+            "Foreground service timeout reached (startId=$startId, fgsType=$fgsType, uiBound=${uiBoundCount.get()}); dropping FGS promotion",
+        )
+        fgsTimedOut.set(true)
+        foregroundPromoted.set(false)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+        if (uiBoundCount.get() <= 0) {
+            shutdownAndStop()
+        } else {
+            stopSelf(startId)
+        }
     }
 
     override fun onDestroy() {
@@ -235,7 +328,8 @@ class CoreForegroundService : Service() {
         releaseWakeLock()
         CoreProcessManager.stopCore(this)
         runtimeStarted.set(false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundPromoted.set(false)
+        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
         stopSelf()
     }
 
@@ -369,6 +463,7 @@ class CoreForegroundService : Service() {
         const val EXTRA_NOTIFICATION_SOUND_ENABLED: String = "notification_sound_enabled"
         const val EXTRA_FLOATING_POPUP_ENABLED: String = "floating_popup_enabled"
         const val EXTRA_FLOATING_POPUP_ONLY_WHEN_ACTIVE: String = "floating_popup_only_when_active"
+        const val EXTRA_REQUIRE_FOREGROUND: String = "require_foreground"
 
         private const val LOG_TAG: String = "CoreForegroundService"
         private const val REQ_OPEN: Int = 10
@@ -376,9 +471,44 @@ class CoreForegroundService : Service() {
         private val WAKELOCK_TAG: String = "${BuildConfig.APPLICATION_ID}:CoreRuntimeWakeLock"
         private const val IDLE_WAKELOCK_TIMEOUT_MS: Long = 15L * 60L * 1000L
 
+        /**
+         * Starts `:core` from a visible foreground UI without requiring FGS promotion to succeed.
+         * Uses `startService` first so Android 15's 6-hour `dataSync` FGS quota can never lock out
+         * a user actively using the app; falls back to `startForegroundService` if needed.
+         */
+        fun startForForegroundUi(context: Context): Boolean {
+            val nonFgsIntent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
+            }
+            val startedDirectly = runCatching {
+                context.startService(nonFgsIntent)
+                true
+            }.getOrDefault(false)
+            if (startedDirectly) return true
+            return start(context)
+        }
+
+        /**
+         * Binds `:ui` to `:core` with `BIND_AUTO_CREATE`, keeping the native engine alive at
+         * foreground importance while `MainActivity` is visible even when `dataSync` FGS quota is spent.
+         */
+        fun bindFromUi(context: Context, connection: ServiceConnection): Boolean {
+            val intent = Intent(context, CoreForegroundService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
+            }
+            return runCatching {
+                context.bindService(intent, connection, Context.BIND_AUTO_CREATE)
+            }.onFailure { err ->
+                Log.w(LOG_TAG, "CoreForegroundService.bindFromUi failed: ${err.javaClass.simpleName}")
+            }.getOrDefault(false)
+        }
+
         fun start(context: Context): Boolean {
             val intent = Intent(context, CoreForegroundService::class.java).apply {
                 action = ACTION_START
+                putExtra(EXTRA_REQUIRE_FOREGROUND, true)
             }
             return runCatching {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -396,12 +526,17 @@ class CoreForegroundService : Service() {
             val intent = Intent(context, CoreForegroundService::class.java).apply {
                 action = ACTION_PUSH_SECRET
                 putExtra(EXTRA_CREDENTIAL_REF, credentialRef)
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
             }
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
+            val ok = runCatching { context.startService(intent); true }.getOrDefault(false)
+            if (!ok) {
+                intent.putExtra(EXTRA_REQUIRE_FOREGROUND, true)
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.startForegroundService(intent)
+                    } else {
+                        context.startService(intent)
+                    }
                 }
             }
         }
@@ -410,12 +545,17 @@ class CoreForegroundService : Service() {
             val intent = Intent(context, CoreForegroundService::class.java).apply {
                 action = ACTION_DELETE_SECRET
                 putExtra(EXTRA_CREDENTIAL_REF, credentialRef)
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
             }
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
+            val ok = runCatching { context.startService(intent); true }.getOrDefault(false)
+            if (!ok) {
+                intent.putExtra(EXTRA_REQUIRE_FOREGROUND, true)
+                runCatching {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.startForegroundService(intent)
+                    } else {
+                        context.startService(intent)
+                    }
                 }
             }
         }
@@ -441,6 +581,7 @@ class CoreForegroundService : Service() {
             val intent = Intent(context, CoreForegroundService::class.java).apply {
                 action = ACTION_UI_VISIBILITY_CHANGED
                 putExtra(EXTRA_UI_VISIBLE, visible)
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
             }
             runCatching { context.startService(intent) }
         }
@@ -453,6 +594,7 @@ class CoreForegroundService : Service() {
                 putExtra(EXTRA_NOTIFICATION_SOUND_ENABLED, prefs.notificationSoundEnabled)
                 putExtra(EXTRA_FLOATING_POPUP_ENABLED, prefs.floatingPopupEnabled)
                 putExtra(EXTRA_FLOATING_POPUP_ONLY_WHEN_ACTIVE, prefs.floatingPopupOnlyWhenActive)
+                putExtra(EXTRA_REQUIRE_FOREGROUND, false)
             }
             runCatching { context.startService(intent) }
         }

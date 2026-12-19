@@ -1,6 +1,12 @@
 name: Build & Sign Runtime Packs
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packs/**'
+      - '.github/workflows/packs.yml'
   workflow_dispatch:
     inputs:
       pack_version:
@@ -52,6 +58,7 @@ jobs:
   build-pack:
     name: Build, 16 KB Verify & Sign (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
@@ -73,13 +80,13 @@ jobs:
 
       - name: Checkout AndroidCode
         if: steps.filter.outputs.run == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Resolve pack version and release metadata
         if: steps.filter.outputs.run == 'true'
         id: meta
         run: |
-          PACK_VERSION="${{ inputs.pack_version }}"
+          PACK_VERSION="${{ inputs.pack_version || '1.0.0' }}"
           RELEASE_TAG="packs-v${PACK_VERSION}"
           echo "pack_version=${PACK_VERSION}" >> "${GITHUB_OUTPUT}"
           echo "release_tag=${RELEASE_TAG}" >> "${GITHUB_OUTPUT}"
@@ -93,9 +100,16 @@ jobs:
           python3 -m pip install --upgrade pip cryptography
           python3 packs/scripts/sign-pack.py --self-test
 
+      - name: Setup JDK 21 for Android cmdline-tools
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Setup Android NDK r28 for llvm-readelf 16 KB verification
         if: steps.filter.outputs.run == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
 
       - name: Install Android NDK r28
         if: steps.filter.outputs.run == 'true'
@@ -104,8 +118,16 @@ jobs:
           sdkmanager "ndk;${ANDROID_NDK_VERSION}"
           echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
 
-      - name: Build custom-prefix packages with termux-packages Docker overlay
+      - name: Restore cached compiled .deb packages
         if: steps.filter.outputs.run == 'true'
+        id: debs-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: packs/cache/debs/${{ matrix.arch }}
+          key: termux-debs-v1-${{ matrix.arch }}-${{ inputs.termux_packages_ref || '1e6ed3cb18671944a9fc546e1f0febb84a0a848f' }}-${{ inputs.packs || 'all' }}-${{ hashFiles('packs/termux-packages-overlay/**') }}
+
+      - name: Build custom-prefix packages with termux-packages Docker overlay
+        if: steps.filter.outputs.run == 'true' && steps.debs-cache.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           source packs/termux-packages-overlay/termux_prefix.conf
@@ -122,22 +144,175 @@ jobs:
           git checkout --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "${REF}"
 
-          # Apply AndroidCode immutable prefix & 16 KB alignment overlay
+          # Apply AndroidCode immutable custom package name (termux-packages derives
+          # TERMUX_APP__DATA_DIR, TERMUX__ROOTFS, TERMUX__HOME, TERMUX__PREFIX,
+          # TERMUX__CACHE_DIR and legacy aliases automatically and validates them).
           sed -i \
-            -e "s|^TERMUX_APP_PACKAGE=.*|TERMUX_APP_PACKAGE=\"${TERMUX_APP_PACKAGE}\"|" \
-            -e "s|^TERMUX_BASE_DIR=.*|TERMUX_BASE_DIR=\"${TERMUX_BASE_DIR}\"|" \
-            -e "s|^TERMUX_PREFIX=.*|TERMUX_PREFIX=\"${TERMUX_PREFIX}\"|" \
-            -e "s|^TERMUX_ANDROID_HOME=.*|TERMUX_ANDROID_HOME=\"${TERMUX_ANDROID_HOME}\"|" \
-            -e "s|^TERMUX_CACHE_DIR=.*|TERMUX_CACHE_DIR=\"${TERMUX_CACHE_DIR}\"|" \
-            -e "s|^TERMUX_PKG_API_LEVEL=.*|TERMUX_PKG_API_LEVEL=${TERMUX_PKG_API_LEVEL}|" \
+            -e "s|^TERMUX_APP__PACKAGE_NAME=.*|TERMUX_APP__PACKAGE_NAME=\"${TERMUX_APP_PACKAGE}\"|" \
             scripts/properties.sh
 
-          echo "export LDFLAGS=\"\${LDFLAGS:-} ${LDFLAGS}\"" >> scripts/build/termux_step_setup_variables.sh
+          # Validate custom prefix before starting Docker build
+          bash -c 'source scripts/properties.sh && echo "Validated TERMUX_APP__PACKAGE_NAME=${TERMUX_APP__PACKAGE_NAME} TERMUX__PREFIX=${TERMUX__PREFIX}" && test "${TERMUX__PREFIX}" = "'"${TERMUX_PREFIX}"'"'
+
+          # Pin minimum Android API level & enforce 16 KB ELF LOAD alignment inside toolchain setup
+          sed -i \
+            -e "s|TERMUX_PKG_API_LEVEL:=\"[0-9]*\"|TERMUX_PKG_API_LEVEL:=\"${TERMUX_PKG_API_LEVEL}\"|" \
+            scripts/build/termux_step_setup_variables.sh
+          for tc in scripts/build/toolchain/termux_setup_toolchain_*.sh; do
+            if grep -q 'LDFLAGS+=" -Wl,-z,relro,-z,now"' "${tc}"; then
+              sed -i "s|LDFLAGS+=\" -Wl,-z,relro,-z,now\"|LDFLAGS+=\" -Wl,-z,relro,-z,now ${LDFLAGS}\"|" "${tc}"
+            fi
+          done
+
+          # Keep pnpm bound to nodejs-lts (avoids compiling a redundant + conflicting nodejs build)
+          if [[ -f packages/pnpm/build.sh ]]; then
+            sed -i 's#nodejs | nodejs-lts#nodejs-lts#g' packages/pnpm/build.sh
+          fi
+
+          # Strip desktop/SVN git subpackages (git-gitk, git-gui, git-svn) that otherwise pull in
+          # 78 unused X11/Tk/Cairo/HarfBuzz/Subversion/binutils packages on headless Android.
+          rm -f \
+            packages/git/git-gitk.subpackage.sh \
+            packages/git/git-gui.subpackage.sh \
+            packages/git/git-svn.subpackage.sh
+          if [[ -f packages/git/build.sh ]]; then
+            sed -i \
+              -e 's|--with-tcltk=\$TERMUX_PREFIX/bin/wish|--without-tcltk|' \
+              -e 's|^NO_GETTEXT=1$|NO_GETTEXT=1\nNO_TCLTK=1|' \
+              packages/git/build.sh
+          fi
+
+          # Route flaky mirrors.kernel.org (/gnu/ and /pub/), ftpmirror.gnu.org, kerberos.org, and any
+          # transiently failing upstream tarball through reliable fallback mirrors inside termux_download()
+          # while strictly preserving mandatory SHA-256 verification.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("scripts/build/termux_download.sh")
+          src = p.read_text(encoding="utf-8")
+          old = (
+              '\techo "Downloading ${URL}"\n'
+              '\tif ! curl "${CURL_OPTIONS[@]}" --output "$TMPFILE" "$URL"; then\n'
+              '\t\tlocal error=1\n'
+              '\t\tlocal retry=2\n'
+              '\t\tlocal delay=60\n'
+              '\t\tlocal try\n'
+              '\t\tfor (( try=1; try <= retry; try++ )); do\n'
+              '\t\t\techo "Retrying #${try} download ${URL} in ${delay}"\n'
+              '\t\t\tsleep "${delay}"\n'
+              '\t\t\tif curl "${CURL_OPTIONS[@]}" --output "$TMPFILE" "$URL"; then\n'
+              '\t\t\t\terror=0\n'
+              '\t\t\t\tbreak\n'
+              '\t\t\tfi\n'
+              '\t\tdone\n'
+              '\t\tif [[ "${error}" != 0 ]]; then\n'
+              '\t\t\techo "Failed to download $URL" 1>&2\n'
+              '\t\t\treturn 1\n'
+              '\t\tfi\n'
+              '\tfi'
+          )
+          new = (
+              '\tlocal -a CANDIDATE_URLS=()\n'
+              '\tlocal GNU_REL=""\n'
+              '\tlocal PUB_REL=""\n'
+              '\tlocal KRB_REL=""\n'
+              '\tlocal BASE_NAME="${URL##*/}"\n'
+              '\tBASE_NAME="${BASE_NAME%%\\?*}"\n'
+              '\tif [[ "$URL" == https://mirrors.kernel.org/gnu/* ]]; then\n'
+              '\t\tGNU_REL="${URL#https://mirrors.kernel.org/gnu/}"\n'
+              '\telif [[ "$URL" == https://ftpmirror.gnu.org/gnu/* ]]; then\n'
+              '\t\tGNU_REL="${URL#https://ftpmirror.gnu.org/gnu/}"\n'
+              '\telif [[ "$URL" == https://ftpmirror.gnu.org/* ]]; then\n'
+              '\t\tGNU_REL="${URL#https://ftpmirror.gnu.org/}"\n'
+              '\telif [[ "$URL" == https://mirrors.kernel.org/pub/* ]]; then\n'
+              '\t\tPUB_REL="${URL#https://mirrors.kernel.org/pub/}"\n'
+              '\telif [[ "$URL" == https://kerberos.org/dist/* ]]; then\n'
+              '\t\tKRB_REL="${URL#https://kerberos.org/dist/}"\n'
+              '\tfi\n'
+              '\tif [[ -n "$GNU_REL" ]]; then\n'
+              '\t\tCANDIDATE_URLS=(\n'
+              '\t\t\t"https://ftp.gnu.org/gnu/${GNU_REL}"\n'
+              '\t\t\t"https://mirrors.ocf.berkeley.edu/gnu/${GNU_REL}"\n'
+              '\t\t\t"https://mirror.csclub.uwaterloo.ca/gnu/${GNU_REL}"\n'
+              '\t\t\t"https://ftp.jaist.ac.jp/pub/GNU/${GNU_REL}"\n'
+              '\t\t\t"https://mirror.ibcp.fr/pub/gnu/${GNU_REL}"\n'
+              '\t\t\t"$URL"\n'
+              '\t\t)\n'
+              '\telif [[ -n "$PUB_REL" ]]; then\n'
+              '\t\tCANDIDATE_URLS=(\n'
+              '\t\t\t"https://mirrors.edge.kernel.org/pub/${PUB_REL}"\n'
+              '\t\t\t"https://www.kernel.org/pub/${PUB_REL}"\n'
+              '\t\t\t"$URL"\n'
+              '\t\t)\n'
+              '\telif [[ -n "$KRB_REL" ]]; then\n'
+              '\t\tCANDIDATE_URLS=(\n'
+              '\t\t\t"https://web.mit.edu/kerberos/dist/${KRB_REL}"\n'
+              '\t\t\t"https://fossies.org/linux/misc/${BASE_NAME}"\n'
+              '\t\t\t"https://distfiles.macports.org/kerberos5/${BASE_NAME}"\n'
+              '\t\t\t"$URL"\n'
+              '\t\t)\n'
+              '\telse\n'
+              '\t\tCANDIDATE_URLS=("$URL")\n'
+              '\t\tif [[ -n "$BASE_NAME" && "$BASE_NAME" =~ \\.(tar\\.(gz|xz|bz2|zst)|tgz|zip)$ && "$URL" != https://fossies.org/* ]]; then\n'
+              '\t\t\tCANDIDATE_URLS+=("https://fossies.org/linux/misc/${BASE_NAME}" "https://fossies.org/linux/privat/${BASE_NAME}")\n'
+              '\t\tfi\n'
+              '\tfi\n'
+              '\tlocal downloaded=0\n'
+              '\tlocal try_url\n'
+              '\tfor try_url in "${CANDIDATE_URLS[@]}"; do\n'
+              '\t\techo "Downloading ${try_url}"\n'
+              '\t\tif curl "${CURL_OPTIONS[@]}" --output "$TMPFILE" "$try_url"; then\n'
+              '\t\t\tif [[ -n "$CHECKSUM" && "$CHECKSUM" != "SKIP_CHECKSUM" ]]; then\n'
+              '\t\t\t\tlocal cand_sha\n'
+              '\t\t\t\tcand_sha="$(sha256sum "$TMPFILE" | cut -d" " -f1)"\n'
+              '\t\t\t\tif [[ "$cand_sha" != "$CHECKSUM" ]]; then\n'
+              '\t\t\t\t\techo "Mirror checksum mismatch (${try_url}: ${cand_sha}), trying next candidate..." >&2\n'
+              '\t\t\t\t\tcontinue\n'
+              '\t\t\t\tfi\n'
+              '\t\t\tfi\n'
+              '\t\t\tdownloaded=1\n'
+              '\t\t\tbreak\n'
+              '\t\tfi\n'
+              '\t\techo "Mirror failed (${try_url}), trying next candidate..." >&2\n'
+              '\tdone\n'
+              '\tif [[ "${downloaded}" != 1 ]]; then\n'
+              '\t\tlocal retry=2\n'
+              '\t\tlocal delay=30\n'
+              '\t\tlocal try\n'
+              '\t\tfor (( try=1; try <= retry; try++ )); do\n'
+              '\t\t\techo "Retrying #${try} download ${CANDIDATE_URLS[0]} in ${delay}s"\n'
+              '\t\t\tsleep "${delay}"\n'
+              '\t\t\tfor try_url in "${CANDIDATE_URLS[@]}"; do\n'
+              '\t\t\t\tif curl "${CURL_OPTIONS[@]}" --output "$TMPFILE" "$try_url"; then\n'
+              '\t\t\t\t\tif [[ -n "$CHECKSUM" && "$CHECKSUM" != "SKIP_CHECKSUM" ]]; then\n'
+              '\t\t\t\t\t\tlocal cand_sha\n'
+              '\t\t\t\t\t\tcand_sha="$(sha256sum "$TMPFILE" | cut -d" " -f1)"\n'
+              '\t\t\t\t\t\tif [[ "$cand_sha" != "$CHECKSUM" ]]; then\n'
+              '\t\t\t\t\t\t\tcontinue\n'
+              '\t\t\t\t\t\tfi\n'
+              '\t\t\t\t\tfi\n'
+              '\t\t\t\t\tdownloaded=1\n'
+              '\t\t\t\t\tbreak 2\n'
+              '\t\t\t\tfi\n'
+              '\t\t\tdone\n'
+              '\t\tdone\n'
+              '\tfi\n'
+              '\tif [[ "${downloaded}" != 1 ]]; then\n'
+              '\t\techo "Failed to download $URL (tried ${#CANDIDATE_URLS[@]} mirror(s))" 1>&2\n'
+              '\t\treturn 1\n'
+              '\tfi'
+          )
+          assert old in src, "Expected download block not found in scripts/build/termux_download.sh"
+          p.write_text(src.replace(old, new, 1), encoding="utf-8")
+          print("Patched scripts/build/termux_download.sh with GNU + kernel.org/pub + kerberos.org + fossies fallbacks.")
+          PY
+
+          # Free unused runner bloat safely without deleting Android NDK (/usr/local/lib/android) or python3
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/share/swift /opt/az /usr/local/share/boost /opt/hostedtoolcache/CodeQL || true
 
           PACK_SEL="${{ inputs.packs || 'all' }}"
           BUILD_PKGS=""
           if [[ "${PACK_SEL}" == "all" || "${PACK_SEL}" == "base" ]]; then
-            BUILD_PKGS="${BUILD_PKGS} ${PACK_BASE_PACKAGES}"
+            BUILD_PKGS="${BUILD_PKGS} ${PACK_BASE_BUILD_PACKAGES}"
           fi
           if [[ "${PACK_SEL}" == "all" || "${PACK_SEL}" == "node" ]]; then
             BUILD_PKGS="${BUILD_PKGS} ${PACK_NODE_PACKAGES}"
@@ -147,24 +322,61 @@ jobs:
           fi
 
           # Build each curated package inside official termux-packages builder container
+          set +e
+          set -o pipefail
           # shellcheck disable=SC2086
-          ./scripts/run-docker.sh ./build-package.sh -a "${{ matrix.arch }}" -I ${BUILD_PKGS}
+          ./scripts/run-docker.sh ./build-package.sh -a "${{ matrix.arch }}" -I ${BUILD_PKGS} 2>&1 | tee /tmp/termux-build.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "${rc}" -ne 0 ]]; then
+            {
+              tail -n 500 /tmp/termux-build.log | grep -iE '(^|[^a-z])(fatal error|error:|ERROR:|undefined reference|No such file|cannot find|failed)' | tail -n 5
+              grep -vE '^[[:space:]]*(% Total|Dload|[0-9]+[[:space:]]+[0-9]+)' /tmp/termux-build.log | tail -n 5
+            } | head -n 10 | while IFS= read -r line; do
+              echo "::error title=termux-packages build (${{ matrix.arch }})::${line}"
+            done
+            {
+              echo "### termux-packages build failed (${{ matrix.arch }}, exit=${rc})"
+              echo '```text'
+              tail -n 120 /tmp/termux-build.log
+              echo '```'
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit "${rc}"
+          fi
 
           mkdir -p "${GITHUB_WORKSPACE}/packs/cache/debs/${{ matrix.arch }}"
           cp -v output/*.deb "${GITHUB_WORKSPACE}/packs/cache/debs/${{ matrix.arch }}/"
 
+      - name: Save compiled .deb packages to cache
+        if: steps.filter.outputs.run == 'true' && steps.debs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: packs/cache/debs/${{ matrix.arch }}
+          key: ${{ steps.debs-cache.outputs.cache-primary-key }}
+
       - name: Package .tar.zst Runtime Packs & verify 16 KB ELF LOAD alignment
         if: steps.filter.outputs.run == 'true'
         run: |
+          set -euo pipefail
           READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           test -x "${READELF}"
+          set +e
+          set -o pipefail
           bash packs/scripts/build-packs.sh \
             --pack "${{ inputs.packs || 'all' }}" \
             --arch "${{ matrix.arch }}" \
             --version "${{ steps.meta.outputs.pack_version }}" \
             --debs-dir packs/cache/debs \
             --output-dir packs/output \
-            --readelf "${READELF}"
+            --readelf "${READELF}" 2>&1 | tee /tmp/pack-stage.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [[ "${rc}" -ne 0 ]]; then
+            grep -E '^(FAIL|ERROR):|FAIL \[' /tmp/pack-stage.log | tail -n 10 | while IFS= read -r line; do
+              echo "::error title=build-packs (${{ matrix.arch }})::${line}"
+            done
+            exit "${rc}"
+          fi
 
       - name: Sign PackManifest JSON files (Ed25519 + SHA-256) and verify
         if: steps.filter.outputs.run == 'true'
@@ -173,6 +385,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${PACK_SIGNING_KEY_B64}" ]]; then
+            echo "::error title=sign-pack (${{ matrix.arch }})::Secret PACK_SIGNING_KEY_B64 is required to sign Runtime Pack manifests."
             echo "ERROR: Secret PACK_SIGNING_KEY_B64 is required to sign Runtime Pack manifests." >&2
             exit 1
           fi
@@ -231,7 +444,7 @@ jobs:
     name: Emulator smoke test (API ${{ matrix.api-level }}, x86_64)
     runs-on: ubuntu-latest
     needs: build-pack
-    if: ${{ inputs.archs == 'all' || inputs.archs == 'x86_64' }}
+    if: ${{ (inputs.archs || 'all') == 'all' || inputs.archs == 'x86_64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -240,7 +453,7 @@ jobs:
           - api-level: 35
     steps:
       - name: Checkout AndroidCode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download x86_64 pack artifacts
         uses: actions/download-artifact@v4
@@ -275,7 +488,7 @@ jobs:
     if: ${{ !cancelled() && !failure() && inputs.publish_release == true }}
     steps:
       - name: Checkout AndroidCode
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Download all pack artifacts
         uses: actions/download-artifact@v4
@@ -311,7 +524,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          RELEASE_TAG="packs-v${{ inputs.pack_version }}"
+          RELEASE_TAG="packs-v${{ inputs.pack_version || '1.0.0' }}"
 
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" dist-packs/* --clobber

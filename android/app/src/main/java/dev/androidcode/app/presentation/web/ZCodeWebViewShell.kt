@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,11 +50,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Icon
@@ -106,14 +107,7 @@ import dev.androidcode.app.core.CoreForegroundService
 import dev.androidcode.app.core.WsBridgeEndpoint
 import dev.androidcode.app.data.preferences.AppThemeMode
 import dev.androidcode.app.data.preferences.UiShellMode
-import dev.androidcode.app.designsystem.AdeRadii
 import dev.androidcode.app.designsystem.AdeTheme
-import dev.androidcode.app.designsystem.AppleIconTile
-import dev.androidcode.app.designsystem.GlassButtonStyle
-import dev.androidcode.app.designsystem.GlassThickness
-import dev.androidcode.app.designsystem.LiquidGlassBackdrop
-import dev.androidcode.app.designsystem.LiquidGlassButton
-import dev.androidcode.app.designsystem.LiquidGlassSurface
 import dev.androidcode.app.domain.security.SecretMasker
 import dev.androidcode.app.presentation.AdeUiState
 import dev.androidcode.app.presentation.AdeViewModel
@@ -821,7 +815,7 @@ fun ZCodeWebViewShell(
             return@LaunchedEffect
         }
         bridgeWaitTimedOut = false
-        CoreForegroundService.start(context.applicationContext)
+        CoreForegroundService.startForForegroundUi(context.applicationContext)
         delay(WEB_BRIDGE_BOOT_GRACE_MS)
         bridgeWaitTimedOut = true
     }
@@ -956,7 +950,7 @@ fun ZCodeWebViewShell(
             assetsAvailable = assetsAvailable,
             wsBridgeReady = wsBridgeEndpoint?.isValid == true,
             onRetry = {
-                CoreForegroundService.start(context.applicationContext)
+                CoreForegroundService.startForForegroundUi(context.applicationContext)
                 bridgeWaitTimedOut = false
                 webViewGeneration++
             },
@@ -1450,85 +1444,114 @@ private fun WebViewImeSyncEffect(
 }
 
 @Composable
+internal fun AndroidCodeErrorStateView(
+    title: String,
+    message: String,
+    isConnectionLost: Boolean,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isDark = AdeTheme.colors.isDark
+    val surfaceBg = if (isDark) Color(0xFF161616) else Color(0xFFF8F8F8)
+    val textPrimary = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
+    val textMuted = if (isDark) Color(0xFF9CA3AF) else Color(0xFF6B7280)
+    val accentColor = if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+    val iconHaloBg = accentColor.copy(alpha = if (isDark) 0.14f else 0.10f)
+    val iconHaloRing = accentColor.copy(alpha = if (isDark) 0.28f else 0.20f)
+    val buttonBg = if (isDark) Color(0xFFF3F4F6) else Color(0xFF111827)
+    val buttonFg = if (isDark) Color(0xFF111827) else Color(0xFFFFFFFF)
+    val buttonShape = RoundedCornerShape(999.dp)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(surfaceBg)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 32.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 320.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(iconHaloBg)
+                    .border(1.dp, iconHaloRing, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isConnectionLost) {
+                        Icons.Rounded.CloudOff
+                    } else {
+                        Icons.Rounded.ErrorOutline
+                    },
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = title,
+                color = textPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = 24.sp,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = message,
+                color = textMuted,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .height(44.dp)
+                    .clip(buttonShape)
+                    .background(buttonBg)
+                    .clickable(role = Role.Button, onClick = onRetry)
+                    .padding(horizontal = 22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Refresh,
+                    contentDescription = null,
+                    tint = buttonFg,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.preview_retry_connection),
+                    color = buttonFg,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ZCodeWebLoadErrorOverlay(
     errorMessage: String,
     onRetry: () -> Unit,
 ) {
-    val isDark = AdeTheme.colors.isDark
-    val surfaceBg = if (isDark) Color(0xFF161616) else Color(0xFFF8F8F8)
-    val cardBg = if (isDark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
-    val buttonBg = if (isDark) Color(0xFF262629) else Color(0xFFEFEFF1)
-    val border = if (isDark) Color(0xFF2C2C30) else Color(0xFFE2E2E6)
-    val textPrimary = if (isDark) Color(0xFFF2F2F2) else Color(0xFF161616)
-    val textMuted = if (isDark) Color(0xFF8E8E93) else Color(0xFF6B7280)
-    val cardShape = RoundedCornerShape(12.dp)
-    val buttonShape = RoundedCornerShape(8.dp)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(surfaceBg)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 360.dp)
-                .clip(cardShape)
-                .background(cardBg)
-                .border(1.dp, border, cardShape)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.web_shell_load_error),
-                color = textPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = errorMessage,
-                color = textMuted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(buttonShape)
-                        .background(buttonBg)
-                        .border(1.dp, border, buttonShape)
-                        .clickable(role = Role.Button, onClick = onRetry)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        tint = textPrimary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.preview_retry_connection),
-                        color = textPrimary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
-            }
-        }
-    }
+    AndroidCodeErrorStateView(
+        title = stringResource(R.string.web_shell_load_error),
+        message = errorMessage,
+        isConnectionLost = false,
+        onRetry = onRetry,
+    )
 }
 
 @Composable
@@ -1538,77 +1561,17 @@ private fun ZCodeFallbackScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AdeTheme.colors
-    LiquidGlassBackdrop(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            LiquidGlassSurface(
-                modifier = Modifier.widthIn(max = 400.dp),
-                shape = AdeRadii.Card,
-                thickness = GlassThickness.Thick,
-                shadowElevation = 10.dp,
-            ) {
-                Column(
-                    modifier = Modifier.padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    AppleIconTile(
-                        icon = Icons.Rounded.AutoAwesome,
-                        tileColor = colors.tileBlue,
-                        size = 44.dp,
-                        iconSize = 22.dp,
-                    )
-                    Text(
-                        text = stringResource(R.string.web_shell_unavailable_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = when {
-                            !assetsAvailable -> stringResource(R.string.web_shell_missing_assets_body)
-                            !wsBridgeReady -> stringResource(R.string.web_shell_waiting_bridge_body)
-                            else -> stringResource(R.string.web_shell_load_error)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.Center,
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        LiquidGlassButton(
-                            onClick = onRetry,
-                            style = GlassButtonStyle.Glass,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.preview_retry_connection),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    AndroidCodeErrorStateView(
+        title = stringResource(R.string.web_shell_unavailable_title),
+        message = when {
+            !assetsAvailable -> stringResource(R.string.web_shell_missing_assets_body)
+            !wsBridgeReady -> stringResource(R.string.web_shell_waiting_bridge_body)
+            else -> stringResource(R.string.web_shell_load_error)
+        },
+        isConnectionLost = assetsAvailable && !wsBridgeReady,
+        onRetry = onRetry,
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -145,7 +145,7 @@ pub fn builtin_tool_definitions() -> Vec<ToolDefinition> {
             input_schema: json!({
                 "type": "object",
                 "properties": {
-                    "patch": { "type": "string", "description": "Unified OpenCode/Codex patch ('*** Begin Patch\\n...\\n*** End Patch')" },
+                    "patch": { "type": "string", "description": "Unified patch ('*** Begin Patch\\n...\\n*** End Patch')" },
                     "path": { "type": "string", "description": "Workspace-relative file path (for single-file search/replace mode)" },
                     "search": { "type": "string", "description": "Exact or near-exact existing lines to replace" },
                     "replace": { "type": "string", "description": "Replacement lines" }
@@ -785,7 +785,7 @@ you can answer by reading the workspace."
         },
         ToolDefinition {
             name: "propose_change".into(),
-            description: "Validate, preview, apply, or undo a structured KiroCrew change card (setting, schedule, crewmate, hook, MCP server, denied_command, workflow, etc.) with risk tier and undo plan.".into(),
+            description: "Validate, preview, apply, or undo a structured AndroidCode change card (setting, schedule, sub-agent, hook, MCP server, denied_command, workflow, etc.) with risk tier and undo plan.".into(),
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -961,7 +961,7 @@ you can answer by reading the workspace."
         },
         ToolDefinition {
             name: "exit_worktree".into(),
-            description: "Exit the active Git worktree back to the main workspace root and optionally remove it using ZCode worktree removal-gate policy checks.".into(),
+            description: "Exit the active Git worktree back to the main workspace root and optionally remove it using AndroidCode worktree removal-gate policy checks.".into(),
             input_schema: json!({
                 "type": "object",
                 "properties": {

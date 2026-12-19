@@ -4,8 +4,10 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
@@ -13,6 +15,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
@@ -88,6 +91,29 @@ class MainActivity : AppCompatActivity() {
     private val webCallbackDispatcher = WebViewCallbackDispatcher()
 
     private var stopWsBridgeObserver: (() -> Unit)? = null
+    private var coreServiceBound: Boolean = false
+    private val coreServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+            CoreProcessManager.verifyOrRestartOnForeground(applicationContext, lifecycleScope)
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            coreServiceBound = false
+        }
+    }
+
+    private fun bindCoreServiceIfNeeded() {
+        if (!coreServiceBound) {
+            coreServiceBound = CoreForegroundService.bindFromUi(applicationContext, coreServiceConnection)
+        }
+    }
+
+    private fun unbindCoreServiceIfNeeded() {
+        if (coreServiceBound) {
+            coreServiceBound = false
+            runCatching { applicationContext.unbindService(coreServiceConnection) }
+        }
+    }
 
     private var activeWebOverlay by mutableStateOf(NativeWebOverlay.NONE)
     private var webUiReadySignal by mutableIntStateOf(0)
@@ -1655,6 +1681,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        bindCoreServiceIfNeeded()
         CoreProcessManager.verifyOrRestartOnForeground(applicationContext, lifecycleScope)
         if (::safAutoSync.isInitialized) {
             safAutoSync.refreshWatchers()
@@ -1754,6 +1781,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        unbindCoreServiceIfNeeded()
         if (::safAutoSync.isInitialized) {
             safAutoSync.syncAllLinkedAsync()
         }
@@ -1786,6 +1814,7 @@ class MainActivity : AppCompatActivity() {
         pendingJsVoiceCallbackId = null
         pendingVoiceAfterPermission = null
         pendingWebAudioPermissionCallback = null
+        unbindCoreServiceIfNeeded()
         stopWsBridgeObserver?.invoke()
         stopWsBridgeObserver = null
         pendingWebFileChooserCallback?.onReceiveValue(null)

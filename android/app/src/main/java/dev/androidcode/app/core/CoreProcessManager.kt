@@ -195,7 +195,7 @@ object CoreProcessManager {
         return scope.launch(Dispatchers.IO) {
             val resolved = refreshWsBridgeEndpoint(appContext, verifyReachable = true)
             if (resolved == null) {
-                CoreForegroundService.start(appContext)
+                CoreForegroundService.startForForegroundUi(appContext)
             }
         }
     }

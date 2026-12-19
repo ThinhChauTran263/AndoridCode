@@ -116,7 +116,7 @@
     <string name="side_chat_placeholder">Nhập câu hỏi nhanh…</string>
     <string name="side_chat_clear">Xóa</string>
 
-    <!-- Provider Settings (ZCode BYOK) -->
+    <!-- Provider Settings (BYOK) -->
     <string name="settings_providers_title">Nhà cung cấp</string>
     <string name="settings_add_provider">Thêm nhà cung cấp</string>
     <string name="settings_create_custom_provider">Tạo nhà cung cấp tùy chỉnh</string>
@@ -270,7 +270,7 @@
     <string name="onboarding_subtitle">Khám phá ngay dự án mẫu trong khi thiết lập khóa API và quyền chạy nền.</string>
     <string name="onboarding_step_title_format">%1$d. %2$s</string>
     <string name="onboarding_step1_title">Kết nối nhà cung cấp AI</string>
-    <string name="onboarding_step1_body">Chọn trong 37 mẫu ZCode (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
+    <string name="onboarding_step1_body">Chọn trong 37 mẫu tích hợp sẵn (Z.ai, Anthropic, OpenAI, Gemini, DeepSeek, OpenRouter) hoặc endpoint tùy chỉnh.</string>
     <string name="onboarding_step1_action">Mở Cài đặt Nhà cung cấp</string>
     <string name="onboarding_step2_body">Tải gói công cụ lõi, Node.js và Python chạy nền với xác thực chữ ký Ed25519.</string>
     <string name="onboarding_step2_action">Quản lý Gói Runtime</string>
@@ -296,7 +296,7 @@
     <string name="license_item_androidcode">AndroidCode Core &amp; UI — Giấy phép Apache 2.0</string>
     <string name="license_item_sora">Sora Editor (io.github.rosemoe:editor) — LGPL-2.1 (quy tắc R8 bảo toàn tuân thủ động)</string>
     <string name="license_item_wire">Square Wire Protobuf — Giấy phép Apache 2.0</string>
-    <string name="license_item_zcode">Danh mục nhà cung cấp BYOK ZCode — Ghi nhận Apache 2.0</string>
+    <string name="license_item_zcode">Danh mục nhà cung cấp BYOK AndroidCode — Apache 2.0</string>
     <string name="license_item_termux">Thiết kế bộ giả lập Terminal &amp; Gói Runtime — Apache 2.0 (không sao chép mã UI GPLv3)</string>
     <string name="license_item_androidx">AndroidX &amp; Jetpack Compose — Giấy phép Apache 2.0</string>
 
@@ -467,7 +467,7 @@
     <string name="chat_question_skipped">Đã bỏ qua</string>
     <string name="chat_thinking">Đang suy nghĩ…</string>
 
-    <!-- ZCode Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
+    <!-- Composer UX, Voice Input, Inline Permission & Model/Effort, Built-in Plugins & Document Viewers -->
     <string name="composer_voice_input">Nhập giọng nói</string>
     <string name="voice_input_prompt">Nói yêu cầu lập trình của bạn…</string>
     <string name="voice_input_unavailable">Thiết bị này không hỗ trợ nhận dạng giọng nói.</string>
@@ -536,17 +536,17 @@
     <string name="plugins_safety_locked_badge">Luôn bật</string>
     <string name="plugins_no_matching_file_toast">Chưa có tệp %1$s — sẵn sàng tạo với %2$s</string>
 
-    <!-- ZCode WebView Shell & Native Overlays -->
+    <!-- AndroidCode WebView Shell & Native Overlays -->
     <string name="web_shell_loading_title">Đang khởi động AndroidCode</string>
     <string name="web_shell_loading_subtitle">Đang kết nối tới lõi cục bộ trên thiết bị…</string>
     <string name="web_shell_load_error">Không thể tải giao diện Web tích hợp</string>
-    <string name="web_shell_unavailable_title">Giao diện Web ZCode chưa sẵn sàng</string>
+    <string name="web_shell_unavailable_title">Lõi AndroidCode chưa sẵn sàng</string>
     <string name="web_shell_missing_assets_body">Không tìm thấy gói giao diện Web ngoại tuyến trong bản dựng này.</string>
-    <string name="web_shell_waiting_bridge_body">Đang chờ cầu nối WebSocket cục bộ từ tiến trình :core.</string>
+    <string name="web_shell_waiting_bridge_body">Không thể kết nối tới lõi AndroidCode cục bộ. Nhấn Thử lại để kết nối lại.</string>
     <string name="web_overlay_native_terminal">Terminal</string>
     <string name="web_overlay_native_preview">Xem trước trực tiếp</string>
     <string name="shell_mode_title">Chế độ giao diện</string>
-    <string name="shell_mode_zcode_web">ZCode Web (Mặc định)</string>
+    <string name="shell_mode_zcode_web">AndroidCode Web (Mặc định)</string>
     <string name="share_file_chooser_title">Chia sẻ tệp dự án</string>
     <string name="share_file_unavailable">Không thể chia sẻ tệp đã chọn</string>
     <string name="open_browser_unavailable">Không thể mở tệp trong trình duyệt</string>
