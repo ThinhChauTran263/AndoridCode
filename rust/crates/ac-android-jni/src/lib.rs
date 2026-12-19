@@ -339,7 +339,8 @@ impl CoreRuntimeHandle {
         } else {
             ac_backend::DistributionFlavor::Play
         };
-        daemon.connectors.set_device_bridge(bridge);
+        daemon.connectors.set_device_bridge(Arc::clone(&bridge));
+        daemon.model_oauth.set_device_bridge(bridge);
         // C14 / P4-04: same flavor decides whether failed T1 commands may propose T2A (sideload only).
         daemon.backend_router.set_distribution_flavor(flavor);
         // C14 / P2-07: PRoot exists only in the sideload build (I-1); `play` clears the slot and is refused.
@@ -357,6 +358,7 @@ impl CoreRuntimeHandle {
             let daemon = Arc::clone(&running.daemon);
             running.runtime.spawn(async move {
                 daemon.connectors.sync_connected_mcp_connectors().await;
+                daemon.model_oauth.rehydrate_from_storage().await;
             });
         }
     }

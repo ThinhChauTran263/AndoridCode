@@ -50,7 +50,8 @@ import {
   X,
 } from "lucide-react";
 import { BotMascotAvatar } from "./BotMascotAvatar.js";
-import { renderBotFormattedText } from "./BotChatView.js";
+import { renderBotFormattedText, renderBotInlineText } from "./BotChatView.js";
+import { BotOtherVoiceCallPill } from "./BotVoiceCallOverlay.js";
 import { VoiceWaveActionIcon } from "./BotCustomIcons.js";
 import {
   BotMentionChip,
@@ -156,6 +157,8 @@ export function BotGroupChatView({
   onDeleted,
   onOpenConnectors,
   onOpenCoordinatorSkills,
+  otherActiveVoiceCall,
+  onReturnToVoiceCall,
 }: {
   detail: BotGroupChatDetail;
   onBack: () => void;
@@ -163,6 +166,12 @@ export function BotGroupChatView({
   onDeleted: () => void;
   onOpenConnectors?: () => void;
   onOpenCoordinatorSkills?: (botId: string) => void;
+  otherActiveVoiceCall?: {
+    bot: import("./botsRpc.js").BotSummary;
+    startedAtMs: number;
+    elapsedSecs: number;
+  } | null;
+  onReturnToVoiceCall?: () => void;
 }) {
   const { group, members, messages } = detail;
   const appearance = useBotAppearancePrefs();
@@ -1408,7 +1417,9 @@ export function BotGroupChatView({
             whileTap={{ scale: 0.97 }}
             onClick={() => setMembersSheetOpen(true)}
             data-testid="bots-group-header-pill"
-            className="pointer-events-auto flex min-w-0 max-w-[66%] items-center gap-2 rounded-full border border-border/75 bg-card/94 py-1.5 pr-3.5 pl-2 shadow-[0_4px_18px_-4px_rgba(0,0,0,0.09)] backdrop-blur-xl"
+            className={`pointer-events-auto flex min-w-0 items-center gap-2 rounded-full border border-border/75 bg-card/94 py-1.5 pr-3.5 pl-2 shadow-[0_4px_18px_-4px_rgba(0,0,0,0.09)] backdrop-blur-xl ${
+              otherActiveVoiceCall && !voiceCallActive ? "max-w-[46%] sm:max-w-[58%]" : "max-w-[66%]"
+            }`}
           >
             <div className="flex shrink-0 -space-x-2">
               {members.slice(0, 3).map((m) => (
@@ -1435,8 +1446,15 @@ export function BotGroupChatView({
             </div>
           </motion.button>
 
-          {/* Overflow Menu Button */}
-          <div className="pointer-events-auto relative shrink-0">
+          {/* Other Active Voice Call Pill + Overflow Menu Button */}
+          <div className="pointer-events-auto relative flex shrink-0 items-center gap-1.5">
+            {otherActiveVoiceCall && !voiceCallActive && onReturnToVoiceCall ? (
+              <BotOtherVoiceCallPill
+                bot={otherActiveVoiceCall.bot}
+                elapsedSecs={otherActiveVoiceCall.elapsedSecs}
+                onClick={onReturnToVoiceCall}
+              />
+            ) : null}
             <motion.button
               type="button"
               whileTap={{ scale: 0.92 }}
@@ -1760,12 +1778,19 @@ export function BotGroupChatView({
                   ) : null}
 
                   {isUser
-                    ? renderTextWithBotMentions(m.content, members, true)
+                    ? renderBotInlineText(m.content, undefined, false, members, {
+                        surface: "on-bubble-dark",
+                        accentMode: appearance.accentMode,
+                      })
                     : renderBotFormattedText(
                         m.content.replace(/<sources>[\s\S]*?<\/sources>/gi, "").trim(),
                         undefined,
                         false,
                         members,
+                        {
+                          surface: "inline",
+                          accentMode: appearance.accentMode,
+                        },
                       )}
                 </div>
 
@@ -2385,11 +2410,7 @@ export function BotGroupChatView({
                   onClick={handleStartVoiceCall}
                   aria-label="Start group voice chat"
                   data-testid="bots-group-voice-call-btn"
-                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full transition-colors ${
-                    !hasSendablePayload && !sending
-                      ? "bg-[#2563EB] text-white shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8]"
-                      : "border border-border/80 bg-surface text-foreground shadow-2xs hover:bg-surface/80 dark:bg-white/12"
-                  }`}
+                  className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)] transition-colors hover:bg-[#1D4ED8]"
                 >
                   <VoiceWaveActionIcon className="size-[17px]" />
                 </motion.button>

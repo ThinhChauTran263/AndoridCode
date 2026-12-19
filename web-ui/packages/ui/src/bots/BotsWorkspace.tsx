@@ -82,10 +82,12 @@ import { BotGroupChatView } from "./BotGroupChatView.js";
 import { BotTeamWizardSheet } from "./BotTeamWizardSheet.js";
 import { BotCommandPalette } from "./BotCommandPalette.js";
 import {
+  clearLiveVoiceTelemetry,
   formatCallDuration,
   stopBotListening,
   stopBotSpeech,
 } from "./botVoiceEngine.js";
+import { BotVoiceActiveBadge } from "./BotVoiceCallOverlay.js";
 
 function cleanPreviewText(raw: string): string {
   return raw
@@ -158,6 +160,7 @@ function PinnedBotShowcaseTile({
   idx,
   totalPinned,
   isPreviewActive,
+  voiceCallElapsedSecs,
   onStartTouchPress,
   onMoveTouchPress,
   onEndTouchPress,
@@ -170,6 +173,7 @@ function PinnedBotShowcaseTile({
   idx: number;
   totalPinned: number;
   isPreviewActive: boolean;
+  voiceCallElapsedSecs: number | null;
   onStartTouchPress: (el: HTMLElement, x: number, y: number) => void;
   onMoveTouchPress: (x: number, y: number) => void;
   onEndTouchPress: () => void;
@@ -283,6 +287,16 @@ function PinnedBotShowcaseTile({
           />
         ) : null}
       </div>
+      {voiceCallElapsedSecs !== null ? (
+        <div className="mt-1 flex items-center justify-center">
+          <BotVoiceActiveBadge
+            botId={bot.id}
+            elapsedSecs={voiceCallElapsedSecs}
+            variant="pinned"
+            testId={`bots-pinned-voice-badge-${bot.botKey}`}
+          />
+        </div>
+      ) : null}
     </motion.button>
   );
 }
@@ -290,6 +304,7 @@ function PinnedBotShowcaseTile({
 function RegularBotListRow({
   bot,
   idx,
+  voiceCallElapsedSecs,
   onStartLongPress,
   onClearLongPress,
   onOpenActions,
@@ -297,6 +312,7 @@ function RegularBotListRow({
 }: {
   bot: BotSummary;
   idx: number;
+  voiceCallElapsedSecs: number | null;
   onStartLongPress: (el: HTMLElement) => void;
   onClearLongPress: () => void;
   onOpenActions: (el: HTMLElement) => void;
@@ -362,7 +378,7 @@ function RegularBotListRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2.5">
+        <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span className="truncate text-[15px] font-medium tracking-[-0.01em] text-foreground">
               {bot.name}
@@ -373,9 +389,18 @@ function RegularBotListRow({
               </span>
             ) : null}
           </div>
-          <span className="shrink-0 text-[12px] text-foreground-subtle/75 tabular-nums">
-            {formatRelativeTimeVi(bot.lastMessageAtMs || bot.updatedAtMs)}
-          </span>
+          {voiceCallElapsedSecs !== null ? (
+            <BotVoiceActiveBadge
+              botId={bot.id}
+              elapsedSecs={voiceCallElapsedSecs}
+              variant="row"
+              testId={`bots-row-voice-badge-${bot.botKey}`}
+            />
+          ) : (
+            <span className="shrink-0 text-[12px] text-foreground-subtle/75 tabular-nums">
+              {formatRelativeTimeVi(bot.lastMessageAtMs || bot.updatedAtMs)}
+            </span>
+          )}
         </div>
 
         <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -577,6 +602,7 @@ export function BotsWorkspace({
     botId: string;
     startedAtMs: number;
   } | null>(null);
+  const [voiceCallDetail, setVoiceCallDetail] = useState<BotDetailResponse | null>(null);
   const [voiceCallBadgeSecs, setVoiceCallBadgeSecs] = useState(0);
 
   useEffect(() => {
@@ -594,10 +620,20 @@ export function BotsWorkspace({
   }, [activeVoiceCall]);
 
   useEffect(() => {
+    if (activeVoiceCall && activeDetail && activeDetail.bot.id === activeVoiceCall.botId) {
+      setVoiceCallDetail(activeDetail);
+    } else if (!activeVoiceCall) {
+      setVoiceCallDetail(null);
+    }
+  }, [activeVoiceCall, activeDetail]);
+
+  useEffect(() => {
     if (!open && activeVoiceCall) {
       stopBotListening();
       stopBotSpeech();
+      clearLiveVoiceTelemetry();
       setActiveVoiceCall(null);
+      setVoiceCallDetail(null);
     }
   }, [open, activeVoiceCall]);
 
@@ -785,6 +821,10 @@ export function BotsWorkspace({
   const openBotChat = useCallback(
     async (botId: string) => {
       dismissHomePopovers();
+      if (voiceCallDetail && voiceCallDetail.bot.id === botId) {
+        setActiveGroup(null);
+        setActiveDetail(voiceCallDetail);
+      }
       try {
         void botsApi.markRead(botId).catch(() => {});
         const detail = await botsApi.get(botId);
@@ -795,7 +835,7 @@ export function BotsWorkspace({
         // ignore
       }
     },
-    [dismissHomePopovers],
+    [dismissHomePopovers, voiceCallDetail],
   );
 
   // Allow Cross-Bot Completion Popup (from anywhere in Code or Bots) to jump directly into a Bot chat
@@ -1170,7 +1210,118 @@ export function BotsWorkspace({
       className="fixed inset-0 z-[120] flex flex-col bg-background text-foreground"
       data-testid="bots-workspace"
     >
-      {/* Active Bot Chat OR Active Group Chat OR Clean Bots Home List */}
+      {/* Stable keyed BotChatView slot: keeps an active voice-call Bot mounted in the
+          background (without remounting or dropping its mic loop/transcript) while the user
+          browses Bots Home, another Bot, or a Group Chat. */}
+      {(() => {
+        const mountedChats: BotDetailResponse[] = [];
+        if (activeVoiceCall && voiceCallDetail && voiceCallDetail.bot.id === activeVoiceCall.botId) {
+          mountedChats.push(voiceCallDetail);
+        }
+        if (activeDetail && !mountedChats.some((d) => d.bot.id === activeDetail.bot.id)) {
+          mountedChats.push(activeDetail);
+        }
+        const activeVoiceBotSummary = activeVoiceCall
+          ? (listData?.bots ?? []).find((b) => b.id === activeVoiceCall.botId) ??
+            voiceCallDetail?.bot ??
+            null
+          : null;
+        return mountedChats.map((chatDetail) => {
+          const isVisible = !activeGroup && activeDetail?.bot.id === chatDetail.bot.id;
+          const isOtherVoice = Boolean(
+            activeVoiceCall &&
+              activeVoiceBotSummary &&
+              activeVoiceCall.botId !== chatDetail.bot.id,
+          );
+          return (
+            <div
+              key={`chat-${chatDetail.bot.id}`}
+              data-bot-canvas-paused={isVisible ? undefined : "true"}
+              aria-hidden={isVisible ? undefined : true}
+              className={
+                isVisible
+                  ? "absolute inset-0 z-10 h-full w-full"
+                  : "pointer-events-none fixed inset-0 -z-10 hidden h-full w-full"
+              }
+            >
+              <BotChatView
+                detail={chatDetail}
+                isBackgroundVoiceHost={!isVisible}
+                onBack={() => {
+                  setActiveDetail(null);
+                  void refreshList(true);
+                }}
+                onDetailChange={(next) => {
+                  if (activeVoiceCall?.botId === next.bot.id) {
+                    setVoiceCallDetail(next);
+                  }
+                  if (activeDetailIdRef.current === next.bot.id) {
+                    setActiveDetail(next);
+                    void refreshList(true);
+                  } else {
+                    void botsApi
+                      .markUnread(next.bot.id)
+                      .catch(() => {})
+                      .finally(() => {
+                        void refreshList(true);
+                      });
+                  }
+                }}
+                onSendStarted={() => {
+                  void refreshList(true);
+                }}
+                onOpenProfile={(tab) => setProfileState({ open: true, tab })}
+                onOpenConnectors={() => setConnectorsOpen(true)}
+                onDeleted={() => {
+                  if (activeVoiceCall?.botId === chatDetail.bot.id) {
+                    stopBotListening();
+                    stopBotSpeech();
+                    clearLiveVoiceTelemetry(chatDetail.bot.id);
+                    setActiveVoiceCall(null);
+                    setVoiceCallDetail(null);
+                  }
+                  if (activeDetailIdRef.current === chatDetail.bot.id) {
+                    setActiveDetail(null);
+                  }
+                  setProfileState({ open: false, tab: "soul" });
+                  void refreshList();
+                }}
+                initialDraft={isVisible ? pendingPromptText : null}
+                onInitialDraftConsumed={() => setPendingPromptText(null)}
+                activeVoiceCallStartedAt={
+                  activeVoiceCall?.botId === chatDetail.bot.id
+                    ? activeVoiceCall.startedAtMs
+                    : null
+                }
+                otherActiveVoiceCall={
+                  isOtherVoice && activeVoiceCall && activeVoiceBotSummary
+                    ? {
+                        bot: activeVoiceBotSummary,
+                        startedAtMs: activeVoiceCall.startedAtMs,
+                        elapsedSecs: voiceCallBadgeSecs,
+                      }
+                    : null
+                }
+                onReturnToVoiceCall={
+                  activeVoiceCall ? () => void openBotChat(activeVoiceCall.botId) : undefined
+                }
+                onVoiceCallStateChange={(botId, startedAtMs) => {
+                  if (startedAtMs) {
+                    setActiveVoiceCall({ botId, startedAtMs });
+                    if (activeDetailIdRef.current === botId && activeDetail) {
+                      setVoiceCallDetail(activeDetail);
+                    }
+                  } else {
+                    setActiveVoiceCall((cur) => (cur && cur.botId === botId ? null : cur));
+                  }
+                }}
+              />
+            </div>
+          );
+        });
+      })()}
+
+      {/* Active Group Chat OR Clean Bots Home List (hidden when a BotChatView is visible) */}
       <AnimatePresence mode="wait">
         {activeGroup ? (
           <motion.div
@@ -1196,62 +1347,28 @@ export function BotsWorkspace({
               onOpenCoordinatorSkills={(botId) => {
                 void openBotProfileTab(botId, "skills");
               }}
-            />
-          </motion.div>
-        ) : activeDetail ? (
-          <motion.div
-            key={`chat-${activeDetail.bot.id}`}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 24 }}
-            transition={botSprings.sheet}
-            className="h-full w-full"
-          >
-            <BotChatView
-              detail={activeDetail}
-              onBack={() => {
-                setActiveDetail(null);
-                void refreshList(true);
-              }}
-              onDetailChange={(next) => {
-                // Only update active chat screen if the user is STILL viewing this Bot;
-                // if they backed out to Bots Home while the Bot was replying, keep them
-                // cleanly on Bots Home, mark the new reply unread FIRST, then refresh!
-                if (activeDetailIdRef.current === next.bot.id) {
-                  setActiveDetail(next);
-                  void refreshList(true);
-                } else {
-                  void botsApi
-                    .markUnread(next.bot.id)
-                    .catch(() => {})
-                    .finally(() => {
-                      void refreshList(true);
-                    });
-                }
-              }}
-              onSendStarted={() => {
-                void refreshList(true);
-              }}
-              onOpenProfile={(tab) => setProfileState({ open: true, tab })}
-              onOpenConnectors={() => setConnectorsOpen(true)}
-              onDeleted={() => {
-                setActiveDetail(null);
-                setProfileState({ open: false, tab: "soul" });
-                void refreshList();
-              }}
-              initialDraft={pendingPromptText}
-              onInitialDraftConsumed={() => setPendingPromptText(null)}
-              activeVoiceCallStartedAt={
-                activeVoiceCall?.botId === activeDetail.bot.id
-                  ? activeVoiceCall.startedAtMs
+              otherActiveVoiceCall={
+                activeVoiceCall
+                  ? (() => {
+                      const vb =
+                        (listData?.bots ?? []).find((b) => b.id === activeVoiceCall.botId) ??
+                        voiceCallDetail?.bot;
+                      return vb
+                        ? {
+                            bot: vb,
+                            startedAtMs: activeVoiceCall.startedAtMs,
+                            elapsedSecs: voiceCallBadgeSecs,
+                          }
+                        : null;
+                    })()
                   : null
               }
-              onVoiceCallStateChange={(botId, startedAtMs) => {
-                setActiveVoiceCall(startedAtMs ? { botId, startedAtMs } : null);
-              }}
+              onReturnToVoiceCall={
+                activeVoiceCall ? () => void openBotChat(activeVoiceCall.botId) : undefined
+              }
             />
           </motion.div>
-        ) : (
+        ) : activeDetail ? null : (
           <motion.div
             key="bots-home-list"
             initial={{ opacity: 0, x: -16 }}
@@ -1316,7 +1433,9 @@ export function BotsWorkspace({
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {activeVoiceCall ? (
+                  {activeVoiceCall &&
+                  !pinnedBots.some((b) => b.id === activeVoiceCall.botId) &&
+                  !regularBots.some((b) => b.id === activeVoiceCall.botId) ? (
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.92 }}
@@ -1792,6 +1911,9 @@ export function BotsWorkspace({
                             pinnedPreview?.bot.id === bot.id ||
                             actionMenu?.bot.id === bot.id
                           }
+                          voiceCallElapsedSecs={
+                            activeVoiceCall?.botId === bot.id ? voiceCallBadgeSecs : null
+                          }
                           onStartTouchPress={(el, x, y) => handlePinnedTouchStart(bot, el, x, y)}
                           onMoveTouchPress={handlePinnedTouchMove}
                           onEndTouchPress={handlePinnedTouchEnd}
@@ -1822,6 +1944,9 @@ export function BotsWorkspace({
                       key={bot.id}
                       bot={bot}
                       idx={idx}
+                      voiceCallElapsedSecs={
+                        activeVoiceCall?.botId === bot.id ? voiceCallBadgeSecs : null
+                      }
                       onStartLongPress={(el) => startRowLongPress(bot, el)}
                       onClearLongPress={clearLongPress}
                       onOpenActions={(el) => openActionMenuForElement(bot, el)}

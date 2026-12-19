@@ -378,6 +378,111 @@ pub struct BotProviderTurnOutcome {
     pub tool_calls: Vec<Value>,
     pub client_actions: Vec<Value>,
     pub written_files: Vec<Value>,
+    /// Set when the Bot intentionally acknowledged the user's message with ONLY an emoji
+    /// reaction (no assistant reply bubble should be inserted).
+    pub silent_reaction_emoji: Option<String>,
+}
+
+pub(crate) fn is_no_reply_sentinel(text: &str) -> bool {
+    let trimmed = text.trim();
+    trimmed.eq_ignore_ascii_case("[[NO_REPLY]]")
+        || trimmed.eq_ignore_ascii_case("[[SILENT]]")
+        || trimmed.eq_ignore_ascii_case("NO_REPLY")
+}
+
+pub(crate) fn is_non_silent_reaction_emoji(emoji: &str) -> bool {
+    let normalized = emoji.trim().replace('\u{fe0f}', "");
+    matches!(
+        normalized.as_str(),
+        "❓" | "❔"
+            | "⁉"
+            | "?"
+            | "🤔"
+            | "🤨"
+            | "😕"
+            | "😵"
+            | "😵‍💫"
+            | "👎"
+            | "😡"
+            | "😤"
+            | "😢"
+            | "😟"
+    )
+}
+
+pub(crate) fn resolve_silent_reaction_emoji(
+    final_text: &str,
+    last_reaction_emoji: Option<&str>,
+    had_non_reaction_tool: bool,
+    has_client_actions: bool,
+    has_written_files: bool,
+) -> Option<String> {
+    if had_non_reaction_tool || has_client_actions || has_written_files {
+        return None;
+    }
+    let emoji = last_reaction_emoji
+        .map(str::trim)
+        .filter(|s| !s.is_empty())?;
+    if is_non_silent_reaction_emoji(emoji) {
+        return None;
+    }
+    if final_text.trim().is_empty() || is_no_reply_sentinel(final_text) {
+        Some(emoji.to_string())
+    } else {
+        None
+    }
+}
+
+#[cfg(test)]
+mod silent_reaction_tests {
+    use super::*;
+
+    #[test]
+    fn resolves_silent_reaction_when_only_reaction_tool_and_no_text() {
+        assert_eq!(
+            resolve_silent_reaction_emoji("", Some("👍"), false, false, false),
+            Some("👍".to_string())
+        );
+        assert_eq!(
+            resolve_silent_reaction_emoji("  [[NO_REPLY]]  ", Some("❤️"), false, false, false),
+            Some("❤️".to_string())
+        );
+    }
+
+    #[test]
+    fn never_silences_confused_or_questioning_emojis() {
+        for emoji in ["🤔", "❓", "❔", "⁉️", "😕", "👎", "👎\u{fe0f}"] {
+            assert_eq!(
+                resolve_silent_reaction_emoji("", Some(emoji), false, false, false),
+                None,
+                "must never stay silent after {emoji}"
+            );
+        }
+    }
+
+    #[test]
+    fn does_not_suppress_when_text_or_other_tools_present() {
+        assert_eq!(
+            resolve_silent_reaction_emoji("Got it!", Some("👍"), false, false, false),
+            None
+        );
+        assert_eq!(
+            resolve_silent_reaction_emoji("", Some("👍"), true, false, false),
+            None
+        );
+        assert_eq!(
+            resolve_silent_reaction_emoji("", Some("👍"), false, true, false),
+            None
+        );
+        assert_eq!(
+            resolve_silent_reaction_emoji("", Some("👍"), false, false, true),
+            None
+        );
+        assert_eq!(
+            resolve_silent_reaction_emoji("", None, false, false, false),
+            None
+        );
+    }
 }
 
 impl BotsManager {
@@ -606,12 +711,13 @@ impl BotsManager {
             },
             ToolSchema {
                 name: "bot_react_to_message".into(),
-                description: "Add a natural emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔) to the user's message like a real human teammate acknowledging or reacting emotionally.".into(),
+                description: "Add a natural emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔) to the user's message like a real human teammate. Set `silent: true` ONLY when you fully understand the message and it is a pure confirmation/acknowledgment/thanks/reminder/reference drop (e.g. 👍/❤️/👀 meaning 'got it, noted') with nothing to ask or execute. NEVER use `silent: true` when you are unsure, confused, have a question (react 🤔 with `silent: false` and ASK the user), or need to answer/perform a task.".into(),
                 input_schema: json!({
                     "type": "object",
                     "properties": {
                         "emoji": { "type": "string", "description": "Single emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔)" },
-                        "message_id": { "type": "string", "description": "Optional target message ID (defaults to the latest user message)" }
+                        "message_id": { "type": "string", "description": "Optional target message ID (defaults to the latest user message)" },
+                        "silent": { "type": "boolean", "description": "True ONLY for clear acknowledgments (👍/❤️/🙏/👀) that need no reply or question; MUST be false if unsure, asking a question, or replying to a task." }
                     },
                     "required": ["emoji"]
                 }),
@@ -989,6 +1095,9 @@ impl BotsManager {
         let mut tool_calls_log: Vec<Value> = Vec::new();
         let mut collected_client_actions: Vec<Value> = Vec::new();
         let mut collected_written_files: Vec<Value> = Vec::new();
+        let mut last_reaction_emoji: Option<String> = None;
+        let mut requested_silent_reaction = false;
+        let mut had_non_reaction_tool = false;
         // WS3: Sticky per-session taint (persists across turns until explicitly cleared via native UI!)
         let mut is_tainted = crate::taint_ledger::load_session_taint(&self.storage, &bot.id).is_tainted;
         let turn_key = format!("bot:{}:{}", bot.bot_key, assistant_msg_id);
@@ -1634,6 +1743,26 @@ impl BotsManager {
                     }
                 }
 
+                if tool_name == "bot_react_to_message" && !is_err {
+                    if let Some(emo) = parsed_args
+                        .get("emoji")
+                        .and_then(Value::as_str)
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                    {
+                        last_reaction_emoji = Some(emo.to_string());
+                    }
+                    if parsed_args
+                        .get("silent")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false)
+                    {
+                        requested_silent_reaction = true;
+                    }
+                } else {
+                    had_non_reaction_tool = true;
+                }
+
                 tool_calls_log.push(json!({
                     "id": call_id,
                     "toolName": tool_name,
@@ -1658,6 +1787,19 @@ impl BotsManager {
                 blocks: result_blocks,
             });
 
+            if requested_silent_reaction
+                && !had_non_reaction_tool
+                && last_reaction_emoji
+                    .as_deref()
+                    .is_some_and(|e| !is_non_silent_reaction_emoji(e))
+                && collected_client_actions.is_empty()
+                && collected_written_files.is_empty()
+                && (round_text.trim().is_empty() || is_no_reply_sentinel(&round_text))
+            {
+                final_text.clear();
+                break;
+            }
+
             if finish_reason == FinishReason::Stop && !round_text.trim().is_empty() {
                 final_text = round_text.trim().to_string();
                 break;
@@ -1666,11 +1808,25 @@ impl BotsManager {
 
         self.clear_active_cancel(&bot.id).await;
 
-        if final_text.is_empty() && !tool_calls_log.is_empty() {
-            final_text = "Finished running the requested tools — see the confirmation card and results below.".into();
-        }
-        if final_text.is_empty() {
-            return Err("Provider returned an empty response".into());
+        let silent_reaction_emoji = resolve_silent_reaction_emoji(
+            &final_text,
+            last_reaction_emoji.as_deref(),
+            had_non_reaction_tool,
+            !collected_client_actions.is_empty(),
+            !collected_written_files.is_empty(),
+        );
+        if silent_reaction_emoji.is_some() {
+            final_text.clear();
+        } else {
+            if is_no_reply_sentinel(&final_text) {
+                final_text.clear();
+            }
+            if final_text.is_empty() && !tool_calls_log.is_empty() {
+                final_text = "Finished running the requested tools — see the confirmation card and results below.".into();
+            }
+            if final_text.is_empty() {
+                return Err("Provider returned an empty response".into());
+            }
         }
 
         let used_model_id = candidates
@@ -1687,6 +1843,7 @@ impl BotsManager {
             tool_calls: tool_calls_log,
             client_actions: collected_client_actions,
             written_files: collected_written_files,
+            silent_reaction_emoji,
         })
     }
 
@@ -3118,17 +3275,28 @@ impl BotsManager {
                         .map(|m| m.base.id.clone())
                         .ok_or_else(|| "No user message found to react to".to_string())?
                 };
+                let requested_silent = args.get("silent").and_then(Value::as_bool).unwrap_or(false);
+                let effective_silent = requested_silent && !is_non_silent_reaction_emoji(emoji);
                 let reactions = self
                     .storage
                     .add_bot_message_reaction(&bot.id, &target_id, emoji)
                     .map_err(|e| format!("Failed to react: {e}"))?;
-                Ok(json!({
+                let mut payload = json!({
                     "ok": true,
                     "messageId": target_id,
                     "emoji": emoji,
+                    "silent": effective_silent,
                     "reactions": reactions,
-                })
-                .to_string())
+                });
+                if requested_silent && !effective_silent {
+                    if let Some(obj) = payload.as_object_mut() {
+                        obj.insert(
+                            "note".into(),
+                            json!("Questioning/confused emoji cannot be silent — ask the user clearly what needs clarification."),
+                        );
+                    }
+                }
+                Ok(payload.to_string())
             }
             "bot_web_fetch" => {
                 let url = args

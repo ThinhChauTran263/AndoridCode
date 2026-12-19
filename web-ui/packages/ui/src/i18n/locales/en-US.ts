@@ -4540,6 +4540,8 @@ const enUS: Record<string, string> = {
   "settings.previewBadge.light": "Light",
   "settings.previewBadge.dark": "Dark",
   "settings.modelProviderTitle": "Model settings",
+  "settings.modelOAuth.title": "Model OAuth",
+  "settings.quotaTracker.title": "Quota Tracker",
   "settings.appConnectors.title": "App Connectors",
   "settings.mcpTitle": "MCP Servers",
   "settings.mcp.trust.action": "Trust",

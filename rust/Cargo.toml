@@ -11,6 +11,7 @@ members = [
     "crates/ac-ported-deepseek",
     "crates/ac-ported-opencode",
     "crates/ac-ported-kirocrew",
+    "crates/ac-ported-graphrag",
     "crates/ac-providers",
     "crates/ac-sandbox",
     "crates/ac-tools",

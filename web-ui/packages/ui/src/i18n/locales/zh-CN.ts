@@ -4229,6 +4229,8 @@ const zhCN: Record<string, string> = {
   "settings.previewBadge.light": "浅色",
   "settings.previewBadge.dark": "深色",
   "settings.modelProviderTitle": "模型设置",
+  "settings.modelOAuth.title": "模型 OAuth",
+  "settings.quotaTracker.title": "配额追踪",
   "settings.appConnectors.title": "应用连接",
   "settings.mcpTitle": "MCP 服务器",
   "settings.mcp.trust.action": "信任",

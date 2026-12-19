@@ -10,6 +10,7 @@ pub mod connectors_manager;
 pub mod events;
 pub mod handlers;
 pub mod hosts_rpc;
+pub mod model_oauth_manager;
 pub mod notifications;
 pub mod pack_flow;
 pub mod plugin_marketplace;
@@ -50,6 +51,7 @@ use tokio::sync::{broadcast, oneshot, RwLock};
 
 pub use bots_manager::BotsManager;
 pub use connectors_manager::ConnectorsManager;
+pub use model_oauth_manager::ModelOAuthManager;
 pub use events::{
     EventBus, EventLocation, EventSeverity, RuntimeEvent, RuntimeEventKind, EVENT_DEDUP_WINDOW_MS,
     MAX_AGENT_CONTEXT_EVENTS, MAX_STACK_LINES, MAX_TERMINAL_TAIL_BYTES,
@@ -97,6 +99,7 @@ pub struct CoreDaemon {
     pub zcode_state: Arc<ZCodeBridgeState>,
     pub notification_hub: Arc<NotificationHub>,
     pub connectors: Arc<ConnectorsManager>,
+    pub model_oauth: Arc<ModelOAuthManager>,
     pub bots: Arc<BotsManager>,
     pub pack_verifying_pubkey: Arc<std::sync::RwLock<Option<[u8; 32]>>>,
     pub event_bus: Arc<EventBus>,
@@ -193,6 +196,10 @@ impl CoreDaemon {
             secrets.clone(),
             Arc::clone(&mcp_manager),
         ));
+        let model_oauth = Arc::new(ModelOAuthManager::new(storage.clone(), secrets.clone()));
+        router.set_credential_resolver(
+            Arc::clone(&model_oauth) as Arc<dyn ac_providers::CredentialResolver>,
+        );
         let bots = Arc::new(
             BotsManager::new(
                 storage.clone(),
@@ -243,6 +250,7 @@ impl CoreDaemon {
             zcode_state,
             notification_hub,
             connectors,
+            model_oauth,
             bots,
             pack_verifying_pubkey: Arc::new(std::sync::RwLock::new(None)),
             event_bus,
@@ -271,6 +279,7 @@ impl CoreDaemon {
         self.ensure_notification_listener();
         self.sync_persisted_mcp_servers(None).await;
         self.connectors.sync_connected_mcp_connectors().await;
+        self.model_oauth.rehydrate_from_storage().await;
         // Start lightweight 60-second proactive Bot Heartbeat & Schedule tick
         {
             let bots_bg = Arc::clone(&self.bots);
@@ -286,6 +295,7 @@ impl CoreDaemon {
         let daemon: Arc<Self> = Arc::clone(self);
         let handle = ZCodeBridgeServer::start_with_config(daemon, config).await?;
         self.connectors.set_bridge_port(handle.port);
+        self.model_oauth.set_bridge_port(handle.port);
         if let Ok(mut guard) = self.ws_bridge_handle.lock() {
             *guard = Some(handle.clone());
         }

@@ -13,7 +13,9 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export type FreshFeatureId =
   | "bots"
   | "appConnectors"
-  | "botSuperAutomation";
+  | "botSuperAutomation"
+  | "modelOAuth"
+  | "quotaTracker";
 
 /**
  * ISO-8601 release timestamps for recently shipped features.
@@ -24,6 +26,8 @@ export const FEATURE_RELEASE_DATES: Record<FreshFeatureId, string> = {
   bots: "2026-12-15T00:00:00+07:00",
   appConnectors: "2026-12-15T00:00:00+07:00",
   botSuperAutomation: "2026-12-15T00:00:00+07:00",
+  modelOAuth: "2026-12-19T00:00:00+07:00",
+  quotaTracker: "2026-12-19T00:00:00+07:00",
 };
 
 /**

@@ -1,0 +1,3246 @@
+[
+  {
+    "order": 0,
+    "id": "claude",
+    "alias": "cc",
+    "aliases": [],
+    "name": "Claude Code",
+    "color": "#D97757",
+    "textIcon": "CL",
+    "iconFile": "claude.png",
+    "category": "oauth",
+    "priority": 10,
+    "flowType": "authorization_code_pkce",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "anthropic_oauth",
+    "apiFormat": "anthropic_messages",
+    "baseUrl": "https://api.anthropic.com/v1/messages",
+    "urlSuffix": "?beta=true",
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Anthropic-Version": "2023-06-01",
+      "Anthropic-Beta": "claude-code-20250219,oauth-2025-04-20,interleaved-thinking-2025-05-14,context-management-2025-06-27,prompt-caching-scope-2026-01-05,advanced-tool-use-2025-11-20,effort-2025-11-24,structured-outputs-2025-12-15,fast-mode-2026-02-01,redact-thinking-2026-02-12,token-efficient-tools-2026-03-28",
+      "Anthropic-Dangerous-Direct-Browser-Access": "true",
+      "User-Agent": "claude-cli/2.1.280 (external, sdk-cli)",
+      "X-App": "cli",
+      "X-Stainless-Helper-Method": "stream",
+      "X-Stainless-Retry-Count": "0",
+      "X-Stainless-Runtime-Version": "v24.14.0",
+      "X-Stainless-Package-Version": "0.80.0",
+      "X-Stainless-Runtime": "node",
+      "X-Stainless-Lang": "js",
+      "X-Stainless-Arch": "arm64",
+      "X-Stainless-Os": "MacOS",
+      "X-Stainless-Timeout": "600"
+    },
+    "usageConfig": {
+      "oauthUrl": "https://api.anthropic.com/api/oauth/usage",
+      "orgUrl": "https://api.anthropic.com/v1/organizations/{org_id}/usage",
+      "settingsUrl": "https://api.anthropic.com/v1/settings",
+      "profileUrl": "https://api.anthropic.com/api/oauth/profile",
+      "resetUrl": "https://api.anthropic.com/api/organizations/{org_id}/reset_rate_limits"
+    },
+    "oauth": {
+      "clientId": "9d1c250a-e61b-44d9-88ed-5944d1962f5e",
+      "authorizeUrl": "https://claude.ai/oauth/authorize",
+      "tokenUrl": "https://api.anthropic.com/v1/oauth/token",
+      "scopes": [
+        "org:create_api_key",
+        "user:profile",
+        "user:inference"
+      ],
+      "codeChallengeMethod": "S256",
+      "refreshLeadMs": 14400000,
+      "refresh": {
+        "encoding": "json"
+      }
+    },
+    "models": [
+      {
+        "id": "claude-opus-5-5",
+        "name": "Claude Opus 5.5"
+      },
+      {
+        "id": "claude-opus-5",
+        "name": "Claude Opus 5"
+      },
+      {
+        "id": "claude-fable-5-1",
+        "name": "Claude Fable 5.1"
+      },
+      {
+        "id": "claude-fable-5",
+        "name": "Claude Fable 5"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Claude Sonnet 5.5"
+      },
+      {
+        "id": "claude-sonnet-5",
+        "name": "Claude Sonnet 5"
+      },
+      {
+        "id": "claude-haiku-4-5-20251001",
+        "name": "Claude 4.5 Haiku"
+      }
+    ],
+    "defaultModel": "claude-opus-5-5"
+  },
+  {
+    "order": 1,
+    "id": "antigravity",
+    "alias": "ag",
+    "aliases": [],
+    "name": "Antigravity",
+    "color": "#F59E0B",
+    "textIcon": "AN",
+    "iconFile": "antigravity.png",
+    "category": "oauth",
+    "priority": 20,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "cloudcode_gemini",
+    "apiFormat": "gemini_generate",
+    "baseUrl": "https://daily-cloudcode-pa.googleapis.com",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "antigravity/ide/2.11.0 darwin/arm64"
+    },
+    "usageConfig": {
+      "quotaApiUrl": "https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels",
+      "quotaSummaryApiUrl": "https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary",
+      "loadProjectApiUrl": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+      "tokenUrl": "https://oauth2.googleapis.com/token"
+    },
+    "oauth": {
+      "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenUrl": "https://oauth2.googleapis.com/token",
+      "userInfoUrl": "https://www.googleapis.com/oauth2/v1/userinfo",
+      "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform",
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
+        "https://www.googleapis.com/auth/cclog",
+        "https://www.googleapis.com/auth/experimentsandconfigs"
+      ],
+      "apiEndpoint": "https://daily-cloudcode-pa.googleapis.com",
+      "apiVersion": "v1internal",
+      "loadCodeAssistEndpoint": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist",
+      "onboardUserEndpoint": "https://cloudcode-pa.googleapis.com/v1internal:onboardUser",
+      "loadCodeAssistUserAgent": "antigravity/ide/2.11.0 darwin/arm64",
+      "refreshLeadMs": 300000,
+      "clientId": "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com",
+      "clientSecret": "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"
+    },
+    "models": [
+      {
+        "id": "gemini-4-carbon-high",
+        "name": "Gemini 4 Carbon (High)"
+      },
+      {
+        "id": "gemini-4-carbon-medium",
+        "name": "Gemini 4 Carbon (Medium)"
+      },
+      {
+        "id": "gemini-4-carbon-low",
+        "name": "Gemini 4 Carbon (Low)"
+      },
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon"
+      },
+      {
+        "id": "gemini-4-argon-high",
+        "name": "Gemini 4 Argon (High)"
+      },
+      {
+        "id": "gemini-4-argon-medium",
+        "name": "Gemini 4 Argon (Medium)"
+      },
+      {
+        "id": "gemini-4-argon-low",
+        "name": "Gemini 4 Argon (Low)"
+      },
+      {
+        "id": "gemini-4-argon",
+        "name": "Gemini 4 Argon"
+      },
+      {
+        "id": "gemini-4-hydrogen-xhigh",
+        "name": "Gemini 4 Hydrogen (XHigh)"
+      },
+      {
+        "id": "gemini-4-hydrogen-high",
+        "name": "Gemini 4 Hydrogen (High)"
+      },
+      {
+        "id": "gemini-4-hydrogen-medium",
+        "name": "Gemini 4 Hydrogen (Medium)"
+      },
+      {
+        "id": "gemini-4-hydrogen-low",
+        "name": "Gemini 4 Hydrogen (Low)"
+      },
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen"
+      },
+      {
+        "id": "gemini-3.8-flash-high",
+        "name": "Gemini 3.8 Flash (High)"
+      },
+      {
+        "id": "gemini-3.8-flash-medium",
+        "name": "Gemini 3.8 Flash (Medium)"
+      },
+      {
+        "id": "gemini-3.8-flash-low",
+        "name": "Gemini 3.8 Flash (Low)"
+      },
+      {
+        "id": "gemini-3.8-flash",
+        "name": "Gemini 3.8 Flash"
+      },
+      {
+        "id": "gemini-3.7-flash-high",
+        "name": "Gemini 3.7 Flash (High)"
+      },
+      {
+        "id": "gemini-3.7-flash-medium",
+        "name": "Gemini 3.7 Flash (Medium)"
+      },
+      {
+        "id": "gemini-3.7-flash-low",
+        "name": "Gemini 3.7 Flash (Low)"
+      },
+      {
+        "id": "gemini-3.6-flash-high",
+        "name": "Gemini 3.6 Flash (High)"
+      },
+      {
+        "id": "gemini-3.6-flash-medium",
+        "name": "Gemini 3.6 Flash (Medium)"
+      },
+      {
+        "id": "gemini-3.6-flash-low",
+        "name": "Gemini 3.6 Flash (Low)"
+      },
+      {
+        "id": "gemini-3.1-pro-high",
+        "name": "Gemini 3.1 Pro (High)"
+      },
+      {
+        "id": "gemini-pro-agent",
+        "name": "Gemini 3.1 Pro (High)"
+      },
+      {
+        "id": "gemini-3.1-pro-low",
+        "name": "Gemini 3.1 Pro (Low)"
+      },
+      {
+        "id": "claude-sonnet-5-5-high",
+        "name": "Claude Sonnet 5.5 (High)"
+      },
+      {
+        "id": "claude-sonnet-5-5-medium",
+        "name": "Claude Sonnet 5.5 (Medium)"
+      },
+      {
+        "id": "claude-sonnet-5-5-low",
+        "name": "Claude Sonnet 5.5 (Low)"
+      },
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Claude Sonnet 5.5 (Thinking)"
+      },
+      {
+        "id": "claude-opus-5-5-high",
+        "name": "Claude Opus 5.5 (High)"
+      },
+      {
+        "id": "claude-opus-5-5-medium",
+        "name": "Claude Opus 5.5 (Medium)"
+      },
+      {
+        "id": "claude-opus-5-5-low",
+        "name": "Claude Opus 5.5 (Low)"
+      },
+      {
+        "id": "claude-opus-5-5",
+        "name": "Claude Opus 5.5 (Thinking)"
+      },
+      {
+        "id": "claude-sonnet-4-6",
+        "name": "Claude Sonnet 4.6 (Thinking)"
+      },
+      {
+        "id": "claude-opus-4-6-thinking",
+        "name": "Claude Opus 4.6 (Thinking)"
+      },
+      {
+        "id": "gpt-oss-120b-medium",
+        "name": "GPT-OSS 120B (Medium)"
+      },
+      {
+        "id": "gemini-3-flash",
+        "name": "Gemini 3 Flash"
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash Lite"
+      },
+      {
+        "id": "gemini-3.1-flash-lite",
+        "name": "Gemini 3.1 Flash Lite"
+      }
+    ],
+    "defaultModel": "gemini-4-carbon-high"
+  },
+  {
+    "order": 2,
+    "id": "codex",
+    "alias": "cx",
+    "aliases": [],
+    "name": "OpenAI Codex",
+    "color": "#3B82F6",
+    "textIcon": "CO",
+    "iconFile": "codex.png",
+    "category": "oauth",
+    "priority": 30,
+    "flowType": "authorization_code_pkce",
+    "fixedPort": 1455,
+    "callbackPath": "/auth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "codex_responses",
+    "apiFormat": "openai_responses",
+    "baseUrl": "https://chatgpt.com/backend-api/codex/responses",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "originator": "codex_cli_rs",
+      "User-Agent": "codex_cli_rs/0.159.0",
+      "version": "0.159.0"
+    },
+    "usageConfig": {
+      "url": "https://chatgpt.com/backend-api/wham/usage",
+      "resetCreditsUrl": "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits",
+      "resetCreditsConsumeUrl": "https://chatgpt.com/backend-api/wham/rate-limit-reset-credits/consume"
+    },
+    "oauth": {
+      "clientId": "app_EMoamEEZ73f0CkXaXp7hrann",
+      "authorizeUrl": "https://auth.openai.com/oauth/authorize",
+      "tokenUrl": "https://auth.openai.com/oauth/token",
+      "scope": "openid profile email offline_access",
+      "codeChallengeMethod": "S256",
+      "fixedPort": 1455,
+      "callbackPath": "/auth/callback",
+      "extraParams": {
+        "id_token_add_organizations": "true",
+        "codex_cli_simplified_flow": "true",
+        "originator": "codex_cli_rs"
+      },
+      "refreshLeadMs": 600000,
+      "refresh": {
+        "encoding": "form",
+        "scope": "openid profile email offline_access"
+      },
+      "maxRefreshAgeMs": 691200000,
+      "trackRefreshAt": true
+    },
+    "models": [
+      {
+        "id": "gpt-6.1-sol",
+        "name": "GPT 6.1 Sol"
+      },
+      {
+        "id": "gpt-6-astra",
+        "name": "GPT 6.0 Astra"
+      },
+      {
+        "id": "gpt-6-astra[1m]",
+        "name": "GPT 6.0 Astra (extended context)"
+      },
+      {
+        "id": "gpt-6-sol",
+        "name": "GPT 6.0 Sol"
+      },
+      {
+        "id": "gpt-6-sol[1m]",
+        "name": "GPT 6.0 Sol (extended context)"
+      },
+      {
+        "id": "gpt-6-luna",
+        "name": "GPT 6.0 Luna"
+      },
+      {
+        "id": "gpt-6-luna[1m]",
+        "name": "GPT 6.0 Luna (extended context)"
+      },
+      {
+        "id": "gpt-5.6-sol",
+        "name": "GPT 5.6 Sol"
+      },
+      {
+        "id": "gpt-5.6-sol[1m]",
+        "name": "GPT 5.6 Sol (extended context)"
+      },
+      {
+        "id": "gpt-5.6-sol-review",
+        "name": "GPT 5.6 Sol Review"
+      },
+      {
+        "id": "gpt-5.6-terra",
+        "name": "GPT 5.6 Terra"
+      },
+      {
+        "id": "gpt-5.6-terra[1m]",
+        "name": "GPT 5.6 Terra (extended context)"
+      },
+      {
+        "id": "gpt-5.6-terra-review",
+        "name": "GPT 5.6 Terra Review"
+      },
+      {
+        "id": "gpt-5.6-luna",
+        "name": "GPT 5.6 Luna"
+      },
+      {
+        "id": "gpt-5.6-luna[1m]",
+        "name": "GPT 5.6 Luna (extended context)"
+      },
+      {
+        "id": "gpt-5.6-luna-review",
+        "name": "GPT 5.6 Luna Review"
+      },
+      {
+        "id": "gpt-5.5",
+        "name": "GPT 5.5"
+      },
+      {
+        "id": "gpt-5.5-review",
+        "name": "GPT 5.5 Review"
+      },
+      {
+        "id": "gpt-daybreak-blue-latest",
+        "name": "GPT Daybreak Blue"
+      },
+      {
+        "id": "gpt-reserve",
+        "name": "GPT Reserve"
+      },
+      {
+        "id": "codex-auto-review",
+        "name": "Codex Auto Review"
+      },
+      {
+        "id": "gpt-image-2.6-sunburst",
+        "name": "GPT Image 2.6 Sunburst"
+      },
+      {
+        "id": "gpt-image-2.6-flare",
+        "name": "GPT Image 2.6 Flare"
+      },
+      {
+        "id": "chatgpt-image-latest",
+        "name": "ChatGPT Image Latest"
+      },
+      {
+        "id": "gpt-image-2.5",
+        "name": "GPT Image 2.5"
+      },
+      {
+        "id": "gpt-image-2.5-flare",
+        "name": "GPT Image 2.5 Flare"
+      },
+      {
+        "id": "gpt-image-2.5-sunburst",
+        "name": "GPT Image 2.5 Sunburst"
+      },
+      {
+        "id": "gpt-image-2",
+        "name": "GPT Image 2"
+      },
+      {
+        "id": "gpt-image-1.5",
+        "name": "GPT Image 1.5"
+      },
+      {
+        "id": "gpt-image-1-mini",
+        "name": "GPT Image 1 Mini"
+      },
+      {
+        "id": "gpt-5.6-sol-image",
+        "name": "GPT 5.6 Sol Image"
+      },
+      {
+        "id": "gpt-5.6-terra-image",
+        "name": "GPT 5.6 Terra Image"
+      },
+      {
+        "id": "gpt-5.6-luna-image",
+        "name": "GPT 5.6 Luna Image"
+      },
+      {
+        "id": "gpt-5.5-image",
+        "name": "GPT 5.5 Image"
+      },
+      {
+        "id": "gpt-5.3-image",
+        "name": "GPT 5.3 Image"
+      }
+    ],
+    "defaultModel": "gpt-6.1-sol"
+  },
+  {
+    "order": 3,
+    "id": "qoder",
+    "alias": "qd",
+    "aliases": [],
+    "name": "Qoder",
+    "color": "#EC4899",
+    "textIcon": "QO",
+    "iconFile": "qoder.png",
+    "category": "oauth",
+    "priority": 30,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "qoder_pending",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api3.qoder.sh/algo/api/v2/service/pro/sse/agent_chat_generation",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {
+      "url": "https://openapi.qoder.sh/api/v2/quota/usage"
+    },
+    "oauth": {
+      "openApiBaseUrl": "https://openapi.qoder.sh",
+      "centerBaseUrl": "https://center.qoder.sh",
+      "chatBaseUrl": "https://api3.qoder.sh",
+      "deviceTokenUrl": "https://openapi.qoder.sh/api/v1/deviceToken/poll",
+      "refreshUrl": "https://center.qoder.sh/algo/api/v3/user/refresh_token",
+      "userInfoUrl": "https://openapi.qoder.sh/api/v1/userinfo",
+      "quotaUsageUrl": "https://openapi.qoder.sh/api/v2/quota/usage",
+      "loginUrl": "https://qoder.com/device/selectAccounts"
+    },
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto"
+      },
+      {
+        "id": "ultimate",
+        "name": "Ultimate"
+      },
+      {
+        "id": "efficient",
+        "name": "Efficient"
+      },
+      {
+        "id": "performance",
+        "name": "Performance"
+      },
+      {
+        "id": "lite",
+        "name": "Lite"
+      },
+      {
+        "id": "lmodel",
+        "name": "QoDuck"
+      },
+      {
+        "id": "qmodel_38max",
+        "name": "Qwen3.8-Max"
+      },
+      {
+        "id": "qfmodel",
+        "name": "Qwen3.8-Flash"
+      },
+      {
+        "id": "qmodel_latest",
+        "name": "Qwen3.7-Max"
+      },
+      {
+        "id": "qmodel",
+        "name": "Qwen3.7-Plus"
+      },
+      {
+        "id": "kmodel_latest",
+        "name": "Kimi-K3.1-Pro"
+      },
+      {
+        "id": "kmodel",
+        "name": "Kimi-K2.8-Preview"
+      },
+      {
+        "id": "gmodel",
+        "name": "GLM-5.3"
+      },
+      {
+        "id": "gfmodel",
+        "name": "GLM-5.3-Flash"
+      },
+      {
+        "id": "dmodel",
+        "name": "DeepSeek-V4-Pro"
+      },
+      {
+        "id": "dfmodel",
+        "name": "DeepSeek-Flash"
+      },
+      {
+        "id": "mmodel",
+        "name": "MiniMax-M3.1-Flash"
+      }
+    ],
+    "defaultModel": "auto"
+  },
+  {
+    "order": 4,
+    "id": "qoder-cn",
+    "alias": "qdcn",
+    "aliases": [],
+    "name": "Qoder CN",
+    "color": "#EC4899",
+    "textIcon": "QO",
+    "iconFile": "qoder-cn.png",
+    "category": "oauth",
+    "priority": 30,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "qoder_pending",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://gateway.qoder.com.cn/algo/api/v2/service/pro/sse/agent_chat_generation",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {
+      "url": "https://openapi.qoder.com.cn/api/v2/quota/usage"
+    },
+    "oauth": {
+      "openApiBaseUrl": "https://openapi.qoder.com.cn",
+      "centerBaseUrl": "https://gateway.qoder.com.cn",
+      "chatBaseUrl": "https://gateway.qoder.com.cn",
+      "deviceTokenUrl": "https://openapi.qoder.com.cn/api/v1/deviceToken/poll",
+      "refreshUrl": "https://gateway.qoder.com.cn/algo/api/v3/user/refresh_token",
+      "userInfoUrl": "https://openapi.qoder.com.cn/api/v1/userinfo",
+      "quotaUsageUrl": "https://openapi.qoder.com.cn/api/v2/quota/usage",
+      "loginUrl": "https://qoder.com.cn/device/selectAccounts"
+    },
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto"
+      },
+      {
+        "id": "ultimate",
+        "name": "Ultimate"
+      },
+      {
+        "id": "efficient",
+        "name": "Efficient"
+      },
+      {
+        "id": "performance",
+        "name": "Performance"
+      },
+      {
+        "id": "lite",
+        "name": "Lite"
+      },
+      {
+        "id": "lmodel",
+        "name": "QoDuck"
+      },
+      {
+        "id": "qmodel_38max",
+        "name": "Qwen3.8-Max"
+      },
+      {
+        "id": "qfmodel",
+        "name": "Qwen3.8-Flash"
+      },
+      {
+        "id": "qmodel_latest",
+        "name": "Qwen3.7-Max"
+      },
+      {
+        "id": "qmodel",
+        "name": "Qwen3.7-Plus"
+      },
+      {
+        "id": "kmodel_latest",
+        "name": "Kimi-K3.1-Pro"
+      },
+      {
+        "id": "kmodel",
+        "name": "Kimi-K2.8-Preview"
+      },
+      {
+        "id": "gmodel",
+        "name": "GLM-5.3"
+      },
+      {
+        "id": "gfmodel",
+        "name": "GLM-5.3-Flash"
+      },
+      {
+        "id": "dmodel",
+        "name": "DeepSeek-V4-Pro"
+      },
+      {
+        "id": "dfmodel",
+        "name": "DeepSeek-Flash"
+      },
+      {
+        "id": "mmodel",
+        "name": "MiniMax-M3.1-Flash"
+      }
+    ],
+    "defaultModel": "auto"
+  },
+  {
+    "order": 5,
+    "id": "chatgpt-dynamic",
+    "alias": "cgpt-dyn",
+    "aliases": [],
+    "name": "ChatGPT Subscription",
+    "color": "#10A37F",
+    "textIcon": "CG",
+    "iconFile": "openai.png",
+    "category": "oauth",
+    "priority": 31,
+    "flowType": "authorization_code_pkce",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.openai.com/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Content-Type": "application/json",
+      "User-Agent": "AndroidCode/1.0"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "dynamic_agent_client",
+      "authorizeUrl": "https://auth.openai.com/oauth/authorize",
+      "tokenUrl": "https://auth.openai.com/api/accounts/oauth/token",
+      "revokeUrl": "https://auth.openai.com/api/accounts/oauth/revoke",
+      "scopes": "openid profile email offline_access chatgpt.tokens.use.direct"
+    },
+    "models": [
+      {
+        "id": "gpt-5.6-luna",
+        "name": "gpt-5.6-luna"
+      },
+      {
+        "id": "gpt-5.6-luna-fast",
+        "name": "gpt-5.6-luna-fast"
+      },
+      {
+        "id": "gpt-5.6-sol",
+        "name": "gpt-5.6-sol"
+      },
+      {
+        "id": "gpt-5.6-sol-fast",
+        "name": "gpt-5.6-sol-fast"
+      },
+      {
+        "id": "gpt-5.6-terra",
+        "name": "gpt-5.6-terra"
+      },
+      {
+        "id": "gpt-5.6-terra-fast",
+        "name": "gpt-5.6-terra-fast"
+      },
+      {
+        "id": "gpt-6-astra",
+        "name": "gpt-6-astra"
+      },
+      {
+        "id": "gpt-6-astra-fast",
+        "name": "gpt-6-astra-fast"
+      },
+      {
+        "id": "gpt-6-luna",
+        "name": "gpt-6-luna"
+      },
+      {
+        "id": "gpt-6-sol",
+        "name": "gpt-6-sol"
+      },
+      {
+        "id": "gpt-6.1-sol",
+        "name": "gpt-6.1-sol"
+      }
+    ],
+    "defaultModel": "gpt-5.6-luna"
+  },
+  {
+    "order": 6,
+    "id": "google-ai-plan",
+    "alias": "gai-ultra",
+    "aliases": [],
+    "name": "Google AI Ultra Plan",
+    "color": "#1A73E8",
+    "textIcon": "GU",
+    "iconFile": "google-ai-plan.png",
+    "category": "oauth",
+    "priority": 36,
+    "flowType": "authorization_code_pkce_dpop",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "google_interactions",
+    "apiFormat": "gemini_generate",
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/interactions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Content-Type": "application/json"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "",
+      "clientSecret": "",
+      "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenUrl": "https://oauth2.googleapis.com/token",
+      "revokeUrl": "https://oauth2.googleapis.com/revoke",
+      "scopes": "openid email profile https://www.googleapis.com/auth/generative-language.peruserquota",
+      "dpopRequired": true
+    },
+    "models": [
+      {
+        "id": "gemini-4-hydrogen",
+        "name": "Gemini 4 Hydrogen"
+      },
+      {
+        "id": "gemini-4-neon",
+        "name": "Gemini 4 Neon"
+      },
+      {
+        "id": "gemini-4-carbon",
+        "name": "Gemini 4 Carbon"
+      },
+      {
+        "id": "gemini-3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite"
+      },
+      {
+        "id": "gemini-flash-lite-latest",
+        "name": "Gemini Flash-Lite Latest"
+      }
+    ],
+    "defaultModel": "gemini-4-hydrogen"
+  },
+  {
+    "order": 7,
+    "id": "github",
+    "alias": "gh",
+    "aliases": [],
+    "name": "GitHub Copilot",
+    "color": "#333333",
+    "textIcon": "GI",
+    "iconFile": "github.png",
+    "category": "oauth",
+    "priority": 40,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "github_copilot",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.githubcopilot.com/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "copilot-integration-id": "vscode-chat",
+      "editor-version": "vscode/1.110.0",
+      "editor-plugin-version": "copilot-chat/0.38.0",
+      "user-agent": "GitHubCopilotChat/0.38.0",
+      "openai-intent": "conversation-panel",
+      "x-github-api-version": "2025-04-01",
+      "x-vscode-user-agent-library-version": "electron-fetch",
+      "X-Initiator": "user",
+      "Accept": "application/json",
+      "Content-Type": "application/json"
+    },
+    "usageConfig": {
+      "url": "https://api.github.com/copilot_internal/user"
+    },
+    "oauth": {
+      "clientId": "Iv1.b507a08c87ecfe98",
+      "authorizeUrl": "https://github.com/login/oauth/authorize",
+      "deviceCodeUrl": "https://github.com/login/device/code",
+      "tokenUrl": "https://github.com/login/oauth/access_token",
+      "userInfoUrl": "https://api.github.com/user",
+      "scopes": "read:user",
+      "apiVersion": "2022-11-28",
+      "copilotTokenUrl": "https://api.github.com/copilot_internal/v2/token",
+      "userAgent": "GitHubCopilotChat/0.26.7",
+      "editorVersion": "vscode/1.85.0",
+      "editorPluginVersion": "copilot-chat/0.26.7"
+    },
+    "models": [
+      {
+        "id": "gpt-5.2",
+        "name": "GPT-5.2"
+      },
+      {
+        "id": "gpt-5.2-codex",
+        "name": "GPT-5.2 Codex"
+      },
+      {
+        "id": "gpt-5.3-codex",
+        "name": "GPT-5.3 Codex"
+      },
+      {
+        "id": "gpt-5.4",
+        "name": "GPT-5.4"
+      },
+      {
+        "id": "gpt-5.4-mini",
+        "name": "GPT-5.4 Mini"
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5"
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5"
+      },
+      {
+        "id": "claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5"
+      },
+      {
+        "id": "claude-sonnet-4.6",
+        "name": "Claude Sonnet 4.6"
+      },
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6"
+      },
+      {
+        "id": "claude-opus-4.7",
+        "name": "Claude Opus 4.7"
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro"
+      },
+      {
+        "id": "gemini-3-flash-preview",
+        "name": "Gemini 3 Flash"
+      },
+      {
+        "id": "gemini-3.1-pro-preview",
+        "name": "Gemini 3.1 Pro"
+      },
+      {
+        "id": "grok-code-fast-1",
+        "name": "Grok Code Fast 1"
+      },
+      {
+        "id": "oswe-vscode-prime",
+        "name": "Raptor Mini"
+      },
+      {
+        "id": "goldeneye-free-auto",
+        "name": "GoldenEye"
+      },
+      {
+        "id": "text-embedding-3-small",
+        "name": "Text Embedding 3 Small (GitHub)"
+      },
+      {
+        "id": "text-embedding-3-large",
+        "name": "Text Embedding 3 Large (GitHub)"
+      }
+    ],
+    "defaultModel": "gpt-5.2"
+  },
+  {
+    "order": 8,
+    "id": "devin",
+    "alias": "devin",
+    "aliases": [
+      "windsurf",
+      "codeium",
+      "ws"
+    ],
+    "name": "Devin",
+    "color": "#0D9488",
+    "textIcon": "DE",
+    "iconFile": "devin.png",
+    "category": "oauth",
+    "priority": 45,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/windsurf-auth-callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "proprietary_grpc",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://server.self-serve.windsurf.com/exa.language_server_pb.LanguageServerService/GetChatMessage",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Content-Type": "application/grpc-web+proto",
+      "Accept": "application/grpc-web+proto",
+      "X-Grpc-Web": "1"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "3GUryQ7ldAeKEuD2obYnppsnmj58eP5u",
+      "firebaseApiKey": "AIzaSyDsOl-1XpT5err0Tcn0TFFod1H8gVGIycY",
+      "firebaseSignInUrl": "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword",
+      "registerUrl": "https://register.windsurf.com/exa.seat_management_pb.SeatManagementService/RegisterUser",
+      "apiServerUrl": "https://server.codeium.com",
+      "auth1ApiServerUrl": "https://server.self-serve.windsurf.com",
+      "platform": "windsurf",
+      "quotaUrl": "https://windsurf.com/_backend/exa.seat_management_pb.SeatManagementService/GetPlanStatus"
+    },
+    "models": [
+      {
+        "id": "swe-2-flash-medium",
+        "name": "SWE-2 Flash Medium"
+      },
+      {
+        "id": "swe-2-high",
+        "name": "SWE-2 High"
+      },
+      {
+        "id": "swe-2-max",
+        "name": "SWE-2 Max"
+      },
+      {
+        "id": "swe-1.6-slow",
+        "name": "SWE-1.6 Slow"
+      },
+      {
+        "id": "claude-fable-5.2-medium",
+        "name": "Claude Fable 5.2 Medium"
+      },
+      {
+        "id": "claude-opus-5.5-medium",
+        "name": "Claude Opus 5.5 Medium"
+      },
+      {
+        "id": "gpt-6-astra-medium",
+        "name": "GPT-6 Astra Medium Thinking"
+      },
+      {
+        "id": "gpt-6-sol-medium",
+        "name": "GPT-6 Sol Medium Thinking"
+      },
+      {
+        "id": "gpt-6-luna-medium",
+        "name": "GPT-6 Luna Medium Thinking"
+      },
+      {
+        "id": "swe-1.6-fast",
+        "name": "SWE-1.6 Fast"
+      },
+      {
+        "id": "swe-1.6",
+        "name": "SWE-1.6"
+      },
+      {
+        "id": "swe-1.5-fast",
+        "name": "SWE-1.5 Fast"
+      },
+      {
+        "id": "swe-1.5",
+        "name": "SWE-1.5"
+      },
+      {
+        "id": "claude-opus-4.7-max",
+        "name": "Claude Opus 4.7 Max"
+      },
+      {
+        "id": "claude-opus-4.7-xhigh",
+        "name": "Claude Opus 4.7 XHigh"
+      },
+      {
+        "id": "claude-opus-4.7-high",
+        "name": "Claude Opus 4.7 High"
+      },
+      {
+        "id": "claude-opus-4.7-medium",
+        "name": "Claude Opus 4.7 Medium"
+      },
+      {
+        "id": "claude-opus-4.7-low",
+        "name": "Claude Opus 4.7 Low"
+      },
+      {
+        "id": "claude-opus-4.7-review",
+        "name": "Claude Opus 4.7 Review"
+      },
+      {
+        "id": "claude-sonnet-4.6-thinking-1m",
+        "name": "Claude Sonnet 4.6 Thinking 1M"
+      },
+      {
+        "id": "claude-sonnet-4.6-1m",
+        "name": "Claude Sonnet 4.6 1M"
+      },
+      {
+        "id": "claude-sonnet-4.6-thinking",
+        "name": "Claude Sonnet 4.6 Thinking"
+      },
+      {
+        "id": "claude-sonnet-4.6",
+        "name": "Claude Sonnet 4.6"
+      },
+      {
+        "id": "claude-opus-4.6-thinking",
+        "name": "Claude Opus 4.6 Thinking"
+      },
+      {
+        "id": "claude-opus-4.6",
+        "name": "Claude Opus 4.6"
+      },
+      {
+        "id": "claude-opus-4.5-thinking",
+        "name": "Claude Opus 4.5 Thinking"
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5"
+      },
+      {
+        "id": "claude-sonnet-4.5-thinking",
+        "name": "Claude Sonnet 4.5 Thinking"
+      },
+      {
+        "id": "claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5"
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5"
+      },
+      {
+        "id": "gpt-5.5-xhigh-fast",
+        "name": "GPT-5.5 XHigh Fast"
+      },
+      {
+        "id": "gpt-5.5-xhigh",
+        "name": "GPT-5.5 XHigh"
+      },
+      {
+        "id": "gpt-5.5-high-fast",
+        "name": "GPT-5.5 High Fast"
+      },
+      {
+        "id": "gpt-5.5-high",
+        "name": "GPT-5.5 High"
+      },
+      {
+        "id": "gpt-5.5-medium-fast",
+        "name": "GPT-5.5 Medium Fast"
+      },
+      {
+        "id": "gpt-5.5-medium",
+        "name": "GPT-5.5 Medium"
+      },
+      {
+        "id": "gpt-5.5-low-fast",
+        "name": "GPT-5.5 Low Fast"
+      },
+      {
+        "id": "gpt-5.5-low",
+        "name": "GPT-5.5 Low"
+      },
+      {
+        "id": "gpt-5.5-none-fast",
+        "name": "GPT-5.5 None Fast"
+      },
+      {
+        "id": "gpt-5.5-none",
+        "name": "GPT-5.5 None"
+      }
+    ],
+    "defaultModel": "swe-2-flash-medium"
+  },
+  {
+    "order": 9,
+    "id": "zed",
+    "alias": "zd",
+    "aliases": [
+      "zed",
+      "zed-dev",
+      "zed-ide"
+    ],
+    "name": "Zed",
+    "color": "#A855F7",
+    "textIcon": "ZE",
+    "iconFile": "zed.png",
+    "category": "oauth",
+    "priority": 48,
+    "flowType": "rsa_native_app",
+    "fixedPort": 58443,
+    "callbackPath": "/",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat_zed",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://cloud.zed.dev/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": "https://cloud.zed.dev/models",
+    "transportHeaders": {
+      "content-type": "application/json"
+    },
+    "usageConfig": {
+      "url": "https://cloud.zed.dev/client/users/me"
+    },
+    "oauth": {
+      "authorizeUrl": "https://zed.dev/native_app_signin",
+      "platform": "zed",
+      "rsaKeyExchange": true
+    },
+    "models": [
+      {
+        "id": "claude-sonnet-4",
+        "name": "Claude Sonnet 4"
+      },
+      {
+        "id": "gpt-5",
+        "name": "GPT-5"
+      }
+    ],
+    "defaultModel": "claude-sonnet-4"
+  },
+  {
+    "order": 10,
+    "id": "aws-quick",
+    "alias": "aq",
+    "aliases": [
+      "aq",
+      "aws-quick",
+      "quick",
+      "quickwork",
+      "amazon-quick"
+    ],
+    "name": "AWS Quick",
+    "color": "#C026D3",
+    "textIcon": "AQ",
+    "iconFile": "aws-quick.png",
+    "category": "oauth",
+    "priority": 49,
+    "flowType": "aws_quick_oidc",
+    "fixedPort": 18080,
+    "callbackPath": "/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "proprietary_aws_quick",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Content-Type": "application/json"
+    },
+    "usageConfig": {
+      "path": "/integration/quick-work/qbs-event"
+    },
+    "oauth": {
+      "authorizeUrl": "https://quick.aws.com/sn",
+      "tokenUrl": "https://oidc.us-east-1.amazonaws.com/token",
+      "registerClientUrl": "https://oidc.us-east-1.amazonaws.com/client/register",
+      "dataPlaneUrl": "https://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev",
+      "scope": "quicksight:read_write",
+      "codeChallengeMethod": "S256",
+      "defaultPort": 18080,
+      "callbackPath": "/",
+      "appVersion": "1.2.4660",
+      "surfaceType": "QUICK_WORK_DESKTOP_WINDOWS",
+      "stage": "prod",
+      "oauthTimeoutMs": 600000,
+      "refreshLeadMs": 180000,
+      "platform": "aws-quick"
+    },
+    "models": [
+      {
+        "id": "smart",
+        "name": "Quick Smart (Opus, GPT Sol)"
+      },
+      {
+        "id": "balanced",
+        "name": "Quick Balanced (Sonnet, GPT Terra)"
+      },
+      {
+        "id": "fast",
+        "name": "Quick Fast (Haiku, GPT Luna)"
+      }
+    ],
+    "defaultModel": "smart"
+  },
+  {
+    "order": 11,
+    "id": "cursor",
+    "alias": "cu",
+    "aliases": [
+      "cursor",
+      "cursor-ide"
+    ],
+    "name": "Cursor IDE",
+    "color": "#00D4AA",
+    "textIcon": "CU",
+    "iconFile": "cursor.png",
+    "category": "oauth",
+    "priority": 50,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "proprietary_grpc",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api2.cursor.sh",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "connect-accept-encoding": "gzip",
+      "connect-protocol-version": "1",
+      "Content-Type": "application/connect+proto",
+      "User-Agent": "connect-es/1.6.1"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "apiEndpoint": "https://api2.cursor.sh",
+      "chatEndpoint": "/aiserver.v1.ChatService/StreamUnifiedChatWithTools",
+      "modelsEndpoint": "/agent.v1.AgentService/GetUsableModels",
+      "api3Endpoint": "https://api3.cursor.sh",
+      "agentEndpoint": "https://agent.api5.cursor.sh",
+      "agentNonPrivacyEndpoint": "https://agentn.api5.cursor.sh",
+      "clientVersion": "3.12.17",
+      "clientType": "ide",
+      "dbKeys": {
+        "accessToken": "cursorAuth/accessToken",
+        "machineId": "storage.serviceMachineId"
+      }
+    },
+    "models": [
+      {
+        "id": "default",
+        "name": "Auto (Server Picks)"
+      },
+      {
+        "id": "claude-4.5-opus-high-thinking",
+        "name": "Claude 4.5 Opus High Thinking"
+      },
+      {
+        "id": "claude-4.5-opus-high",
+        "name": "Claude 4.5 Opus High"
+      },
+      {
+        "id": "claude-4.5-sonnet-thinking",
+        "name": "Claude 4.5 Sonnet Thinking"
+      },
+      {
+        "id": "claude-4.5-sonnet",
+        "name": "Claude 4.5 Sonnet"
+      },
+      {
+        "id": "claude-4.5-haiku",
+        "name": "Claude 4.5 Haiku"
+      },
+      {
+        "id": "claude-4.5-opus",
+        "name": "Claude 4.5 Opus"
+      },
+      {
+        "id": "gpt-5.2-codex",
+        "name": "GPT 5.2 Codex"
+      },
+      {
+        "id": "claude-4.6-opus-max",
+        "name": "Claude 4.6 Opus Max"
+      },
+      {
+        "id": "claude-4.6-sonnet-medium-thinking",
+        "name": "Claude 4.6 Sonnet Medium Thinking"
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi K2.5"
+      },
+      {
+        "id": "gemini-3-flash-preview",
+        "name": "Gemini 3 Flash Preview"
+      },
+      {
+        "id": "gpt-5.2",
+        "name": "GPT 5.2"
+      },
+      {
+        "id": "gpt-5.3-codex",
+        "name": "GPT 5.3 Codex"
+      }
+    ],
+    "defaultModel": "default"
+  },
+  {
+    "order": 12,
+    "id": "trae",
+    "alias": "tr",
+    "aliases": [
+      "marscode",
+      "trae-solo",
+      "trae-cn",
+      "trae-solo-cn"
+    ],
+    "name": "Trae",
+    "color": "#FF6A00",
+    "textIcon": "TR",
+    "iconFile": "trae.png",
+    "category": "oauth",
+    "priority": 51,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat_trae",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://core-normal.trae.ai/api/remote/v1",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "X-Trae-Client-Type": "web",
+      "X-Preferenced-Language": "en",
+      "Referer": "https://solo.trae.ai/"
+    },
+    "usageConfig": {
+      "url": "https://api.marscode.com/cloudide/api/v3/trae/GetUserInfo"
+    },
+    "oauth": {
+      "clientId": "ono9krqynydwx5",
+      "clientSecret": "-",
+      "platform": "trae",
+      "pollInterval": 1500,
+      "loginGuidanceUrl": "https://api.marscode.com/cloudide/api/v3/trae/GetLoginGuidance",
+      "tokenUrl": "https://api.marscode.com/cloudide/api/v3/trae/oauth/ExchangeToken",
+      "exchangeTokenUrl": "https://api.marscode.com/cloudide/api/v3/trae/oauth/ExchangeToken",
+      "refreshUrl": "https://api.marscode.com/cloudide/api/v3/trae/oauth/ExchangeToken",
+      "userInfoUrl": "https://api.marscode.com/cloudide/api/v3/trae/GetUserInfo",
+      "refresh": {
+        "encoding": "json"
+      }
+    },
+    "models": [
+      {
+        "id": "auto",
+        "name": "Auto (Server Picks)"
+      },
+      {
+        "id": "work",
+        "name": "Work (Fast)"
+      },
+      {
+        "id": "gemini-3.1-pro",
+        "name": "Gemini 3.1 Pro"
+      },
+      {
+        "id": "gemini-3-flash-solo",
+        "name": "Gemini 3 Flash"
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax M3"
+      },
+      {
+        "id": "minimax-m2.7",
+        "name": "MiniMax M2.7"
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi K2.5"
+      },
+      {
+        "id": "gpt-5.4",
+        "name": "GPT 5.4"
+      },
+      {
+        "id": "gpt-5.2",
+        "name": "GPT 5.2"
+      }
+    ],
+    "defaultModel": "auto"
+  },
+  {
+    "order": 13,
+    "id": "workbuddy",
+    "alias": "wb",
+    "aliases": [],
+    "name": "WorkBuddy",
+    "color": "#00A870",
+    "textIcon": "WO",
+    "iconFile": "workbuddy.png",
+    "category": "oauth",
+    "priority": 52,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://copilot.tencent.com/v2/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36",
+      "X-Product": "SaaS",
+      "X-IDE-Type": "CLI",
+      "X-IDE-Name": "CLI",
+      "x-requested-with": "XMLHttpRequest",
+      "x-codebuddy-request": "1"
+    },
+    "usageConfig": {
+      "url": "https://copilot.tencent.com/v2/billing/meter/get-user-resource"
+    },
+    "oauth": {
+      "baseUrl": "https://copilot.tencent.com",
+      "stateUrl": "https://copilot.tencent.com/v2/plugin/auth/state",
+      "tokenUrl": "https://copilot.tencent.com/v2/plugin/auth/token",
+      "refreshUrl": "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36",
+      "platform": "workbuddy",
+      "pollInterval": 2000
+    },
+    "models": [
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2"
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1"
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3"
+      },
+      {
+        "id": "hy3",
+        "name": "Hy3"
+      },
+      {
+        "id": "hy4-preview",
+        "name": "Hy4-Preview"
+      },
+      {
+        "id": "glm-5.3",
+        "name": "GLM-5.3"
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM-5.3-Flash"
+      },
+      {
+        "id": "kimi-k3-1",
+        "name": "Kimi-K3"
+      },
+      {
+        "id": "kimi-k2.8-preview",
+        "name": "Kimi-K2.8-Preview"
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek-V4-Pro"
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek-V4.1-Flash"
+      }
+    ],
+    "defaultModel": "glm-5.2"
+  },
+  {
+    "order": 14,
+    "id": "kilocode",
+    "alias": "kc",
+    "aliases": [],
+    "name": "Kilo Code",
+    "color": "#FF6B35",
+    "textIcon": "KC",
+    "iconFile": "kilocode.png",
+    "category": "oauth",
+    "priority": 70,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.kilo.ai/api/openrouter/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "apiBaseUrl": "https://api.kilo.ai",
+      "initiateUrl": "https://api.kilo.ai/api/device-auth/codes",
+      "pollUrlBase": "https://api.kilo.ai/api/device-auth/codes"
+    },
+    "models": [
+      {
+        "id": "anthropic/claude-sonnet-4-20250514",
+        "name": "Claude Sonnet 4"
+      },
+      {
+        "id": "anthropic/claude-opus-4-20250514",
+        "name": "Claude Opus 4"
+      },
+      {
+        "id": "google/gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro"
+      },
+      {
+        "id": "google/gemini-2.5-flash",
+        "name": "Gemini 2.5 Flash"
+      },
+      {
+        "id": "openai/gpt-4.1",
+        "name": "GPT-4.1"
+      },
+      {
+        "id": "openai/o3",
+        "name": "o3"
+      },
+      {
+        "id": "deepseek/deepseek-chat",
+        "name": "DeepSeek Chat"
+      },
+      {
+        "id": "deepseek/deepseek-reasoner",
+        "name": "DeepSeek Reasoner"
+      }
+    ],
+    "defaultModel": "anthropic/claude-sonnet-4-20250514"
+  },
+  {
+    "order": 15,
+    "id": "cline",
+    "alias": "cl",
+    "aliases": [],
+    "name": "Cline",
+    "color": "#5B9BD5",
+    "textIcon": "CL",
+    "iconFile": "cline.png",
+    "category": "oauth",
+    "priority": 80,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.cline.bot/api/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "HTTP-Referer": "https://cline.bot",
+      "X-Title": "Cline"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "appBaseUrl": "https://app.cline.bot",
+      "apiBaseUrl": "https://api.cline.bot",
+      "authorizeUrl": "https://api.cline.bot/api/v1/auth/authorize",
+      "tokenExchangeUrl": "https://api.cline.bot/api/v1/auth/token",
+      "refreshUrl": "https://api.cline.bot/api/v1/auth/refresh"
+    },
+    "models": [
+      {
+        "id": "anthropic/claude-opus-4.7",
+        "name": "Claude Opus 4.7"
+      },
+      {
+        "id": "anthropic/claude-sonnet-4.6",
+        "name": "Claude Sonnet 4.6"
+      },
+      {
+        "id": "anthropic/claude-opus-4.6",
+        "name": "Claude Opus 4.6"
+      },
+      {
+        "id": "openai/gpt-5.3-codex",
+        "name": "GPT-5.3 Codex"
+      },
+      {
+        "id": "openai/gpt-5.4",
+        "name": "GPT-5.4"
+      },
+      {
+        "id": "google/gemini-3.1-pro-preview",
+        "name": "Gemini 3.1 Pro Preview"
+      },
+      {
+        "id": "google/gemini-3.1-flash-lite-preview",
+        "name": "Gemini 3.1 Flash Lite Preview"
+      },
+      {
+        "id": "kwaipilot/kat-coder-pro",
+        "name": "KAT Coder Pro"
+      }
+    ],
+    "defaultModel": "anthropic/claude-opus-4.7"
+  },
+  {
+    "order": 16,
+    "id": "minimax-code",
+    "alias": "mm",
+    "aliases": [],
+    "name": "MiniMax Code",
+    "color": "#FF4D4F",
+    "textIcon": "MM",
+    "iconFile": "minimax.png",
+    "category": "oauth",
+    "priority": 80,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "anthropic_oauth",
+    "apiFormat": "anthropic_messages",
+    "baseUrl": "https://agent.minimax.cn/mavis/api/v1/llm/v1/messages",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "MiniMaxAgent",
+      "X-Mavis-Agent-Id": "main"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "mcode-public",
+      "deviceUrl": "https://account.minimax.cn/oauth2/device/code",
+      "tokenUrl": "https://account.minimax.cn/oauth2/token",
+      "scope": "agent.default",
+      "audience": "agent-backend",
+      "refreshLeadMs": 600000
+    },
+    "models": [
+      {
+        "id": "MiniMax-M3.1-Flash-Preview",
+        "name": "MiniMax M3.1 Flash Preview"
+      },
+      {
+        "id": "MiniMax-M3",
+        "name": "MiniMax M3"
+      },
+      {
+        "id": "MiniMax-M2.7",
+        "name": "MiniMax M2.7"
+      },
+      {
+        "id": "MiniMax-M2.7-highspeed",
+        "name": "MiniMax M2.7 Highspeed"
+      }
+    ],
+    "defaultModel": "MiniMax-M3.1-Flash-Preview"
+  },
+  {
+    "order": 17,
+    "id": "minimax-code-global",
+    "alias": "mmg",
+    "aliases": [],
+    "name": "MiniMax Code (Global)",
+    "color": "#FF4D4F",
+    "textIcon": "MM",
+    "iconFile": "minimax.png",
+    "category": "oauth",
+    "priority": 80,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "anthropic_oauth",
+    "apiFormat": "anthropic_messages",
+    "baseUrl": "https://agent.minimax.io/mavis/api/v1/llm/v1/messages",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "MiniMaxAgent",
+      "X-Mavis-Agent-Id": "main"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "mcode-public",
+      "deviceUrl": "https://account.minimax.io/oauth2/device/code",
+      "tokenUrl": "https://account.minimax.io/oauth2/token",
+      "scope": "agent.default",
+      "audience": "agent-backend",
+      "refreshLeadMs": 600000
+    },
+    "models": [
+      {
+        "id": "MiniMax-M3.1-Flash-Preview",
+        "name": "MiniMax M3.1 Flash Preview"
+      },
+      {
+        "id": "MiniMax-M3",
+        "name": "MiniMax M3"
+      },
+      {
+        "id": "MiniMax-M2.7",
+        "name": "MiniMax M2.7"
+      },
+      {
+        "id": "MiniMax-M2.7-highspeed",
+        "name": "MiniMax M2.7 Highspeed"
+      }
+    ],
+    "defaultModel": "MiniMax-M3.1-Flash-Preview"
+  },
+  {
+    "order": 18,
+    "id": "clinepass",
+    "alias": "clinepass",
+    "aliases": [],
+    "name": "ClinePass",
+    "color": "#5B9BD5",
+    "textIcon": "CP",
+    "iconFile": "clinepass.png",
+    "category": "oauth",
+    "priority": 85,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/callback",
+    "authModes": [
+      "apikey",
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.cline.bot/api/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "HTTP-Referer": "https://cline.bot",
+      "X-Title": "Cline"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "appBaseUrl": "https://app.cline.bot",
+      "apiBaseUrl": "https://api.cline.bot",
+      "authorizeUrl": "https://api.cline.bot/api/v1/auth/authorize",
+      "tokenUrl": "https://api.cline.bot/api/v1/auth/token",
+      "refreshUrl": "https://api.cline.bot/api/v1/auth/refresh"
+    },
+    "models": [
+      {
+        "id": "cline-pass/glm-5.2",
+        "name": "GLM-5.2 (ClinePass)"
+      },
+      {
+        "id": "cline-pass/kimi-k2.7-code",
+        "name": "Kimi K2.7 Code (ClinePass)"
+      },
+      {
+        "id": "cline-pass/kimi-k2.6",
+        "name": "Kimi K2.6 (ClinePass)"
+      },
+      {
+        "id": "cline-pass/deepseek-v4-pro",
+        "name": "DeepSeek V4 Pro (ClinePass)"
+      },
+      {
+        "id": "cline-pass/deepseek-v4-flash",
+        "name": "DeepSeek V4 Flash (ClinePass)"
+      },
+      {
+        "id": "cline-pass/mimo-v2.5",
+        "name": "MiMo-V2.5 (ClinePass)"
+      },
+      {
+        "id": "cline-pass/mimo-v2.5-pro",
+        "name": "MiMo-V2.5-Pro (ClinePass)"
+      },
+      {
+        "id": "cline-pass/minimax-m3",
+        "name": "MiniMax M3 (ClinePass)"
+      },
+      {
+        "id": "cline-pass/qwen3.7-max",
+        "name": "Qwen3.7 Max (ClinePass)"
+      },
+      {
+        "id": "cline-pass/qwen3.7-plus",
+        "name": "Qwen3.7 Plus (ClinePass)"
+      }
+    ],
+    "defaultModel": "cline-pass/glm-5.2"
+  },
+  {
+    "order": 19,
+    "id": "codebuddy-intl",
+    "alias": "cbai",
+    "aliases": [],
+    "name": "CodeBuddy",
+    "color": "#006EFF",
+    "textIcon": "CO",
+    "iconFile": "codebuddy-intl.png",
+    "category": "oauth",
+    "priority": 90,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://www.codebuddy.ai/v2/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "IDE/2.108.1 CodeBuddy/2.108.1",
+      "X-Product": "SaaS",
+      "X-IDE-Type": "IDE",
+      "X-IDE-Name": "IDE",
+      "x-requested-with": "XMLHttpRequest",
+      "x-codebuddy-request": "1"
+    },
+    "usageConfig": {
+      "url": "https://www.codebuddy.ai/v2/billing/meter/get-user-resource"
+    },
+    "oauth": {
+      "baseUrl": "https://www.codebuddy.ai",
+      "stateUrl": "https://www.codebuddy.ai/v2/plugin/auth/state",
+      "tokenUrl": "https://www.codebuddy.ai/v2/plugin/auth/token",
+      "refreshUrl": "https://www.codebuddy.ai/v2/plugin/auth/token/refresh",
+      "userAgent": "IDE/2.63.2 CodeBuddy/2.63.2",
+      "platform": "ide",
+      "pollInterval": 5000
+    },
+    "models": [
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2"
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1"
+      },
+      {
+        "id": "glm-5.0",
+        "name": "GLM-5.0"
+      },
+      {
+        "id": "glm-5.0-turbo",
+        "name": "GLM-5.0-Turbo"
+      },
+      {
+        "id": "glm-5v-turbo",
+        "name": "GLM-5v-Turbo"
+      },
+      {
+        "id": "glm-4.7",
+        "name": "GLM-4.7"
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3"
+      },
+      {
+        "id": "minimax-m2.7",
+        "name": "MiniMax-M2.7"
+      },
+      {
+        "id": "kimi-k2.7",
+        "name": "Kimi-K2.7-Code"
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi-K2.6"
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi-K2.5"
+      },
+      {
+        "id": "hy3-preview",
+        "name": "Hy3 Preview"
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek-V4-Pro"
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek-V4.1-Flash"
+      },
+      {
+        "id": "deepseek-v3-2-volc",
+        "name": "DeepSeek-V3.2"
+      }
+    ],
+    "defaultModel": "glm-5.2"
+  },
+  {
+    "order": 20,
+    "id": "codebuddy-cn",
+    "alias": "cbcn",
+    "aliases": [],
+    "name": "CodeBuddy CN",
+    "color": "#006EFF",
+    "textIcon": "CO",
+    "iconFile": "codebuddy-cn.png",
+    "category": "oauth",
+    "priority": 90,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://copilot.tencent.com/v2/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "CLI/2.108.1 CodeBuddy/2.108.1",
+      "X-Product": "SaaS",
+      "X-IDE-Type": "CLI",
+      "X-IDE-Name": "CLI",
+      "x-requested-with": "XMLHttpRequest",
+      "x-codebuddy-request": "1"
+    },
+    "usageConfig": {
+      "url": "https://copilot.tencent.com/v2/billing/meter/get-user-resource"
+    },
+    "oauth": {
+      "baseUrl": "https://copilot.tencent.com",
+      "stateUrl": "https://copilot.tencent.com/v2/plugin/auth/state",
+      "tokenUrl": "https://copilot.tencent.com/v2/plugin/auth/token",
+      "refreshUrl": "https://copilot.tencent.com/v2/plugin/auth/token/refresh",
+      "userAgent": "CLI/2.63.2 CodeBuddy/2.63.2",
+      "platform": "CLI",
+      "pollInterval": 5000
+    },
+    "models": [
+      {
+        "id": "glm-5.2",
+        "name": "GLM-5.2"
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM-5.1"
+      },
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3"
+      },
+      {
+        "id": "hy3",
+        "name": "Hy3"
+      },
+      {
+        "id": "hy4-preview",
+        "name": "Hy4-Preview"
+      },
+      {
+        "id": "glm-5.3",
+        "name": "GLM-5.3"
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM-5.3-Flash"
+      },
+      {
+        "id": "kimi-k3-1",
+        "name": "Kimi-K3"
+      },
+      {
+        "id": "kimi-k2.8-preview",
+        "name": "Kimi-K2.8-Preview"
+      },
+      {
+        "id": "deepseek-v4-pro",
+        "name": "DeepSeek-V4-Pro"
+      },
+      {
+        "id": "deepseek-v4.1-flash",
+        "name": "DeepSeek-V4.1-Flash"
+      }
+    ],
+    "defaultModel": "glm-5.2"
+  },
+  {
+    "order": 21,
+    "id": "muse",
+    "alias": "muse",
+    "aliases": [
+      "muse-ai",
+      "meta-model-api",
+      "muse-code",
+      "muse-subscription"
+    ],
+    "name": "Muse (Meta Model API)",
+    "color": "#0866FF",
+    "textIcon": "MU",
+    "iconFile": "muse.png",
+    "category": "oauth",
+    "priority": 120,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.meta.ai/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": "https://api.meta.ai/v1/models",
+    "modelsUrl": "https://api.meta.ai/v1/models",
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "1031625952748946",
+      "deviceCodeUrl": "https://auth.meta.com/oidc/device/authorization/",
+      "tokenUrl": "https://auth.meta.com/oidc/device/token/"
+    },
+    "models": [
+      {
+        "id": "muse-spark-1.3",
+        "name": "Muse Spark 1.3"
+      },
+      {
+        "id": "muse-spark-1.2",
+        "name": "Muse Spark 1.2"
+      },
+      {
+        "id": "muse-spark-1.1",
+        "name": "Muse Spark 1.1"
+      },
+      {
+        "id": "muse-spark-1.3-contributor",
+        "name": "Muse Spark 1.3 Contributor"
+      },
+      {
+        "id": "muse-spark-1.2-contributor",
+        "name": "Muse Spark 1.2 Contributor"
+      }
+    ],
+    "defaultModel": "muse-spark-1.3"
+  },
+  {
+    "order": 22,
+    "id": "kimi",
+    "alias": "kimi",
+    "aliases": [
+      "kimi-coding",
+      "kmc"
+    ],
+    "name": "Kimi",
+    "color": "#1E3A8A",
+    "textIcon": "KM",
+    "iconFile": "kimi.png",
+    "category": "oauth",
+    "priority": 170,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "anthropic_oauth",
+    "apiFormat": "anthropic_messages",
+    "baseUrl": "https://api.kimi.com/coding/v1/messages",
+    "urlSuffix": "?beta=true",
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Anthropic-Version": "2023-06-01",
+      "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "17e5f671-d194-4dfb-9706-5516cb48c098",
+      "deviceCodeUrl": "https://auth.kimi.com/api/oauth/device_authorization",
+      "tokenUrl": "https://auth.kimi.com/api/oauth/token",
+      "refreshUrl": "https://auth.kimi.com/api/oauth/token",
+      "refreshLeadMs": 300000,
+      "authorizeDeviceUrl": "https://www.kimi.com/code/authorize_device"
+    },
+    "models": [
+      {
+        "id": "kimi-k3",
+        "name": "Kimi K3"
+      },
+      {
+        "id": "k3",
+        "name": "Kimi K3 (Code)"
+      },
+      {
+        "id": "kimi-for-coding",
+        "name": "Kimi for Coding"
+      },
+      {
+        "id": "kimi-for-coding-highspeed",
+        "name": "Kimi for Coding Highspeed"
+      },
+      {
+        "id": "kimi-k2.7-code",
+        "name": "Kimi K2.7 Code"
+      },
+      {
+        "id": "kimi-k2.7-code-highspeed",
+        "name": "Kimi K2.7 Code Highspeed"
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi K2.6"
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi K2.5"
+      },
+      {
+        "id": "kimi-k2.5-thinking",
+        "name": "Kimi K2.5 Thinking"
+      },
+      {
+        "id": "kimi-latest",
+        "name": "Kimi Latest"
+      }
+    ],
+    "defaultModel": "kimi-k3"
+  },
+  {
+    "order": 23,
+    "id": "grok-cli",
+    "alias": "gcli",
+    "aliases": [
+      "grok-build",
+      "gb"
+    ],
+    "name": "Grok CLI (Grok Build)",
+    "color": "#1DA1F2",
+    "textIcon": "GC",
+    "iconFile": "grok-cli.png",
+    "category": "oauth",
+    "priority": 275,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_responses",
+    "apiFormat": "openai_responses",
+    "baseUrl": "https://cli-chat-proxy.grok.com/v1/responses",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": "https://cli-chat-proxy.grok.com/v1/models",
+    "transportHeaders": {
+      "User-Agent": "grok-shell/1.0.44 (linux; x86_64)",
+      "x-grok-client-identifier": "grok-shell",
+      "x-grok-client-version": "1.0.44"
+    },
+    "usageConfig": {
+      "url": "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
+      "userUrl": "https://cli-chat-proxy.grok.com/v1/user?include=subscription"
+    },
+    "oauth": {
+      "clientId": "b1a00492-073a-47ea-816f-4c329264a828",
+      "deviceCodeUrl": "https://auth.x.ai/oauth2/device/code",
+      "tokenUrl": "https://auth.x.ai/oauth2/token",
+      "refreshUrl": "https://auth.x.ai/oauth2/token",
+      "scope": "openid profile email offline_access grok-cli:access api:access conversations:read conversations:write",
+      "referrer": "grok-build",
+      "refreshLeadMs": 300000
+    },
+    "models": [
+      {
+        "id": "grok-build",
+        "name": "Grok Build"
+      },
+      {
+        "id": "grok-4.5",
+        "name": "Grok 4.5"
+      },
+      {
+        "id": "grok-4.5-high",
+        "name": "Grok 4.5 (High)"
+      },
+      {
+        "id": "grok-4.5-medium",
+        "name": "Grok 4.5 (Medium)"
+      },
+      {
+        "id": "grok-4.5-low",
+        "name": "Grok 4.5 (Low)"
+      }
+    ],
+    "defaultModel": "grok-build"
+  },
+  {
+    "order": 24,
+    "id": "xai",
+    "alias": "xai",
+    "aliases": [],
+    "name": "xAI (Grok)",
+    "color": "#1DA1F2",
+    "textIcon": "XA",
+    "iconFile": "xai.png",
+    "category": "oauth",
+    "priority": 280,
+    "flowType": "authorization_code_pkce",
+    "fixedPort": 56121,
+    "callbackPath": "/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.x.ai/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": "https://api.x.ai/v1/models",
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "clientId": "b1a00492-073a-47ea-816f-4c329264a828",
+      "authorizeUrl": "https://auth.x.ai/oauth2/authorize",
+      "tokenUrl": "https://auth.x.ai/oauth2/token",
+      "refreshUrl": "https://auth.x.ai/oauth2/token",
+      "scope": "openid profile email offline_access grok-cli:access api:access",
+      "codeChallengeMethod": "S256"
+    },
+    "models": [
+      {
+        "id": "grok-4.6",
+        "name": "Grok 4.6"
+      },
+      {
+        "id": "grok-4.5",
+        "name": "Grok 4.5"
+      },
+      {
+        "id": "grok-4",
+        "name": "Grok 4"
+      },
+      {
+        "id": "grok-4-fast-reasoning",
+        "name": "Grok 4 Fast Reasoning"
+      },
+      {
+        "id": "grok-code-fast-1",
+        "name": "Grok Code Fast"
+      },
+      {
+        "id": "grok-3",
+        "name": "Grok 3"
+      },
+      {
+        "id": "grok-2-image-1212",
+        "name": "Grok 2 Image"
+      },
+      {
+        "id": "grok-imagine-video",
+        "name": "Grok Imagine Video"
+      }
+    ],
+    "defaultModel": "grok-4.6"
+  },
+  {
+    "order": 25,
+    "id": "xiaomi-mimo",
+    "alias": "mimo",
+    "aliases": [
+      "mimo",
+      "mimo-desktop",
+      "xmd"
+    ],
+    "name": "Xiaomi MiMo",
+    "color": "#FF6900",
+    "textIcon": "XM",
+    "iconFile": "xiaomi-mimo.png",
+    "category": "oauth",
+    "priority": 290,
+    "flowType": "x25519_callback",
+    "fixedPort": null,
+    "callbackPath": "/",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://api.xiaomimimo.com/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": "https://api.xiaomimimo.com/v1/models",
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "custom": true,
+      "authorizeUrl": "https://platform.xiaomimimo.com/authorize",
+      "callbackParam": "u",
+      "kn": "mimocode"
+    },
+    "models": [
+      {
+        "id": "mimo-v2.6-pro",
+        "name": "MiMo V2.6 Pro"
+      },
+      {
+        "id": "mimo-v2.6-flash",
+        "name": "MiMo V2.6 Flash"
+      },
+      {
+        "id": "mimo-v2.6-pro-ultraspeed",
+        "name": "MiMo V2.6 Pro UltraSpeed"
+      },
+      {
+        "id": "mimo-v2.5-pro",
+        "name": "MiMo V2.5 Pro"
+      },
+      {
+        "id": "mimo-v2.5",
+        "name": "MiMo V2.5"
+      },
+      {
+        "id": "mimo-v2-omni",
+        "name": "MiMo V2 Omni"
+      },
+      {
+        "id": "mimo-v2-flash",
+        "name": "MiMo V2 Flash"
+      },
+      {
+        "id": "mimo-v2.5-tts",
+        "name": "MiMo V2.5 TTS"
+      }
+    ],
+    "defaultModel": "mimo-v2.6-pro"
+  },
+  {
+    "order": 26,
+    "id": "claude-web",
+    "alias": "cweb",
+    "aliases": [
+      "cweb",
+      "claudeweb"
+    ],
+    "name": "Claude Web (Subscription)",
+    "color": "#D97757",
+    "textIcon": "CW",
+    "iconFile": "claude-web.png",
+    "category": "webCookie",
+    "priority": 200,
+    "flowType": "web_cookie",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "cookie"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "proprietary_web",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://claude.ai/api/organizations",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "loginUrl": "https://claude.ai"
+    },
+    "models": [
+      {
+        "id": "claude-sonnet-5-5",
+        "name": "Claude Sonnet 5.5 (web)"
+      },
+      {
+        "id": "claude-sonnet-5-5-low",
+        "name": "Claude Sonnet 5.5 (web · Low)"
+      },
+      {
+        "id": "claude-sonnet-5-5-medium",
+        "name": "Claude Sonnet 5.5 (web · Medium)"
+      },
+      {
+        "id": "claude-sonnet-5-5-high",
+        "name": "Claude Sonnet 5.5 (web · High)"
+      },
+      {
+        "id": "claude-sonnet-5-5-xhigh",
+        "name": "Claude Sonnet 5.5 (web · Extra)"
+      },
+      {
+        "id": "claude-sonnet-5-5-max",
+        "name": "Claude Sonnet 5.5 (web · Max)"
+      },
+      {
+        "id": "claude-haiku-5-5",
+        "name": "Claude Haiku 5.5 (web)"
+      },
+      {
+        "id": "claude-haiku-5-5-low",
+        "name": "Claude Haiku 5.5 (web · Low)"
+      },
+      {
+        "id": "claude-haiku-5-5-medium",
+        "name": "Claude Haiku 5.5 (web · Medium)"
+      },
+      {
+        "id": "claude-haiku-5-5-high",
+        "name": "Claude Haiku 5.5 (web · High)"
+      },
+      {
+        "id": "claude-haiku-5-5-xhigh",
+        "name": "Claude Haiku 5.5 (web · Extra)"
+      },
+      {
+        "id": "claude-haiku-5-5-max",
+        "name": "Claude Haiku 5.5 (web · Max)"
+      },
+      {
+        "id": "claude-sonnet-5",
+        "name": "Claude Sonnet 5 (web)"
+      },
+      {
+        "id": "claude-sonnet-5-low",
+        "name": "Claude Sonnet 5 (web · Low)"
+      },
+      {
+        "id": "claude-sonnet-5-medium",
+        "name": "Claude Sonnet 5 (web · Medium)"
+      },
+      {
+        "id": "claude-sonnet-5-high",
+        "name": "Claude Sonnet 5 (web · High)"
+      },
+      {
+        "id": "claude-sonnet-5-xhigh",
+        "name": "Claude Sonnet 5 (web · Extra)"
+      },
+      {
+        "id": "claude-sonnet-5-max",
+        "name": "Claude Sonnet 5 (web · Max)"
+      },
+      {
+        "id": "claude-sonnet-4-6",
+        "name": "Claude Sonnet 4.6 (web)"
+      },
+      {
+        "id": "claude-sonnet-4-6-low",
+        "name": "Claude Sonnet 4.6 (web · Low)"
+      },
+      {
+        "id": "claude-sonnet-4-6-medium",
+        "name": "Claude Sonnet 4.6 (web · Medium)"
+      },
+      {
+        "id": "claude-sonnet-4-6-high",
+        "name": "Claude Sonnet 4.6 (web · High)"
+      },
+      {
+        "id": "claude-sonnet-4-6-max",
+        "name": "Claude Sonnet 4.6 (web · Max)"
+      }
+    ],
+    "defaultModel": "claude-sonnet-5-5"
+  },
+  {
+    "order": 27,
+    "id": "gemini-cli",
+    "alias": "gc",
+    "aliases": [],
+    "name": "Gemini CLI",
+    "color": "#4285F4",
+    "textIcon": "GE",
+    "iconFile": "gemini-cli.png",
+    "category": "free",
+    "priority": 20,
+    "flowType": "authorization_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": true,
+    "usageSupported": true,
+    "executionMode": "cloudcode_gemini",
+    "apiFormat": "gemini_generate",
+    "baseUrl": "https://cloudcode-pa.googleapis.com/v1internal",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {
+      "quotaUrl": "https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota",
+      "loadCodeAssistUrl": "https://cloudcode-pa.googleapis.com/v1internal:loadCodeAssist"
+    },
+    "oauth": {
+      "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+      "tokenUrl": "https://oauth2.googleapis.com/token",
+      "userInfoUrl": "https://www.googleapis.com/oauth2/v1/userinfo",
+      "scopes": [
+        "https://www.googleapis.com/auth/cloud-platform",
+        "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile"
+      ],
+      "refresh": {
+        "encoding": "form"
+      },
+      "clientId": "681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com",
+      "clientSecret": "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"
+    },
+    "models": [
+      {
+        "id": "gemini-3.1-pro-preview",
+        "name": "Gemini 3.1 Pro Preview"
+      },
+      {
+        "id": "gemini-3-pro-preview",
+        "name": "Gemini 3 Pro Preview"
+      },
+      {
+        "id": "gemini-3-flash-preview",
+        "name": "Gemini 3 Flash Preview"
+      },
+      {
+        "id": "gemini-3.1-flash-lite-preview",
+        "name": "Gemini 3.1 Flash Lite Preview"
+      },
+      {
+        "id": "gemini-2.5-pro",
+        "name": "Gemini 2.5 Pro"
+      },
+      {
+        "id": "gemini-2.5-flash",
+        "name": "Gemini 2.5 Flash"
+      },
+      {
+        "id": "gemini-2.5-flash-lite",
+        "name": "Gemini 2.5 Flash Lite"
+      }
+    ],
+    "defaultModel": "gemini-3.1-pro-preview"
+  },
+  {
+    "order": 28,
+    "id": "gemini-web",
+    "alias": "gweb",
+    "aliases": [
+      "gweb",
+      "geminiweb"
+    ],
+    "name": "Gemini Web (Subscription)",
+    "color": "#4285F4",
+    "textIcon": "GW",
+    "iconFile": "gemini.png",
+    "category": "webCookie",
+    "priority": 210,
+    "flowType": "web_cookie",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "cookie"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "proprietary_web",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {},
+    "usageConfig": {},
+    "oauth": {
+      "loginUrl": "https://gemini.google.com"
+    },
+    "models": [
+      {
+        "id": "4-argon-low",
+        "name": "Gemini 4 Argon (web · Low)"
+      },
+      {
+        "id": "4-argon-medium",
+        "name": "Gemini 4 Argon (web · Medium)"
+      },
+      {
+        "id": "4-argon-high",
+        "name": "Gemini 4 Argon (web · High)"
+      },
+      {
+        "id": "4-argon",
+        "name": "Gemini 4 Argon (web)"
+      },
+      {
+        "id": "3.8-flash-low",
+        "name": "Gemini 3.8 Flash (web · Low)"
+      },
+      {
+        "id": "3.8-flash-medium",
+        "name": "Gemini 3.8 Flash (web · Medium)"
+      },
+      {
+        "id": "3.8-flash-high",
+        "name": "Gemini 3.8 Flash (web · High)"
+      },
+      {
+        "id": "3.8-flash",
+        "name": "Gemini 3.8 Flash (web)"
+      },
+      {
+        "id": "3.5-flash-lite-low",
+        "name": "Gemini 3.5 Flash-Lite (web · Low)"
+      },
+      {
+        "id": "3.5-flash-lite-medium",
+        "name": "Gemini 3.5 Flash-Lite (web · Medium)"
+      },
+      {
+        "id": "3.5-flash-lite-high",
+        "name": "Gemini 3.5 Flash-Lite (web · High)"
+      },
+      {
+        "id": "3.5-flash-lite",
+        "name": "Gemini 3.5 Flash-Lite (web)"
+      },
+      {
+        "id": "3.1-pro-low",
+        "name": "Gemini 3.1 Pro (web · Low)"
+      },
+      {
+        "id": "3.1-pro-medium",
+        "name": "Gemini 3.1 Pro (web · Medium)"
+      },
+      {
+        "id": "3.1-pro-high",
+        "name": "Gemini 3.1 Pro (web · High)"
+      },
+      {
+        "id": "3.1-pro",
+        "name": "Gemini 3.1 Pro (web)"
+      },
+      {
+        "id": "gemini-web-image",
+        "name": "Gemini Web Image (Imagen / Nano Banana)"
+      },
+      {
+        "id": "gemini-web-video",
+        "name": "Gemini Web Video (Veo)"
+      }
+    ],
+    "defaultModel": "4-argon-low"
+  },
+  {
+    "order": 29,
+    "id": "kimchi",
+    "alias": "kimchi",
+    "aliases": [],
+    "name": "Kimchi",
+    "color": "#FF521D",
+    "textIcon": "KC",
+    "iconFile": "kimchi.png",
+    "category": "freeTier",
+    "priority": 95,
+    "flowType": "browser_token",
+    "fixedPort": null,
+    "callbackPath": "/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": false,
+    "executionMode": "openai_chat",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://llm.kimchi.dev/openai/v1/chat/completions",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "User-Agent": "kimchi/0.1.50"
+    },
+    "usageConfig": {},
+    "oauth": {
+      "webAppUrl": "https://app.kimchi.dev",
+      "validationUrl": "https://api.cast.ai/v1/llm/openai/supported-providers",
+      "userInfoUrl": "https://app.kimchi.dev/api/v1/me",
+      "modelsUrl": "https://llm.kimchi.dev/v1/models/metadata?include_in_cli=true"
+    },
+    "models": [
+      {
+        "id": "minimax-m3",
+        "name": "MiniMax-M3"
+      },
+      {
+        "id": "kimi-k2.7",
+        "name": "Kimi-K2.7"
+      },
+      {
+        "id": "kimi-k2.6",
+        "name": "Kimi-K2.6"
+      },
+      {
+        "id": "kimi-k2.5",
+        "name": "Kimi-K2.5"
+      },
+      {
+        "id": "nemotron-3-ultra-fp4",
+        "name": "Nemotron 3 Ultra FP4"
+      },
+      {
+        "id": "minimax-m2.7",
+        "name": "MiniMax-M2.7"
+      },
+      {
+        "id": "claude-opus-4-6",
+        "name": "Claude Opus 4.6"
+      },
+      {
+        "id": "claude-sonnet-4-6",
+        "name": "Claude Sonnet 4.6"
+      }
+    ],
+    "defaultModel": "minimax-m3"
+  },
+  {
+    "order": 30,
+    "id": "kiro",
+    "alias": "kr",
+    "aliases": [],
+    "name": "Kiro AI",
+    "color": "#FF6B35",
+    "textIcon": "KI",
+    "iconFile": "kiro.png",
+    "category": "free",
+    "priority": 10,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "proprietary_kiro",
+    "apiFormat": "openai_chat",
+    "baseUrl": "https://runtime.us-east-1.kiro.dev/generateAssistantResponse",
+    "urlSuffix": null,
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Content-Type": "application/json",
+      "Accept": "application/vnd.amazon.eventstream",
+      "User-Agent": "aws-sdk-js/1.0.0 ua/2.1 os/windows#10.0.26200 lang/js md/nodejs#22.21.1 api/codewhispererstreaming#1.0.0 m/E KiroIDE-1.4.154",
+      "X-Amz-User-Agent": "aws-sdk-js/1.0.0 KiroIDE-1.4.154"
+    },
+    "usageConfig": {
+      "cwHost": "https://codewhisperer.us-east-1.amazonaws.com",
+      "qHost": "https://q.us-east-1.amazonaws.com",
+      "limitsPath": "/getUsageLimits"
+    },
+    "oauth": {
+      "ssoOidcEndpoint": "https://oidc.us-east-1.amazonaws.com",
+      "registerClientUrl": "https://oidc.us-east-1.amazonaws.com/client/register",
+      "deviceAuthUrl": "https://oidc.us-east-1.amazonaws.com/device_authorization",
+      "tokenUrl": "https://oidc.us-east-1.amazonaws.com/token",
+      "startUrl": "https://view.awsapps.com/start",
+      "clientName": "kiro-oauth-client",
+      "clientType": "public",
+      "scopes": [
+        "codewhisperer:completions",
+        "codewhisperer:analysis",
+        "codewhisperer:conversations"
+      ],
+      "grantTypes": [
+        "urn:ietf:params:oauth:grant-type:device_code",
+        "refresh_token"
+      ],
+      "issuerUrl": "https://identitycenter.amazonaws.com/ssoins-722374e8c3c8e6c6",
+      "socialAuthEndpoint": "https://prod.us-east-1.auth.desktop.kiro.dev",
+      "socialLoginUrl": "https://prod.us-east-1.auth.desktop.kiro.dev/login",
+      "socialTokenUrl": "https://prod.us-east-1.auth.desktop.kiro.dev/oauth/token",
+      "socialRefreshUrl": "https://prod.us-east-1.auth.desktop.kiro.dev/refreshToken",
+      "authMethods": [
+        "builder-id",
+        "idc",
+        "google",
+        "github",
+        "import"
+      ]
+    },
+    "models": [
+      {
+        "id": "claude-opus-5.5",
+        "name": "Claude Opus 5.5"
+      },
+      {
+        "id": "claude-opus-5.5-thinking",
+        "name": "Claude Opus 5.5 (Thinking)"
+      },
+      {
+        "id": "claude-opus-5.5-agentic",
+        "name": "Claude Opus 5.5 (Agentic)"
+      },
+      {
+        "id": "claude-opus-5.5-thinking-agentic",
+        "name": "Claude Opus 5.5 (Thinking + Agentic)"
+      },
+      {
+        "id": "claude-opus-5",
+        "name": "Claude Opus 5"
+      },
+      {
+        "id": "claude-opus-5-thinking",
+        "name": "Claude Opus 5 (Thinking)"
+      },
+      {
+        "id": "claude-opus-5-agentic",
+        "name": "Claude Opus 5 (Agentic)"
+      },
+      {
+        "id": "claude-opus-5-thinking-agentic",
+        "name": "Claude Opus 5 (Thinking + Agentic)"
+      },
+      {
+        "id": "claude-opus-4.8",
+        "name": "Claude Opus 4.8"
+      },
+      {
+        "id": "claude-opus-4.8-thinking",
+        "name": "Claude Opus 4.8 (Thinking)"
+      },
+      {
+        "id": "claude-opus-4.8-agentic",
+        "name": "Claude Opus 4.8 (Agentic)"
+      },
+      {
+        "id": "claude-opus-4.8-thinking-agentic",
+        "name": "Claude Opus 4.8 (Thinking + Agentic)"
+      },
+      {
+        "id": "claude-opus-4.7",
+        "name": "Claude Opus 4.7"
+      },
+      {
+        "id": "claude-opus-4.7-thinking",
+        "name": "Claude Opus 4.7 (Thinking)"
+      },
+      {
+        "id": "claude-opus-4.7-agentic",
+        "name": "Claude Opus 4.7 (Agentic)"
+      },
+      {
+        "id": "claude-opus-4.7-thinking-agentic",
+        "name": "Claude Opus 4.7 (Thinking + Agentic)"
+      },
+      {
+        "id": "claude-opus-4.5",
+        "name": "Claude Opus 4.5"
+      },
+      {
+        "id": "claude-opus-4.5-thinking",
+        "name": "Claude Opus 4.5 (Thinking)"
+      },
+      {
+        "id": "claude-opus-4.5-agentic",
+        "name": "Claude Opus 4.5 (Agentic)"
+      },
+      {
+        "id": "claude-opus-4.5-thinking-agentic",
+        "name": "Claude Opus 4.5 (Thinking + Agentic)"
+      },
+      {
+        "id": "claude-sonnet-5",
+        "name": "Claude Sonnet 5"
+      },
+      {
+        "id": "claude-sonnet-4.5",
+        "name": "Claude Sonnet 4.5"
+      },
+      {
+        "id": "claude-haiku-4.5",
+        "name": "Claude Haiku 4.5"
+      },
+      {
+        "id": "deepseek-3.2",
+        "name": "DeepSeek 3.2"
+      },
+      {
+        "id": "qwen3-coder-next",
+        "name": "Qwen3 Coder Next"
+      },
+      {
+        "id": "glm-5",
+        "name": "GLM 5"
+      },
+      {
+        "id": "MiniMax-M2.5",
+        "name": "MiniMax M2.5"
+      },
+      {
+        "id": "gpt-5.6-sol",
+        "name": "GPT 5.6 Sol"
+      },
+      {
+        "id": "gpt-5.6-terra",
+        "name": "GPT 5.6 Terra"
+      },
+      {
+        "id": "gpt-5.6-luna",
+        "name": "GPT 5.6 Luna"
+      },
+      {
+        "id": "claude-sonnet-5-thinking",
+        "name": "Claude Sonnet 5 (Thinking)"
+      },
+      {
+        "id": "claude-sonnet-4.5-thinking",
+        "name": "Claude Sonnet 4.5 (Thinking)"
+      },
+      {
+        "id": "claude-haiku-4.5-thinking",
+        "name": "Claude Haiku 4.5 (Thinking)"
+      },
+      {
+        "id": "gpt-5.6-sol-thinking",
+        "name": "GPT 5.6 Sol (Thinking)"
+      },
+      {
+        "id": "gpt-5.6-terra-thinking",
+        "name": "GPT 5.6 Terra (Thinking)"
+      },
+      {
+        "id": "gpt-5.6-luna-thinking",
+        "name": "GPT 5.6 Luna (Thinking)"
+      },
+      {
+        "id": "claude-sonnet-5-agentic",
+        "name": "Claude Sonnet 5 (Agentic)"
+      },
+      {
+        "id": "claude-sonnet-4.5-agentic",
+        "name": "Claude Sonnet 4.5 (Agentic)"
+      },
+      {
+        "id": "claude-haiku-4.5-agentic",
+        "name": "Claude Haiku 4.5 (Agentic)"
+      },
+      {
+        "id": "gpt-5.6-sol-agentic",
+        "name": "GPT 5.6 Sol (Agentic)"
+      }
+    ],
+    "defaultModel": "claude-opus-5.5"
+  },
+  {
+    "order": 31,
+    "id": "glm",
+    "alias": "glm",
+    "aliases": [],
+    "name": "Zai GLM Coding",
+    "color": "#2563EB",
+    "textIcon": "GL",
+    "iconFile": "glm.png",
+    "category": "oauth",
+    "priority": 140,
+    "flowType": "device_code",
+    "fixedPort": null,
+    "callbackPath": "/oauth/callback",
+    "authModes": [
+      "oauth",
+      "apikey"
+    ],
+    "hasFree": false,
+    "usageSupported": true,
+    "executionMode": "anthropic_apikey",
+    "apiFormat": "anthropic_messages",
+    "baseUrl": "https://api.z.ai/api/anthropic/v1/messages",
+    "urlSuffix": "?beta=true",
+    "validateUrl": null,
+    "modelsUrl": null,
+    "transportHeaders": {
+      "Anthropic-Version": "2023-06-01",
+      "Anthropic-Beta": "claude-code-20250219,interleaved-thinking-2025-05-14"
+    },
+    "usageConfig": {
+      "url": "https://api.z.ai/api/monitor/usage/quota/limit"
+    },
+    "oauth": {
+      "providerId": "zai",
+      "cliInitUrl": "https://zcode.z.ai/api/v1/oauth/cli/init",
+      "cliPollUrl": "https://zcode.z.ai/api/v1/oauth/cli/poll",
+      "businessLoginUrl": "https://api.z.ai/api/auth/z/login",
+      "apiBaseUrl": "https://api.z.ai",
+      "planApiKeyName": "zcode-api-key"
+    },
+    "models": [
+      {
+        "id": "glm-5.3",
+        "name": "GLM 5.3"
+      },
+      {
+        "id": "glm-5.3-flash",
+        "name": "GLM 5.3 Flash (Vision)"
+      },
+      {
+        "id": "glm-5.2",
+        "name": "GLM 5.2"
+      },
+      {
+        "id": "glm-5.1",
+        "name": "GLM 5.1"
+      },
+      {
+        "id": "glm-5-turbo",
+        "name": "GLM 5 Turbo"
+      },
+      {
+        "id": "glm-5",
+        "name": "GLM 5"
+      },
+      {
+        "id": "glm-4.7",
+        "name": "GLM 4.7"
+      },
+      {
+        "id": "glm-4.6v",
+        "name": "GLM 4.6V (Vision)"
+      }
+    ],
+    "defaultModel": "glm-5.3"
+  }
+]

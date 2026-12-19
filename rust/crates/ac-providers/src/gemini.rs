@@ -138,9 +138,26 @@ pub async fn stream_gemini(
     tx: mpsc::Sender<Result<ProviderStreamItem, ProviderError>>,
     cancel: CancellationToken,
 ) -> Result<(), ProviderError> {
-    let url = build_endpoint_url(ZCodeApiType::GoogleGenerativeAi, &req.base_url, &req.model);
+    let is_cloudcode = req
+        .base_url
+        .to_ascii_lowercase()
+        .contains("cloudcode-pa.googleapis.com");
+    let is_oauth = matches!(req.auth, crate::AuthStrategy::OAuthPkce { .. }) || is_cloudcode;
+
+    let url = if is_cloudcode {
+        let trimmed = req.base_url.trim().trim_end_matches('/');
+        if trimmed.contains(":streamGenerateContent") {
+            trimmed.to_string()
+        } else if trimmed.ends_with("/v1internal") {
+            format!("{trimmed}:streamGenerateContent?alt=sse")
+        } else {
+            format!("{trimmed}/v1internal:streamGenerateContent?alt=sse")
+        }
+    } else {
+        build_endpoint_url(ZCodeApiType::GoogleGenerativeAi, &req.base_url, &req.model)
+    };
     let request_id = Uuid::now_v7().to_string();
-    let headers = build_request_headers(
+    let mut headers = build_request_headers(
         ZCodeApiType::GoogleGenerativeAi,
         &req.base_url,
         api_key,
@@ -149,7 +166,33 @@ pub async fn stream_gemini(
         &req.extra_headers,
     );
 
-    let body = build_gemini_payload(req);
+    let gcp_project = headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("x-ac-gcp-project-id"))
+        .map(|(_, v)| v.clone())
+        .unwrap_or_default();
+    headers.retain(|k, _| !k.eq_ignore_ascii_case("x-ac-gcp-project-id"));
+
+    if is_oauth {
+        headers.retain(|k, _| !k.eq_ignore_ascii_case("x-goog-api-key"));
+        let has_auth = headers
+            .keys()
+            .any(|k| k.eq_ignore_ascii_case("authorization"));
+        if !has_auth && !api_key.is_empty() {
+            headers.insert("authorization".to_string(), format!("Bearer {api_key}"));
+        }
+    }
+
+    let inner_body = build_gemini_payload(req);
+    let body = if is_cloudcode {
+        json!({
+            "project": gcp_project,
+            "model": req.model,
+            "request": inner_body
+        })
+    } else {
+        inner_body
+    };
 
     let mut builder = client.post(&url);
     for (k, v) in &headers {
@@ -183,8 +226,12 @@ pub async fn stream_gemini(
         let Ok(val) = serde_json::from_str::<Value>(ev.data.trim()) else {
             continue;
         };
+        let root = val.get("response").unwrap_or(&val);
 
-        if let Some(parts) = val.pointer("/candidates/0/content/parts").and_then(Value::as_array) {
+        if let Some(parts) = root
+            .pointer("/candidates/0/content/parts")
+            .and_then(Value::as_array)
+        {
             for part in parts {
                 if let Some(t) = part.get("text").and_then(Value::as_str) {
                     if part.get("thought").and_then(Value::as_bool) == Some(true) {
@@ -216,7 +263,7 @@ pub async fn stream_gemini(
             }
         }
 
-        if let Some(u) = val.get("usageMetadata") {
+        if let Some(u) = root.get("usageMetadata") {
             let inp = u
                 .get("promptTokenCount")
                 .and_then(Value::as_u64)

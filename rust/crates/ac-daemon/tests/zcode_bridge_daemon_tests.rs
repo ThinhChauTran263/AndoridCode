@@ -3875,6 +3875,63 @@ async fn save_personal_model_draft_persists_all_settings_and_smart_config_flag()
         json!(64000)
     );
 
+    // Renaming a built-in/preset Model ID updates it in-place without duplicating the old ID.
+    let renamed_view = client
+        .call(
+            channel_names::PROVIDER_SETTINGS,
+            "savePersonalModelDraft",
+            vec![json!({
+                "providerId": pid,
+                "originalModelId": "GLM-5.4",
+                "nextModelId": "  GLM-5.4-custom  ",
+                "useRecommendedConfig": true,
+                "personalConfig": {},
+            })],
+        )
+        .await?;
+    let renamed_models = renamed_view["providers"]
+        .as_array()
+        .and_then(|arr| arr.iter().find(|p| p["providerId"] == json!(pid)))
+        .and_then(|p| p["models"].as_array())
+        .ok_or_else(|| anyhow!("provider models missing after rename"))?;
+    assert!(
+        renamed_models
+            .iter()
+            .any(|m| m["modelId"] == json!("GLM-5.4-custom")),
+        "renamed model ID must be persisted trimmed"
+    );
+    assert!(
+        !renamed_models
+            .iter()
+            .any(|m| m["modelId"] == json!("GLM-5.4")),
+        "old built-in model ID must not remain duplicated after rename"
+    );
+
+    // Renaming to an existing model ID must be rejected instead of creating a duplicate entry.
+    if let Some(other_id) = renamed_models
+        .iter()
+        .find_map(|m| m["modelId"].as_str().filter(|id| *id != "GLM-5.4-custom"))
+        .map(str::to_string)
+    {
+        let dup_res = client
+            .call(
+                channel_names::PROVIDER_SETTINGS,
+                "savePersonalModelDraft",
+                vec![json!({
+                    "providerId": pid,
+                    "originalModelId": "GLM-5.4-custom",
+                    "nextModelId": other_id,
+                    "useRecommendedConfig": true,
+                    "personalConfig": {},
+                })],
+            )
+            .await;
+        assert!(
+            dup_res.is_err(),
+            "duplicate target modelId must be rejected"
+        );
+    }
+
     bridge.stop();
     Ok(())
 }

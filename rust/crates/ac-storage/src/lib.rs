@@ -2,6 +2,7 @@ pub mod bots_ext_repo;
 pub mod bots_repo;
 pub mod bots_surpass_repo;
 pub mod migrations;
+pub mod model_oauth_repo;
 pub mod repo;
 
 pub use bots_ext_repo::{
@@ -19,6 +20,7 @@ pub use bots_surpass_repo::{
     BotPeerMessageRecord, BotScheduleSurpassMeta, BotSkillRecord, BotSurpassMeta,
     BotVaultItemRecord, UserSharedMemoryRecord,
 };
+pub use model_oauth_repo::{ModelOAuthConnectionRecord, ModelOAuthQuotaCacheRecord};
 pub use repo::{
     ApprovalRecord, AutomationRecord, AutomationRunRecord, CheckpointRecord,
     ConnectorConfigRecord, EconomizerLedgerRecord, EconomizerLedgerSummary, McpServerRecord,

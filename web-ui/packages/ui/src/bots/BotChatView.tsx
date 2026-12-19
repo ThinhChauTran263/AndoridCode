@@ -110,6 +110,12 @@ import {
   stripStructuredCardBlocks,
   type BotStepTraceItem,
 } from "./BotInteractiveForms.js";
+import {
+  openBotLink,
+  resolveBotLinkStyle,
+  tokenizeTextWithUrls,
+  type BotLinkPresentationOptions,
+} from "./botLinkUtils.js";
 import { BotWorkspacePicker } from "./BotWorkspacePicker.js";
 import {
   botsApi,
@@ -121,6 +127,7 @@ import {
   type BotMessage,
   type BotMessageAttachment,
   type BotSharedTemplate,
+  type BotSummary,
   type TemplateExportResponse,
 } from "./botsRpc.js";
 import { BotComposerModelEffortTrigger } from "./BotModelEffortPicker.js";
@@ -141,12 +148,14 @@ import {
   SmartEntityActionChips,
 } from "./BotRichCards.js";
 import {
+  clearLiveVoiceTelemetry,
   deriveVoiceCallLabel,
   findVoicePersona,
   formatCallDurationPadded,
   listenForSpeech,
   loadBotVoiceHistory,
   loadBotVoicePrefs,
+  publishLiveVoiceTelemetry,
   saveBotVoiceHistory,
   saveBotVoicePrefs,
   speakBotText,
@@ -157,6 +166,7 @@ import {
   type VoiceCallTurn,
 } from "./botVoiceEngine.js";
 import {
+  BotOtherVoiceCallPill,
   BotVoiceFullScreenSheet,
   BotVoiceTopPill,
   VoiceCallRecordSheet,
@@ -226,23 +236,56 @@ function isExplicitStopAndSwitchCommand(raw: string): boolean {
   );
 }
 
+function normalizeReactionEmoji(emoji: string): string {
+  return emoji.trim().replace(/\uFE0F/g, "");
+}
+
 function mapEmojiToBotEmotion(emoji: string): BotExpressionState {
-  const e = emoji.trim();
+  const e = normalizeReactionEmoji(emoji);
   if (["😡", "😤", "🤬", "😠"].includes(e)) return "angry";
-  if (["❓", "❔", "⁉️", "⁉", "?", "🤔", "😕", "😵", "😵‍💫"].includes(e)) return "confused";
+  if (["❓", "❔", "⁉", "?", "🤔", "😕", "😵", "😵‍💫"].includes(e)) return "confused";
   if (["🤨", "🧐"].includes(e)) return "curious";
   if (["🎉", "🎊", "🥳"].includes(e)) return "celebrate";
   if (["🔥", "🚀", "⚡", "🤩", "✨"].includes(e)) return "excited";
   if (["👍", "💯", "✅", "👏", "👌"].includes(e)) return "approving";
-  if (["❤️", "❤", "🥰", "😍", "💕", "💖", "💗", "🧡", "💛", "💚", "💙", "💜"].includes(e)) return "happy";
+  if (["❤", "🥰", "😍", "💕", "💖", "💗", "🧡", "💛", "💚", "💙", "💜"].includes(e)) return "happy";
   if (["😂", "🤣", "😆", "😹"].includes(e)) return "laughing";
   if (["😮", "🤯", "😱", "😲", "😳"].includes(e)) return "surprised";
   if (["😢", "😭", "😔", "😞", "👎", "💔", "😟"].includes(e)) return "sad";
   if (["😴", "🥱", "😪"].includes(e)) return "drowsy";
-  if (["👀", "🕵️", "🫣"].includes(e)) return "suspicious";
+  if (["👀", "🕵", "🫣"].includes(e)) return "suspicious";
   if (["🙏", "🏆", "💪", "🫡"].includes(e)) return "proud";
   if (["😎", "😜", "😏", "🤪", "🥳"].includes(e)) return "playful";
   return "happy";
+}
+
+function renderClickableLink(
+  key: string | number,
+  href: string,
+  label: string,
+  linkOptions?: BotLinkPresentationOptions,
+): ReactNode {
+  const { className, style } = resolveBotLinkStyle(linkOptions, true);
+  return (
+    <a
+      key={key}
+      href={href}
+      rel="noopener noreferrer"
+      data-testid="bots-chat-inline-link"
+      style={style}
+      className={`cursor-pointer break-all ${className}`}
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (linkOptions?.onBeforeOpen && !linkOptions.onBeforeOpen()) return;
+        openBotLink(href);
+      }}
+    >
+      {label}
+    </a>
+  );
 }
 
 function renderInlineSpans(
@@ -251,8 +294,47 @@ function renderInlineSpans(
   streamReveal = false,
   wordOffset = { current: 0 },
   mentionMembers?: MentionableBotInfo[],
+  linkOptions?: BotLinkPresentationOptions,
 ): ReactNode {
-  const parts = text.split(/(\[\[app:[^|\]]+\|[^\]]+\]\]|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
+  const parts = text.split(
+    /(\[\[app:[^|\]]+\|[^\]]+\]\]|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g,
+  );
+  const renderPlainSegment = (segment: string, keyPrefix: string | number): ReactNode => {
+    if (!segment) return null;
+    if (highlight && highlight.trim()) {
+      const q = highlight.trim();
+      const lower = segment.toLowerCase();
+      const qLower = q.toLowerCase();
+      const at = lower.indexOf(qLower);
+      if (at !== -1) {
+        return (
+          <span key={keyPrefix}>
+            {segment.slice(0, at)}
+            <mark className="rounded bg-amber-400/40 px-0.5 text-foreground">
+              {segment.slice(at, at + q.length)}
+            </mark>
+            {segment.slice(at + q.length)}
+          </span>
+        );
+      }
+    }
+    if (mentionMembers && mentionMembers.length > 0 && segment.includes("@")) {
+      return (
+        <span key={keyPrefix}>
+          {renderTextWithBotMentions(
+            segment,
+            mentionMembers,
+            linkOptions?.surface === "on-bubble-dark" || linkOptions?.surface === "on-bubble-light",
+          )}
+        </span>
+      );
+    }
+    if (streamReveal && segment.trim()) {
+      return <StreamingWordReveal key={keyPrefix} text={segment} wordOffset={wordOffset} />;
+    }
+    return <span key={keyPrefix}>{segment}</span>;
+  };
+
   return parts.map((part, idx) => {
     if (part.startsWith("[[app:") && part.endsWith("]]")) {
       const inner = part.slice(6, -2);
@@ -272,17 +354,52 @@ function renderInlineSpans(
         }
       }
     }
+    if (part.startsWith("[") && part.includes("](") && part.endsWith(")")) {
+      const mdMatch = /^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/.exec(part);
+      if (mdMatch && mdMatch[1] && mdMatch[2]) {
+        if (streamReveal) wordOffset.current += 1;
+        return renderClickableLink(idx, mdMatch[2], mdMatch[1], linkOptions);
+      }
+    }
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-foreground">
-          {renderInlineSpans(part.slice(2, -2), highlight, streamReveal, wordOffset, mentionMembers)}
+        <strong
+          key={idx}
+          className={
+            linkOptions?.surface === "on-bubble-dark" || linkOptions?.surface === "on-bubble-light"
+              ? "font-semibold"
+              : "font-semibold text-foreground"
+          }
+        >
+          {renderInlineSpans(
+            part.slice(2, -2),
+            highlight,
+            streamReveal,
+            wordOffset,
+            mentionMembers,
+            linkOptions,
+          )}
         </strong>
       );
     }
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
       return (
-        <em key={idx} className="italic text-foreground/95">
-          {renderInlineSpans(part.slice(1, -1), highlight, streamReveal, wordOffset, mentionMembers)}
+        <em
+          key={idx}
+          className={
+            linkOptions?.surface === "on-bubble-dark" || linkOptions?.surface === "on-bubble-light"
+              ? "italic"
+              : "italic text-foreground/95"
+          }
+        >
+          {renderInlineSpans(
+            part.slice(1, -1),
+            highlight,
+            streamReveal,
+            wordOffset,
+            mentionMembers,
+            linkOptions,
+          )}
         </em>
       );
     }
@@ -301,36 +418,21 @@ function renderInlineSpans(
         </code>
       );
     }
-    if (highlight && highlight.trim()) {
-      const q = highlight.trim();
-      const lower = part.toLowerCase();
-      const qLower = q.toLowerCase();
-      const at = lower.indexOf(qLower);
-      if (at !== -1) {
-        return (
-          <span key={idx}>
-            {part.slice(0, at)}
-            <mark className="rounded bg-amber-400/40 px-0.5 text-foreground">
-              {part.slice(at, at + q.length)}
-            </mark>
-            {part.slice(at + q.length)}
-          </span>
-        );
-      }
-    }
-    if (mentionMembers && mentionMembers.length > 0 && part.includes("@")) {
-      return <span key={idx}>{renderTextWithBotMentions(part, mentionMembers, false)}</span>;
-    }
-    if (streamReveal && part.trim()) {
+    const urlTokens = tokenizeTextWithUrls(part);
+    if (urlTokens.some((t) => t.kind === "url")) {
       return (
-        <StreamingWordReveal
-          key={idx}
-          text={part}
-          wordOffset={wordOffset}
-        />
+        <span key={idx}>
+          {urlTokens.map((tok, tIdx) => {
+            if (tok.kind === "url") {
+              if (streamReveal) wordOffset.current += 1;
+              return renderClickableLink(`${idx}-u-${tIdx}`, tok.text, tok.text, linkOptions);
+            }
+            return renderPlainSegment(tok.text, `${idx}-t-${tIdx}`);
+          })}
+        </span>
       );
     }
-    return <span key={idx}>{part}</span>;
+    return renderPlainSegment(part, idx);
   });
 }
 
@@ -426,13 +528,24 @@ function LiveStreamingPartialReply({ text }: { text: string }) {
   );
 }
 
+export function renderBotInlineText(
+  text: string,
+  highlight?: string,
+  streamReveal = false,
+  mentionMembers?: MentionableBotInfo[],
+  linkOptions?: BotLinkPresentationOptions,
+) {
+  return renderInlineSpans(text, highlight, streamReveal, { current: 0 }, mentionMembers, linkOptions);
+}
+
 export function renderBotFormattedText(
   text: string,
   highlight?: string,
   streamReveal = false,
   mentionMembers?: MentionableBotInfo[],
+  linkOptions?: BotLinkPresentationOptions,
 ) {
-  return renderFormattedText(text, highlight, streamReveal, mentionMembers);
+  return renderFormattedText(text, highlight, streamReveal, mentionMembers, linkOptions);
 }
 
 function renderFormattedText(
@@ -440,6 +553,7 @@ function renderFormattedText(
   highlight?: string,
   streamReveal = false,
   mentionMembers?: MentionableBotInfo[],
+  linkOptions?: BotLinkPresentationOptions,
 ) {
   const body = stripAllInteractiveBlocks(text);
   if (!body) return [];
@@ -504,7 +618,7 @@ function renderFormattedText(
                 <tr className="border-b border-border/70 bg-surface/70">
                   {(rows[0] ?? []).map((h, hi) => (
                     <th key={hi} className="px-2.5 py-1.5 font-semibold text-foreground">
-                      {renderInlineSpans(h, highlight, false, wordOffset, mentionMembers)}
+                      {renderInlineSpans(h, highlight, false, wordOffset, mentionMembers, linkOptions)}
                     </th>
                   ))}
                 </tr>
@@ -514,7 +628,7 @@ function renderFormattedText(
                   <tr key={ri} className="border-b border-border/40 last:border-b-0">
                     {r.map((cell, ci) => (
                       <td key={ci} className="px-2.5 py-1.5 text-foreground-subtle">
-                        {renderInlineSpans(cell, highlight, false, wordOffset, mentionMembers)}
+                        {renderInlineSpans(cell, highlight, false, wordOffset, mentionMembers, linkOptions)}
                       </td>
                     ))}
                   </tr>
@@ -534,7 +648,7 @@ function renderFormattedText(
         <div key={`li-${i}`} className="flex items-start gap-2 pl-1">
           <span className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground-subtle" />
           <div className="min-w-0 flex-1 break-words">
-            {renderInlineSpans(cleanLine, highlight, useWordReveal, wordOffset, mentionMembers)}
+            {renderInlineSpans(cleanLine, highlight, useWordReveal, wordOffset, mentionMembers, linkOptions)}
           </div>
         </div>,
       );
@@ -543,7 +657,7 @@ function renderFormattedText(
     } else if (line.trim().startsWith("### ")) {
       blocks.push(
         <div key={`h3-${i}`} className="pt-1 text-sm font-semibold text-foreground break-words">
-          {renderInlineSpans(line.trim().slice(4), highlight, useWordReveal, wordOffset, mentionMembers)}
+          {renderInlineSpans(line.trim().slice(4), highlight, useWordReveal, wordOffset, mentionMembers, linkOptions)}
         </div>,
       );
     } else if (line.trimStart().startsWith("> ")) {
@@ -552,13 +666,13 @@ function renderFormattedText(
           key={`bq-${i}`}
           className="border-l-2 border-border pl-2.5 text-[13px] text-foreground-subtle break-words"
         >
-          {renderInlineSpans(line.trimStart().slice(2), highlight, useWordReveal, wordOffset, mentionMembers)}
+          {renderInlineSpans(line.trimStart().slice(2), highlight, useWordReveal, wordOffset, mentionMembers, linkOptions)}
         </div>,
       );
     } else {
       blocks.push(
         <p key={`p-${i}`} className="break-words">
-          {renderInlineSpans(line, highlight, useWordReveal, wordOffset, mentionMembers)}
+          {renderInlineSpans(line, highlight, useWordReveal, wordOffset, mentionMembers, linkOptions)}
         </p>,
       );
     }
@@ -578,6 +692,9 @@ export function BotChatView({
   initialDraft,
   onInitialDraftConsumed,
   activeVoiceCallStartedAt,
+  otherActiveVoiceCall,
+  isBackgroundVoiceHost = false,
+  onReturnToVoiceCall,
   onVoiceCallStateChange,
   onSendStarted,
 }: {
@@ -590,6 +707,13 @@ export function BotChatView({
   initialDraft?: string | null;
   onInitialDraftConsumed?: () => void;
   activeVoiceCallStartedAt?: number | null;
+  otherActiveVoiceCall?: {
+    bot: BotSummary;
+    startedAtMs: number;
+    elapsedSecs: number;
+  } | null;
+  isBackgroundVoiceHost?: boolean;
+  onReturnToVoiceCall?: () => void;
   onVoiceCallStateChange?: (botId: string, startedAtMs: number | null) => void;
   onSendStarted?: (botId: string) => void;
 }) {
@@ -612,6 +736,15 @@ export function BotChatView({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const composerMirrorInnerRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const target = composerInputRef.current;
+    const mirror = composerMirrorInnerRef.current;
+    if (target && mirror) {
+      mirror.style.transform = `translateX(${-target.scrollLeft}px)`;
+    }
+  }, [input]);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressOriginRef = useRef<{ x: number; y: number } | null>(null);
   const longPressFiredRef = useRef(false);
@@ -645,6 +778,8 @@ export function BotChatView({
     Record<string, "approved" | "always_allowed" | "denied">
   >({});
   const [listeningVoice, setListeningVoice] = useState(false);
+  const listeningVoiceRef = useRef(false);
+  listeningVoiceRef.current = listeningVoice;
   const [showMentions, setShowMentions] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -769,18 +904,82 @@ export function BotChatView({
     return () => window.clearInterval(id);
   }, [voiceCallActive, voiceCallStartedAt]);
 
+  // Publish live voice amplitude/phase so Bots Home green badges animate in real time
+  // without re-rendering unrelated rows.
   useEffect(() => {
-    return () => {
-      // Stop local STT listener when unmounting chat view (if user backed out to Bots Home,
-      // the green call pill remains visible so they can jump right back into the call)
+    if (voiceCallActive) {
+      publishLiveVoiceTelemetry({
+        botId: bot.id,
+        phase: voicePhase,
+        micLevel,
+        muted: voiceMuted,
+      });
+    } else {
+      clearLiveVoiceTelemetry(bot.id);
+    }
+  }, [bot.id, voiceCallActive, voicePhase, micLevel, voiceMuted]);
+
+  // If the user starts a voice call on another Bot (so parent clears our `activeVoiceCallStartedAt`),
+  // close this Bot's local call state and save its history WITHOUT stopping the new Bot's mic/TTS.
+  useEffect(() => {
+    if (
+      activeVoiceCallStartedAt === null &&
+      voiceCallActiveRef.current &&
+      !voiceEndingRef.current
+    ) {
       voiceLoopIdRef.current += 1;
       if (voiceTransitionTimerRef.current !== null) {
         window.clearTimeout(voiceTransitionTimerRef.current);
         voiceTransitionTimerRef.current = null;
       }
-      stopBotListening();
+      const endedAt = Date.now();
+      const startedAt = voiceCallStartedAt ?? endedAt;
+      const durationSecs = Math.max(1, Math.floor((endedAt - startedAt) / 1000));
+      const turnsSnapshot = [...liveVoiceTurnsRef.current];
+      const record: VoiceCallRecord = {
+        id: `call_${endedAt}_${Math.random().toString(36).slice(2, 6)}`,
+        botId: bot.id,
+        label: deriveVoiceCallLabel(turnsSnapshot),
+        durationSecs,
+        startedAtMs: startedAt,
+        endedAtMs: endedAt,
+        turns: turnsSnapshot,
+        rating: null,
+      };
+      setVoiceHistory((prev) => {
+        const next = [...prev, record];
+        saveBotVoiceHistory(bot.id, next);
+        return next;
+      });
+      voiceCallActiveRef.current = false;
+      setVoiceCallActive(false);
+      setVoiceCallStartedAt(null);
+      setVoiceFullScreenMode(null);
+      setVoicePhase("idle");
+      setMicLevel(0);
+      setPartialTranscript("");
+      clearLiveVoiceTelemetry(bot.id);
+      setBotEmotion(bot.id, "idle", { activeVoice: false });
+    }
+  }, [activeVoiceCallStartedAt, bot.id, voiceCallStartedAt]);
+
+  useEffect(() => {
+    return () => {
+      // Only stop the shared STT listener if THIS mounted chat actually owns it (so backing out
+      // of Bot B never kills Bot A's live background voice call).
+      voiceLoopIdRef.current += 1;
+      if (voiceTransitionTimerRef.current !== null) {
+        window.clearTimeout(voiceTransitionTimerRef.current);
+        voiceTransitionTimerRef.current = null;
+      }
+      if (voiceCallActiveRef.current || listeningVoiceRef.current) {
+        stopBotListening();
+      }
+      if (voiceCallActiveRef.current) {
+        clearLiveVoiceTelemetry(bot.id);
+      }
     };
-  }, []);
+  }, [bot.id]);
 
   // In-chat Bottom Search ("Search in chat" — Image 4)
   const [searchOpen, setSearchOpen] = useState(false);
@@ -897,16 +1096,20 @@ export function BotChatView({
     [appearance.accentMode, bot.avatarColor],
   );
 
-  const showToast = useCallback((msg: string) => {
-    setToastMsg(msg);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = window.setTimeout(() => {
-      setToastMsg(null);
-      toastTimerRef.current = null;
-    }, 2000);
-  }, []);
+  const showToast = useCallback(
+    (msg: string) => {
+      if (isBackgroundVoiceHost) return;
+      setToastMsg(msg);
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      toastTimerRef.current = window.setTimeout(() => {
+        setToastMsg(null);
+        toastTimerRef.current = null;
+      }, 2000);
+    },
+    [isBackgroundVoiceHost],
+  );
 
   const clearLongPress = useCallback(() => {
     if (longPressTimerRef.current !== null) {
@@ -992,15 +1195,16 @@ export function BotChatView({
         setBotEmotion(bot.id, mapEmojiToBotEmotion(cleanEmoji), { activeVoice: false });
       }
 
-      const isInquisitive = ["❓", "❔", "⁉️", "⁉", "?", "🤔", "🤨", "😕", "😵", "😵‍💫", "👎", "😡", "😤", "😢", "😟"].includes(
-        cleanEmoji,
+      const isInquisitive = ["❓", "❔", "⁉", "?", "🤔", "🤨", "😕", "😵", "😵‍💫", "👎", "😡", "😤", "😢", "😟"].includes(
+        normalizeReactionEmoji(cleanEmoji),
       );
       const willTriggerFollowup =
         triggerBotFollowup &&
         !alreadyHas &&
         isInquisitive &&
         (msg.role === "assistant" || msg.role === "schedule") &&
-        !bot.paused;
+        !bot.paused &&
+        !sendingRef.current;
 
       if (willTriggerFollowup) {
         setAwaitingReactionCheckin(true);
@@ -1814,9 +2018,10 @@ export function BotChatView({
         showToast("Code intercepted locally — never sent to chat or AI");
         return;
       }
-      const latestAssistant = [...(next.messages ?? [])]
-        .reverse()
-        .find((msg) => msg.role === "assistant");
+      const isReactionOnly = Boolean(next.reactionOnly && next.reactedEmoji);
+      const latestAssistant = isReactionOnly
+        ? undefined
+        : [...(next.messages ?? [])].reverse().find((msg) => msg.role === "assistant");
       if (latestAssistant) {
         setFreshRevealMsgId(latestAssistant.id);
       }
@@ -1828,12 +2033,29 @@ export function BotChatView({
         executeBotClientActions(next.clientActions, (target) => setViewerFile(target));
       }
       if (voiceCallActiveRef.current) {
-        await speakLatestAssistantReply(next);
+        if (!isReactionOnly) {
+          await speakLatestAssistantReply(next);
+        }
         if (voiceCallActiveRef.current && !voiceMutedRef.current) {
           const loopId = voiceLoopIdRef.current + 1;
           voiceLoopIdRef.current = loopId;
           void runVoiceListenLoop(loopId);
         }
+      } else if (isReactionOnly && next.reactedEmoji) {
+        setBotEmotion(bot.id, mapEmojiToBotEmotion(next.reactedEmoji), {
+          activeVoice: false,
+          statusLabel: `Reacted ${next.reactedEmoji}`,
+        });
+        emitBotTurnFinishedNotice({
+          id: bot.id,
+          botKey: bot.botKey,
+          name: bot.name,
+          avatarShape: bot.avatarShape,
+          avatarColor: bot.avatarColor,
+          avatarImageUrl: bot.avatarImageUrl,
+          preview: `Reacted ${next.reactedEmoji}`,
+          status: "finished",
+        });
       } else {
         setBotEmotion(bot.id, "finished", { activeVoice: false, statusLabel: "Done" });
         emitBotTurnFinishedNotice({
@@ -2204,6 +2426,10 @@ export function BotChatView({
 
   const handleVoiceDictation = async () => {
     if (bot.paused) return;
+    if (otherActiveVoiceCall && !listeningVoice) {
+      showToast(`Voice chat is active with ${otherActiveVoiceCall.bot.name}`);
+      return;
+    }
     if (listeningVoice) {
       stopBotListening();
       setListeningVoice(false);
@@ -2406,14 +2632,14 @@ export function BotChatView({
       data-android-ime-stage="true"
     >
       {/* Floating Glass Top Bar (Grok Bot Mobile layout) */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-3.5 pt-3 pb-2">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
         <motion.button
           type="button"
           whileTap={{ scale: 0.9 }}
           onClick={onBack}
           aria-label="Back to Bots"
           data-testid="bots-chat-back"
-          className="pointer-events-auto flex size-10 items-center justify-center rounded-full border border-border/70 bg-card/90 text-foreground shadow-sm backdrop-blur-md"
+          className="pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/90 text-foreground shadow-sm backdrop-blur-md"
         >
           <ChevronLeft className="size-5" />
         </motion.button>
@@ -2424,7 +2650,9 @@ export function BotChatView({
           whileTap={{ scale: 0.96 }}
           onClick={() => setProfileOverviewOpen(true)}
           data-testid="bots-chat-header-pill"
-          className="pointer-events-auto flex max-w-[64%] items-center gap-2 rounded-full border border-border/70 bg-card/92 py-1.5 pr-3.5 pl-2 shadow-sm backdrop-blur-md"
+          className={`pointer-events-auto flex min-w-0 items-center gap-2 rounded-full border border-border/70 bg-card/92 py-1.5 pr-3.5 pl-2 shadow-sm backdrop-blur-md ${
+            otherActiveVoiceCall && !voiceCallActive ? "max-w-[46%] sm:max-w-[58%]" : "max-w-[64%]"
+          }`}
         >
           <BotMascotAvatar
             botId={bot.id}
@@ -2453,24 +2681,33 @@ export function BotChatView({
           ) : null}
         </motion.button>
 
-        {/* Right Overflow `...` Button with Live Working Indicator Dot */}
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.9 }}
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-label="Bot options"
-          data-testid="bots-chat-overflow-btn"
-          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-border/70 bg-card/90 text-foreground shadow-sm backdrop-blur-md"
-        >
-          <MoreHorizontal className="size-5" />
-          {sending || pendingOffers.length > 0 ? (
-            <span
-              data-testid="bots-chat-header-live-dot"
-              aria-label="Agent active"
-              className="bot-header-live-dot absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-card"
+        {/* Right Other-Bot Voice Call Pill + Overflow `...` Button */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {otherActiveVoiceCall && !voiceCallActive && onReturnToVoiceCall ? (
+            <BotOtherVoiceCallPill
+              bot={otherActiveVoiceCall.bot}
+              elapsedSecs={otherActiveVoiceCall.elapsedSecs}
+              onClick={onReturnToVoiceCall}
             />
           ) : null}
-        </motion.button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.9 }}
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Bot options"
+            data-testid="bots-chat-overflow-btn"
+            className="pointer-events-auto relative flex size-10 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/90 text-foreground shadow-sm backdrop-blur-md"
+          >
+            <MoreHorizontal className="size-5" />
+            {sending || pendingOffers.length > 0 ? (
+              <span
+                data-testid="bots-chat-header-live-dot"
+                aria-label="Agent active"
+                className="bot-header-live-dot absolute top-1.5 right-1.5 size-2 rounded-full bg-foreground ring-2 ring-card"
+              />
+            ) : null}
+          </motion.button>
+        </div>
       </div>
 
       {/* Exact 6-Item Floating Overflow Popover Menu (Image 1) */}
@@ -2796,7 +3033,12 @@ export function BotChatView({
                   </div>
                 ) : null}
                 <div className="bot-msg-rise mx-auto max-w-[85%] rounded-2xl border border-border/60 bg-surface/65 px-3.5 py-2 text-center text-xs text-foreground-subtle">
-                  {renderFormattedText(m.content, searchOpen ? searchQuery : undefined)}
+                  {renderFormattedText(m.content, searchOpen ? searchQuery : undefined, false, undefined, {
+                    surface: "inline",
+                    accentMode: appearance.accentMode,
+                    botColor: bot.avatarColor,
+                    onBeforeOpen: () => !longPressFiredRef.current,
+                  })}
                 </div>
               </div>
             );
@@ -2966,7 +3208,24 @@ export function BotChatView({
                           )}
                         </div>
                       ) : null}
-                      <div>{renderInlineSpans(m.content, searchOpen ? searchQuery : undefined)}</div>
+                      <div>
+                        {renderInlineSpans(
+                          m.content,
+                          searchOpen ? searchQuery : undefined,
+                          false,
+                          { current: 0 },
+                          undefined,
+                          {
+                            surface:
+                              useThemedBubble && themedBubbleLight
+                                ? "on-bubble-light"
+                                : "on-bubble-dark",
+                            accentMode: appearance.accentMode,
+                            botColor: bot.avatarColor,
+                            onBeforeOpen: () => !longPressFiredRef.current,
+                          },
+                        )}
+                      </div>
                     </div>
                   </div>
                   </div>
@@ -3167,6 +3426,13 @@ export function BotChatView({
                             cleanProse,
                             searchOpen ? searchQuery : undefined,
                             isFreshReveal,
+                            undefined,
+                            {
+                              surface: "inline",
+                              accentMode: appearance.accentMode,
+                              botColor: bot.avatarColor,
+                              onBeforeOpen: () => !longPressFiredRef.current,
+                            },
                           )}
                         </div>
                       ) : null}
@@ -3880,7 +4146,11 @@ export function BotChatView({
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
             <div className="rounded-[18px] border border-border/70 bg-card px-3.5 py-2.5 text-[14.5px] leading-[1.54] text-foreground">
-              {renderFormattedText(activeThreadParent.content)}
+              {renderFormattedText(activeThreadParent.content, undefined, false, undefined, {
+                surface: "inline",
+                accentMode: appearance.accentMode,
+                botColor: bot.avatarColor,
+              })}
             </div>
             {activeThreadReplies.length > 0 ? (
               <div className="space-y-2 border-t border-border/55 pt-3">
@@ -3896,7 +4166,11 @@ export function BotChatView({
                           : "border border-border/65 bg-card text-foreground"
                       }`}
                     >
-                      {renderFormattedText(rm.content)}
+                      {renderFormattedText(rm.content, undefined, false, undefined, {
+                        surface: rm.role === "user" ? "on-bubble-dark" : "inline",
+                        accentMode: appearance.accentMode,
+                        botColor: bot.avatarColor,
+                      })}
                     </div>
                   </div>
                 ))}
@@ -4284,88 +4558,154 @@ export function BotChatView({
             itemPrefix="bots-quick"
           />
 
-          <input
-            ref={composerInputRef}
-            type="text"
-            spellCheck={appearance.spellCheck}
-            value={input}
-            disabled={bot.paused}
-            onPaste={handleComposerPaste}
-            onChange={(e) => {
-              const val = e.target.value;
-              setInput(val);
-              setSlashActiveIdx(0);
-              const lastTok = val.split(/\s+/).pop() ?? "";
-              setShowMentions(lastTok.startsWith("@"));
-              if (val.trimStart().startsWith("/")) setQuickOpen(false);
-            }}
-            onKeyDown={(e) => {
-              if (showSlashMenu) {
-                if (e.key === "ArrowDown") {
-                  e.preventDefault();
-                  setSlashActiveIdx((i) => (i + 1) % filteredSlashCommands.length);
-                  return;
-                }
-                if (e.key === "ArrowUp") {
-                  e.preventDefault();
-                  setSlashActiveIdx(
-                    (i) => (i - 1 + filteredSlashCommands.length) % filteredSlashCommands.length,
-                  );
-                  return;
-                }
-                if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
-                  const picked = filteredSlashCommands[slashActiveIdx] ?? filteredSlashCommands[0];
-                  if (picked) {
-                    e.preventDefault();
-                    handleSelectSlashCommand(picked);
-                    return;
+          {(() => {
+            const hasUrlInInput = /https?:\/\//i.test(input);
+            const composerUrlStyle = resolveBotLinkStyle(
+              {
+                surface: "inline",
+                accentMode: appearance.accentMode,
+                botColor: bot.avatarColor,
+              },
+              false,
+            );
+            const syncMirrorScroll = (el?: HTMLInputElement | null) => {
+              const target = el ?? composerInputRef.current;
+              const mirror = composerMirrorInnerRef.current;
+              if (target && mirror) {
+                mirror.style.transform = `translateX(${-target.scrollLeft}px)`;
+              }
+            };
+            return (
+              <div className="relative w-full">
+                {hasUrlInInput ? (
+                  <div
+                    aria-hidden="true"
+                    data-testid="bots-chat-input-url-mirror"
+                    className="pointer-events-none select-none absolute inset-0 overflow-hidden whitespace-pre px-1 pb-1.5 text-[15px] leading-normal"
+                  >
+                    <span
+                      ref={composerMirrorInnerRef}
+                      className="inline-block"
+                      style={{
+                        transform: `translateX(${-(composerInputRef.current?.scrollLeft ?? 0)}px)`,
+                      }}
+                    >
+                      {tokenizeTextWithUrls(input).map((tok, idx) =>
+                        tok.kind === "url" ? (
+                          <span
+                            key={idx}
+                            data-testid="bots-chat-input-url-token"
+                            className={composerUrlStyle.className}
+                            style={composerUrlStyle.style}
+                          >
+                            {tok.text}
+                          </span>
+                        ) : (
+                          <span key={idx} className="text-foreground">
+                            {tok.text}
+                          </span>
+                        ),
+                      )}
+                    </span>
+                  </div>
+                ) : null}
+                <input
+                  ref={composerInputRef}
+                  type="text"
+                  spellCheck={appearance.spellCheck}
+                  value={input}
+                  disabled={bot.paused}
+                  onPaste={handleComposerPaste}
+                  onScroll={(e) => syncMirrorScroll(e.currentTarget)}
+                  onKeyUp={(e) => syncMirrorScroll(e.currentTarget)}
+                  onSelect={(e) => syncMirrorScroll(e.currentTarget)}
+                  onClick={(e) => syncMirrorScroll(e.currentTarget)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setInput(val);
+                    setSlashActiveIdx(0);
+                    const lastTok = val.split(/\s+/).pop() ?? "";
+                    setShowMentions(lastTok.startsWith("@"));
+                    if (val.trimStart().startsWith("/")) setQuickOpen(false);
+                    requestAnimationFrame(() => syncMirrorScroll());
+                  }}
+                  onKeyDown={(e) => {
+                    if (showSlashMenu) {
+                      if (e.key === "ArrowDown") {
+                        e.preventDefault();
+                        setSlashActiveIdx((i) => (i + 1) % filteredSlashCommands.length);
+                        return;
+                      }
+                      if (e.key === "ArrowUp") {
+                        e.preventDefault();
+                        setSlashActiveIdx(
+                          (i) => (i - 1 + filteredSlashCommands.length) % filteredSlashCommands.length,
+                        );
+                        return;
+                      }
+                      if (e.key === "Tab" || (e.key === "Enter" && !e.shiftKey)) {
+                        const picked = filteredSlashCommands[slashActiveIdx] ?? filteredSlashCommands[0];
+                        if (picked) {
+                          e.preventDefault();
+                          handleSelectSlashCommand(picked);
+                          return;
+                        }
+                      }
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        setInput("");
+                        return;
+                      }
+                    }
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void handleSend();
+                    } else if (e.key === "ArrowUp" && userPrompts.length > 0 && !input.includes("\n")) {
+                      const nextIdx =
+                        historyCursor < 0 ? userPrompts.length - 1 : Math.max(0, historyCursor - 1);
+                      const recalled = userPrompts[nextIdx];
+                      if (recalled !== undefined) {
+                        e.preventDefault();
+                        setHistoryCursor(nextIdx);
+                        setInput(recalled);
+                      }
+                    } else if (e.key === "ArrowDown" && historyCursor >= 0) {
+                      e.preventDefault();
+                      if (historyCursor >= userPrompts.length - 1) {
+                        setHistoryCursor(-1);
+                        setInput("");
+                      } else {
+                        const nextIdx = historyCursor + 1;
+                        setHistoryCursor(nextIdx);
+                        setInput(userPrompts[nextIdx] ?? "");
+                      }
+                    }
+                  }}
+                  placeholder={
+                    bot.paused
+                      ? "Bot is paused..."
+                      : replyTo
+                        ? "Reply..."
+                        : sending
+                          ? "Queue next task (runs after current)..."
+                          : `Ask ${bot.name}...`
                   }
-                }
-                if (e.key === "Escape") {
-                  e.preventDefault();
-                  setInput("");
-                  return;
-                }
-              }
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void handleSend();
-              } else if (e.key === "ArrowUp" && userPrompts.length > 0 && !input.includes("\n")) {
-                const nextIdx =
-                  historyCursor < 0 ? userPrompts.length - 1 : Math.max(0, historyCursor - 1);
-                const recalled = userPrompts[nextIdx];
-                if (recalled !== undefined) {
-                  e.preventDefault();
-                  setHistoryCursor(nextIdx);
-                  setInput(recalled);
-                }
-              } else if (e.key === "ArrowDown" && historyCursor >= 0) {
-                e.preventDefault();
-                if (historyCursor >= userPrompts.length - 1) {
-                  setHistoryCursor(-1);
-                  setInput("");
-                } else {
-                  const nextIdx = historyCursor + 1;
-                  setHistoryCursor(nextIdx);
-                  setInput(userPrompts[nextIdx] ?? "");
-                }
-              }
-            }}
-            placeholder={
-              bot.paused
-                ? "Bot is paused..."
-                : replyTo
-                  ? "Reply..."
-                  : sending
-                    ? "Queue next task (runs after current)..."
-                    : `Ask ${bot.name}...`
-            }
-            data-testid="bots-chat-input"
-            style={{
-              caretColor: useThemedBubble ? bot.avatarColor : undefined,
-            }}
-            className="w-full bg-transparent px-1 pb-1.5 text-[15px] text-foreground placeholder:text-foreground-subtle/75 outline-none disabled:opacity-50"
-          />
+                  data-testid="bots-chat-input"
+                  style={{
+                    caretColor:
+                      appearance.accentMode === "bot_color"
+                        ? resolvedVoiceAccent
+                        : "#2563EB",
+                  }}
+                  className={`relative z-10 w-full bg-transparent px-1 pb-1.5 text-[15px] leading-normal placeholder:text-foreground-subtle/75 outline-none disabled:opacity-50 ${
+                    hasUrlInInput
+                      ? "text-transparent selection:bg-[#2563EB]/25 selection:text-transparent"
+                      : "text-foreground"
+                  }`}
+                />
+              </div>
+            );
+          })()}
 
           <div className="flex items-center justify-between gap-2 pt-0.5">
             <div className="flex min-w-0 items-center gap-1.5">
@@ -4416,22 +4756,14 @@ export function BotChatView({
                   onClick={handleStartVoiceCall}
                   aria-label="Start voice chat"
                   data-testid="bots-chat-call-btn"
-                  style={
-                    !input.trim() && attachments.length === 0 && !sending
-                      ? {
-                          backgroundColor: resolvedVoiceAccent,
-                          color:
-                            appearance.accentMode === "bot_color" && themedBubbleLight
-                              ? "#111114"
-                              : "#FFFFFF",
-                        }
-                      : undefined
-                  }
-                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
-                    !input.trim() && attachments.length === 0 && !sending
-                      ? "shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)]"
-                      : "border border-border/80 bg-surface text-foreground shadow-2xs hover:bg-surface/80 dark:bg-white/12"
-                  }`}
+                  style={{
+                    backgroundColor: resolvedVoiceAccent,
+                    color:
+                      appearance.accentMode === "bot_color" && themedBubbleLight
+                        ? "#111114"
+                        : "#FFFFFF",
+                  }}
+                  className="flex size-8.5 shrink-0 items-center justify-center rounded-full shadow-[0_3px_12px_-2px_rgba(37,99,235,0.35)] transition-[opacity,transform] hover:opacity-92 disabled:opacity-40"
                 >
                   <VoiceWaveActionIcon className="size-[17px]" />
                 </motion.button>
@@ -4445,7 +4777,14 @@ export function BotChatView({
                   onClick={() => void handleSend()}
                   aria-label={sending ? "Queue next task" : "Send message"}
                   data-testid="bots-chat-send"
-                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-[0_3px_12px_-2px_rgba(37,99,235,0.5)] transition-colors hover:bg-[#1D4ED8] disabled:opacity-40 ${
+                  style={{
+                    backgroundColor: resolvedVoiceAccent,
+                    color:
+                      appearance.accentMode === "bot_color" && themedBubbleLight
+                        ? "#111114"
+                        : "#FFFFFF",
+                  }}
+                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full shadow-[0_3px_12px_-2px_rgba(37,99,235,0.35)] transition-[opacity,transform] hover:opacity-92 disabled:opacity-40 ${
                     sendPressed ? "bot-send-press" : ""
                   }`}
                 >

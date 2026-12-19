@@ -1,6 +1,6 @@
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 6;
+pub const SCHEMA_VERSION: i32 = 7;
 
 const MIGRATION_V1: &str = r#"
 PRAGMA foreign_keys = ON;
@@ -840,12 +840,65 @@ pub fn apply_migrations(conn: &Connection) -> Result<(), rusqlite::Error> {
         "TEXT NOT NULL DEFAULT '[]'",
     )?;
 
+    // Idempotent V7 tables: Model OAuth Connections, Quota Tracker Cache, Hidden Rows & Prefs
+    // Secrets (access/refresh tokens, cookies, DPoP keys) live exclusively in Android Keystore.
+    conn.execute_batch(MIGRATION_V7_MODEL_OAUTH_TABLES)?;
+
     conn.execute(
         "INSERT OR REPLACE INTO schema_meta (key, value) VALUES ('schema_version', ?1)",
         [SCHEMA_VERSION.to_string()],
     )?;
     Ok(())
 }
+
+const MIGRATION_V7_MODEL_OAUTH_TABLES: &str = r#"
+CREATE TABLE IF NOT EXISTS model_oauth_connections (
+    id TEXT PRIMARY KEY,
+    provider_id TEXT NOT NULL,
+    auth_type TEXT NOT NULL DEFAULT 'oauth' CHECK (auth_type IN ('oauth','apikey','cookie')),
+    display_name TEXT NOT NULL DEFAULT '',
+    email TEXT NOT NULL DEFAULT '',
+    account_id TEXT NOT NULL DEFAULT '',
+    plan TEXT NOT NULL DEFAULT '',
+    credential_ref TEXT NOT NULL DEFAULT '',
+    metadata_json TEXT NOT NULL DEFAULT '{}',
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0,1)),
+    priority INTEGER NOT NULL DEFAULT 1,
+    test_status TEXT NOT NULL DEFAULT 'untested',
+    last_error TEXT NOT NULL DEFAULT '',
+    last_error_code TEXT NOT NULL DEFAULT '',
+    last_error_type TEXT NOT NULL DEFAULT '',
+    last_error_at_ms INTEGER NULL,
+    expires_at_ms INTEGER NULL,
+    last_tested_at_ms INTEGER NULL,
+    created_at_ms INTEGER NOT NULL,
+    updated_at_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_model_oauth_conn_provider
+    ON model_oauth_connections(provider_id, priority ASC, created_at_ms ASC);
+
+CREATE TABLE IF NOT EXISTS model_oauth_quota_cache (
+    connection_id TEXT PRIMARY KEY REFERENCES model_oauth_connections(id) ON DELETE CASCADE,
+    provider_id TEXT NOT NULL,
+    plan TEXT NOT NULL DEFAULT '',
+    payload_json TEXT NOT NULL DEFAULT '[]',
+    message TEXT NOT NULL DEFAULT '',
+    fetched_at_ms INTEGER NOT NULL,
+    next_allowed_at_ms INTEGER NOT NULL DEFAULT 0,
+    error_message TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS model_oauth_hidden_quotas (
+    connection_id TEXT NOT NULL REFERENCES model_oauth_connections(id) ON DELETE CASCADE,
+    quota_key TEXT NOT NULL,
+    PRIMARY KEY (connection_id, quota_key)
+);
+
+CREATE TABLE IF NOT EXISTS model_oauth_prefs (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+"#;
 
 /// Idempotent upgrade for existing databases whose `bot_vault_items` table was created
 /// with the legacy `CHECK (kind IN ('api_key','login','oauth_hint','contact','note'))`

@@ -63,6 +63,7 @@ import {
   formatCallDurationPadded,
   formatVoiceLanguageLabel,
   formatVoiceSpeedLabel,
+  useLiveVoiceTelemetry,
   type BotVoicePrefs,
   type VoiceCallRecord,
   type VoiceCallTurn,
@@ -245,6 +246,133 @@ function VoiceWaveformStrip({
         );
       })}
     </div>
+  );
+}
+
+/**
+ * Compact emerald voice-call pill shown under pinned Bots or inline on unpinned Bot rows.
+ * Renders 5 white rolling waveform bars (quiet dots `·····` when silent, live vertical bars
+ * reacting to real `micLevel` / bot `speaking` cadence) + `M:SS` elapsed duration.
+ */
+export function BotVoiceActiveBadge({
+  botId,
+  elapsedSecs,
+  variant = "pinned",
+  testId,
+}: {
+  botId: string;
+  elapsedSecs: number;
+  variant?: "pinned" | "row";
+  testId?: string;
+}) {
+  const barCount = 5;
+  const telemetry = useLiveVoiceTelemetry(botId);
+  const telemetryRef = useRef(telemetry);
+  telemetryRef.current = telemetry;
+  const stepRef = useRef(0);
+  const [bars, setBars] = useState<number[]>(() => Array(barCount).fill(0));
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const cur = telemetryRef.current;
+      stepRef.current += 1;
+      const t = stepRef.current;
+      let nextVal = 0;
+      if (cur.phase === "speaking") {
+        const gate = t % 15 > 12 ? 0.1 : 1;
+        const wave =
+          0.38 +
+          0.34 * Math.abs(Math.sin(t * 0.62)) +
+          0.26 * Math.abs(Math.sin(t * 1.41 + 0.7));
+        nextVal = Math.min(1, Math.max(0.08, wave * gate));
+      } else if (cur.phase === "listening" && !cur.muted) {
+        if (cur.micLevel > 0.04) {
+          const jitter = (Math.random() - 0.5) * 0.16 * cur.micLevel;
+          nextVal = Math.min(1, Math.max(0.12, cur.micLevel * 1.25 + jitter));
+        }
+      } else if (cur.phase === "connecting" || cur.phase === "thinking") {
+        nextVal = t % 6 === 0 ? 0.24 : 0;
+      }
+      setBars((prev) => {
+        const next = prev.slice(1);
+        next.push(nextVal);
+        return next;
+      });
+    }, 78);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const maxH = variant === "pinned" ? 13 : 11;
+  const isPinned = variant === "pinned";
+
+  return (
+    <span
+      data-testid={testId ?? `bots-voice-active-badge-${botId}`}
+      aria-label={`Active voice chat ${formatCallDuration(elapsedSecs)}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#00A859] font-semibold leading-none text-white tabular-nums ${
+        isPinned ? "h-[24px] px-2.5 text-[12px]" : "h-[22px] px-2 text-[11.5px]"
+      }`}
+    >
+      <span className="flex h-[13px] items-center gap-[2px]" aria-hidden="true">
+        {bars.map((amp, i) => {
+          const active = amp > 0.06;
+          const heightPx = active ? Math.max(4, Math.round(3 + amp * (maxH - 3))) : 2.5;
+          return (
+            <span
+              key={i}
+              style={{ height: `${heightPx}px`, opacity: active ? 0.98 : 0.72 }}
+              className="w-[2.5px] shrink-0 rounded-full bg-white transition-[height,opacity] duration-75 ease-out"
+            />
+          );
+        })}
+      </span>
+      <span>{formatCallDuration(elapsedSecs)}</span>
+    </span>
+  );
+}
+
+/**
+ * Compact tinted top-right header pill shown in Bot B's (or a Group's) chat header
+ * while Bot A has an active background voice call. Tapping returns straight to Bot A.
+ */
+export function BotOtherVoiceCallPill({
+  bot,
+  elapsedSecs,
+  onClick,
+}: {
+  bot: BotSummary;
+  elapsedSecs: number;
+  onClick: () => void;
+}) {
+  const cleanHex = (bot.avatarColor || "#2563EB").trim().replace("#", "");
+  const hasHex = /^[0-9a-fA-F]{6}$/.test(cleanHex);
+  const tintHex = hasHex ? `#${cleanHex}` : "#2563EB";
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.94 }}
+      onClick={onClick}
+      aria-label={`Return to voice chat with ${bot.name} (${formatCallDuration(elapsedSecs)})`}
+      data-testid="bots-chat-other-voice-pill"
+      style={{
+        backgroundColor: `${tintHex}24`,
+        borderColor: `${tintHex}42`,
+      }}
+      className="pointer-events-auto flex h-10 shrink-0 items-center gap-1.5 rounded-full border py-1 pr-3 pl-2 text-foreground shadow-sm backdrop-blur-md transition-[opacity,transform]"
+    >
+      <BotMascotAvatar
+        botId={bot.id}
+        shape={bot.avatarShape}
+        color={bot.avatarColor}
+        imageUrl={bot.avatarImageUrl}
+        size={22}
+        mood="listening"
+        seed={bot.botKey}
+      />
+      <span className="text-[13px] font-semibold leading-none tabular-nums">
+        {formatCallDuration(elapsedSecs)}
+      </span>
+    </motion.button>
   );
 }
 
