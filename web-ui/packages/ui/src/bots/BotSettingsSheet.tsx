@@ -97,13 +97,29 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
   const theme = useZCodeStore((s) => s.theme);
   const setTheme = useZCodeStore((s) => s.setTheme);
   const [section, setSection] = useState<"general" | "bot" | "vault">(initialSection);
+  const [mobileScreen, setMobileScreen] = useState<"menu" | "detail">(
+    initialSection === "vault" ? "detail" : "menu",
+  );
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : false,
+  );
   const [vaultCount, setVaultCount] = useState<number | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const wasOpenRef = useRef(false);
 
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mql = window.matchMedia("(min-width: 768px)");
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mql.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
     if (open && !wasOpenRef.current) {
       setSection(initialSection);
+      setMobileScreen(initialSection === "vault" ? "detail" : "menu");
       void botsApi
         .listVaultItems()
         .then((res) => setVaultCount((res.items ?? []).length))
@@ -163,6 +179,14 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
     }
   };
 
+  const navItems = [
+    { id: "general", label: "General", Icon: Settings },
+    { id: "bot", label: "Bot", Icon: Bot },
+    { id: "vault", label: "Vault", Icon: KeyRound },
+  ] as const;
+
+  const sectionTitle = section === "vault" ? "Vault" : section === "bot" ? "Bot" : "General";
+
   return (
     <>
       <AnimatePresence>
@@ -176,90 +200,170 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
             data-testid="bots-settings-sheet"
             className="fixed inset-0 z-[138] flex flex-col bg-background text-foreground md:flex-row"
           >
-            {/* Mobile Top Header (< md) */}
-            <div className="flex shrink-0 items-center justify-between px-3 pt-3 pb-1 md:hidden">
-              <div className="flex items-center gap-1.5">
+            {isDesktop ? (
+              <>
+                {/* Desktop / Tablet Split-Pane Close `×` */}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.92 }}
                   onClick={onClose}
-                  aria-label="Back to Bots"
-                  data-testid="bots-settings-back"
-                  className="flex size-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface"
+                  aria-label="Close Bots Settings"
+                  data-testid="bots-settings-close"
+                  className="absolute top-4 right-4 z-20 flex size-10 items-center justify-center rounded-lg text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground"
+                >
+                  <X className="size-4.5 stroke-[1.75]" />
+                </motion.button>
+
+                {/* Desktop Left Sidebar Nav */}
+                <nav
+                  aria-label="Bot settings sections"
+                  className="flex w-[228px] shrink-0 flex-col gap-0.5 border-r border-black/[0.07] bg-surface/40 px-3 py-4 dark:border-white/[0.08] dark:bg-white/[0.02]"
+                >
+                  {navItems.map(({ id, label, Icon }) => {
+                    const active = section === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`bots-settings-nav-${id}`}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setSection(id)}
+                        className={`flex min-h-[38px] items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] transition-[color,background-color] duration-150 ${
+                          active
+                            ? "bg-black/[0.06] font-medium text-foreground dark:bg-white/[0.09]"
+                            : "font-normal text-foreground/80 hover:bg-black/[0.035] hover:text-foreground dark:hover:bg-white/[0.05]"
+                        }`}
+                      >
+                        <Icon className="size-[16px] shrink-0 stroke-[1.75]" />
+                        <span className="truncate">{label}</span>
+                        {id === "vault" && vaultCount !== null ? (
+                          <span
+                            data-testid="bots-settings-vault-badge"
+                            className="ml-auto text-[12px] font-normal tabular-nums text-foreground-subtle"
+                          >
+                            {vaultCount}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </nav>
+              </>
+            ) : mobileScreen === "menu" ? (
+              /* Mobile Root Screen: clean circular `<` back + centered `Settings` + grouped 3-row drill-down list */
+              <motion.div
+                key="mobile-settings-menu"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={botSprings.snappy}
+                data-testid="bots-settings-mobile-menu"
+                className="flex h-full w-full flex-col"
+              >
+                <div className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center px-4 pt-3 pb-3">
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    onClick={onClose}
+                    aria-label="Back to Bots"
+                    data-testid="bots-settings-back"
+                    className="flex size-10 items-center justify-center rounded-full border border-black/[0.08] bg-card text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-colors hover:bg-surface dark:border-white/[0.1]"
+                  >
+                    <ChevronLeft className="size-5" />
+                  </motion.button>
+                  <h2 className="text-center text-[17px] font-semibold tracking-[-0.015em] text-foreground">
+                    Settings
+                  </h2>
+                  <motion.button
+                    type="button"
+                    whileTap={{ scale: 0.92 }}
+                    onClick={onClose}
+                    aria-label="Close Bots Settings"
+                    data-testid="bots-settings-close"
+                    className="flex size-10 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground"
+                  >
+                    <X className="size-4.5 stroke-[1.75]" />
+                  </motion.button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-4 pt-2 pb-12">
+                  <nav
+                    aria-label="Bot settings sections"
+                    className="mx-auto w-full max-w-xl overflow-hidden rounded-[16px] border border-black/[0.08] bg-card/75 divide-y divide-black/[0.06] dark:border-white/[0.1] dark:bg-white/[0.025] dark:divide-white/[0.07]"
+                  >
+                    {navItems.map(({ id, label, Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`bots-settings-nav-${id}`}
+                        onClick={() => {
+                          setSection(id);
+                          setMobileScreen("detail");
+                        }}
+                        className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface/65 active:bg-surface"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Icon className="size-[19px] shrink-0 text-foreground/85 stroke-[1.75]" />
+                          <span className="truncate text-[15px] font-normal text-foreground">
+                            {label}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-2 text-foreground-subtle">
+                          {id === "vault" && vaultCount !== null ? (
+                            <span
+                              data-testid="bots-settings-vault-badge"
+                              className="text-[13.5px] font-normal tabular-nums text-foreground-subtle"
+                            >
+                              {vaultCount}
+                            </span>
+                          ) : null}
+                          <ChevronRight className="size-4 shrink-0 text-foreground-subtle/75" />
+                        </div>
+                      </button>
+                    ))}
+                  </nav>
+                </div>
+              </motion.div>
+            ) : (
+              /* Mobile Detail Header: circular `<` back to 3-item menu + centered section title */
+              <div className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center px-4 pt-3 pb-2.5">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => setMobileScreen("menu")}
+                  aria-label="Back to Settings menu"
+                  data-testid="bots-settings-mobile-back"
+                  className="flex size-10 items-center justify-center rounded-full border border-black/[0.08] bg-card text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.05)] transition-colors hover:bg-surface dark:border-white/[0.1]"
                 >
                   <ChevronLeft className="size-5" />
                 </motion.button>
-                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">
-                  {section === "vault" ? "Vault" : section === "bot" ? "Bot" : "Settings"}
+                <h2 className="text-center text-[17px] font-semibold tracking-[-0.015em] text-foreground">
+                  {sectionTitle}
                 </h2>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  onClick={onClose}
+                  aria-label="Close Bots Settings"
+                  data-testid="bots-settings-close"
+                  className="flex size-10 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground"
+                >
+                  <X className="size-4.5 stroke-[1.75]" />
+                </motion.button>
               </div>
-              <div className="size-10 shrink-0" aria-hidden="true" />
-            </div>
+            )}
 
-            {/* Single-instance bare Close `×` button (top-right on both mobile & desktop split-pane) */}
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.92 }}
-              onClick={onClose}
-              aria-label="Close Bots Settings"
-              data-testid="bots-settings-close"
-              className="absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-lg text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground md:top-4 md:right-4"
+            {/* Scrollable Detail Pane (always visible on Desktop; visible on Mobile when drilled into a section) */}
+            {isDesktop || mobileScreen === "detail" ? (
+            <motion.div
+              key={isDesktop ? `desktop-${section}` : `mobile-detail-${section}`}
+              initial={isDesktop ? false : { opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={botSprings.snappy}
+              className="min-w-0 flex-1 overflow-y-auto px-4 pt-2 pb-14 md:px-10 md:py-8"
             >
-              <X className="size-4.5 stroke-[1.75]" />
-            </motion.button>
-
-            {/* Responsive Navigation: flat underline tab bar on mobile, quiet tinted sidebar on >= md */}
-            <nav
-              aria-label="Bot settings sections"
-              className="flex shrink-0 flex-row items-center gap-1 border-b border-black/[0.07] px-4 dark:border-white/[0.08] md:w-[228px] md:flex-col md:items-stretch md:gap-0.5 md:border-r md:border-b-0 md:bg-surface/40 md:px-3 md:py-4 md:dark:bg-white/[0.02]"
-            >
-              {(
-                [
-                  { id: "general", label: "General", Icon: Settings },
-                  { id: "bot", label: "Bot", Icon: Bot },
-                  { id: "vault", label: "Vault", Icon: KeyRound },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const active = section === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`bots-settings-nav-${id}`}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setSection(id)}
-                    className={`relative flex min-h-[42px] items-center justify-center gap-2 px-3 py-2 text-[14px] transition-[color,background-color] duration-150 md:min-h-[38px] md:justify-start md:gap-2.5 md:rounded-[10px] ${
-                      active
-                        ? "font-medium text-foreground md:bg-black/[0.06] md:dark:bg-white/[0.09]"
-                        : "font-normal text-foreground-subtle hover:text-foreground md:text-foreground/80 md:hover:bg-black/[0.035] md:dark:hover:bg-white/[0.05]"
-                    }`}
-                  >
-                    <Icon className="size-[16px] shrink-0 stroke-[1.75]" />
-                    <span className="truncate">{label}</span>
-                    {id === "vault" && vaultCount !== null ? (
-                      <span
-                        data-testid="bots-settings-vault-badge"
-                        className="ml-0.5 text-[12px] font-normal tabular-nums text-foreground-subtle md:ml-auto"
-                      >
-                        {vaultCount}
-                      </span>
-                    ) : null}
-                    {active ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-foreground md:hidden"
-                      />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Scrollable Right Pane: General | Bot | Vault */}
-            <div className="min-w-0 flex-1 overflow-y-auto px-4 py-5 pb-14 md:px-10 md:py-8">
               <div className="mx-auto w-full max-w-xl md:mx-0 md:max-w-[660px]">
                 <h1 className="mb-6 hidden text-[24px] font-semibold tracking-[-0.025em] text-foreground md:block">
-                  {section === "vault" ? "Vault" : section === "bot" ? "Bot" : "General"}
+                  {sectionTitle}
                 </h1>
               {section === "vault" ? (
                 <BotVaultView
@@ -594,7 +698,8 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
               </div>
               )}
               </div>
-            </div>
+            </motion.div>
+            ) : null}
           </motion.div>
         ) : null}
       </AnimatePresence>

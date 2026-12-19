@@ -4756,22 +4756,14 @@ export function BotChatView({
                   onClick={handleStartVoiceCall}
                   aria-label="Start voice chat"
                   data-testid="bots-chat-call-btn"
-                  style={
-                    !input.trim() && attachments.length === 0 && !sending
-                      ? {
-                          backgroundColor: resolvedVoiceAccent,
-                          color:
-                            appearance.accentMode === "bot_color" && themedBubbleLight
-                              ? "#111114"
-                              : "#FFFFFF",
-                        }
-                      : undefined
-                  }
-                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40 ${
-                    !input.trim() && attachments.length === 0 && !sending
-                      ? "shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)]"
-                      : "border border-border/80 bg-surface text-foreground shadow-2xs hover:bg-surface/80 dark:bg-white/12"
-                  }`}
+                  style={{
+                    backgroundColor: resolvedVoiceAccent,
+                    color:
+                      appearance.accentMode === "bot_color" && themedBubbleLight
+                        ? "#111114"
+                        : "#FFFFFF",
+                  }}
+                  className="flex size-8.5 shrink-0 items-center justify-center rounded-full shadow-[0_3px_12px_-2px_rgba(37,99,235,0.35)] transition-[opacity,transform] hover:opacity-92 disabled:opacity-40"
                 >
                   <VoiceWaveActionIcon className="size-[17px]" />
                 </motion.button>

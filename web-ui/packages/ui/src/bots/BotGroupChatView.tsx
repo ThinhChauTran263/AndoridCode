@@ -2410,11 +2410,7 @@ export function BotGroupChatView({
                   onClick={handleStartVoiceCall}
                   aria-label="Start group voice chat"
                   data-testid="bots-group-voice-call-btn"
-                  className={`flex size-8.5 shrink-0 items-center justify-center rounded-full transition-colors ${
-                    !hasSendablePayload && !sending
-                      ? "bg-[#2563EB] text-white shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8]"
-                      : "border border-border/80 bg-surface text-foreground shadow-2xs hover:bg-surface/80 dark:bg-white/12"
-                  }`}
+                  className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#2563EB] text-white shadow-[0_3px_12px_-2px_rgba(37,99,235,0.45)] transition-colors hover:bg-[#1D4ED8]"
                 >
                   <VoiceWaveActionIcon className="size-[17px]" />
                 </motion.button>

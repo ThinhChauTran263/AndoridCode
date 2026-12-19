@@ -390,6 +390,26 @@ pub(crate) fn is_no_reply_sentinel(text: &str) -> bool {
         || trimmed.eq_ignore_ascii_case("NO_REPLY")
 }
 
+pub(crate) fn is_non_silent_reaction_emoji(emoji: &str) -> bool {
+    let normalized = emoji.trim().replace('\u{fe0f}', "");
+    matches!(
+        normalized.as_str(),
+        "❓" | "❔"
+            | "⁉"
+            | "?"
+            | "🤔"
+            | "🤨"
+            | "😕"
+            | "😵"
+            | "😵‍💫"
+            | "👎"
+            | "😡"
+            | "😤"
+            | "😢"
+            | "😟"
+    )
+}
+
 pub(crate) fn resolve_silent_reaction_emoji(
     final_text: &str,
     last_reaction_emoji: Option<&str>,
@@ -403,6 +423,9 @@ pub(crate) fn resolve_silent_reaction_emoji(
     let emoji = last_reaction_emoji
         .map(str::trim)
         .filter(|s| !s.is_empty())?;
+    if is_non_silent_reaction_emoji(emoji) {
+        return None;
+    }
     if final_text.trim().is_empty() || is_no_reply_sentinel(final_text) {
         Some(emoji.to_string())
     } else {
@@ -424,6 +447,17 @@ mod silent_reaction_tests {
             resolve_silent_reaction_emoji("  [[NO_REPLY]]  ", Some("❤️"), false, false, false),
             Some("❤️".to_string())
         );
+    }
+
+    #[test]
+    fn never_silences_confused_or_questioning_emojis() {
+        for emoji in ["🤔", "❓", "❔", "⁉️", "😕", "👎", "👎\u{fe0f}"] {
+            assert_eq!(
+                resolve_silent_reaction_emoji("", Some(emoji), false, false, false),
+                None,
+                "must never stay silent after {emoji}"
+            );
+        }
     }
 
     #[test]
@@ -677,13 +711,13 @@ impl BotsManager {
             },
             ToolSchema {
                 name: "bot_react_to_message".into(),
-                description: "Add a natural emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔) to the user's message like a real human teammate acknowledging or reacting emotionally. Set `silent: true` to react WITHOUT sending a text reply bubble when a brief reaction alone is more natural (e.g. 'ok', 'thanks', reminders, 'noted', or dropping a reference file).".into(),
+                description: "Add a natural emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔) to the user's message like a real human teammate. Set `silent: true` ONLY when you fully understand the message and it is a pure confirmation/acknowledgment/thanks/reminder/reference drop (e.g. 👍/❤️/👀 meaning 'got it, noted') with nothing to ask or execute. NEVER use `silent: true` when you are unsure, confused, have a question (react 🤔 with `silent: false` and ASK the user), or need to answer/perform a task.".into(),
                 input_schema: json!({
                     "type": "object",
                     "properties": {
                         "emoji": { "type": "string", "description": "Single emoji reaction (e.g. 👍, 👀, ❤️, 🔥, 🎉, 🙏, 🤔)" },
                         "message_id": { "type": "string", "description": "Optional target message ID (defaults to the latest user message)" },
-                        "silent": { "type": "boolean", "description": "If true, end the turn with only this emoji reaction and skip sending a text reply bubble." }
+                        "silent": { "type": "boolean", "description": "True ONLY for clear acknowledgments (👍/❤️/🙏/👀) that need no reply or question; MUST be false if unsure, asking a question, or replying to a task." }
                     },
                     "required": ["emoji"]
                 }),
@@ -1755,7 +1789,9 @@ impl BotsManager {
 
             if requested_silent_reaction
                 && !had_non_reaction_tool
-                && last_reaction_emoji.is_some()
+                && last_reaction_emoji
+                    .as_deref()
+                    .is_some_and(|e| !is_non_silent_reaction_emoji(e))
                 && collected_client_actions.is_empty()
                 && collected_written_files.is_empty()
                 && (round_text.trim().is_empty() || is_no_reply_sentinel(&round_text))
@@ -3239,19 +3275,28 @@ impl BotsManager {
                         .map(|m| m.base.id.clone())
                         .ok_or_else(|| "No user message found to react to".to_string())?
                 };
-                let silent = args.get("silent").and_then(Value::as_bool).unwrap_or(false);
+                let requested_silent = args.get("silent").and_then(Value::as_bool).unwrap_or(false);
+                let effective_silent = requested_silent && !is_non_silent_reaction_emoji(emoji);
                 let reactions = self
                     .storage
                     .add_bot_message_reaction(&bot.id, &target_id, emoji)
                     .map_err(|e| format!("Failed to react: {e}"))?;
-                Ok(json!({
+                let mut payload = json!({
                     "ok": true,
                     "messageId": target_id,
                     "emoji": emoji,
-                    "silent": silent,
+                    "silent": effective_silent,
                     "reactions": reactions,
-                })
-                .to_string())
+                });
+                if requested_silent && !effective_silent {
+                    if let Some(obj) = payload.as_object_mut() {
+                        obj.insert(
+                            "note".into(),
+                            json!("Questioning/confused emoji cannot be silent — ask the user clearly what needs clarification."),
+                        );
+                    }
+                }
+                Ok(payload.to_string())
             }
             "bot_web_fetch" => {
                 let url = args
