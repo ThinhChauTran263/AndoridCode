@@ -27,6 +27,7 @@ import {
 import { botsApi, type BotDetailResponse } from "./botsRpc.js";
 import type { BotViewerFileTarget } from "./BotUniversalFileViewerModal.js";
 import { botSprings } from "./motionTokens.js";
+import { openBotLink } from "./botLinkUtils.js";
 
 type LibraryTab = "all" | "media" | "links" | "files";
 
@@ -91,20 +92,7 @@ function LinkFavicon({ host }: { host: string }) {
   );
 }
 
-function openExternalUrlSafe(url: string) {
-  const win = window as unknown as {
-    AndroidCodeBridge?: { openExternalUrl?: (u: string) => void };
-  };
-  if (win.AndroidCodeBridge?.openExternalUrl) {
-    try {
-      win.AndroidCodeBridge.openExternalUrl(url);
-      return;
-    } catch {
-      // fall back to window.open
-    }
-  }
-  window.open(url, "_blank", "noopener,noreferrer");
-}
+
 
 export function BotLibrarySheet({
   open,
@@ -481,7 +469,7 @@ export function BotLibrarySheet({
                                   onOpenImage?.({ dataUrl: item.imageDataUrl, name: item.title });
                                 }
                               } else if (item.category === "links" && item.url) {
-                                openExternalUrlSafe(item.url);
+                                openBotLink(item.url);
                               } else if (onOpenFile) {
                                 onOpenFile({
                                   name: item.fileName || item.title,

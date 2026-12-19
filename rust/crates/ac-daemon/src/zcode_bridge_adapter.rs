@@ -16272,9 +16272,11 @@ impl ZCodeBridgeBackend for CoreDaemon {
                 let provider_id = arg_str(&param, &["providerId"]).unwrap_or("").to_string();
                 let orig_id = arg_str(&param, &["originalModelId", "modelId"])
                     .unwrap_or("")
+                    .trim()
                     .to_string();
                 let next_id = arg_str(&param, &["nextModelId"])
                     .unwrap_or(&orig_id)
+                    .trim()
                     .to_string();
                 let cfg = param
                     .get("personalConfig")
@@ -16293,6 +16295,15 @@ impl ZCodeBridgeBackend for CoreDaemon {
                     } else {
                         next_id.clone()
                     };
+                    if target_model_id.is_empty() {
+                        return Err(RpcError::invalid_params("Model ID cannot be empty"));
+                    }
+                    if target_model_id != orig_id && models.iter().any(|m| m.id == target_model_id)
+                    {
+                        return Err(RpcError::invalid_params(format!(
+                            "Model ID '{target_model_id}' already exists"
+                        )));
+                    }
                     let resolved = resolve_model_config(
                         Some(&rec.preset_id),
                         api_format_str_to_zcode(&rec.api_format),

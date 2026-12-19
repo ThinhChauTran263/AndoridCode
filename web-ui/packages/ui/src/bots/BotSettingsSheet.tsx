@@ -10,7 +10,7 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Bot, ChevronLeft, ChevronRight, KeyRound, Play, Settings2, X } from "lucide-react";
+import { Bot, ChevronLeft, ChevronRight, KeyRound, Play, Settings, X } from "lucide-react";
 import { useZCodeStore } from "@/store/StoreProvider.js";
 import type { Theme } from "@/useTheme.js";
 import { BotMotionStudioIcon } from "./BotCustomIcons.js";
@@ -174,97 +174,93 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
             exit={{ opacity: 0, y: 18 }}
             transition={botSprings.sheet}
             data-testid="bots-settings-sheet"
-            className="fixed inset-0 z-[138] flex flex-col bg-background text-foreground"
+            className="fixed inset-0 z-[138] flex flex-col bg-background text-foreground md:flex-row"
           >
-            {/* Clean Minimal Header + Calm General / Vault Segmented Switcher */}
-            <div className="shrink-0 border-b border-border/55 bg-background/95 px-4 pt-3 pb-2.5 backdrop-blur-md">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    onClick={onClose}
-                    aria-label="Back to Bots"
-                    data-testid="bots-settings-back"
-                    className="flex size-9 items-center justify-center rounded-full border border-border/75 bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-                  >
-                    <ChevronLeft className="size-5" />
-                  </motion.button>
-                  <h2 className="text-[18px] font-semibold tracking-tight text-foreground">
-                    {section === "vault" ? "Vault" : section === "bot" ? "Bot" : "Settings"}
-                  </h2>
-                </div>
-
+            {/* Mobile Top Header (< md) */}
+            <div className="flex shrink-0 items-center justify-between px-3 pt-3 pb-1 md:hidden">
+              <div className="flex items-center gap-1.5">
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.92 }}
                   onClick={onClose}
-                  aria-label="Close Bots Settings"
-                  data-testid="bots-settings-close"
-                  className="flex size-9 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground"
+                  aria-label="Back to Bots"
+                  data-testid="bots-settings-back"
+                  className="flex size-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-surface"
                 >
-                  <X className="size-4.5" />
+                  <ChevronLeft className="size-5" />
                 </motion.button>
+                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-foreground">
+                  {section === "vault" ? "Vault" : section === "bot" ? "Bot" : "Settings"}
+                </h2>
               </div>
-
-              {/* Clean Segmented Navigation: General | Bot | Vault */}
-              <div className="mx-auto mt-3 grid max-w-xl grid-cols-3 gap-1 rounded-2xl border border-border/70 bg-surface/65 p-1">
-                <button
-                  type="button"
-                  data-testid="bots-settings-nav-general"
-                  onClick={() => setSection("general")}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold transition-all ${
-                    section === "general"
-                      ? "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                      : "text-foreground-subtle hover:text-foreground"
-                  }`}
-                >
-                  <Settings2 className="size-3.5" />
-                  <span>General</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="bots-settings-nav-bot"
-                  onClick={() => setSection("bot")}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold transition-all ${
-                    section === "bot"
-                      ? "bg-card text-foreground shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                      : "text-foreground-subtle hover:text-foreground"
-                  }`}
-                >
-                  <Bot className="size-3.5" />
-                  <span>Bot</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="bots-settings-nav-vault"
-                  onClick={() => setSection("vault")}
-                  className={`flex items-center justify-center gap-1.5 rounded-xl py-2 text-[13px] font-semibold transition-all ${
-                    section === "vault"
-                      ? "bg-card text-[#2563EB] shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:text-[#60A5FA]"
-                      : "text-foreground-subtle hover:text-foreground"
-                  }`}
-                >
-                  <KeyRound className="size-3.5" />
-                  <span>Vault</span>
-                  {vaultCount !== null ? (
-                    <span
-                      data-testid="bots-settings-vault-badge"
-                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
-                        section === "vault"
-                          ? "bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#2563EB]/24 dark:text-[#93C5FD]"
-                          : "bg-card/80 text-foreground-subtle"
-                      }`}
-                    >
-                      {vaultCount}
-                    </span>
-                  ) : null}
-                </button>
-              </div>
+              <div className="size-10 shrink-0" aria-hidden="true" />
             </div>
 
-            {/* Scrollable Body: General | Bot | Vault */}
-            <div className="flex-1 overflow-y-auto px-4 py-4 pb-12">
+            {/* Single-instance bare Close `×` button (top-right on both mobile & desktop split-pane) */}
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={onClose}
+              aria-label="Close Bots Settings"
+              data-testid="bots-settings-close"
+              className="absolute top-3 right-3 z-20 flex size-10 items-center justify-center rounded-lg text-foreground-subtle transition-colors hover:bg-surface hover:text-foreground md:top-4 md:right-4"
+            >
+              <X className="size-4.5 stroke-[1.75]" />
+            </motion.button>
+
+            {/* Responsive Navigation: flat underline tab bar on mobile, quiet tinted sidebar on >= md */}
+            <nav
+              aria-label="Bot settings sections"
+              className="flex shrink-0 flex-row items-center gap-1 border-b border-black/[0.07] px-4 dark:border-white/[0.08] md:w-[228px] md:flex-col md:items-stretch md:gap-0.5 md:border-r md:border-b-0 md:bg-surface/40 md:px-3 md:py-4 md:dark:bg-white/[0.02]"
+            >
+              {(
+                [
+                  { id: "general", label: "General", Icon: Settings },
+                  { id: "bot", label: "Bot", Icon: Bot },
+                  { id: "vault", label: "Vault", Icon: KeyRound },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const active = section === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`bots-settings-nav-${id}`}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setSection(id)}
+                    className={`relative flex min-h-[42px] items-center justify-center gap-2 px-3 py-2 text-[14px] transition-[color,background-color] duration-150 md:min-h-[38px] md:justify-start md:gap-2.5 md:rounded-[10px] ${
+                      active
+                        ? "font-medium text-foreground md:bg-black/[0.06] md:dark:bg-white/[0.09]"
+                        : "font-normal text-foreground-subtle hover:text-foreground md:text-foreground/80 md:hover:bg-black/[0.035] md:dark:hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <Icon className="size-[16px] shrink-0 stroke-[1.75]" />
+                    <span className="truncate">{label}</span>
+                    {id === "vault" && vaultCount !== null ? (
+                      <span
+                        data-testid="bots-settings-vault-badge"
+                        className="ml-0.5 text-[12px] font-normal tabular-nums text-foreground-subtle md:ml-auto"
+                      >
+                        {vaultCount}
+                      </span>
+                    ) : null}
+                    {active ? (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-foreground md:hidden"
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Scrollable Right Pane: General | Bot | Vault */}
+            <div className="min-w-0 flex-1 overflow-y-auto px-4 py-5 pb-14 md:px-10 md:py-8">
+              <div className="mx-auto w-full max-w-xl md:mx-0 md:max-w-[660px]">
+                <h1 className="mb-6 hidden text-[24px] font-semibold tracking-[-0.025em] text-foreground md:block">
+                  {section === "vault" ? "Vault" : section === "bot" ? "Bot" : "General"}
+                </h1>
               {section === "vault" ? (
                 <BotVaultView
                   onOpenConnectors={onOpenConnectors}
@@ -274,11 +270,11 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
               ) : section === "bot" ? (
                 <BotPersonalizationTab />
               ) : (
-              <div className="mx-auto max-w-xl space-y-6">
-                {/* 1. Appearance (Theme + Accent dropdowns matching Images 3 & 5) */}
+              <div className="space-y-6">
+                {/* 1. Appearance */}
                 <BotSettingsSection title="Appearance" testId="bots-settings-appearance">
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                    <span className="text-[14.5px] font-medium text-foreground">Theme</span>
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="text-[14.5px] font-normal text-foreground">Theme</span>
                     <BotInlineDropdown
                       ariaLabel="Theme"
                       testId="bots-settings-theme-select"
@@ -288,8 +284,8 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                    <span className="text-[14.5px] font-medium text-foreground">Accent</span>
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="text-[14.5px] font-normal text-foreground">Accent</span>
                     <BotInlineDropdown
                       ariaLabel="Accent color"
                       testId="bots-settings-accent-select"
@@ -298,9 +294,12 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                       options={ACCENT_OPTIONS}
                     />
                   </div>
+                </BotSettingsSection>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
-                    <span className="text-[14.5px] font-medium text-foreground">
+                {/* 2. Input */}
+                <BotSettingsSection title="Input" testId="bots-settings-input">
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="text-[14.5px] font-normal text-foreground">
                       Check spelling while typing
                     </span>
                     <BotBlueSwitch
@@ -314,7 +313,7 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                   </div>
                 </BotSettingsSection>
 
-                {/* 2. Notifications */}
+                {/* 3. Notifications */}
                 <BotSettingsSection
                   title="Notifications"
                   testId="bots-settings-notifications"
@@ -323,19 +322,19 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                       type="button"
                       data-testid="bots-settings-preview-stack"
                       onClick={() => triggerBotCompletionPopupPreview(true)}
-                      className="inline-flex items-center gap-1 rounded-full border border-border/75 bg-card px-2.5 py-1 text-[11.5px] font-medium text-foreground transition-colors hover:bg-surface active:scale-95"
+                      className="inline-flex h-7 items-center gap-1.5 rounded-[8px] border border-black/[0.1] bg-background px-2.5 text-[12px] font-normal text-foreground transition-colors hover:bg-surface active:scale-[0.98] dark:border-white/[0.12]"
                     >
                       <Play className="size-2.5 fill-current" />
                       Preview
                     </button>
                   }
                 >
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="flex min-h-[54px] items-center justify-between gap-4 px-4 py-3.5 md:px-5">
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-foreground">
+                      <div className="text-[14.5px] font-normal text-foreground">
                         In-app stacked alerts
                       </div>
-                      <p className="mt-0.5 text-[12px] leading-snug text-foreground-subtle">
+                      <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-subtle">
                         Show Bot replies &amp; permissions for 15s. Swipe right to dismiss, left
                         to mute.
                       </p>
@@ -350,12 +349,12 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="flex min-h-[54px] items-center justify-between gap-4 px-4 py-3.5 md:px-5">
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-foreground">
+                      <div className="text-[14.5px] font-normal text-foreground">
                         Do Not Disturb
                       </div>
-                      <p className="mt-0.5 text-[12px] text-foreground-subtle">
+                      <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-subtle">
                         Pause all Bot alerts and chimes while you focus
                       </p>
                     </div>
@@ -366,98 +365,95 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                       onCheckedChange={onToggleDnd}
                     />
                   </div>
+                </BotSettingsSection>
 
-                  {/* Per-Bot Alerts with synchronized botId={bot.id} mascots & crisp blue switches */}
-                  <div className="px-4 py-3.5 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[13.5px] font-medium text-foreground">
-                          Per-Bot alerts
-                        </span>
-                        <span
-                          data-testid="bots-settings-muted-count"
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            mutedCount > 0
-                              ? "bg-rose-500/12 text-rose-600 dark:text-rose-400"
-                              : "bg-[#2563EB]/10 text-[#2563EB] dark:bg-[#2563EB]/20 dark:text-[#60A5FA]"
-                          }`}
-                        >
-                          {mutedCount > 0 ? `${mutedCount} muted` : "All active"}
-                        </span>
-                      </div>
+                {/* 4. Per-Bot alerts (promoted out of nested card for clean flat hierarchy) */}
+                <BotSettingsSection
+                  title="Per-Bot alerts"
+                  testId="bots-settings-per-bot-alerts"
+                  action={
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        data-testid="bots-settings-muted-count"
+                        className={`text-[12px] font-normal tabular-nums ${
+                          mutedCount > 0
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-foreground-subtle"
+                        }`}
+                      >
+                        {mutedCount > 0 ? `${mutedCount} muted` : "All active"}
+                      </span>
                       {mutedCount > 0 ? (
                         <button
                           type="button"
                           data-testid="bots-settings-unmute-all"
                           onClick={handleUnmuteAll}
-                          className="text-[12.5px] font-medium text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                          className="text-[12px] font-medium text-[#2563EB] hover:underline dark:text-[#60A5FA]"
                         >
                           Unmute all
                         </button>
                       ) : null}
                     </div>
-
-                    {sortedBots.length === 0 ? (
-                      <p className="text-[12.5px] text-foreground-subtle">
-                        No Bots available yet.
-                      </p>
-                    ) : (
-                      <div className="divide-y divide-border/50 rounded-2xl border border-border/60 bg-background/55">
-                        {sortedBots.map((bot) => {
-                          const isMuted = mutedSet.has(bot.id);
-                          return (
-                            <div
-                              key={bot.id}
-                              data-testid={`bot-notif-row-${bot.id}`}
-                              className="flex items-center justify-between gap-3 px-3 py-2.5"
-                            >
-                              <div className="flex min-w-0 items-center gap-2.5">
-                                <BotMascotAvatar
-                                  botId={bot.id}
-                                  shape={bot.avatarShape}
-                                  color={bot.avatarColor}
-                                  imageUrl={bot.avatarImageUrl}
-                                  size={28}
-                                  mood={isMuted ? "sleeping" : "idle"}
-                                  seed={bot.botKey || bot.id}
-                                />
-                                <div className="min-w-0">
-                                  <div className="truncate text-[13.5px] font-medium text-foreground">
-                                    {bot.name}
-                                  </div>
-                                  <div className="text-[11.5px] text-foreground-subtle">
-                                    {isMuted ? "Muted" : "Alerts on"}
-                                  </div>
-                                </div>
+                  }
+                >
+                  {sortedBots.length === 0 ? (
+                    <p className="px-4 py-3.5 text-[13px] text-foreground-subtle md:px-5">
+                      No Bots available yet.
+                    </p>
+                  ) : (
+                    sortedBots.map((bot) => {
+                      const isMuted = mutedSet.has(bot.id);
+                      return (
+                        <div
+                          key={bot.id}
+                          data-testid={`bot-notif-row-${bot.id}`}
+                          className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <BotMascotAvatar
+                              botId={bot.id}
+                              shape={bot.avatarShape}
+                              color={bot.avatarColor}
+                              imageUrl={bot.avatarImageUrl}
+                              size={28}
+                              mood={isMuted ? "sleeping" : "idle"}
+                              seed={bot.botKey || bot.id}
+                            />
+                            <div className="min-w-0">
+                              <div className="truncate text-[14.5px] font-normal text-foreground">
+                                {bot.name}
                               </div>
-
-                              <BotBlueSwitch
-                                ariaLabel={`Toggle notifications for ${bot.name}`}
-                                testId={`bot-notif-mute-toggle-${bot.id}`}
-                                checked={!isMuted}
-                                onCheckedChange={() => {
-                                  const nowMuted = toggleBotNotificationsMuted(bot.id);
-                                  void botsApi
-                                    .setBotNotifications(bot.id, !nowMuted)
-                                    .catch(() => {});
-                                }}
-                              />
+                              <div className="text-[12px] text-foreground-subtle">
+                                {isMuted ? "Muted" : "Alerts on"}
+                              </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+                          </div>
+
+                          <BotBlueSwitch
+                            ariaLabel={`Toggle notifications for ${bot.name}`}
+                            testId={`bot-notif-mute-toggle-${bot.id}`}
+                            checked={!isMuted}
+                            onCheckedChange={() => {
+                              const nowMuted = toggleBotNotificationsMuted(bot.id);
+                              void botsApi
+                                .setBotNotifications(bot.id, !nowMuted)
+                                .catch(() => {});
+                            }}
+                          />
+                        </div>
+                      );
+                    })
+                  )}
                 </BotSettingsSection>
 
-                {/* 3. Sounds & Audio */}
+                {/* 5. Sounds & Audio */}
                 <BotSettingsSection title="Sounds & Audio" testId="bots-settings-sounds">
-                  <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+                  <div className="flex min-h-[54px] items-center justify-between gap-4 px-4 py-3.5 md:px-5">
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-foreground">
+                      <div className="text-[14.5px] font-normal text-foreground">
                         Sound effects
                       </div>
-                      <p className="mt-0.5 text-[12px] text-foreground-subtle">
+                      <p className="mt-0.5 text-[12.5px] leading-snug text-foreground-subtle">
                         Voice Chat chimes &amp; Bot alerts (system mic beep muted)
                       </p>
                     </div>
@@ -469,9 +465,9 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                     />
                   </div>
 
-                  <div className="px-4 py-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-[14px]">
-                      <span className="font-medium text-foreground">Cue volume</span>
+                  <div className="space-y-2 px-4 py-3.5 md:px-5">
+                    <div className="flex items-center justify-between text-[14.5px]">
+                      <span className="font-normal text-foreground">Cue volume</span>
                       <span className="text-[12.5px] tabular-nums text-foreground-subtle">
                         {Math.round(prefs.volume * 100)}%
                       </span>
@@ -491,8 +487,8 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 truncate text-[14px] font-medium text-foreground">
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="min-w-0 truncate text-[14.5px] font-normal text-foreground">
                       Voice open
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -510,15 +506,15 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                         aria-label="Preview Voice Chat open sound"
                         data-testid="bots-settings-test-voice-start"
                         onClick={() => previewBotSoundCue(prefs.voiceStartCue)}
-                        className="flex size-8.5 shrink-0 items-center justify-center rounded-xl border border-border/75 bg-card text-foreground hover:bg-surface active:scale-95 disabled:opacity-35"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-black/[0.1] bg-background text-foreground transition-colors hover:bg-surface active:scale-[0.97] disabled:opacity-35 dark:border-white/[0.12]"
                       >
                         <Play className="size-3.5 fill-current" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 truncate text-[14px] font-medium text-foreground">
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="min-w-0 truncate text-[14.5px] font-normal text-foreground">
                       Voice close
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -536,15 +532,15 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                         aria-label="Preview Voice Chat close sound"
                         data-testid="bots-settings-test-voice-end"
                         onClick={() => previewBotSoundCue(prefs.voiceEndCue)}
-                        className="flex size-8.5 shrink-0 items-center justify-center rounded-xl border border-border/75 bg-card text-foreground hover:bg-surface active:scale-95 disabled:opacity-35"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-black/[0.1] bg-background text-foreground transition-colors hover:bg-surface active:scale-[0.97] disabled:opacity-35 dark:border-white/[0.12]"
                       >
                         <Play className="size-3.5 fill-current" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 px-4 py-3">
-                    <span className="min-w-0 truncate text-[14px] font-medium text-foreground">
+                  <div className="flex min-h-[54px] items-center justify-between gap-3 px-4 py-3 md:px-5">
+                    <span className="min-w-0 truncate text-[14.5px] font-normal text-foreground">
                       Alert chime
                     </span>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -562,7 +558,7 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                         aria-label="Preview notification sound"
                         data-testid="bots-settings-test-notif-sound"
                         onClick={() => previewBotSoundCue(prefs.notificationCue)}
-                        className="flex size-8.5 shrink-0 items-center justify-center rounded-xl border border-border/75 bg-card text-foreground hover:bg-surface active:scale-95 disabled:opacity-35"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-[10px] border border-black/[0.1] bg-background text-foreground transition-colors hover:bg-surface active:scale-[0.97] disabled:opacity-35 dark:border-white/[0.12]"
                       >
                         <Play className="size-3.5 fill-current" />
                       </button>
@@ -570,33 +566,34 @@ export const BotSettingsSheet = memo(function BotSettingsSheet({
                   </div>
                 </BotSettingsSection>
 
-                {/* 4. Motion & Expressions */}
+                {/* 6. Motion & Expressions */}
                 <BotSettingsSection title="Motion & Expressions" testId="bots-settings-effects">
                   <button
                     type="button"
                     data-testid="bots-settings-open-effects-gallery"
                     onClick={() => setGalleryOpen(true)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface/60 active:bg-surface"
+                    className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface/60 active:bg-surface md:px-5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#2563EB]/10 text-[#2563EB] dark:bg-[#2563EB]/20 dark:text-[#60A5FA]">
-                        <BotMotionStudioIcon className="size-[19px]" />
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-surface text-foreground-subtle">
+                        <BotMotionStudioIcon className="size-[17px]" />
                       </span>
                       <div className="min-w-0">
-                        <div className="text-[14.5px] font-medium text-foreground">
+                        <div className="text-[14.5px] font-normal text-foreground">
                           Effects Gallery
                         </div>
-                        <div className="text-[12px] text-foreground-subtle">
+                        <div className="text-[12.5px] tabular-nums text-foreground-subtle">
                           19 Chat Effects · {TOTAL_BOT_STATES} Bot States · {TOTAL_MASCOT_SHAPES}{" "}
                           Shapes
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="size-4.5 shrink-0 text-foreground-subtle" />
+                    <ChevronRight className="size-4 shrink-0 text-foreground-subtle" />
                   </button>
                 </BotSettingsSection>
               </div>
               )}
+              </div>
             </div>
           </motion.div>
         ) : null}

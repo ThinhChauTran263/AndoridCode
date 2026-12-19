@@ -2025,7 +2025,7 @@ impl BotsManager {
         let ext = self.storage.get_bot_ext_meta(bot_id).unwrap_or_default();
         let msgs = self
             .storage
-            .list_bot_messages_ext(bot_id, ext.thread_epoch, 50)
+            .list_bot_messages_ext(bot_id, ext.thread_epoch, 250)
             .unwrap_or_default();
         let target_msg = msgs.iter().find(|m| m.base.id == message_id).cloned();
         let is_bot_msg = target_msg
@@ -2142,7 +2142,11 @@ impl BotsManager {
         thread_epoch: i64,
     ) -> String {
         let _rt_guard = self.enter_runtime_state(&bot.id, "thinking", "Thinking");
-        let is_question = matches!(emoji, "❓" | "❔" | "⁉️" | "🤔" | "🤨" | "😕" | "😵" | "😵‍💫");
+        let normalized = normalize_reaction_emoji(emoji);
+        let is_question = matches!(
+            normalized.as_str(),
+            "❓" | "❔" | "⁉" | "?" | "🤔" | "🤨" | "😕" | "😵" | "😵‍💫"
+        );
         let reaction_sys = format!(
             "You are {}, a warm, attentive, human-like AI teammate. \
             The user just reacted with the emoji '{}' directly on one of your earlier messages: \"{}\". \
@@ -9599,19 +9603,25 @@ impl BotsManager {
     }
 }
 
+pub(crate) fn normalize_reaction_emoji(emoji: &str) -> String {
+    emoji.trim().replace('\u{fe0f}', "")
+}
+
 pub(crate) fn is_inquisitive_or_corrective_emoji(emoji: &str) -> bool {
+    let normalized = normalize_reaction_emoji(emoji);
     matches!(
-        emoji.trim(),
-        "❓" | "❔" | "⁉️" | "⁉" | "?" | "🤔" | "🤨" | "😕" | "😵" | "😵‍💫" | "👎" | "😡" | "😤" | "😢" | "😟"
+        normalized.as_str(),
+        "❓" | "❔" | "⁉" | "?" | "🤔" | "🤨" | "😕" | "😵" | "😵‍💫" | "👎" | "😡" | "😤" | "😢" | "😟"
     )
 }
 
 pub(crate) fn classify_reaction_emotion_hint(emoji: &str) -> &'static str {
-    match emoji.trim() {
-        "❤️" | "❤" | "🥰" | "😍" | "🙏" | "👍" | "🔥" | "💯" | "✨" | "👏" | "🫶" => "happy",
+    let normalized = normalize_reaction_emoji(emoji);
+    match normalized.as_str() {
+        "❤" | "🥰" | "😍" | "🙏" | "👍" | "🔥" | "💯" | "✨" | "👏" | "🫶" => "happy",
         "🎉" | "🥳" | "🚀" | "🏆" | "🙌" => "celebrate",
         "😂" | "🤣" | "😆" | "😄" => "laughing",
-        "❓" | "❔" | "⁉️" | "⁉" | "?" | "🤔" | "👀" | "🤨" => "curious",
+        "❓" | "❔" | "⁉" | "?" | "🤔" | "👀" | "🤨" => "curious",
         "😮" | "😲" | "🤯" | "😱" | "😯" => "surprised",
         "👎" | "😢" | "😭" | "😡" | "😤" | "😕" | "😟" => "sad",
         _ => "happy",
@@ -9624,7 +9634,7 @@ mod reaction_intelligence_tests {
 
     #[test]
     fn inquisitive_and_corrective_emojis_trigger_bot_checkin() {
-        for e in ["❓", "❔", "🤔", "👎", "😕", "😡"] {
+        for e in ["❓", "❔", "🤔", "👎", "👎\u{fe0f}", "⁉", "⁉\u{fe0f}", "?", "😕", "😡"] {
             assert!(is_inquisitive_or_corrective_emoji(e), "expected trigger for {e}");
         }
         for e in ["❤️", "👍", "😂", "🎉", "🔥", "💯", "👀"] {

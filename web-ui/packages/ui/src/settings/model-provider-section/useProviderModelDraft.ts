@@ -95,7 +95,11 @@ export function useProviderModelDraft({
   };
   const commit = async () => {
     editGeneration.current += 1;
-    const requiresResolution = smart && resolve && rawDraft.idValue.trim() !== originalModelId;
+    const trimmedModelId = rawDraft.idValue.trim();
+    if (!trimmedModelId) {
+      return { status: "invalid" as const, field: "id" as const };
+    }
+    const requiresResolution = smart && resolve && trimmedModelId !== originalModelId;
     const resolution = requiresResolution
       ? (config.resolution ?? (await config.flush()))
       : config.resolution;

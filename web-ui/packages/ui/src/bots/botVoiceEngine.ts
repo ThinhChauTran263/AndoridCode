@@ -11,6 +11,8 @@
  * - Persisted per-Bot Voice Call history records inside the chat timeline
  */
 
+import { useSyncExternalStore } from "react";
+
 export interface BotVoicePersona {
   id: string;
   label: string;
@@ -612,4 +614,74 @@ export function formatCallDurationPadded(elapsedSecs: number): string {
   const mins = Math.floor(safe / 60);
   const secs = safe % 60;
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+}
+
+export type LiveVoiceTelemetryPhase =
+  | "idle"
+  | "connecting"
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | "ending";
+
+export interface LiveVoiceTelemetry {
+  botId: string | null;
+  phase: LiveVoiceTelemetryPhase;
+  micLevel: number;
+  muted: boolean;
+}
+
+const EMPTY_VOICE_TELEMETRY: LiveVoiceTelemetry = {
+  botId: null,
+  phase: "idle",
+  micLevel: 0,
+  muted: false,
+};
+
+let currentVoiceTelemetry: LiveVoiceTelemetry = EMPTY_VOICE_TELEMETRY;
+const voiceTelemetryListeners = new Set<() => void>();
+
+function emitVoiceTelemetry(): void {
+  for (const listener of voiceTelemetryListeners) {
+    listener();
+  }
+}
+
+export function publishLiveVoiceTelemetry(next: LiveVoiceTelemetry): void {
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(next.micLevel) ? next.micLevel : 0));
+  const quantized = Math.round(clamped * 25) / 25;
+  if (
+    currentVoiceTelemetry.botId === next.botId &&
+    currentVoiceTelemetry.phase === next.phase &&
+    currentVoiceTelemetry.muted === next.muted &&
+    currentVoiceTelemetry.micLevel === quantized
+  ) {
+    return;
+  }
+  currentVoiceTelemetry = {
+    botId: next.botId,
+    phase: next.phase,
+    micLevel: quantized,
+    muted: next.muted,
+  };
+  emitVoiceTelemetry();
+}
+
+export function clearLiveVoiceTelemetry(botId?: string): void {
+  if (botId && currentVoiceTelemetry.botId !== botId) return;
+  if (currentVoiceTelemetry === EMPTY_VOICE_TELEMETRY) return;
+  currentVoiceTelemetry = EMPTY_VOICE_TELEMETRY;
+  emitVoiceTelemetry();
+}
+
+export function useLiveVoiceTelemetry(botId: string | null): LiveVoiceTelemetry {
+  return useSyncExternalStore(
+    (cb) => {
+      if (!botId) return () => {};
+      voiceTelemetryListeners.add(cb);
+      return () => voiceTelemetryListeners.delete(cb);
+    },
+    () => (botId && currentVoiceTelemetry.botId === botId ? currentVoiceTelemetry : EMPTY_VOICE_TELEMETRY),
+    () => EMPTY_VOICE_TELEMETRY,
+  );
 }

@@ -1760,7 +1760,7 @@ impl BotsManager {
             - `bot_read_file`, `bot_write_file`, `bot_list_files`, `bot_search_files`: Read ANY file format (images via Vision, PDF, DOCX, XLSX, PPTX, ODT, EPUB, ZIP/APK, HTML, Markdown, JSON, CSV, and all source code/text), create, edit, and search files in the Bot workspace.\n\
             - `bot_web_fetch`: Fetch public web pages.\n\
             - Hardware-Encrypted Vault (`bot_vault_list_available`, `bot_vault_browser_autofill`, `bot_vault_get_contact`, `bot_vault_save_contact`, `bot_vault_request_secure_form`, `bot_vault_generate_login`, `bot_call_api_with_vault_secret`): Sign in to websites (e.g. Facebook, Google, shops) or fill shipping/payment forms directly inside AndroidCode's In-App Browser without ever exposing raw passwords or card numbers, and run shell commands using saved `$ENV_SECRETS`. Never attempt to read or enter OTP / 2FA verification codes or submit payment forms automatically — the owner must approve any post-fill action and complete bank verification directly.\n\
-            - `bot_react_to_message`: React with a natural emoji (`👍`, `👀`, `❤️`, `🔥`, `🎉`, `🙏`, `🤔`) on the user's message just like a human teammate (e.g. `👍` or `👀` when acknowledging a task or follow-up, `❤️`/`🙏` when thanked, `🎉` when celebrating a win — use thoughtfully, not on every single turn).\n\
+            - `bot_react_to_message`: React with a natural emoji (`👍`, `👀`, `❤️`, `🔥`, `🎉`, `🙏`, `🤔`) on the user's message just like a human teammate. For brief acknowledgments, quick reminders, thanks, or plain file drops where a human would NOT type a whole reply (e.g. 'ok', 'cảm ơn', 'nhớ nhé', 'được rồi', 'noted', '.' + file), call `bot_react_to_message` with `silent: true` (and leave your text reply empty or output `[[NO_REPLY]]`) so only the emoji reaction appears without cluttering chat. When a real question or task needs an answer, react (if natural, `silent: false`) and reply normally — use reactions thoughtfully, not on every single turn.\n\
             - Connected App Connectors (Google Workspace, Microsoft 365, GitHub, Slack, Social, Android Device tools, and Remote MCPs) are also directly callable.\n\
             - When messages include attached images (Vision) or extracted document text (`--- Attached File: ... ---`), inspect and answer directly using what you see/read. When messages show `[Reactions on this message: ...]` or `[User feedback: ...]`, take those feelings into account naturally.\n\
             Always call the real tool instead of saying you cannot open apps, read files, view images, browse, or run commands.\n",
@@ -1905,67 +1905,86 @@ impl BotsManager {
                         tool_calls: Vec::new(),
                         client_actions: Vec::new(),
                         written_files: Vec::new(),
+                        silent_reaction_emoji: None,
                     }
                 }
             }
         };
 
         let reply_ts = Utc::now().timestamp_millis().max(now + 1);
-        let assistant_msg = BotMessageExtRecord {
-            base: BotMessageRecord {
-                id: assistant_msg_id,
-                bot_id: bot.id.clone(),
-                role: "assistant".to_string(),
-                content: outcome.reply_text.clone(),
-                model_used: outcome.model_used.clone(),
-                tool_chips_json: serde_json::to_string(&tool_chips).unwrap_or_else(|_| "[]".into()),
-                created_at_ms: reply_ts,
-            },
-            thread_epoch,
-            reasoning_text: outcome.reasoning_text,
-            tool_calls_json: serde_json::to_string(&outcome.tool_calls).unwrap_or_else(|_| "[]".into()),
-        };
-        self.storage
-            .insert_bot_message_ext(&assistant_msg)
-            .map_err(|e| RpcError::internal(format!("save assistant msg: {e}")))?;
-        if !outcome.written_files.is_empty() {
-            let att_json = serde_json::to_string(&outcome.written_files).unwrap_or_else(|_| "[]".into());
-            let _ = self.storage.update_bot_message_surpass_meta(
-                &assistant_msg.base.id,
-                &ac_storage::BotMessageSurpassMeta {
-                    parent_msg_id: None,
-                    quote_text: String::new(),
-                    reactions_json: "[]".into(),
-                    attachments_json: att_json,
-                    rich_cards_json: "[]".into(),
-                    trusted: true,
+        let silent_reaction_emoji = outcome.silent_reaction_emoji.clone();
+        if let Some(ref reacted_emoji) = silent_reaction_emoji {
+            let mut updated_bot = bot.clone();
+            updated_bot.last_message_preview = if trimmed.is_empty() {
+                format!("Reacted {reacted_emoji}")
+            } else {
+                format!(
+                    "Reacted {reacted_emoji} · {}",
+                    trimmed.chars().take(60).collect::<String>()
+                )
+            };
+            updated_bot.last_message_at_ms = reply_ts;
+            updated_bot.updated_at_ms = reply_ts;
+            let _ = self.storage.upsert_bot(&updated_bot);
+        } else {
+            let assistant_msg = BotMessageExtRecord {
+                base: BotMessageRecord {
+                    id: assistant_msg_id,
+                    bot_id: bot.id.clone(),
+                    role: "assistant".to_string(),
+                    content: outcome.reply_text.clone(),
+                    model_used: outcome.model_used.clone(),
+                    tool_chips_json: serde_json::to_string(&tool_chips)
+                        .unwrap_or_else(|_| "[]".into()),
+                    created_at_ms: reply_ts,
                 },
-            );
-            for wf in &outcome.written_files {
-                let wf_name = wf.get("name").and_then(Value::as_str).unwrap_or("file");
-                let wf_path = wf.get("workspacePath").and_then(Value::as_str).unwrap_or("");
-                let wf_mime = wf.get("mimeType").and_then(Value::as_str).unwrap_or("application/octet-stream");
-                let wf_size = wf.get("sizeBytes").and_then(Value::as_u64).unwrap_or(0);
-                if !wf_path.is_empty() {
-                    let _ = self.storage.upsert_bot_library_item(&BotLibraryItemRecord {
-                        id: format!("blib_{}", Uuid::new_v4().simple()),
-                        bot_id: bot.id.clone(),
-                        kind: "file".to_string(),
-                        title: wf_name.to_string(),
-                        summary: format!("{wf_mime} · {wf_size} bytes"),
-                        mime_type: wf_mime.to_string(),
-                        content: String::new(),
-                        path_or_ref: wf_path.to_string(),
-                        created_at_ms: reply_ts,
-                    });
+                thread_epoch,
+                reasoning_text: outcome.reasoning_text,
+                tool_calls_json: serde_json::to_string(&outcome.tool_calls)
+                    .unwrap_or_else(|_| "[]".into()),
+            };
+            self.storage
+                .insert_bot_message_ext(&assistant_msg)
+                .map_err(|e| RpcError::internal(format!("save assistant msg: {e}")))?;
+            if !outcome.written_files.is_empty() {
+                let att_json = serde_json::to_string(&outcome.written_files).unwrap_or_else(|_| "[]".into());
+                let _ = self.storage.update_bot_message_surpass_meta(
+                    &assistant_msg.base.id,
+                    &ac_storage::BotMessageSurpassMeta {
+                        parent_msg_id: None,
+                        quote_text: String::new(),
+                        reactions_json: "[]".into(),
+                        attachments_json: att_json,
+                        rich_cards_json: "[]".into(),
+                        trusted: true,
+                    },
+                );
+                for wf in &outcome.written_files {
+                    let wf_name = wf.get("name").and_then(Value::as_str).unwrap_or("file");
+                    let wf_path = wf.get("workspacePath").and_then(Value::as_str).unwrap_or("");
+                    let wf_mime = wf.get("mimeType").and_then(Value::as_str).unwrap_or("application/octet-stream");
+                    let wf_size = wf.get("sizeBytes").and_then(Value::as_u64).unwrap_or(0);
+                    if !wf_path.is_empty() {
+                        let _ = self.storage.upsert_bot_library_item(&BotLibraryItemRecord {
+                            id: format!("blib_{}", Uuid::new_v4().simple()),
+                            bot_id: bot.id.clone(),
+                            kind: "file".to_string(),
+                            title: wf_name.to_string(),
+                            summary: format!("{wf_mime} · {wf_size} bytes"),
+                            mime_type: wf_mime.to_string(),
+                            content: String::new(),
+                            path_or_ref: wf_path.to_string(),
+                            created_at_ms: reply_ts,
+                        });
+                    }
                 }
             }
+            let _ = self.storage.index_bot_message_fts(
+                &assistant_msg.base.id,
+                &bot.id,
+                &assistant_msg.base.content,
+            );
         }
-        let _ = self.storage.index_bot_message_fts(
-            &assistant_msg.base.id,
-            &bot.id,
-            &assistant_msg.base.content,
-        );
 
         let _ = self.storage.append_bot_usage(&BotUsageEventRecord {
             id: 0,
@@ -1993,7 +2012,11 @@ impl BotsManager {
             kind: session_kind.into(),
             status: "completed".into(),
             prompt: trimmed.chars().take(240).collect(),
-            summary: outcome.reply_text.chars().take(180).collect(),
+            summary: if let Some(ref reacted_emoji) = silent_reaction_emoji {
+                format!("Reacted {reacted_emoji}")
+            } else {
+                outcome.reply_text.chars().take(180).collect()
+            },
             tokens_used: outcome.in_tokens + outcome.out_tokens,
             started_at_ms: now,
             ended_at_ms: Some(reply_ts),
@@ -2010,9 +2033,13 @@ impl BotsManager {
         self.capture_library_artifact_from_reply(&bot.id, trimmed, &outcome.reply_text, reply_ts);
 
         let mut detail = self.get_bot_detail(&bot.id).await?;
-        if !outcome.client_actions.is_empty() {
-            if let Some(obj) = detail.as_object_mut() {
+        if let Some(obj) = detail.as_object_mut() {
+            if !outcome.client_actions.is_empty() {
                 obj.insert("clientActions".into(), json!(outcome.client_actions));
+            }
+            if let Some(reacted_emoji) = silent_reaction_emoji {
+                obj.insert("reactionOnly".into(), json!(true));
+                obj.insert("reactedEmoji".into(), json!(reacted_emoji));
             }
         }
         Ok(detail)
@@ -2212,6 +2239,7 @@ impl BotsManager {
                             })],
                             client_actions,
                             written_files: Vec::new(),
+                            silent_reaction_emoji: None,
                         })
                     }
                     Err(err) => Some(BotProviderTurnOutcome {
@@ -2230,6 +2258,7 @@ impl BotsManager {
                         })],
                         client_actions: Vec::new(),
                         written_files: Vec::new(),
+                        silent_reaction_emoji: None,
                     }),
                 }
             }
@@ -2275,6 +2304,7 @@ impl BotsManager {
                             })],
                             client_actions: Vec::new(),
                             written_files: Vec::new(),
+                            silent_reaction_emoji: None,
                         })
                     }
                     Err(err) => Some(BotProviderTurnOutcome {
@@ -2293,6 +2323,7 @@ impl BotsManager {
                         })],
                         client_actions: Vec::new(),
                         written_files: Vec::new(),
+                        silent_reaction_emoji: None,
                     }),
                 }
             }
@@ -2348,6 +2379,7 @@ impl BotsManager {
                             })],
                             client_actions,
                             written_files: Vec::new(),
+                            silent_reaction_emoji: None,
                         })
                     }
                     Err(err) => Some(BotProviderTurnOutcome {
@@ -2366,6 +2398,7 @@ impl BotsManager {
                         })],
                         client_actions: Vec::new(),
                         written_files: Vec::new(),
+                        silent_reaction_emoji: None,
                     }),
                 }
             }

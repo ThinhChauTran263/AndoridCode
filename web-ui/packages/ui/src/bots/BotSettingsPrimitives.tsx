@@ -152,13 +152,13 @@ export function BotBlueSwitch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       style={checked ? { backgroundColor: activeBg } : undefined}
-      className={`relative inline-flex h-[28px] w-[48px] shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/35 disabled:cursor-not-allowed disabled:opacity-45 ${
-        checked ? "" : "bg-black/[0.11] dark:bg-white/[0.18]"
+      className={`relative inline-flex h-[24px] w-[42px] shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 before:absolute before:-inset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/35 disabled:cursor-not-allowed disabled:opacity-45 ${
+        checked ? "" : "bg-black/[0.12] dark:bg-white/[0.18]"
       }`}
     >
       <span
-        className={`pointer-events-none inline-block size-[22px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.22)] transition-transform duration-200 ${
-          checked ? "translate-x-[23px]" : "translate-x-[3px]"
+        className={`pointer-events-none inline-block size-[18px] rounded-full bg-white shadow-[0_1px_2.5px_rgba(0,0,0,0.22)] transition-transform duration-200 ${
+          checked ? "translate-x-[21px]" : "translate-x-[3px]"
         }`}
       />
     </button>
@@ -258,7 +258,7 @@ export function BotInlineDropdown({
         aria-expanded={open}
         data-testid={testId}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex max-w-[205px] shrink-0 items-center justify-between gap-1.5 rounded-xl border border-border/80 bg-card px-3 py-1.5 text-[13.5px] font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:bg-surface active:scale-[0.98] disabled:opacity-45"
+        className="inline-flex h-9 max-w-[205px] shrink-0 items-center justify-between gap-2 rounded-[10px] border border-black/[0.1] bg-background px-3 text-[13.5px] font-normal text-foreground transition-[background-color,border-color,transform] duration-150 hover:bg-surface/75 active:scale-[0.98] disabled:opacity-45 dark:border-white/[0.12]"
       >
         <span className="truncate">{selected?.label ?? value}</span>
         <ChevronDown
@@ -295,7 +295,7 @@ export function BotInlineDropdown({
                       maxWidth: "min(290px, calc(100vw - 24px))",
                       maxHeight: pos.maxHeight,
                     }}
-                    className="z-[240] overflow-y-auto rounded-[18px] border border-border/80 bg-card/98 p-1.5 shadow-[0_14px_36px_-8px_rgba(0,0,0,0.18)] backdrop-blur-xl space-y-0.5"
+                    className="z-[240] overflow-y-auto rounded-[12px] border border-border/80 bg-card/98 p-1 shadow-[0_12px_32px_-8px_rgba(0,0,0,0.16)] backdrop-blur-xl space-y-0.5"
                   >
                     {options.map((opt) => {
                       const active =
@@ -312,7 +312,7 @@ export function BotInlineDropdown({
                             onChange(opt.value);
                             setOpen(false);
                           }}
-                          className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition-colors ${
+                          className={`flex w-full items-center justify-between gap-3 rounded-[8px] px-2.5 py-2 text-left transition-colors ${
                             active
                               ? "bg-surface text-foreground font-medium"
                               : "text-foreground/90 hover:bg-surface/65 active:bg-surface"
@@ -363,11 +363,11 @@ export function BotSettingsSection({
 }) {
   return (
     <section className="space-y-2" data-testid={testId}>
-      <div className="flex items-center justify-between px-1">
-        <span className="text-[12.5px] font-medium text-foreground-subtle">{title}</span>
+      <div className="flex items-center justify-between px-0.5">
+        <span className="text-[13px] font-medium text-foreground-subtle">{title}</span>
         {action}
       </div>
-      <div className="overflow-hidden rounded-[20px] border border-border/70 bg-card divide-y divide-border/55 shadow-[0_1px_4px_rgba(0,0,0,0.025)]">
+      <div className="overflow-hidden rounded-[14px] border border-black/[0.08] bg-card/70 divide-y divide-black/[0.06] dark:border-white/[0.1] dark:bg-white/[0.025] dark:divide-white/[0.07]">
         {children}
       </div>
     </section>

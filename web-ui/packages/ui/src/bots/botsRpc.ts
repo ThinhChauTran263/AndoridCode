@@ -978,6 +978,8 @@ export interface BotDetailResponse {
   libraryStars?: string[];
   sharedTemplates?: BotSharedTemplate[];
   clientActions?: BotClientAction[];
+  reactionOnly?: boolean;
+  reactedEmoji?: string;
 }
 
 export interface PendingOtpHandoff {

@@ -240,6 +240,18 @@ export function setBotEmotion(
           }
         }, 8000),
       );
+    } else if (state === "spawning") {
+      // `botBieuCamCore.js` runs `gather` for 2.0s (`Dz.spawning = 2`), reveals the mascot for 1.5s,
+      // then loops back unless transitioned out. Settle into `idle` right after the single 2.0s gather.
+      timers.set(
+        botId,
+        window.setTimeout(() => {
+          const cur = emotions.get(botId);
+          if (cur && cur.state === "spawning") {
+            setBotEmotion(botId, "idle", { activeVoice: cur.activeVoice });
+          }
+        }, 2100),
+      );
     } else if (state === "waking") {
       timers.set(
         botId,

@@ -445,7 +445,7 @@ export const BotPersonalizationTab = memo(function BotPersonalizationTab() {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-6" data-testid="bots-settings-bot-tab">
+    <div className="mx-auto max-w-xl space-y-6 md:mx-0 md:max-w-none" data-testid="bots-settings-bot-tab">
       {/* Personalization card matching GrokBot Settings -> Bot */}
       <BotSettingsSection title="Personalization" testId="bots-settings-personalization">
         {/* Time zone row */}
